@@ -1,0 +1,20 @@
+id: 10050308
+name: 神无月之佑
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: field
+      rarity: SSR
+      level: 3
+      intensity: 5
+      tags: [clear_orb_on_spend]
+      effects:
+        steps: []
+      abilities:
+        - when: on_turn_start
+          condition: {active: self}
+          steps:
+            - {op: attach_invocation, name: 宵月,
+               target: {kind: all, pool: friendly_shikigami, shikigami: 100503, include_defeated: true}}
+      text: "己方回合开始时，为追月神结附‘宵月’。每当消耗鬼火时，清空该牌手的鬼火。"

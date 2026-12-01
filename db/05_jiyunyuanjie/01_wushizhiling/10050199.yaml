@@ -1,0 +1,14 @@
+id: 10050199
+name: 幽魂形态
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      kind: transform
+      faction: 苍叶
+      power: 2
+      health: 0
+      keywords: [direct]
+      defeated_actionable: true
+      cannot_block: true
+      text: "[直击]。不能阻挡敌方攻击。"

@@ -1,0 +1,14 @@
+id: 10050303
+name: 邀月
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 1
+      effects:
+        steps:
+          - {op: draw, count: 2}
+          - {op: hand_to_deck, position: top}
+      text: "抽两张牌然后将一张手牌置于你牌库顶。"

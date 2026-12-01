@@ -50,6 +50,8 @@ KEYWORDS = frozenset({
     #                             （碎岩 20191212；卡面为描述文本，不出现括号关键字）
     "remote",                   # 远程
     "unyielding", "haste",      # 不屈 / 迅捷
+    "permanent_haste",          # 永久迅捷（能力伪关键字；出击不消耗、跨气绝保留）
+    "no_revive",                # 不能复活（能力伪关键字；一切复活通道均拦截）
     "barrier",                  # 屏障
     "enraged",                  # 激怒（状态：出击锁定 + 发起战斗时移除）
     "keep_attack_buffs",        # 引擎级：攻击后到期强化不因攻击移除（残心；卡面不出现）
@@ -108,7 +110,7 @@ KEYWORDS = frozenset({
 ABILITY_PSEUDO_KEYWORDS = frozenset({
     "power_if_field", "power_per_field", "power_if_shield", "power_equal_shield",
     "power_eq_health", "heal_defeated_countdown", "damage_defeated_countdown",
-    "replace_action",
+    "replace_action", "permanent_haste", "no_revive",
 })  # replace_action 带 `:灵咒名` 参数（replace_action:迟钝），换绑按冒号前缀匹配
 # 语义约定：战斗牌 keywords（fast/trigger 除外）= 本次战斗中授予攻击者；
 # 形态牌 keywords（fast/trigger 除外）= 结附期间授予式神。授予均按关键字的
@@ -221,6 +223,8 @@ class InvocationDef(BaseModel):
     keywords: list[str] = Field(default_factory=list)
     abilities: list[EffectBlock] = Field(default_factory=list)
     draw_trigger: EffectBlock | None = None
+    zero_orb_fast: bool = False  # 控制者鬼火为 0 时，持有者的牌获得瞬发
+    consume_on_play: bool = False  # 使用符合瞬发规则的持有者卡牌时移除此灵咒
     text: str = ""  # 卡面原文（逐字，card_data_raw.md 对应条目引号内文本）
     version: int = 0  # 版本快照日期（loader 注入；0 = 测试直注入，at_date 恒可用）
 
@@ -311,6 +315,8 @@ class CardDef(BaseModel):
     # 动态关键字：满足条件的条目把 keyword 加入实际关键字（读取点 _card_keywords，
     # 对手中/生成的一切副本生效）。条目条件（可组合）：level_ge=卡牌所属式神当前等级 ≥ n
     # （心身炼磨"犬神 2 级获得[瞬发]"）；if_alive=所属式神在场未气绝（桃华灼灼）
+    conditional_remove_keywords: list[dict[str, Any]] = Field(default_factory=list)
+    # 条件失去战斗牌关键字；条目结构与 conditional_keywords 相同（如 if_defeated）
     conditional_mods: list[dict[str, Any]] = Field(default_factory=list)
     # 动态实例修饰：装配点（engine._materialize——打出付费后/效果结算前、生成入手）
     # 按条目条件把 mods 键写入该实例（牙牙我们走[增强]身材 form_power_delta/
@@ -367,6 +373,9 @@ class ShikigamiDef(BaseModel):
     # 入场即具有，按永久类别入列（气绝不清除、复活自动重新获得；core/setup.py 初始化）
     no_attack: bool = False  # 仅召唤物/衍生物类：不能发动攻击（冰墙；出击校验与
     # 效果发起的额外攻击 launch_attack 同拦截）
+    defeat_into: int | None = None  # 气绝结算后变为指定变形实体，保留气绝倒计时
+    defeated_actionable: bool = False  # 气绝中仍可出击/使用原式神牌的局部特例
+    cannot_block: bool = False  # 在战斗区也不成为无目标攻击的交战对象，改为攻击牌手
     wip: bool = False  # 半成品式神（仅基础数据/卡牌未齐）：不进构筑可选池与测试卡组
     unreleased: bool = False  # 未加入游戏（yaml 顶层标记，哨兵日期 20201224 占位）：
     # loader 仍加载，环境解析（at_date）与构筑可选池排除

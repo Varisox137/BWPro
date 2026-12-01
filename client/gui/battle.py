@@ -83,8 +83,16 @@ class ChoiceDialog(QDialog):
         self.option_view = None
         self.done_button = None
         self.cancel_button = None
+        self.divine_zone = None
         self.update_pending(pending)
         kind = pending.get("kind")
+        if kind == "divine":
+            zone_row = QHBoxLayout()
+            zone_row.addWidget(QLabel("本次放置位置（按选择先后排序）"))
+            self.divine_zone = QComboBox()
+            self.divine_zone.addItems(["置于牌顶", "置于牌底"])
+            zone_row.addWidget(self.divine_zone)
+            self._layout.addLayout(zone_row)
         if kind in ("mulligan", "mulligan_pick") or on_cancel is not None:
             footer = QHBoxLayout()
             footer.addStretch(1)
@@ -123,6 +131,9 @@ class ChoiceDialog(QDialog):
             "field_summon_pick": "选择要召唤的幻境",
             "pick_generate": "选择一张牌置入手牌",
             "invocation_pick": "选择一张灵咒牌结附",
+            "divine": "占卜：逐张选择置于牌顶或牌底",
+            "effect_pick": "选择一项尚未生效过的效果",
+            "hand_deck_pick": "选择一张手牌置于牌库",
         }
         title = self._title or titles.get(kind, "请选择一项")
         self.title_label.setText(f"{player.name}：{title}")
@@ -192,7 +203,10 @@ class ChoiceDialog(QDialog):
             elif kind == "mulligan":
                 answered = view.ready() if value is None else view.mulligan(value)
             else:
-                answered = view.answer_pending(value)
+                answer_value = value
+                if kind == "divine" and self.divine_zone is not None:
+                    answer_value = (value, "top" if self.divine_zone.currentIndex() == 0 else "bottom")
+                answered = view.answer_pending(answer_value)
             if not answered and context_open():
                 self.setEnabled(True)
                 if self._on_answer is None:
@@ -839,6 +853,10 @@ class HotseatView(QWidget):
         if not self._inputs_open() or self.game.state.phase != "battle":
             return False
         command = {"op": "assault", "index": index}
+        if self.game.current.assaults_left < 1:
+            invocation = self.game.invocation_assault_option(self.game.state.active)
+            if invocation is not None:
+                command["use_invocation"] = invocation
         if target is not None:
             command["target"] = target
             return self.apply_command(command)
@@ -1066,8 +1084,12 @@ class HotseatView(QWidget):
         if pending is None:
             return False
         command = {"op": "choose", "player": pending["player"]}
-        if pending.get("kind") in ("deck_top_pick", "search_deck_pick", "mulligan_pick",
-                                   "discard_pick", "quest_complete_pick"):
+        if pending.get("kind") == "divine":
+            uid, zone = value if isinstance(value, tuple) else (value, "top")
+            command["uid"] = uid
+            command["zone"] = zone
+        elif pending.get("kind") in ("deck_top_pick", "search_deck_pick", "mulligan_pick",
+                                     "discard_pick", "quest_complete_pick", "hand_deck_pick"):
             if value is not None:
                 command["uid"] = value
         else:

@@ -1,0 +1,14 @@
+id: 10050105
+name: 怨灵斩
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: combat
+      rarity: SR
+      level: 2
+      effects:
+        steps:
+          - {op: buff_power, amount: {base: 1, friendly_defeated_count: true},
+             target: {kind: self}}
+      text: "[增强]：{你每有一个气绝的式神，此牌便获得1力量。}"

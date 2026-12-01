@@ -1,0 +1,14 @@
+id: 10050104
+name: 不甘之怒
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: combat
+      rarity: SR
+      level: 2
+      effects:
+        steps:
+          - {op: buff_power, amount: 2, target: {kind: self}}
+          - {op: reuse_card, on_defeat: true}
+      text: "若本次战斗中武士之灵气绝，再次使用此牌。"

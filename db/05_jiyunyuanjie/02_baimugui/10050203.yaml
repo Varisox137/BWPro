@@ -1,0 +1,14 @@
+id: 10050203
+name: 念袭
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 1
+      target: {kind: choose, pool: any_shikigami}
+      effects:
+        steps:
+          - {op: move, force: true}
+      text: "[移动]一个式神。"

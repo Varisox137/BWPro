@@ -30,6 +30,7 @@ CORE_EVENTS: frozenset[str] = frozenset({
     "on_shikigami_defeated",  # 式神气绝（气绝后/消灭后，延时时机）{victim: Ref, source, reason}
     "on_shikigami_revived",  # 式神复活（复活后，延时时机）{shikigami: Ref, source, reason}
     "on_draw",              # 抽牌后 {player, count}（整次抽牌动作一次，延时时机）
+    "on_divine",            # 占卜后 {player（目标牌库方）, source, source_player, count（实际牌数）}
     "on_before_draw",       # 抽牌前（每张一次）{player, count（剩余抽取数）, reason}
     #                       （即时时机；"获得卡牌前"锚点——灵咒框架预留挂点）
     "on_card_move",         # 牌移动后（即时时机）{player, uid, card,

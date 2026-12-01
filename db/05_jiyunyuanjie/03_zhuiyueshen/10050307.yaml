@@ -1,0 +1,13 @@
+id: 10050307
+name: 月盈则亏
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: SR
+      level: 3
+      effects:
+        steps:
+          - {op: reconcile_defeated_snapshot}
+      text: "消灭所有上个回合开始时已气绝的式神，复活所有上个回合开始时未气绝的式神。"

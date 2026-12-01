@@ -232,6 +232,7 @@ class Game:
         # battle id → [(式神 Ref, 临时力量增减)]：战斗牌力量与 buff_power scope="battle"
         # 的"直到本次战斗后"一次性增减，终止点核销
         self._battle_temp_power: dict[int, list[tuple[Ref, int]]] = {}
+        self._battle_defeated: dict[int, list[Ref]] = {}  # battle id → 本战斗实际新气绝的 Ref（复活不撤销）
         self._op_param_cache: dict[str, frozenset] = {}  # op 函数签名缓存（Step.condition 分派用）
         # 出牌效果伤害记录栈：结算打出/响应/自动使用的效果块期间压栈一条记录，
         # 伤害管线把实际受伤的"敌方"式神记入栈顶（维护者答复(7)：只计敌方式神——
@@ -302,6 +303,18 @@ class Game:
     def _has_keyword(s: ShikigamiState, keyword: str) -> bool:
         return (keyword in s.keywords or keyword in s.one_shot_keywords
                 or keyword in s.perm_keywords)
+
+    def _defeated_actionable(self, s: ShikigamiState) -> bool:
+        return bool(s.defeated and not s.despawned and s.level >= 1
+                    and getattr(self.db.shikigami[s.id], "defeated_actionable", False))
+
+    @staticmethod
+    def _has_haste(s: ShikigamiState) -> bool:
+        return Game._has_keyword(s, "haste") or Game._has_keyword(s, "permanent_haste")
+
+    @staticmethod
+    def _can_revive(s: ShikigamiState) -> bool:
+        return not Game._has_keyword(s, "no_revive")
 
     @staticmethod
     def _replace_action_invocation(s: ShikigamiState) -> str | None:
@@ -417,8 +430,9 @@ class Game:
                     # 10013199/10013198）+N 力量——本局永久光环、跨召唤保留、可叠加；
                     # 结附牌手而非式神，无 holder（scope="form" 条目记 holder 随形态离场移除）
                     for s in pl.shikigami:
-                        if not s.in_play or s.id not in aura.get("ids", ()):
-                            continue
+                        if ((not s.in_play and not self._defeated_actionable(s))
+                                or s.id not in aura.get("ids", ())):
+                            continue  # 气绝可行动实体仍获得按 id 匹配的光环（幽魂形态）
                         if kind == "ids_energy_power":
                             # 烟雾缭绕：匹配实体每有 divisor 点能量 +power（读实体自身能量）
                             s.ext["dyn_power"] += (s.energy // int(aura.get("divisor", 1))) \
@@ -759,6 +773,16 @@ class Game:
             methods.append(m)
         return methods
 
+    def card_target(self, p: PlayerState, cdef: CardDef,
+                    method: PlayMethod | None = None) -> TargetSpec:
+        target = method.target if method is not None and method.target is not None else cdef.target
+        card_type = method.card_type if method is not None and method.card_type else cdef.card_type
+        if target.kind == "none" and card_type == "combat" and cdef.shikigami is not None:
+            si = self._find_card_owner(p, cdef.shikigami)
+            if si is not None and "hunt" in self._card_keywords(p, cdef):
+                return TargetSpec(kind="choose", pool="enemy_shikigami")
+        return target
+
     def _base_method_replaced(self, p: PlayerState, si: int | None, cdef: CardDef) -> bool:
         """方式替换常规（全卡盘点(1) 黄金羽：觉醒能力在场时"使用时改为需要指定目标"）：
         任一带 replaces_base 标记的方式其门控（目前仅 requires_awaken）通过时，
@@ -821,6 +845,25 @@ class Game:
         （光环免费不占用瞬发名额，见 _effective_cost）。"""
         return "fast" in self._card_keywords(p, cdef, card) and not self._cost_zero_aura(p, cdef)
 
+    def _invocation_card_entries(self, p: PlayerState, cdef: CardDef):
+        pi = self.state.players.index(p)
+        overrides = p.ext.get("inv_override", {})
+        for si, holder in enumerate(p.shikigami):
+            for entry in list(holder.invocations):
+                idef = self.db.invocations.get(entry["name"])
+                if idef is None or not (idef.zero_orb_fast or idef.consume_on_play):
+                    continue
+                all_cards = overrides.get(entry["name"], {}).get("zero_orb_fast_all")
+                if not all_cards and not self._card_belongs_to(cdef, holder.id):
+                    continue
+                yield Ref(player=pi, shikigami=si), entry, idef
+
+    def _consume_card_invocations(self, p: PlayerState, cdef: CardDef) -> None:
+        for ref, entry, idef in list(self._invocation_card_entries(p, cdef)):
+            if idef.consume_on_play and entry in p.shikigami[ref.shikigami].invocations:
+                self._remove_invocation(p.shikigami[ref.shikigami], entry,
+                                        reason="使用卡牌", ref=ref)
+
     def _card_keywords(self, p: PlayerState, cdef: CardDef,
                        card: CardInstance | None = None) -> set[str]:
         """一张卡当前实际具有的关键字：定义 ∪ 实例修饰 ∪ 命中光环 ∪ 条件关键字
@@ -841,14 +884,20 @@ class Game:
             kws |= set(card.mods.get("keywords_add", []))
         for aura in self._match_auras(p, cdef):
             kws |= set(aura.get("keywords", []))
+        if p.orb == 0:
+            for _holder, _entry, idef in self._invocation_card_entries(p, cdef):
+                if idef.zero_orb_fast:
+                    kws.add("fast")
         for ck in cdef.conditional_keywords:
-            si = self._find_shikigami(p, cdef.shikigami) if cdef.shikigami else None
+            si = self._find_card_owner(p, cdef.shikigami) if cdef.shikigami else None
             if si is None:
                 continue
             st = p.shikigami[si]
             if ck.get("level_ge") is not None and st.level < int(ck["level_ge"]):
                 continue
             if ck.get("if_alive") and not st.in_play:
+                continue
+            if ck.get("if_defeated") and not st.defeated:
                 continue
             if ck.get("combat_nonempty") and p.combat_index is None:
                 continue  # 己方战斗区有人（闪烁型条件瞬发）
@@ -956,7 +1005,7 @@ class Game:
         if not store:
             return
         mat = card.mods.setdefault("_mat", {})
-        for key in ("enhance", "form_power_delta", "form_health_delta"):
+        for key in ("enhance", "form_power_delta", "form_health_delta", "damage_boost"):
             cur = int(store.get(key, 0))
             delta = cur - int(mat.get(key, 0))
             if delta:
@@ -1052,6 +1101,11 @@ class Game:
                 dyn += int(field.intensity)  # 触发来源幻境当前耐久（星轨）
             if raw.get("field_count") and game is not None and controller is not None:
                 dyn += len(game.state.players[controller].fields)  # 控制者幻境数（鲸骨·开）
+            if raw.get("friendly_defeated_count") and game is not None and controller is not None:
+                dyn += sum(1 for x in game.state.players[controller].shikigami
+                           if x.defeated and not x.despawned and x.level >= 1)
+            if raw.get("source_level") and s is not None:
+                dyn += s.level
             if raw.get("enhance") and card is not None:
                 dyn += int(card.mods.get("enhance", 0))
             if raw.get("shield_of") and s is not None:
@@ -1277,6 +1331,9 @@ class Game:
           手牌 → 该实例 mods["quest_done"] 置位，续跑挂起块。
         - kind="invocation_pick"（鬼切"选择一张鬼斩结附"）：choice 给出灵咒名
           → 对 pending 目标结附，续跑挂起块。
+        - kind="divine"：uid+zone(top/bottom) 逐张决定占卜牌位置，选择次序即同侧顺序。
+        - kind="effect_pick"：choice 给出尚未选过的效果 id，执行其参数化 steps。
+        - kind="hand_deck_pick"：uid 给出手牌，按 pending.position 置于牌顶/底。
         """
         pending = self.state.pending_choice
         if pending is None:
@@ -1304,6 +1361,15 @@ class Game:
             return
         if pending.get("kind") == "quest_complete_pick":
             self._cmd_quest_complete_choose(cmd, pending)
+            return
+        if pending.get("kind") == "divine":
+            self._cmd_divine_choose(cmd, pending)
+            return
+        if pending.get("kind") == "effect_pick":
+            self._cmd_effect_pick_choose(cmd, pending)
+            return
+        if pending.get("kind") == "hand_deck_pick":
+            self._cmd_hand_deck_pick_choose(cmd, pending)
             return
         if pending.get("kind") != "deck_top_pick":
             raise IllegalAction(f"未知选择类型: {pending.get('kind')}")
@@ -1355,6 +1421,63 @@ class Game:
         }
         self._log(f"{p.name} 检视牌库顶 {len(options)} 张牌（选择一张置入手牌）")
         return True
+
+    def _open_divine(self, ctx: ExecContext, target_player: int, count: int) -> bool:
+        from_shikigami = ctx.source is not None and ctx.source.shikigami is not None
+        bonus = sum(1 for s in self.state.players[ctx.controller].shikigami
+                    if from_shikigami and s.in_play and s.form is not None
+                    and "divine_bonus" in self.db.cards[s.form.id].tags)
+        p = self.state.players[target_player]
+        actual = min(len(p.deck), max(0, int(count) + bonus))
+        if actual <= 0:
+            self.emit("on_divine", player=target_player, source=ctx.source,
+                      source_player=ctx.controller, count=0)
+            return False
+        cards = list(p.deck[:actual])
+        self.state.pending_choice = {
+            "kind": "divine", "player": ctx.controller,
+            "target_player": target_player, "source_player": ctx.controller,
+            "source": ([ctx.source.player, ctx.source.shikigami]
+                       if ctx.source is not None else None),
+            "count": actual, "options": [c.uid for c in cards],
+            "previews": [{"uid": c.uid, "card_id": c.id} for c in cards],
+            "placements": [],
+        }
+        self._log(f"{self.state.players[ctx.controller].name} 为{p.name}占卜 {actual} 张牌")
+        return True
+
+    def _cmd_divine_choose(self, cmd: dict, pending: dict) -> None:
+        pi = cmd.get("player", self.state.active)
+        if pi != pending["player"]:
+            raise IllegalAction("不是你的选择（等待来源玩家作答）")
+        uid = cmd.get("uid")
+        if uid not in pending["options"]:
+            raise IllegalAction("不在本次占卜的牌之列")
+        zone = cmd.get("zone")
+        if zone not in ("top", "bottom"):
+            raise IllegalAction("占卜须指定置于牌顶或牌底")
+        pending["options"].remove(uid)
+        pending["previews"] = [x for x in pending["previews"] if x["uid"] != uid]
+        pending["placements"].append({"uid": uid, "zone": zone})
+        p = self.state.players[pending["target_player"]]
+        card = next(c for c in p.deck if c.uid == uid)
+        self._log(f"【{self.db.cards[card.id].name}】置于牌{'顶' if zone == 'top' else '底'}",
+                  owner=pi)
+        if pending["options"]:
+            return
+        top = [x["uid"] for x in pending["placements"] if x["zone"] == "top"]
+        bottom = [x["uid"] for x in pending["placements"] if x["zone"] == "bottom"]
+        chosen_uids = set(top + bottom)
+        selected = {c.uid: c for c in p.deck if c.uid in chosen_uids}
+        rest = [c for c in p.deck if c.uid not in chosen_uids]
+        p.deck[:] = ([selected[uid] for uid in top] + rest
+                     + [selected[uid] for uid in bottom])
+        src = pending.get("source")
+        source = Ref(player=src[0], shikigami=src[1]) if src else None
+        self.state.pending_choice = None
+        self.emit("on_divine", player=pending["target_player"], source=source,
+                  source_player=pending["source_player"], count=pending["count"])
+        self._resume_suspended()
 
     def _log_mulligan(self, player: PlayerState, remaining: int) -> None:
         pi = self.state.players.index(player)
@@ -1459,6 +1582,39 @@ class Game:
                   owner=pi)  # 生成/检索得手的是哪张牌仅所属方可见（改进②）
         if pending.get("unique_ext"):
             p.ext.setdefault(pending["unique_ext"], []).append(cdef.id)
+        self.state.pending_choice = None
+        self._resume_suspended()
+
+    def _cmd_effect_pick_choose(self, cmd: dict, pending: dict) -> None:
+        pi = cmd.get("player", self.state.active)
+        if pi != pending["player"]:
+            raise IllegalAction("不是你的选择（等待对应玩家作答）")
+        choice = cmd.get("choice")
+        if choice not in pending["options"]:
+            raise IllegalAction("不在尚未生效过的效果之列")
+        selected = next(c for c in pending["choices"] if c["id"] == choice)
+        p = self.state.players[pi]
+        p.ext.setdefault(pending["ledger"], []).append(choice)
+        self.state.pending_choice = None
+        block = EffectBlock(steps=[Step.model_validate(st) for st in selected.get("steps", [])])
+        self._resolve_block(block, ExecContext(controller=pi))
+        self._resume_suspended()
+
+    def _cmd_hand_deck_pick_choose(self, cmd: dict, pending: dict) -> None:
+        pi = cmd.get("player", self.state.active)
+        if pi != pending["player"]:
+            raise IllegalAction("不是你的选择（等待对应玩家作答）")
+        p = self.state.players[pi]
+        uid = cmd.get("uid")
+        card = next((c for c in p.hand if c.uid == uid), None)
+        if card is None:
+            raise IllegalAction("手牌中没有这张牌")
+        position = pending["position"]
+        self.move_card(p, card, "deck")
+        if position == "top":
+            p.deck.insert(0, p.deck.pop())
+        self._log(f"{p.name} 将一张手牌置于牌{'顶' if position == 'top' else '底'}",
+                  owner=pi)
         self.state.pending_choice = None
         self._resume_suspended()
 
@@ -1664,19 +1820,20 @@ class Game:
         p.orb = 0
         if old != 0:
             self.emit("on_orb_changed", player=pi, old=old, new=0, reason="清空鬼火")
-        p.orb = 0
-        if old != 0:
-            self.emit("on_orb_changed", player=pi, old=old, new=0, reason="清空鬼火")
 
     def _pay_orb(self, p: PlayerState, pi: int, cost: int, reason: str) -> None:
         """支付鬼火（使用牌/出击/响应的消耗）：变化后 emit on_orb_changed（old→new）。
-        即时时机——付费点先于效果结算，"鬼火变为 1"类响应可插入于效果之前。"""
+        即时时机——付费点先于效果结算，"鬼火变为 1"类响应可插入于效果之前。
+        任一方场上有 clear_orb_on_spend 幻境时，实际付费后清空付费方鬼火。"""
         if cost <= 0:
             return
         old = p.orb
         p.orb = max(0, p.orb - cost)
         if p.orb != old:
             self.emit("on_orb_changed", player=pi, old=old, new=p.orb, reason=reason)
+        if cost > 0 and any("clear_orb_on_spend" in self.db.cards[f.card.id].tags
+                            for pl in self.state.players for f in pl.fields):
+            self._clear_orb(p, pi)
 
     # ---------- 能量（不夜之火批次；上限 10、气绝保留） ----------
 
@@ -1899,7 +2056,8 @@ class Game:
             s = p.shikigami[si]
             if s.stuns:
                 return f"{sname} 眩晕中"
-            if s.defeated and not self._playable_when_defeated(cdef, card):
+            if (s.defeated and not self._defeated_actionable(s)
+                    and not self._playable_when_defeated(cdef, card)):
                 fdp_cost = self._form_death_play_cost(p, si, cdef)
                 if fdp_cost is None or not self._can_pay_energy(p, si, fdp_cost):
                     return f"{sname} 气绝中"
@@ -2132,7 +2290,7 @@ class Game:
                 raise IllegalAction(f"【{cdef.name}】没有使用方式「{method_id}」")
         # 生效的等级要求与目标（使用方式可覆盖）；生效类型 = 方式类型覆盖或卡牌主类型
         eff_level = method.level if (method and method.level is not None) else cdef.level
-        eff_target = method.target if (method and method.target is not None) else cdef.target
+        eff_target = self.card_target(p, cdef, method)
         eff_type = method.card_type if (method and method.card_type) else cdef.card_type
         # 所属式神检查（中立牌无从属式神，跳过；气绝时可用看卡牌标记，与是否响应无关）
         si: int | None = None
@@ -2150,7 +2308,8 @@ class Game:
             s = p.shikigami[si]
             if s.stuns:
                 raise IllegalAction(f"{sname} 眩晕中，不能使用其卡牌")
-            if s.defeated and not self._playable_when_defeated(cdef, card):
+            if (s.defeated and not self._defeated_actionable(s)
+                    and not self._playable_when_defeated(cdef, card)):
                 # 气绝形态使用（觉醒·小鹿男旗标）：形态牌 + 旗标持有者 + 能量可付则放行
                 fdp_cost = self._form_death_play_cost(p, si, cdef)
                 if fdp_cost is None or not self._can_pay_energy(p, si, fdp_cost):
@@ -2247,6 +2406,7 @@ class Game:
         if self._fast_applies(p, cdef, card):
             p.fast_used = True
         self._pay_orb(p, self.state.active, cost, reason="使用卡牌")
+        self._consume_card_invocations(p, cdef)
         if burst_all:
             # 爆能 X：快照当前能量为 X（{"burst_x": true} 读取点），随后全部支付
             energy_cost = p.shikigami[si].energy
@@ -2674,29 +2834,48 @@ class Game:
             kind = "shield" if shield > 0 else "fragile"
             self._change_shield(ref, abs(shield), "combat_card", kind=kind, visual=False)
 
+    def _combat_card_keywords(self, p: PlayerState, cdef: CardDef,
+                              s: ShikigamiState) -> set[str]:
+        keywords = self._card_keywords(p, cdef)
+        for ck in cdef.conditional_remove_keywords:
+            if ck.get("if_defeated") and not s.defeated:
+                continue
+            if ck.get("if_alive") and not s.in_play:
+                continue
+            keywords.discard(ck["keyword"])
+        return keywords
+
     def _resolve_combat_card(self, p: PlayerState, si: int, card: CardInstance,
                              cdef: CardDef, method: PlayMethod | None,
                              chosen: list[Ref] | None = None,
-                             from_response: bool = False) -> None:
+                             from_response: bool = False,
+                             from_reuse: bool = False) -> None:
         """战斗牌完整事件流程：获得战力/护甲、牌移至墓地、战斗（移入战斗区、战斗前、战斗伤害、战斗后）。
 
         战斗牌提供的力量（战力）在战斗后清除；提供的护甲/破甲会保留，并按即时时机
         发出 on_shield_changed 事件。追猎战斗牌以选择目标为战斗目标（有目标的非出击战斗；
         必须选择一名合法敌方式神——无合法目标时该牌不能使用）。
         from_response=True（响应方式使用，不夜之舞全卡盘点）：仅非响应方式使用战斗牌
-        才消耗出击加成——响应使用跳过 _consume_assault_boosts。
+        才消耗出击加成——响应使用跳过 _consume_assault_boosts。from_reuse=True 时按
+        自动再次使用处理，不消耗出击加成，且不再提取 on_defeat 复用。
         """
         s = p.shikigami[si]
-        defeated_entry = not s.in_play
+        defeated_entry = not s.in_play and not self._defeated_actionable(s)
         if defeated_entry and not (s.defeated and self._playable_when_defeated(cdef, card)):
             raise IllegalAction(f"{self.db.shikigami[s.id].name} 未在场，"
                                 f"无法使用战斗牌【{cdef.name}】")
         # 气绝时可用的战斗牌（不玩了啦"气绝时可用，复活跳跳妹妹"，定案(14)）：
         # 气绝中不获得战力/护甲——先结算卡面效果，结算完未气绝则补齐战力/护甲并
         # 正常发起战斗；仍未气绝则牌入墓地、不发起战斗（不崩守卫）
-        tgt = method.target if (method and method.target is not None) else cdef.target
+        tgt = self.card_target(p, cdef, method)
         hunt_target: Ref | None = None
-        if "hunt" in cdef.keywords:
+        combat_keywords = self._combat_card_keywords(p, cdef, s)
+        removed_keywords = {
+            ck["keyword"] for ck in cdef.conditional_remove_keywords
+            if not (ck.get("if_defeated") and not s.defeated)
+            and not (ck.get("if_alive") and not s.in_play)
+        }
+        if "hunt" in combat_keywords:
             if not chosen:
                 raise IllegalAction("追猎战斗牌需要选择一名敌方式神为目标")
             hunt_target = chosen[0]
@@ -2715,7 +2894,7 @@ class Game:
         # 效果块中的 grant_keyword step = 战斗作用域条件授予（致命诱惑/义道），
         # battle_immunity step 可带 Step.condition（鸩羽的条件免疫），convert_damage step =
         # 毒蚀伤害→破甲转化、counter_piercing step = 反击贯通——均在此提取，不再按普通 step 执行
-        grants = tuple((k, None) for k in cdef.keywords if k not in CARD_LEVEL_KEYWORDS)
+        grants = tuple((k, None) for k in combat_keywords if k not in CARD_LEVEL_KEYWORDS)
         grants += tuple(((st.model_extra or {}).get("keyword"), st.condition)
                         for st in block.steps if st.op == "grant_keyword")
         imms = tuple((bool((st.model_extra or {}).get("nested", False)), st.condition,
@@ -2725,6 +2904,9 @@ class Game:
                         for st in block.steps if st.op == "multi_strike"), 1)
         convert = any(st.op == "convert_damage" for st in block.steps)
         counter_piercing = any(st.op == "counter_piercing" for st in block.steps)
+        reuse_defeat = not from_reuse and any(
+            st.op == "reuse_card" and (st.model_extra or {}).get("on_defeat")
+            for st in block.steps)
         def finish() -> None:
             # rules.md 第十三章战斗牌分支：战斗牌先移至墓地，再发起战斗（战斗中的墓地计数等效果可见此牌）
             self.move_card(p, card, "graveyard")
@@ -2739,7 +2921,7 @@ class Game:
                 self._visual_stat(atk_ref)
             # 战斗牌消耗鼓舞（boost_on_combat_card 旗标，觉醒·不知火类）：正常战斗牌不消耗；
             # 响应方式使用不消耗（不夜之舞"非响应方式使用战斗牌时"口径，全卡盘点）
-            if not from_response and any(
+            if not from_response and not from_reuse and any(
                     f.get("kind") == "combat_card" for f in p.ext.get("boost_flags", [])):
                 self._consume_assault_boosts(p, atk_ref, s)
             rep_inv = self._replace_action_invocation(s)
@@ -2760,7 +2942,8 @@ class Game:
                                  temp_grants=tuple(cdef.temp_grants), convert=convert,
                                  counter_piercing=counter_piercing,
                                  target=hunt_target, origin="card", strikes=strikes,
-                                 card_power=power)
+                                 card_power=power, remove_keywords=tuple(removed_keywords),
+                                 reuse_on_defeat=card if reuse_defeat else None)
             s.combat_power = 0
 
         # 其它效果步（千羽风之舞的"生成金风流羽"为首个）：战力/护甲与上述专用提取步
@@ -2779,6 +2962,8 @@ class Game:
             if st.op in ("grant_keyword", "battle_immunity", "convert_damage",
                          "counter_piercing", "attack_buff", "multi_strike"):
                 continue  # 战斗流程专用步：已提取绑定战斗上下文 / 既有挂账路径
+            if st.op == "reuse_card" and (st.model_extra or {}).get("on_defeat"):
+                continue
             effect_steps.append(st)
         self._resolve_block(block.model_copy(update={"steps": effect_steps}), ctx)
         if self.state.pending_choice is not None:
@@ -3378,7 +3563,9 @@ class Game:
                         origin: str = "effect",
                         strikes: int = 1,
                         ignore_veil: bool = False,
-                        card_power: int = 0) -> None:
+                        card_power: int = 0,
+                        remove_keywords: tuple[str, ...] = (),
+                        reuse_on_defeat: CardInstance | None = None) -> None:
         """通用战斗流程（docs/rules.md 第四章）。复用于出击指令与战斗牌。
 
         战斗上下文：压栈新 battle id。grant_keywords 为战斗牌等授予攻击者的关键字实例
@@ -3461,7 +3648,8 @@ class Game:
         refresh_attacker = bool(card_power or attacker.combat_power or attacker.attack_buffs)
         try:
             completed = self._battle_flow(atk_ref, attacker, move=move, target=target,
-                                          origin=origin, ignore_veil=ignore_veil)
+                                          origin=origin, ignore_veil=ignore_veil,
+                                          remove_keywords=remove_keywords)
         finally:
             # 终止点（rules.md 第四章战斗步骤）：移除本战斗授予的关键字实例与免疫条目
             for ref, kw, cls in grants:
@@ -3488,6 +3676,8 @@ class Game:
             # 反制挂账随战斗终止清除该攻击者的残留条目（罗城门：未击杀即过期）
             self._counter_watches[:] = [w for w in self._counter_watches
                                         if w["attacker"] != atk_ref]
+            defeated_during = atk_ref in self._battle_defeated.get(bid, [])
+            self._battle_defeated.pop(bid, None)
             self._battle_stack.pop()
             self._settle("—— 战斗结束 ——")
             # 攻击者"直到攻击后"的临时强化在此结束；keep_attack_buffs（残心）跳过核销
@@ -3510,6 +3700,10 @@ class Game:
             # 延时发起的打击不继承本次攻击增益——裁决(2) 影杀次序）
             self.emit("on_battle_end", attacker=atk_ref, battle=bid)
         self._drain_queue()
+        if reuse_on_defeat is not None and defeated_during:
+            actions.ACTIONS["reuse_card"](
+                self, ExecContext(controller=atk_ref.player, source=atk_ref,
+                                  card=reuse_on_defeat), targets=[])
         # scope="battle" 延迟能力过期（麓鸣·轰"本次攻击后"，裁决(10)）：本次战斗
         # 结束（含被取消/过早终止——completed 为假、未发 on_battle_end）即清除该
         # 攻击者名下的残留条目，不带到其后的战斗
@@ -3547,7 +3741,8 @@ class Game:
 
     def _battle_flow(self, atk_ref: Ref, attacker: ShikigamiState, *, move: bool,
                      target: Ref | None = None, origin: str = "effect",
-                     ignore_veil: bool = False) -> bool:
+                     ignore_veil: bool = False,
+                     remove_keywords: tuple[str, ...] = ()) -> bool:
         """战斗步骤：战斗准备前 → 战斗准备（移动/确定目标）→（被）攻击时 → 先攻阶段 → 交战阶段 → 战斗后。
 
         返回值：完整走完"战斗后"时机且攻击未被替换（烬染不夜）则 True——裁决(10)
@@ -3603,23 +3798,26 @@ class Game:
         self.emit("on_before_battle_prep", attacker=atk_ref, origin=origin,
                   battle=self._battle_stack[-1])
         self._drain_queue()
-        if attacker.defeated or attacker.despawned:
+        if attacker.despawned or (attacker.defeated and not self._defeated_actionable(attacker)):
             self._log("攻击方在战斗准备前气绝/离场，战斗中止")
             return
         # ---- 战斗准备：移动攻击者（具有远程则不移动）；攻击者气绝则终止 ----
         if move and not remote and p.combat_index != atk_ref.shikigami:
             self._enter_combat(p, atk_ref.shikigami)
-        if attacker.defeated or attacker.despawned:
+        if attacker.despawned or (attacker.defeated and not self._defeated_actionable(attacker)):
             self._log("攻击方在战斗准备阶段气绝/离场，战斗中止")
             return
         # ---- 确定被攻击者：战斗目标 / 直击改牌手（确定目标前1）/ 敌方战斗区式神 ----
         if target is not None:
             vic_idx = target.shikigami
-        elif self._has_keyword(attacker, "direct"):
+        elif self._has_keyword(attacker, "direct") and "direct" not in remove_keywords:
             vic_idx = None  # 直击：无目标的战斗被攻击者改为敌方牌手（追猎已选目标则覆盖直击）
             self._log(f"{self.db.shikigami[attacker.id].name} 的【直击】生效，被攻击者改为对方牌手")
         else:
             vic_idx = d.combat_index
+            if vic_idx is not None and getattr(
+                    self.db.shikigami[d.shikigami[vic_idx].id], "cannot_block", False):
+                vic_idx = None
         # ---- （被）攻击时（即时时机）----
         cancel_marker = {"cancelled": False}  # 取消本次攻击旗标（cancel_attack 响应置位）
         replace_marker = {"active": False}    # 攻击替换旗标（attack_replace 能力置位）
@@ -3636,15 +3834,19 @@ class Game:
             d = self.state.players[def_pi]
             vic_idx = override.shikigami
             self._log("本次战斗的被攻击目标已改写")
-        if attacker.defeated or attacker.despawned:
+        if attacker.despawned or (attacker.defeated and not self._defeated_actionable(attacker)):
             self._log("攻击方在伤害结算前气绝/离场，战斗中止")
             return
         if cancel_marker["cancelled"]:
             return  # 攻击被取消（鸦羽疾走）：战斗终止，已付出击次数/鬼火不退
         # （被）攻击时结算后敌方战斗区可能已变：无目标的战斗被攻击者随之变更
         # （rules.md「被攻击者随敌方战斗区式神改变而变更」）；有目标/直击者不变
-        if target is None and not self._has_keyword(attacker, "direct"):
+        if (target is None
+                and (not self._has_keyword(attacker, "direct") or "direct" in remove_keywords)):
             vic_idx = d.combat_index
+            if vic_idx is not None and getattr(
+                    self.db.shikigami[d.shikigami[vic_idx].id], "cannot_block", False):
+                vic_idx = None
         # 战斗牌条件授予/免疫的"确定战斗目标后"求值（全卡盘点(4)(7)：鸩羽条件免疫/
         # 致命诱惑条件吸血——白骨之盾响应获护甲失去破甲则不免疫；甜蜜的负担换人按
         # 实际交战另一方判定）
@@ -3771,7 +3973,7 @@ class Game:
                     elif not combo:
                         self._log("被攻击方气绝，战斗终止")
                         return
-                if attacker.defeated or attacker.despawned:
+                if attacker.despawned or (attacker.defeated and not self._defeated_actionable(attacker)):
                     self._log("攻击方在先攻阶段气绝/离场，战斗终止")
                     return
             # ---- 交战阶段：具有先攻（非连击）的角色不再造成战斗伤害；远程不受反击 ----
@@ -3798,7 +4000,7 @@ class Game:
             for _ in range(strike_n - 1):
                 if self.state.pending_end:
                     return
-                if attacker.defeated or attacker.despawned:
+                if attacker.despawned or (attacker.defeated and not self._defeated_actionable(attacker)):
                     break
                 if vic_idx is not None and d.shikigami[vic_idx].defeated:
                     if piercing:
@@ -3818,15 +4020,36 @@ class Game:
         # 攻击替换（烬染不夜）视为本次攻击未正常完成：不发 on_battle_end（裁决(10)）
         return not replace_marker["active"]
 
-    def assault_error(self, pi: int, index: int, *, check_orb: bool = True) -> str | None:
+    def _invocation_assault_entry(self, pi: int) -> tuple[str, Ref, dict] | None:
+        p = self.state.players[pi]
+        if p.assaults_left > 0:
+            return None
+        for si, holder in enumerate(p.shikigami):
+            if not holder.in_play or holder.form is None:
+                continue
+            for tag in self.db.cards[holder.form.id].tags:
+                if not tag.startswith("assault_invocation:"):
+                    continue
+                name = tag.split(":", 1)[1]
+                entry = next((e for e in holder.invocations if e["name"] == name), None)
+                if entry is not None:
+                    return name, Ref(player=pi, shikigami=si), entry
+        return None
+
+    def invocation_assault_option(self, pi: int) -> str | None:
+        found = self._invocation_assault_entry(pi)
+        return found[0] if found is not None else None
+
+    def assault_error(self, pi: int, index: int, *, check_orb: bool = True,
+                      use_invocation: str | None = None) -> str | None:
         """返回出击合法性错误；不检查阶段与目标，不变更状态。"""
         p = self.state.players[pi]
         if not 0 <= index < len(p.shikigami):
             return "式神序号无效"
         s = p.shikigami[index]
-        if s.defeated or s.despawned:
+        if s.despawned or (s.defeated and not self._defeated_actionable(s)):
             return f"{self.db.shikigami[s.id].name} 无法行动（气绝/已离场）"
-        if not s.in_play:
+        if not s.in_play and not self._defeated_actionable(s):
             return f"{self.db.shikigami[s.id].name} 未在场（0 级），不能出击"
         if getattr(self.db.shikigami[s.id], "no_attack", False):
             return f"{self.db.shikigami[s.id].name} 不能发动攻击"
@@ -3834,13 +4057,17 @@ class Game:
             return "牌手眩晕中，己方所有式神不能出击"
         if s.stuns:
             return f"{self.db.shikigami[s.id].name} 眩晕中，不能出击"
+        invocation_assault = self._invocation_assault_entry(pi)
+        if use_invocation is not None and (
+                invocation_assault is None or invocation_assault[0] != use_invocation):
+            return "没有可用于额外出击的对应灵咒"
         # 能量出击（energy_assault 旗标，不知火类）：无出击次数且无鬼火时可耗能量出击
         ea = p.ext.get("energy_assault")
         energy_assault = bool(
-            ea and p.assaults_left < 1 and p.orb < 1
+            ea and p.assaults_left < 1 and p.orb < 1 and invocation_assault is None
             and ea.get("holder") == [pi, index]
             and self._can_pay_energy(p, index, int(ea.get("cost", 3))))
-        if p.assaults_left < 1 and not energy_assault:
+        if p.assaults_left < 1 and not energy_assault and invocation_assault is None:
             return "本回合已没有出击次数"
         # 激怒：己方存在"被激怒且满足出击合法性（在场 + 有出击次数）"的式神时，
         # 其他无激怒的式神不能出击（简化：不查鬼火/眩晕，rules.md ch4/11）
@@ -3852,7 +4079,8 @@ class Game:
         if (p.combat_index != index and not self._has_keyword(s, "remote")
                 and self._combat_zone_locked(pi)):
             return "尘缚之阵：准备区式神不能发起不具有远程的战斗"
-        if check_orb and not energy_assault and not self._has_keyword(s, "haste"):
+        if (check_orb and not energy_assault and invocation_assault is None
+                and not self._has_haste(s)):
             need = 2 if self._has_keyword(s, "extra_orb_cost") else 1
             if p.orb < need:
                 return f"出击需要 {need} 点鬼火（现有 {p.orb}）"
@@ -3869,12 +4097,17 @@ class Game:
         p = self.current
         i = cmd.get("index")
         s = self._own_shikigami(p, i)
-        error = self.assault_error(self.state.active, i, check_orb=False)
+        requested_invocation = cmd.get("use_invocation")
+        error = self.assault_error(self.state.active, i, check_orb=False,
+                                   use_invocation=requested_invocation)
         if error is not None:
             raise IllegalAction(error)
+        invocation_assault = self._invocation_assault_entry(self.state.active)
+        if requested_invocation is not None and invocation_assault is None:
+            raise IllegalAction("没有可用于额外出击的对应灵咒")
         ea = p.ext.get("energy_assault")
         energy_assault = bool(
-            ea and p.assaults_left < 1 and p.orb < 1
+            ea and p.assaults_left < 1 and p.orb < 1 and invocation_assault is None
             and ea.get("holder") == [self.state.active, i]
             and self._can_pay_energy(p, i, int(ea.get("cost", 3))))
         # 追猎：持追猎的式神主动出击可任选一名合法敌方式神为战斗目标（不选 = 无目标战斗，
@@ -3904,11 +4137,16 @@ class Game:
                         self, "enemy_shikigami", self.state.active, targeted=True)):
                 raise IllegalAction("追猎出击须以一名合法敌方式神为目标")
             target = want
-        if energy_assault:
+        if invocation_assault is not None:
+            inv_name, holder_ref, entry = invocation_assault
+            holder = self.state.players[holder_ref.player].shikigami[holder_ref.shikigami]
+            self._remove_invocation(holder, entry, reason="额外出击", ref=holder_ref)
+            self._log(f"{self.db.shikigami[s.id].name} 移除【{inv_name}】进行额外出击")
+        elif energy_assault:
             self._spend_energy(p, i, int(ea.get("cost", 3)))
             self._log(f"{self.db.shikigami[s.id].name} 消耗 {int(ea.get('cost', 3))} 点能量出击")
         # 迅捷：出击事件的鬼火消耗处不消耗鬼火，随后失去一个一次性迅捷（永久迅捷不移除）
-        elif self._has_keyword(s, "haste"):
+        elif self._has_haste(s):
             if "haste" in s.one_shot_keywords:
                 s.one_shot_keywords.remove("haste")
                 entries = p.ext.get("turn_keyword_grants", [])
@@ -3926,7 +4164,7 @@ class Game:
             if p.orb < need:
                 raise IllegalAction(f"出击需要 {need} 点鬼火（现有 {p.orb}）")
             self._pay_orb(p, self.state.active, need, reason="出击")
-        if not energy_assault:
+        if not energy_assault and invocation_assault is None:
             p.assaults_left -= 1
         atk_ref = Ref(player=self.state.active, shikigami=i)
         self._quest_tick(self.state.active, "assault")  # 委托账本：出击两次类
@@ -4127,6 +4365,29 @@ class Game:
         self._register_ability_countdown(pi, i)  # 能力后进场（替换物无能力块时为空操作）
         if previous != b.countdown:
             self._visual_countdown(Ref(player=pi, shikigami=i))
+
+    def _defeat_transform(self, p: PlayerState, pi: int, i: int, into: int) -> None:
+        """气绝后变形：保留气绝状态与复活倒计时，归零时还原快照并复活。"""
+        d = self.db.shikigami[into]
+        if d.kind != "transform":
+            raise ValueError(f"气绝变形实体 {into} 须为 kind=transform")
+        s = p.shikigami[i]
+        snapshot = s.model_dump(exclude={"transform_origin", "coffin_origin", "defeat_origin"})
+        b = ShikigamiState(
+            id=into, kind="transform", faction=d.faction, perm_faction=d.faction,
+            level=s.level, home_slot=s.home_slot,
+            entry_order=max(x.entry_order for x in p.shikigami) + 1,
+            base_power=d.power, base_health=d.health, health=0,
+            defeated=True, revive_countdown=s.revive_countdown,
+            awakened=s.awakened, defeat_origin=snapshot,
+            ext={"max_power": d.power},
+            perm_keywords=list(dict.fromkeys([*d.keywords, *s.perm_keywords])))
+        p.shikigami[i] = b
+        self._log(f"气绝的{self.db.shikigami[s.id].name} 变为 {d.name}")
+        self._settle(f"【变形】气绝的{self.db.shikigami[s.id].name} 变为 {d.name}"
+                     f"（保留复活倒计时 {b.revive_countdown}）")
+        self._register_ability_countdown(pi, i)
+        self._visual_countdown(Ref(player=pi, shikigami=i))
 
     def _to_coffin(self, p: PlayerState, pi: int, i: int, into: int,
                    *, keep_combat: bool = False) -> None:
@@ -4497,6 +4758,14 @@ class Game:
             return until is not None and p.turn_count >= int(until)
         return e.get("turn") != p.turn_count  # 普通眩晕：非本回合施加的解除
 
+    def _record_turn_start_defeated(self) -> None:
+        snapshot = {f"{pi}:{si}": s.defeated
+                    for pi, pl in enumerate(self.state.players)
+                    for si, s in enumerate(pl.shikigami)}
+        for pl in self.state.players:
+            pl.ext["prev_turn_start_defeated"] = pl.ext.get("turn_start_defeated")
+            pl.ext["turn_start_defeated"] = dict(snapshot)
+
     def _start_turn(self) -> None:
         """回合开始阶段（对应 docs/rules.md「单个回合流程」）。
 
@@ -4561,6 +4830,7 @@ class Game:
                 self._clear_ext(s, CLEAR_ANY_TURN_START)
                 s.immunities[:] = [e for e in s.immunities
                                    if "turn" not in e or e["turn"] == self.state.turn]
+        self._record_turn_start_defeated()
         self._turn_start_revive(p, pi)
         self._turn_start_gain_orb(p, first, pi)
         pending_retreat = self._turn_start_schedule_retreat(p)
@@ -4836,9 +5106,18 @@ class Game:
             self._visual_countdown(Ref(player=pi, shikigami=si))
 
     def _revive(self, p: PlayerState, pi: int, i: int, source: Optional[Ref] = None, reason: str = "倒计时") -> None:
-        """复活一名己方式神（倒计时归零/复活类 op 共用）：回满生命、重注册倒计时
-        能力、发出 on_shikigami_revived（source=复活来源）。"""
+        """复活一名己方式神（倒计时归零/复活类 op 共用）：先检查 no_revive，
+        气绝变形实体按 defeat_origin 还原，再回满生命、重注册能力并发复活事件。"""
         s = p.shikigami[i]
+        if not self._can_revive(s):
+            return
+        if s.defeat_origin is not None:
+            original = ShikigamiState.model_validate(s.defeat_origin)
+            original.entry_order = max(x.entry_order for x in p.shikigami) + 1
+            p.shikigami[i] = original
+            self._log(f"{self.db.shikigami[s.id].name} 还原为 "
+                      f"{self.db.shikigami[original.id].name}")
+            s = original
         s.defeated = False
         s.revive_countdown = 0
         s.health = s.max_health
@@ -4857,6 +5136,10 @@ class Game:
         """回合开始阶段 step 3：已气绝己方式神倒计时 -1，归零复活。"""
         for i, s in enumerate(p.shikigami):
             if s.defeated and not s.despawned and s.level >= 1:
+                if not self._can_revive(s):
+                    if s.defeat_origin is not None:
+                        s.revive_countdown = 0
+                    continue
                 s.revive_countdown -= 1
                 self._visual_countdown(Ref(player=pi, shikigami=i),
                                        revive_pending=s.revive_countdown <= 0)
@@ -5726,6 +6009,8 @@ class Game:
             for pd in list(self.queue)[qmark:])
         s.defeated = True
         s.dying = False  # 濒死标记在气绝时清除
+        if self._battle_stack:
+            self._battle_defeated.setdefault(self._battle_stack[-1], []).append(ref)
         self._clear_countdown(s)  # 气绝清除倒计时能力（大天狗记录的法术随之丢失，复活后不再具有）
         self._clear_ability_card_auras(owner, ref.player, ref.shikigami)  # 能力离场：其授予的 ability 光环移除
         # 气绝清除的 ext 键（EXT_KEYS 登记表 on_defeat 时机：recorded_card 大天狗记录、
@@ -5739,6 +6024,9 @@ class Game:
         inv_snapshot = [e["name"] for e in s.invocations]
         self._detach_invocations(s, reason="气绝")  # 灵咒随气绝移除（身材光环层随之失效）
         s.temp_power = 0  # 临时修正气绝时清除（复活只保留永久修正）
+        # 同步移除战斗力量挂账，避免终止点二次扣减或扣到同座次新实体。
+        for pending_power in self._battle_temp_power.values():
+            pending_power[:] = [entry for entry in pending_power if entry[0] != ref]
         # 本回合力量挂账同步清除，避免负增益在回合开始核销时反向变成复活后加成。
         s.ext.pop("turn_power", None)
         s.temp_health = 0
@@ -5823,6 +6111,9 @@ class Game:
                 controller=ref.player, source=ref,
                 event={"name": "on_shikigami_defeated", "victim": ref,
                        "player": ref.player})))
+        defeat_into = getattr(self.db.shikigami[s.id], "defeat_into", None)
+        if defeat_into is not None and s.defeated and not s.despawned:
+            self._defeat_transform(owner, ref.player, ref.shikigami, int(defeat_into))
 
     # ==================== 幻境（card_type="field"）管线 ====================
 
@@ -6458,7 +6749,7 @@ class Game:
                     continue  # 倒计时能力块不作事件监听（由倒计时框架归零时结算）
                 if ability.when != event["name"]:
                     continue
-                if not s.in_play:
+                if not s.in_play and not self._defeated_actionable(s):
                     # 离场（despawned）恒不触发；气绝者仅 trigger_when_defeated 标记的能力
                     # 触发（觉醒·犬神"气绝时也能触发"）；0 级未在场仅 trigger_when_not_in_play
                     # 标记的能力触发（书翁/三尾狐类）
@@ -6622,8 +6913,9 @@ class Game:
             s = p.shikigami[si]
             if s.stuns:
                 return True  # 眩晕式神不能响应使用其卡牌
-            if s.defeated and not self._playable_when_defeated(cdef, ctx.card) \
-                    and not cdef.response_when_defeated:
+            if (s.defeated and not self._defeated_actionable(s)
+                    and not self._playable_when_defeated(cdef, ctx.card)
+                    and not cdef.response_when_defeated):
                 return True
             if not s.defeated and cdef.only_when_defeated:
                 return True  # "仅在气绝时可用"：复查时存活不可用（心即归处）
@@ -6642,6 +6934,7 @@ class Game:
             self._log(f"{p.name} 鬼火不足，响应牌【{cdef.name}】未能触发")
             return True
         self._pay_orb(p, ctx.controller, cost, reason="响应使用")
+        self._consume_card_invocations(p, cdef)
         if self._fast_applies(p, cdef, ctx.card):
             p.fast_used = True
         if cdef.options and cdef.card_type != "reinforce":
@@ -7139,19 +7432,24 @@ class Game:
     def _find_card_owner(self, p: PlayerState, defn_id: int) -> int | None:
         """卡牌所属式神的座次：按数据 id 直查；查不到时查式神替换标记
         （ext["replace_owner"]，觉醒·番茄——替换物承继原式神的全部卡牌使用权，
-        以替换物座次为来源）。变形物（transform_owner）不在此列——变形中不能使用
-        原式神的牌。"""
+        以替换物座次为来源）；气绝变形实体经 defeat_origin 找回原式神。普通变形物
+        （transform_owner）不在此列——变形中不能使用原式神的牌。"""
         si = self._find_shikigami(p, defn_id)
         if si is not None:
             return si
+        replaced = next((j for j, st in enumerate(p.shikigami)
+                         if st.ext.get("replace_owner") == defn_id), None)
+        if replaced is not None:
+            return replaced
         return next((j for j, st in enumerate(p.shikigami)
-                     if st.ext.get("replace_owner") == defn_id), None)
+                     if st.defeat_origin is not None
+                     and st.defeat_origin.get("id") == defn_id), None)
 
     def _own_shikigami(self, p: PlayerState, i: int) -> ShikigamiState:
         if not 0 <= i < len(p.shikigami):
             raise IllegalAction("式神序号无效")
         s = p.shikigami[i]
-        if s.defeated or s.despawned:
+        if s.despawned or (s.defeated and not self._defeated_actionable(s)):
             raise IllegalAction(f"{self.db.shikigami[s.id].name} 无法行动（气绝/已离场）")
         return s
 

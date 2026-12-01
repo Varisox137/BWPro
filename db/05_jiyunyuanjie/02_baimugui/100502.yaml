@@ -1,0 +1,15 @@
+id: 100502
+name: 百目鬼
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      faction: 青岚
+      power: 2
+      health: 5
+      ability:
+        when: on_divine
+        condition: {source_side: friendly}
+        steps:
+          - {op: damage, amount: 1, target: {kind: all, pool: projectile}}
+      text: "每当己方式神[占卜]时，[投射]：{造成1点伤害。}"

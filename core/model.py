@@ -126,6 +126,8 @@ class ShikigamiState(BaseModel):
     # ShikigamiState dump，不含 transform_origin/coffin_origin——非变形快照还原语义：
     # 倒计时归零 = 移除棺材并按正常复活进场；棺材被击杀 = 原式神保持气绝、
     # 按正常气绝倒计时复活。engine._to_coffin / coffin_revive 通道，04 沧海刀鸣）
+    defeat_origin: dict | None = None  # 气绝变形实体的原式神快照（气绝结算完成后）：
+    # 保留气绝状态与复活倒计时，倒计时归零还原并复活；defeated_actionable 实体可局部行动
     invocations: list[dict[str, Any]] = Field(default_factory=list)  # 结附的灵咒条目：
     # {"name", "player"（来源所属牌手）, "source": Ref|None（来源式神）,
     # "uid": int（条目身份，on_invocation_attached 载荷）,
@@ -375,9 +377,9 @@ class GameState(BaseModel):
     log_vis: list[int | None] = Field(default_factory=list)  # 与 log 逐条对齐的可见性（None=双方；int=仅该方）
     settle_vis: list[int | None] = Field(default_factory=list)  # 与 settle_log 逐条对齐（同上）
     temp_grants: list[TempGrant] = Field(default_factory=list)  # 一次性临时触发注册表
-    pending_choice: dict | None = None  # 结算中交互选择（青灯夜谈 deck_top_pick：
-    # {"kind", "player", "options": [uid], "remaining", "clear_orb"}）；挂起期间只接受
-    # choose 指令；options 对非选择方脱敏（server/room.py sanitize_state）。块续点
+    pending_choice: dict | None = None  # 结算中交互选择（deck_top_pick/divine/effect_pick 等）：
+    # 通用 {"kind", "player", "options"}，按 kind 附加 uid/choice/zone 作答参数；
+    # 挂起期间只接受 choose 指令；options/previews 对非选择方脱敏（server/room.py）。块续点
     # （Game._suspended）为内存态不序列化——断线重连后挂起块不续跑（已知限制）
 
     def next_emit_seq(self) -> int:

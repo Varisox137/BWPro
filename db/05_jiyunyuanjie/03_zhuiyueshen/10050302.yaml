@@ -1,0 +1,15 @@
+id: 10050302
+name: 满月
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 1
+      target: {kind: choose, pool: any_shikigami}
+      effects:
+        steps:
+          - {op: detach_invocation, all: true, from_targets: true}
+          - {op: heal, full: true}
+      text: "移除一个式神上的所有灵咒，为其恢复所有生命。"

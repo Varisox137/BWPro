@@ -1,0 +1,14 @@
+id: 10050301
+name: 月海潮生
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 1
+      effects:
+        steps:
+          - {op: divine, count: 2, side: self}
+          - {op: gain_orb, amount: 1}
+      text: "[占卜2]，获得1点鬼火。"

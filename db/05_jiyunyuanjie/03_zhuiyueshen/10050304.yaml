@@ -1,0 +1,16 @@
+id: 10050304
+name: 月食
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 2
+      keywords: [trigger]
+      effects:
+        when: on_orb_changed
+        condition: {player: opponent, new: 1}
+        steps:
+          - {op: consume_orb, amount: 1, side: opponent}
+      text: "敌方牌手本回合失去1点鬼火。[响应]：{当敌方鬼火变为1时，自动使用。}"

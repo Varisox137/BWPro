@@ -1,0 +1,14 @@
+id: 10050204
+name: 瞥视未来
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 2
+      effects:
+        steps:
+          - {op: divine, count: 1, side: self}
+          - {op: draw, count: 2}
+      text: "[占卜1]，抽两张牌。"

@@ -915,6 +915,17 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
             in_combat = game.state.players[v.player].combat_index == v.shikigami
             if in_combat != bool(want):
                 return False
+        elif key == "card_belongs_to":
+            card = event.get("card")
+            if card is None:
+                return False
+            sid = want
+            if want == "self":
+                if holder is None or holder.shikigami is None:
+                    return False
+                sid = game.state.players[holder.player].shikigami[holder.shikigami].id
+            if not game._card_belongs_to(game.db.cards[card.id], int(sid)):
+                return False
         elif key == "holder_defeated":
             # 能力持有者当前是否气绝（觉醒·犬神类"气绝时也能触发"限定）
             if holder is None or holder.shikigami is None:

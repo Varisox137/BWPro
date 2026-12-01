@@ -1,0 +1,14 @@
+id: 10050102
+name: 切腹
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: SR
+      level: 1
+      effects:
+        steps:
+          - {op: destroy, target: {kind: self}}
+          - {op: stat_aura, kind: ids_power, ids: [10050199], power: 1, scope: game}
+      text: "使自己气绝。本局游戏‘幽魂形态’获得+1力量。"

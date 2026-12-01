@@ -43,7 +43,7 @@ def _preview_art_options(preview: dict | None) -> dict:
 def _find_instance(game, pending: dict, value) -> CardInstance | None:
     if not isinstance(value, int) or isinstance(value, bool):
         return None
-    player = game.state.players[pending["player"]]
+    player = game.state.players[pending.get("target_player", pending["player"])]
     for zone in player.zones.values():
         card = next((card for card in zone if card.uid == value), None)
         if card is not None:
@@ -65,7 +65,8 @@ def resolve_card_option(game, viewer: int, pending: dict, value,
     instance = None
     preview = preview or {}
     value_is_definition = kind in _VIRTUAL_KINDS or kind == "card_name"
-    if preview.get("uid") == value or (not value_is_definition and "card_id" not in preview):
+    if kind != "divine" and (preview.get("uid") == value
+                             or (not value_is_definition and "card_id" not in preview)):
         instance = _find_instance(game, pending, value)
     if instance is not None:
         cdef = game.db.cards[instance.id]

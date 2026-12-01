@@ -1,0 +1,11 @@
+id: 100501
+name: 武士之灵
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      faction: 苍叶
+      power: 3
+      health: 3
+      defeat_into: 10050199
+      text: "武士之灵气绝时，变成为‘幽魂形态’。"

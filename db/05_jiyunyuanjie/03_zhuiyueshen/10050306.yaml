@@ -1,0 +1,16 @@
+id: 10050306
+name: 清辉月华
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: SR
+      level: 2
+      form_power: 4
+      form_health: 5
+      tags: [assault_invocation:宵月]
+      effects:
+        steps:
+          - {op: attach_invocation, name: 宵月, target: {kind: self}}
+      text: "进场时为追月神结附‘宵月’。当你的出击次数为0时，可以移除‘宵月’来使式神出击，本次出击不消耗鬼火。"

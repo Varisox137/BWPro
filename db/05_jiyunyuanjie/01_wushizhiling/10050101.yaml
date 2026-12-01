@@ -1,0 +1,15 @@
+id: 10050101
+name: 武士之心
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 1
+      conditional_keywords:
+        - {keyword: fast, if_defeated: true}
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+      text: "‘幽魂形态’时获得[瞬发]。"

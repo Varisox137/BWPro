@@ -1,0 +1,16 @@
+id: 100503
+name: 追月神
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      faction: 青岚
+      power: 2
+      health: 4
+      ability:
+        # on_draw 无 card payload；逐张抽牌移动事件可精确限定 reason=draw。
+        when: on_card_moved
+        condition: {player: self, reason: draw, card_belongs_to: self}
+        steps:
+          - {op: attach_invocation, name: 宵月, target: {kind: self}}
+      text: "当你抽到追月神的牌时，为追月神结附‘宵月’。"

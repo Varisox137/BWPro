@@ -1,0 +1,35 @@
+# 灵咒定义（loader 特判收集；text 逐字 = card_data_raw.md 引号内原文）
+invocations:
+  - name: 诅咒
+    versions:
+      best: 20201224
+      history:
+        - date: 20201224  # 发布日期（随 05 吉运缘结引入）
+          unique: none  # 牌库中多张牌各结附
+          draw_trigger:
+            when: on_invocation_drawn
+            steps:
+              - op: choose_once_effect
+                ledger: curse_used
+                chooser: event_player
+                own_turn_only: true
+                choices:
+                  - id: max_health
+                    label: 你的生命上限变为8
+                    steps:
+                      - {op: set_max_health, amount: 8, target: {kind: all, pool: self_player}}
+                  - id: discard
+                    label: 丢弃一半手牌
+                    steps:
+                      - {op: discard_random, count: {hand_count_half: controller},
+                         target: {kind: all, pool: self_player}}
+                  - id: destroy
+                    label: 使己方随机两个未气绝式神气绝
+                    steps:
+                      - {op: destroy, target: {kind: all, pool: friendly_shikigami, random: 2}}
+                  - id: lose
+                    label: 输掉本局游戏
+                    steps:
+                      - {op: win_game, target: {kind: all, pool: enemy_player}}
+          # 牌离开牌库时移除‘诅咒’由通用牌级灵咒离库清除通道处理。
+          text: "当敌方在自己回合抽到结附‘诅咒’的牌时，选择一个不重复的效果生效。当结附‘诅咒’的牌离开牌库时，移除结附于其上的‘诅咒’。"

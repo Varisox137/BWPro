@@ -148,6 +148,9 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     # 能力（全卡盘点(16)）：觉醒落点写入书翁座次——空库抽牌不判负，改为对敌方牌手
     # 打 10 并终止该抽牌事件；伤害来源 = 该书翁仅当在场，否则无来源（气绝/变形/
     # 替换后能力仍在）
+    "curse_used": ("player", CLEAR_NEVER),                     # 不重复效果选择账本（选项 id 列表）
+    "turn_start_defeated": ("player", CLEAR_NEVER),            # 本半回合开始气绝快照
+    "prev_turn_start_defeated": ("player", CLEAR_NEVER),       # 上一半回合开始气绝快照
 }
 
 # ---------- 条件迷你语言键白名单 ----------
@@ -197,6 +200,7 @@ CONDITION_KEYS: set[str] = set({
                          # 伪关键字（复仇之刃视同）
     "enemy_drew_invocation",  # 对方牌手本回合抽到过结附指定灵咒的牌（惊梦瞬发条件）；
                               # 读取对方 ext["drew_invocation_turn"] 账本
+    "card_belongs_to",  # 事件 card 的所属式神（self=能力持有者，或数据 id）
     # —— 收集器专用（不进 match_condition 按键循环）——
     "card_in_hand", "field_self", "field_intensity_ge",
     "memo_ge",  # 步级执行器专用键（同 field_intensity_ge 通道，engine._run_step 消费）：
@@ -205,7 +209,7 @@ CONDITION_KEYS: set[str] = set({
     # —— 事件字段等值/通用后缀具名实例（现行数据全集）——
     "player", "kind", "card_type", "subtype", "reason", "shikigami",
     "card_id", "invocation",
-    "dice", "judge", "gained", "old", "in_combat", "summon",
+    "dice", "judge", "gained", "old", "new", "in_combat", "summon",
     "golden_feather", "card_revealed", "pre_play_form",
     "attacker_side", "victim_side", "source_side", "target_side", "shikigami_side",
     "attacker_kind", "victim_kind", "source_kind", "target_kind", "defender_kind",
@@ -243,6 +247,7 @@ CONDITIONAL_KEYWORD_KEYS: frozenset[str] = frozenset({
     "deck_field_distinct_ge", "dice_six_ge",
     "invocation_on_field",  # 场上有己方式神结附指定灵咒（麓鸣·穿条件[瞬发]）
     "enemy_drew_invocation",  # 对方牌手本回合抽到过结附指定灵咒的牌（惊梦[瞬发]）
+    "if_defeated",  # 所属式神当前气绝（含气绝可行动变形实体）
 })
 
 # TargetSpec model_extra 键白名单（targets._spec_filtered / resolve /
@@ -295,13 +300,15 @@ DYNAMIC_VALUE_KEYS: frozenset[str] = frozenset({
     "deck_invocation_count",  # 指定侧牌库中结附指定灵咒的牌数（食梦貘"牌库中
                               # 每有一张'梦魇'"）：{"deck_invocation_count": {"name": 灵咒名,
                               # "side": "self"|"enemy"}}
+    "friendly_defeated_count",  # 控制者当前气绝式神数（含未离场、等级≥1）
+    "source_level",  # 来源式神当前等级（如 {"source_level": "self", "per": 2}）
 })
 
 # 次数参数字典（count/times）白名单：draw/generate/repeat/deck_top_pick/
 # 风符·龙等 op 的次数通道消费全集
 COUNT_VALUE_KEYS: frozenset[str] = frozenset({
     "base", "memo", "ext", "mod", "orb", "countdown_sum", "field_intensity",
-    "hand_to",
+    "hand_to", "hand_count_half",
     "event_base_power",  # 事件 Ref 所指式神的当前基础力量（落英缤纷/晚樱之意
                          # "重复该式神基础力量的次数"；{"event_base_power": "shikigami"}）
 })

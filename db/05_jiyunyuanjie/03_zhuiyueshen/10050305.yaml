@@ -1,0 +1,21 @@
+id: 10050305
+name: 觉醒·追月神
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 2
+      effects:
+        steps:
+          - {op: override_invocation, name: 宵月, zero_orb_fast_all: true}
+      abilities:
+        - when: on_card_moved
+          condition: {player: self, reason: draw, card_belongs_to: self}
+          steps:
+            - {op: attach_invocation, name: 宵月, target: {kind: self}}
+      text: "使‘宵月’的效果改为‘己方所有式神的牌获得[瞬发]，使用后移除此灵咒’。[觉醒]：{当你抽到追月神的牌时，为追月神结附‘宵月’。}"

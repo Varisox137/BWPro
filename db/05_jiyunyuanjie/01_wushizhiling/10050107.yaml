@@ -1,0 +1,15 @@
+id: 10050107
+name: 荣耀终刻
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 3
+      effects:
+        # +3/+3
+        steps:
+          - {op: buff_power, amount: 3, target: {kind: self}}
+          - {op: gain_shield, amount: 3, target: {kind: self}}
+      text: ""

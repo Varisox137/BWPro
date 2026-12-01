@@ -680,8 +680,8 @@ def add_mod(game, ctx, *, targets: list[Ref], to: str, key: str = "enhance",
             card_id: int | None = None) -> None:
     """写入修饰（docs/enhance-design.md 写入三目标；targets 忽略）。
 
-    - to=persistent：写入控制者的持久 store `card_mods[ctx.card_id]`（"本局游戏每……"类，
-      跨回合累积，打出时装配快照；需要 ctx.card_id，即卡牌触发器场景）。
+    - to=persistent：写入控制者的持久 store（"本局游戏每……"类，跨回合累积，
+      打出时装配快照；优先 card_id 参数/ctx.card_id，主动用牌回退来源卡 id）。
     - to=hand：写入控制者手牌中所有同 id 实例的 `card.mods[key]`（按实例隔离，
       之后才抽到的同名复制不受影响）。
     - to=instance：写入来源实例自身 `ctx.card.mods[key]`（实例计数器，如风符·龙的目标数）。
@@ -692,7 +692,8 @@ def add_mod(game, ctx, *, targets: list[Ref], to: str, key: str = "enhance",
     的修饰（骚声"使手牌中的'灵力'/'灵力之泉'增强等量的效果"）；缺省回退 ctx.card_id。
     """
     p = game.state.players[ctx.controller]
-    cid = int(card_id) if card_id is not None else ctx.card_id
+    cid = (int(card_id) if card_id is not None else ctx.card_id
+           or (ctx.card.id if ctx.card is not None else None))
 
     def _bump(store: dict, k: str) -> None:
         if require is not None and store.get(require.get("key"), 0) < require.get("ge", 1):
@@ -3237,8 +3238,8 @@ def launch_attack(game, ctx, *, targets: list[Ref], shikigami: int | str = "self
         if idx is None:
             return  # 未出战：空操作
     s = game.state.players[pi].shikigami[idx]
-    if not s.in_play:
-        return  # 气绝/离场/0 级：空操作
+    if not s.in_play and not game._defeated_actionable(s):
+        return  # 气绝/离场/0 级：空操作（气绝可行动变形实体除外）
     if getattr(game.db.shikigami[s.id], "no_attack", False):
         return  # 不能发动攻击（冰墙）
     from core import targets as targets_mod  # 参数名 targets 遮蔽模块名，局部别名引入
@@ -3440,14 +3441,26 @@ def deck_top_pick(game, ctx, *, targets: list[Ref], count: int = 3,
     game._open_deck_top_pick(ctx.controller, int(count), n)
 
 
+@action("divine")
+def divine(game, ctx, *, targets: list[Ref], count: int = 1,
+           side: str = "self") -> None:
+    """由效果来源方检视指定侧牌库顶 N 张，逐张决定置顶/底及选择顺序。"""
+    if side not in ("self", "enemy"):
+        raise ValueError(f"未知 divine 目标侧: {side}")
+    target_player = ctx.controller if side == "self" else 1 - ctx.controller
+    game._open_divine(ctx, target_player, int(count))
+
+
 @action("consume_orb")
-def consume_orb(game, ctx, *, targets: list[Ref], amount: int = 1) -> None:
-    """消耗控制者鬼火（不灭之火"消耗 1 点鬼火"；不视作使用牌；targets 忽略）。"""
-    p = game.state.players[ctx.controller]
+def consume_orb(game, ctx, *, targets: list[Ref], amount: int = 1,
+                side: str = "self") -> None:
+    """消耗指定方鬼火（下限 0）；side=self/opponent，不视作使用牌。"""
+    pi = ctx.controller if side == "self" else 1 - ctx.controller
+    p = game.state.players[pi]
     old = p.orb
     p.orb = max(0, p.orb - int(amount))
     if p.orb != old:
-        game.emit("on_orb_changed", player=ctx.controller, old=old, new=p.orb,
+        game.emit("on_orb_changed", player=pi, old=old, new=p.orb,
                   reason="consume_orb")
 
 
@@ -3475,6 +3488,21 @@ def set_health(game, ctx, *, targets: list[Ref], amount: int) -> None:
         old = p.health
         p.health = max(1, min(int(amount), p.max_health))
         game._settle(f"【生命设置】{p.name} 生命变为 {p.health}（{old}→{p.health}）")
+
+
+@action("set_max_health")
+def set_max_health(game, ctx, *, targets: list[Ref], amount: int) -> None:
+    """设置目标牌手生命上限；当前生命只向下钳制，不治疗。"""
+    for ref in targets:
+        if ref.shikigami is not None:
+            continue
+        p = game.state.players[ref.player]
+        if p.defeated:
+            continue
+        old = p.max_health
+        p.max_health = max(1, int(amount))
+        p.health = min(p.health, p.max_health)
+        game._settle(f"【生命上限】{p.name} 生命上限变为 {p.max_health}（{old}→{p.max_health}）")
 
 
 @action("level_up")
@@ -3517,6 +3545,23 @@ def revive(game, ctx, *, targets: list[Ref]) -> None:
         if not s.defeated or s.despawned:
             continue
         game._revive(p, ref.player, ref.shikigami, source=ctx.source, reason="effect")
+
+
+@action("reconcile_defeated_snapshot")
+def reconcile_defeated_snapshot(game, ctx, *, targets: list[Ref]) -> None:
+    """消灭上一半回合开始已气绝者，复活当时未气绝者；0 级未出战除外。"""
+    snapshot = game.state.players[ctx.controller].ext.get("prev_turn_start_defeated") or {}
+    for pi, p in enumerate(game.state.players):
+        for si, s in enumerate(p.shikigami):
+            if s.level < 1 or s.despawned or f"{pi}:{si}" not in snapshot:
+                continue
+            ref = Ref(player=pi, shikigami=si)
+            if snapshot[f"{pi}:{si}"]:
+                if s.in_play and not s.dying:
+                    s.health = 0
+                    game.check_defeated(ref, source=ctx.source, reason="消灭")
+            elif s.defeated:
+                game._revive(p, pi, si, source=ctx.source, reason="effect")
 
 
 @action("reattach_form")
@@ -3848,12 +3893,13 @@ def repeat_random_damage(game, ctx, *, targets: list[Ref], amount: int, pool: st
 
 
 @action("reuse_card")
-def reuse_card(game, ctx, *, targets: list[Ref]) -> None:
+def reuse_card(game, ctx, *, targets: list[Ref], on_defeat: bool = False) -> None:
     """再次使用本牌（转运/叠风斩；targets 忽略）：法术→凭空自动使用管线（同目标，
-    牌已在墓地不再移动）；战斗牌→战斗流程重走（关键字/一次性临时触发重新绑定，
-    自动使用不耗火）。照常 emit on_card_played（triggered=auto，可再触发"使用牌时"
+    牌已在墓地不再移动）；战斗牌→同实例完整使用流程（战力/效果/关键字重新结算，
+    自动使用不耗火，on_defeat 复用不再连锁）。照常 emit on_card_played（triggered=auto，可再触发"使用牌时"
     类能力——叠风斩两次触发妖狐能力）。法术分支以实例标记 _reused 防无限自循环
-    （再次使用不再触发"再次使用"）。"""
+    （再次使用不再触发"再次使用"）。on_defeat=True 是战斗牌流程提取标记：
+    攻击者在本次战斗气绝后复用同一实例，不作为普通效果步立即执行。"""
     if ctx.card is None:
         raise ValueError("reuse_card 需要来源卡牌实例")
     cdef = game.db.cards[ctx.card.id]
@@ -3862,12 +3908,22 @@ def reuse_card(game, ctx, *, targets: list[Ref]) -> None:
         if ctx.source is None or ctx.source.shikigami is None:
             return
         s = p.shikigami[ctx.source.shikigami]
-        if not s.in_play:
+        if not s.in_play and not game._defeated_actionable(s):
             return
         game._log(f"【{cdef.name}】再次发起战斗（不耗鬼火）")
-        grants = tuple((k, None) for k in cdef.keywords if k not in ("fast", "trigger", "rebound"))
-        game._resolve_combat(ctx.source, s, grant_keywords=grants,
-                             temp_grants=tuple(cdef.temp_grants), origin="card")
+        game._affected_stack.append({"controller": ctx.controller, "refs": []})
+        try:
+            marker = game._emit_before_card_play(ctx.controller, ctx.card, cdef, "combat",
+                                                 play_from="void")
+            if marker["nullified"]:
+                game._log(f"【{cdef.name}】的使用被无效化")
+                return
+            game._resolve_combat_card(p, ctx.source.shikigami, ctx.card, cdef, None,
+                                      list(ctx.chosen or []), from_reuse=True)
+        finally:
+            affected = game._affected_stack.pop()["refs"]
+        game._emit_card_played(ctx.controller, ctx.card.uid, cdef, affected,
+                               play_from="void", triggered="auto", chosen=ctx.chosen)
         return
     if ctx.card.mods.get("_reused"):
         return  # 再次使用不再触发"再次使用"（叠风斩恰触发两次）
@@ -4097,15 +4153,15 @@ def set_dice_modifier(game, ctx, *, targets: list[Ref], mode: str,
 
 
 @action("discard_random")
-def discard_random(game, ctx, *, targets: list[Ref], count: int = 1) -> None:
-    """随机弃目标牌手 count 张手牌（转运用；targets 缺省回退控制者——与 discard 的
-    顺序弃牌不同，本 op 为随机弃牌，故不复用 discard）。
-    """
+def discard_random(game, ctx, *, targets: list[Ref], count: int | dict = 1) -> None:
+    """随机弃目标牌手 count 张手牌；count 可用 {"hand_count_half": "controller"} 向上取整。"""
     players = [game.state.players[r.player] for r in targets if r.shikigami is None]
     if not players:
         players = [game.state.players[ctx.controller]]
     for p in players:
-        n = min(int(count), len(p.hand))
+        n = (-(-len(p.hand) // 2) if isinstance(count, dict)
+             and count.get("hand_count_half") == "controller" else int(count))
+        n = min(n, len(p.hand))
         for c in game.rng.sample(p.hand, n):
             game._log(f"{p.name} 随机弃掉了【{game.db.cards[c.id].name}】")
             game.move_card(p, c, "graveyard")
@@ -4351,6 +4407,68 @@ def remove_deck(game, ctx, *, targets: list[Ref], position: str = "bottom",
             game.move_card(p, c, "exiled")
             game._log(f"{p.name} 牌库{'顶' if position == 'top' else '底'}的"
                       f"【{game.db.cards[c.id].name}】被移除")
+
+
+@action("return_to_deck")
+def return_to_deck(game, ctx, *, targets: list[Ref], shuffle: bool = False,
+                   position: str = "bottom", mods: dict | None = None) -> None:
+    """将来源牌原实例置回其控制者牌库，并累加同名牌的本局修饰。"""
+    if ctx.card is None:
+        raise ValueError("return_to_deck 需要来源卡牌实例")
+    p = game.state.players[ctx.controller]
+    store = p.card_mods.setdefault(ctx.card.id, {})
+    for key, amount in (mods or {}).items():
+        store[key] = store.get(key, 0) + int(amount)
+    game.move_card(p, ctx.card, "deck")
+    if shuffle:
+        game.rng.shuffle(p.deck)
+    elif position == "top":
+        p.deck.insert(0, p.deck.pop())
+    elif position != "bottom":
+        raise ValueError(f"未知 return_to_deck 位置: {position}")
+    game._log(f"【{game.db.cards[ctx.card.id].name}】置回牌库", owner=ctx.controller)
+
+
+@action("hand_to_deck")
+def hand_to_deck(game, ctx, *, targets: list[Ref], position: str = "top") -> None:
+    """由控制者选择一张手牌置于牌顶/底；空手不挂起选择。"""
+    if position not in ("top", "bottom"):
+        raise ValueError(f"未知 hand_to_deck 位置: {position}")
+    p = game.state.players[ctx.controller]
+    if not p.hand:
+        return
+    game.state.pending_choice = {
+        "kind": "hand_deck_pick", "player": ctx.controller,
+        "options": [c.uid for c in p.hand], "position": position,
+    }
+
+
+@action("destroy_deck_top_owner")
+def destroy_deck_top_owner(game, ctx, *, targets: list[Ref], side: str = "enemy") -> None:
+    """展示指定侧牌库顶牌，消灭其对应且当前在场未气绝的式神。"""
+    pi = ctx.controller if side == "self" else 1 - ctx.controller
+    p = game.state.players[pi]
+    if not p.deck:
+        return
+    card = p.deck[0]
+    cdef = game.db.cards[card.id]
+    game._log(f"展示{p.name}牌库顶的【{cdef.name}】")
+    owners = {sid for sid in (cdef.shikigami, cdef.shikigami2) if sid is not None}
+    for si, s in enumerate(p.shikigami):
+        if s.id in owners and s.in_play and not s.dying:
+            s.health = 0
+            game.check_defeated(Ref(player=pi, shikigami=si), source=ctx.source, reason="消灭")
+            return
+
+
+@action("override_invocation")
+def override_invocation(game, ctx, *, targets: list[Ref], name: str,
+                        zero_orb_fast_all: bool | None = None) -> None:
+    """合并控制者的灵咒规则覆写；zero_orb_fast_all 扩展 0 火瞬发到己方全部牌。"""
+    overrides = game.state.players[ctx.controller].ext.setdefault("inv_override", {})
+    entry = overrides.setdefault(name, {})
+    if zero_orb_fast_all is not None:
+        entry["zero_orb_fast_all"] = bool(zero_orb_fast_all)
 
 
 @action("purge_copies")
@@ -4683,6 +4801,29 @@ def redirect_to_invocation(game, ctx, *, targets: list[Ref], name: str) -> None:
                            target=vic, count=amt)
 
 
+@action("choose_once_effect")
+def choose_once_effect(game, ctx, *, targets: list[Ref], ledger: str,
+                       choices: list[dict], chooser: str = "controller",
+                       own_turn_only: bool = False) -> None:
+    """从尚未选过的参数化效果块中选择一项；账本按作答牌手全局去重。"""
+    pi = ((ctx.event or {}).get("player") if chooser == "event_player" else ctx.controller)
+    if not isinstance(pi, int):
+        return
+    if own_turn_only and game.state.active != pi:
+        return
+    used = game.state.players[pi].ext.setdefault(ledger, [])
+    options = [c for c in choices if c.get("id") not in used]
+    if not options:
+        return
+    game.state.pending_choice = {
+        "kind": "effect_pick", "player": pi, "ledger": ledger,
+        "options": [c["id"] for c in options],
+        "previews": [{"label": c.get("label", c["id"])} for c in options],
+        "choices": options,
+    }
+    game._log(f"{game.state.players[pi].name} 选择一项尚未生效过的效果")
+
+
 @action("attach_deck_invocation")
 def attach_deck_invocation(game, ctx, *, targets: list[Ref], name: str,
                            count: int = 1, side: str = "enemy") -> None:
@@ -4734,12 +4875,14 @@ def choose_invocation(game, ctx, *, targets: list[Ref], names: list[str],
 
 
 @action("detach_invocation")
-def detach_invocation(game, ctx, *, targets: list[Ref], names: list[str],
-                      target: str = "self") -> None:
-    """移除目标式神身上 names 列出的灵咒条目（鬼切"敌方回合结束时移除其结附的
-    '鬼斩'"；targets 忽略）：逐条经 _remove_invocation 移除（关键字/眩晕/倒计时
-    随通道撤销）。target 取值同 choose_invocation。"""
-    if target == "self":
+def detach_invocation(game, ctx, *, targets: list[Ref], names: list[str] | None = None,
+                      target: str = "self", all: bool = False,
+                      from_targets: bool = False) -> None:
+    """移除目标式神身上 names 列出的灵咒条目；all=True 时移除全部。
+    target 取值同 choose_invocation；from_targets=True 改用本步解析的首个目标。"""
+    if from_targets:
+        ref = targets[0] if targets else None
+    elif target == "self":
         ref = ctx.source
     elif target == "chosen":
         ref = (ctx.chosen or [None])[0]
@@ -4748,9 +4891,9 @@ def detach_invocation(game, ctx, *, targets: list[Ref], names: list[str],
     if ref is None or ref.shikigami is None:
         return
     s = game.state.players[ref.player].shikigami[ref.shikigami]
-    wanted = {str(n) for n in names}
+    wanted = {str(n) for n in (names or [])}
     for e in list(s.invocations):
-        if e["name"] in wanted:
+        if all or e["name"] in wanted:
             game._remove_invocation(s, e, reason="效果移除", ref=ref)
 
 

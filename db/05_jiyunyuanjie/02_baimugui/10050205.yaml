@@ -1,0 +1,21 @@
+id: 10050205
+name: 觉醒·百目鬼
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 2
+      effects:
+        steps:
+          - {op: divine, count: 2, side: self}
+      abilities:
+        - when: on_divine
+          condition: {source_side: friendly}
+          steps:
+            - {op: damage, amount: {event: count}, target: {kind: all, pool: projectile}}
+      text: "[占卜2]。[觉醒]：{每当己方式神[占卜]时，[投射]：{造成X点伤害}，X为[占卜]牌的数量。}"

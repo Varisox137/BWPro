@@ -1,0 +1,20 @@
+id: 10050208
+name: 诅咒之眼
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: SSR
+      level: 3
+      form_power: 4
+      form_health: 8
+      effects:
+        steps:
+          - {op: attach_deck_invocation, name: 诅咒, count: 4}
+      abilities:
+        - when: on_turn_start
+          condition: {active: self}
+          steps:
+            - {op: divine, count: 1, side: enemy}
+      text: "进场时随机为敌方牌库里四张牌结附‘诅咒’。己方回合开始时，为敌方牌手[占卜1]。"

@@ -1,0 +1,14 @@
+id: 10050207
+name: 全知之眼
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: SR
+      level: 3
+      effects:
+        steps:
+          - {op: divine, count: 2, side: enemy}
+          - {op: destroy_deck_top_owner, side: enemy}
+      text: "为敌方牌手[占卜2]，然后展示他牌库顶牌，消灭此牌的对应式神。"

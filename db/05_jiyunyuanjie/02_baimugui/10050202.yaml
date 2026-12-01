@@ -1,0 +1,15 @@
+id: 10050202
+name: 洞察之眼
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: R
+      level: 1
+      form_power: 3
+      form_health: 6
+      tags: [divine_bonus]
+      effects:
+        steps: []
+      text: "己方[占卜]效果+1。"

@@ -1,0 +1,11 @@
+# 灵咒定义（loader 特判收集；text 逐字 = card_data_raw.md 引号内原文）
+invocations:
+  - name: 宵月
+    versions:
+      best: 20201224
+      history:
+        - date: 20201224  # 发布日期（随 05 吉运缘结引入）
+          unique: unique  # [唯一]
+          zero_orb_fast: true
+          consume_on_play: true
+          text: "[唯一]。当你鬼火为0时，追月神的牌获得[瞬发]，使用时移除此灵咒。"

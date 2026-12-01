@@ -228,13 +228,12 @@ def usage_target(game, pi: int, cdef, usage_id):
         if method is not None and method.target is not None:
             return method.target
         return sub.target
+    player = game.state.players[pi]
     if usage_id is not None:
-        player = game.state.players[pi]
         method = next((method for method in game._card_methods(player, cdef)
                        if method.id == usage_id), None)
-        if method is not None and method.target is not None:
-            return method.target
-    return cdef.target
+        return game.card_target(player, cdef, method)
+    return game.card_target(player, cdef)
 
 
 class BattleCardItem(QGraphicsObject):

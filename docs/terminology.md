@@ -506,6 +506,16 @@
 | 有形态目标过滤 | `has_form`（TargetSpec 过滤键） | 仅结附着形态的式神（牌手滤除——神木诅咒取对象口径）；`prefer_wounded`：候选中存在受伤（生命<上限）或气绝式神时收窄到该子集再交 random 均等取（晚樱之意"优先受伤或气绝式神"，气绝者入池需配 include_defeated_kw）；include_defeated/include_defeated_kw 同步纳入 choose 校验池（spec_pool_refs） | ✅ |
 | 事件基础力量次数 | `{"event_base_power": key}`（repeat count 通道） | 触发事件 key 所指式神的当前基础力量（落英缤纷/晚樱之意"重复该式神基础力量的次数"，"该式神"= 复活/气绝事件角色；开始时一次性取值） | ✅ |
 
+| 气绝可行动变形 | `defeat_into` / `defeat_origin` / `defeated_actionable` / `cannot_block` / `no_revive` / `permanent_haste` | 气绝后变指定 transform 实体，保留气绝倒计时并允许其出击/用牌；归零或效果复活统一还原。不能阻挡者被无目标攻击越过；禁止复活在还原前判定；永久迅捷不被消耗 | ✅ |
+| 条件战斗关键字移除 | `conditional_remove_keywords` / `Game.card_target` | 条件命中时从战斗牌关键字集合移除，并在目标判定中抑制攻击者对应固有关键字（幽魂失去直击）；条件 hunt 动态生成 choose enemy_shikigami，主动出牌、usage_options 与 GUI 同源 | ✅ |
+| 战斗气绝复用 | `reuse_card(on_defeat=true)` / `_battle_defeated` | 仅本次战斗实际发生新气绝才复用，起始气绝不计、复活不撤销；同实例重新结算战力/效果/使用事件，第二次不连锁。气绝时同步清理该角色临时力量挂账，避免终止点二次扣减 | ✅ |
+| 占卜 | `divine` / `on_divine` / `divine_bonus` / pending `divine` | 来源方检视目标牌库顶 N 张并逐张决定顶/底及同侧顺序，最终=置顶组+余牌+置底组；为敌方占卜仍来源方操作且仅其可见。事件 count=实际数量，洞察之眼只增幅己方式神发动的占卜 | ✅ |
+| 不重复效果选择 | `choose_once_effect` / `curse_used` / pending `effect_pick` / `set_max_health` | 由指定作答方从本局尚未选过的选项中选择；账本按玩家+选项 id 去重，全部用过后不挂起。生命上限设置只钳当前生命、不治疗；弃一半沿用向上取整 | ✅ |
+| 卡牌区域效果 | `return_to_deck` / `hand_to_deck` / `destroy_deck_top_owner` / pending `hand_deck_pick` | 原牌回库并可洗牌及累积同名牌本局修饰；选择手牌置顶（空手跳过）；展示指定方顶牌并消灭其对应在场未气绝式神 | ✅ |
+| 宵月灵咒 | `zero_orb_fast` / `consume_on_play` / `override_invocation` / `assault_invocation:<名>` | 0 火时持有者的牌瞬发、使用后移除；觉醒覆写可扩至己方全部式神牌。形态标记允许次数 0 时移除指定灵咒进行不耗火/次数的额外出击 | ✅ |
+| 气绝快照结算 | `turn_start_defeated` / `prev_turn_start_defeated` / `reconcile_defeated_snapshot` | 每半回合开始、复活批次前轮换双方座次气绝快照；按上一快照消灭当时气绝者、复活当时未气绝者，0 级与离场除外 | ✅ |
+| 耗火清空 | `clear_orb_on_spend`（幻境 tags） | 任一方场上有标记幻境时，任一牌手实际支付鬼火 >0 后清空付费方鬼火；0 火不触发，清空事件只发一次 | ✅ |
+| 吉运缘结动态键 | `friendly_defeated_count` / `source_level` / `card_belongs_to` / `new` | 分别读取己方气绝式神数、来源式神等级（可配 per）、事件卡牌所属式神、事件新值等值条件（月食 new=1） | ✅ |
 
 ## DIY 本地扩展注册
 

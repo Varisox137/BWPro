@@ -1,0 +1,15 @@
+id: 10050206
+name: 鬼眸
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 2
+      target: {kind: choose, pool: any_character}
+      effects:
+        steps:
+          - {op: draw, count: 1}
+          - {op: damage, amount: {source_level: self, per: 2}}
+      text: "选择一个角色，抽一张牌，对其造成等同于你此牌等级两倍的伤害。"

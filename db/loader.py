@@ -376,13 +376,14 @@ class CardDatabase:
                 if isinstance(cm, dict):
                     cond = {k: v for k, v in cm.items() if k != "mods"}
                     errors += self._check_condition_keys(cond, f"{at}的 conditional_mods")
-            for ck in snap.get("conditional_keywords") or []:
-                if isinstance(ck, dict):
-                    for k in ck:
-                        if k not in CONDITIONAL_KEYWORD_KEYS:
-                            errors.append(
-                                f"{at}的 conditional_keywords: 未登记的条件关键字算子 {k}"
-                                f"（core/registry.py CONDITIONAL_KEYWORD_KEYS）")
+            for field in ("conditional_keywords", "conditional_remove_keywords"):
+                for ck in snap.get(field) or []:
+                    if isinstance(ck, dict):
+                        for k in ck:
+                            if k not in CONDITIONAL_KEYWORD_KEYS:
+                                errors.append(
+                                    f"{at}的 {field}: 未登记的条件关键字算子 {k}"
+                                    f"（core/registry.py CONDITIONAL_KEYWORD_KEYS）")
             errors += self._check_target_keys(snap.get("target"), f"{at}的 target")
             errors += self._check_target_keys(snap.get("target2"), f"{at}的 target2")
             for m in snap.get("methods") or []:
