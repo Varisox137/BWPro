@@ -1,0 +1,29 @@
+id: 10050408
+name: 觉醒·铁鼠
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 3
+      effects:
+        steps:
+          - {op: generate, card_id: 10050451}
+      abilities:
+        # 每回合第一张硬币不耗鬼火；与硬币自身[瞬发]名额相互独立。
+        - when: on_ability_enter
+          condition: {target_shikigami: self}
+          steps:
+            - {op: card_aura, tag: lucky_coin, cost_zero: true, turn_use_limit: 1,
+               scope: ability}
+        # 每次使用幸运钱币，本回合力量+1并获得一次性[迅捷]。
+        - when: on_card_played
+          condition: {player: self, card_id: 10050451}
+          steps:
+            - {op: buff_power, amount: 1, scope: turn, target: {kind: self}}
+            - {op: grant_keyword, keyword: haste, scope: turn, target: {kind: self}}
+      text: "将一张‘幸运钱币’置入手牌。[觉醒]：{每回合第一次使用‘幸运钱币’时，不消耗鬼火。当你使用‘幸运钱币’时，铁鼠本回合获得+1力量和[迅捷]。}"

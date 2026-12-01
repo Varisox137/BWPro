@@ -370,9 +370,11 @@ def draw_move(game, ctx, *, targets: list[Ref]) -> None:
     """
     if ctx.card is None:
         return
-    game.move_card(game.state.players[ctx.controller], ctx.card, "hand",
-                   from_zone="deck", reason="draw",
+    p = game.state.players[ctx.controller]
+    game.move_card(p, ctx.card, "hand", from_zone="deck", reason="draw",
                    invocation_horizon=int((ctx.event or {}).get("draw_unit", 0)))
+    if ctx.card in p.hand:
+        p.ext["last_drawn_card"] = ctx.card
 
 
 def _effect_source(game, ctx) -> dict[str, str]:
@@ -759,9 +761,10 @@ def card_aura(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
               cost_zero: bool = False, power: int = 0, shield: int = 0,
               power_ext: str | None = None, shield_ext: str | None = None,
               damage_boost: int = 0, self_damage_on_play: int = 0,
-              grant_method: dict | None = None,
+              grant_method: dict | None = None, response: dict | None = None,
               turn: str | None = None, scope: str = "turn",
-              require_holder_form: bool = False) -> None:
+              require_holder_form: bool = False,
+              turn_use_limit: int | None = None) -> None:
     """登记卡牌光环（targets 忽略）：谓词匹配的卡牌获得 keywords / 不耗鬼火 / 数值加成。
 
     覆盖谓词命中的全部卡牌（任何区域，含之后新生成的）——读取时求值而非写入实例。
@@ -792,6 +795,9 @@ def card_aura(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
     牌手详情列出这些本局光环。
     require_holder_form：额外要求来源式神当前结附形态才生效（20200327 版萤草
     "若萤草上有形态"）；读取时由 _match_auras 判定，且按持有者随形态离场移除。
+    turn_use_limit：本回合同一 card_id/tag 的使用计数达到 N 后光环不再命中，供
+    "每回合前 N 张不耗火"类效果复用；计数含从手牌自动使用。
+    response：命中手牌获得响应块，响应收集、复查、付火与名额均走正常响应管线。
     shikigami="any"：通配——命中控制者任意式神（含中立）的牌（觉醒·萤草
     "己方式神的形态牌"、爱意绵绵"你手牌所有法术牌"）。
     """
@@ -834,8 +840,13 @@ def card_aura(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
     if grant_method is not None:
         # 授予使用方式；读取点 engine._card_methods，scope="ability" 随能力离场/觉醒换绑。
         aura["grant_method"] = dict(grant_method)
+    if response is not None:
+        # 授予响应块；响应收集/复查与卡牌自身响应共用引擎管线。
+        aura["response"] = dict(response)
     if require_holder_form:
         aura["require_holder_form"] = True
+    if turn_use_limit is not None:
+        aura["turn_use_limit"] = int(turn_use_limit)
     if scope == "field":
         aura["field_obj"] = ctx.field  # 绑定来源幻境实体：离场即失效（_match_auras 判定）
     if scope in ("form", "ability") or require_holder_form:
@@ -2535,7 +2546,8 @@ def recast_recorded(game, ctx, *, targets: list[Ref]) -> None:
 @action("auto_use")
 def auto_use(game, ctx, *, targets: list[Ref], card_id: int,
              inherit_target: bool = False, from_hand: bool = False,
-             delayed: bool = False, origin_id: int | None = None) -> None:
+             delayed: bool = False, origin_id: int | None = None,
+             limit: int | None = None, after_each: list | None = None) -> None:
     """凭空生成指定卡牌并免费自动使用（流霰"对目标使用一张'雪球'"；targets 忽略）。
 
     不耗鬼火、不视作从手牌使用、用后进墓地、play_from=void、triggered=auto，
@@ -2553,9 +2565,10 @@ def auto_use(game, ctx, *, targets: list[Ref], card_id: int,
 
     from_hand=True（流霰 20191212"自动对其使用手牌中所有'雪球'"）：改为从手牌
     移出全部同名牌逐张免费使用；引导主牌先放逐并生成默认法术后代，子牌带 origin_id。
-    不耗鬼火/不占瞬发位、用后进墓地、
+    不耗鬼火/不占瞬发位；与主动法术一致，结算前移入墓地，故条件回手可返回原实例；
     play_from="hand"（计入"从手牌使用"记账 snowball_used_game，定案(1a)）、
-    逐张独立结算；手牌无同名牌时空操作（定案(1b)）。
+    逐张独立结算；手牌无同名牌时空操作（定案(1b)）。limit 按 hand_seq 至多取前 N 张；
+    after_each 在每张成功使用后以来源式神和刚使用的卡牌实例结算一组子步骤。
     """
     if delayed:
         stack = game._deferred_luck_stack
@@ -2590,7 +2603,13 @@ def auto_use(game, ctx, *, targets: list[Ref], card_id: int,
         return  # [条件] 使用前提：自动使用同检
     chosen = list(ctx.chosen or []) if inherit_target else []
     if from_hand:
-        for source in [c for c in p.hand if c.id == int(card_id)]:
+        from db.schema import EffectBlock, Step
+        sources = sorted((c for c in p.hand if c.id == int(card_id)),
+                         key=lambda c: c.hand_seq)
+        if limit is not None:
+            sources = sources[:max(0, int(limit))]
+        after_steps = [Step.model_validate(st) for st in (after_each or [])]
+        for source in sources:
             inst = source
             played_cdef = cdef
             if cdef.options and cdef.card_type != "reinforce":
@@ -2606,13 +2625,13 @@ def auto_use(game, ctx, *, targets: list[Ref], card_id: int,
                 played_cdef = sub
             game._remove_from_zone(p, inst)
             game._log(f"自动使用了手牌的【{played_cdef.name}】")
+            game.move_card(p, inst, "graveyard")
             game._affected_stack.append({"controller": ctx.controller, "refs": []})
             try:
                 marker = game._emit_before_card_play(ctx.controller, inst, played_cdef, "spell",
                                                      play_from="hand")
-                if marker["nullified"]:  # 被无效化：跳过效果、入墓地、不发使用事件
+                if marker["nullified"]:  # 被无效化：跳过效果、不发使用事件
                     game._log(f"【{played_cdef.name}】的使用被无效化")
-                    game.move_card(p, inst, "graveyard")
                     continue
                 game._resolve_block(game._played_block(p, played_cdef, inst, None),
                                     ExecContext(controller=ctx.controller,
@@ -2624,10 +2643,13 @@ def auto_use(game, ctx, *, targets: list[Ref], card_id: int,
             if ctx.source is not None and ctx.source.shikigami is not None:
                 game._clear_play_delayed(
                     game.state.players[ctx.source.player].shikigami[ctx.source.shikigami])
-            game.move_card(p, inst, "graveyard")
             game._account_card_played(p, played_cdef, inst)  # 从手牌使用：计入 tags 记账
             game._emit_card_played(ctx.controller, inst.uid, played_cdef, affected,
                                    play_from="hand", triggered="auto", chosen=chosen)
+            if after_steps:
+                game._resolve_block(EffectBlock(steps=after_steps), ExecContext(
+                    controller=ctx.controller, source=ctx.source, card=inst,
+                    chosen=chosen, chosen_ignore_veil=inherit_target))
         return
     inst = CardInstance(uid=game.state.next_uid, id=int(card_id), origin_id=origin_id,
                                     appearance_source=game._appearance_source_id(ctx))  # 凭空生成，不进任何区域
@@ -2888,11 +2910,11 @@ def attack_replace(game, ctx, *, targets: list[Ref]) -> None:
 
 
 @action("battle_retarget")
-def battle_retarget(game, ctx, *, targets: list[Ref]) -> None:
-    """交战目标改换（声东击西"本次的交战目标改为另一个敌方角色"）。
+def battle_retarget(game, ctx, *, targets: list[Ref],
+                    include_original: bool = False) -> None:
+    """交战目标改换为随机敌方角色，仅当前战斗中登记有效。
 
-    目标角色本次战斗中的交战伤害（攻击/反击）改为打向另一个随机敌方角色
-    （排除原交战目标；无另一个敌方角色时该次攻击落空）。仅当前战斗中登记有效。
+    默认排除原交战目标；include_original=True 时原目标也进入随机池。
     """
     if not game._battle_stack:
         return
@@ -2900,7 +2922,7 @@ def battle_retarget(game, ctx, *, targets: list[Ref]) -> None:
     for ref in targets:
         if ref.shikigami is None:
             continue
-        game._battle_retarget.setdefault(bid, []).append(ref)
+        game._battle_retarget.setdefault(bid, []).append((ref, bool(include_original)))
 
 
 @action("fragile_echo")
@@ -3439,6 +3461,38 @@ def deck_top_pick(game, ctx, *, targets: list[Ref], count: int = 3,
     if clear_orb:
         game._clear_orb(p, ctx.controller)  # 先清火再检视（全卡盘点(1)，青灯夜谈）
     game._open_deck_top_pick(ctx.controller, int(count), n)
+
+
+@action("move_deck_top")
+def move_deck_top(game, ctx, *, targets: list[Ref], position: str = "bottom",
+                  count: int = 1, side: str = "self") -> None:
+    """把指定侧牌库顶 N 张依次置底（targets 忽略）。"""
+    if position != "bottom":
+        raise ValueError(f"未知 move_deck_top 位置: {position}")
+    pi = ctx.controller if side == "self" else 1 - ctx.controller
+    p = game.state.players[pi]
+    for _ in range(min(len(p.deck), max(0, int(count)))):
+        card = p.deck[0]
+        game.move_card(p, card, "deck")
+        game._log(f"{p.name} 牌库顶的【{game.db.cards[card.id].name}】置于牌库底",
+                  owner=pi)
+
+
+@action("reveal_deck_top")
+def reveal_deck_top(game, ctx, *, targets: list[Ref], side: str = "self",
+                    memo: str = "deck_top_level") -> None:
+    """展示指定侧牌库顶牌，并把其等级写入块内暂存（targets 忽略）。"""
+    pi = ctx.controller if side == "self" else 1 - ctx.controller
+    p = game.state.players[pi]
+    if ctx.memo is None:
+        ctx.memo = {}
+    if not p.deck:
+        ctx.memo[memo] = 0
+        return
+    card = p.deck[0]
+    cdef = game.db.cards[card.id]
+    ctx.memo[memo] = int(cdef.level)
+    game._log(f"展示{p.name}牌库顶的【{cdef.name}】")
 
 
 @action("divine")
@@ -4124,13 +4178,14 @@ def random_play_form(game, ctx, *, targets: list[Ref]) -> None:
 
 @action("set_dice_modifier")
 def set_dice_modifier(game, ctx, *, targets: list[Ref], mode: str,
-                      value: bool = True) -> None:
+                      value: bool | int = True) -> None:
     """骰子修饰（契约 §3.5；targets 忽略）：
 
     - mode="six"（萌即正义）：判定者级光环必 6，写控制者牌手 ext["dice_force_six"]
       （形态进场 on / 离场 off 由数据侧挂接）；
     - mode="six_once"：来源级一次性修饰——写来源式神 ext["dice_force_six_once"]，
       下次以其为来源的判定首投必 6 并消耗。
+    - mode="add_turn"：判定者级本回合最终骰点 +value，可叠加；重投后统一修正并封顶 6。
     """
     if mode == "six":
         pl = game.state.players[ctx.controller]
@@ -4148,6 +4203,10 @@ def set_dice_modifier(game, ctx, *, targets: list[Ref], mode: str,
         s = game.state.players[ctx.source.player].shikigami[ctx.source.shikigami]
         s.ext["dice_force_six_once"] = True
         game._log(f"{game.db.shikigami[s.id].name} 的下次运势判定首投必 6")
+    elif mode == "add_turn":
+        pl = game.state.players[ctx.controller]
+        pl.ext["dice_bonus_turn"] = int(pl.ext.get("dice_bonus_turn", 0)) + int(value)
+        game._log(f"{pl.name} 本回合骰点修正 {int(value):+d}")
     else:
         raise ValueError(f"未知 set_dice_modifier 模式: {mode}")
 
@@ -4411,22 +4470,27 @@ def remove_deck(game, ctx, *, targets: list[Ref], position: str = "bottom",
 
 @action("return_to_deck")
 def return_to_deck(game, ctx, *, targets: list[Ref], shuffle: bool = False,
-                   position: str = "bottom", mods: dict | None = None) -> None:
-    """将来源牌原实例置回其控制者牌库，并累加同名牌的本局修饰。"""
-    if ctx.card is None:
+                   position: str = "bottom", mods: dict | None = None,
+                   from_event: bool = False) -> None:
+    """将来源牌原实例置回其控制者牌库，并累加同名牌的本局修饰。
+
+    from_event=True 改取触发事件的 card（形态离场事件中的原形态实例）。
+    """
+    card = (ctx.event or {}).get("card") if from_event else ctx.card
+    if not isinstance(card, CardInstance):
         raise ValueError("return_to_deck 需要来源卡牌实例")
     p = game.state.players[ctx.controller]
-    store = p.card_mods.setdefault(ctx.card.id, {})
+    store = p.card_mods.setdefault(card.id, {})
     for key, amount in (mods or {}).items():
         store[key] = store.get(key, 0) + int(amount)
-    game.move_card(p, ctx.card, "deck")
+    game.move_card(p, card, "deck")
     if shuffle:
         game.rng.shuffle(p.deck)
     elif position == "top":
         p.deck.insert(0, p.deck.pop())
     elif position != "bottom":
         raise ValueError(f"未知 return_to_deck 位置: {position}")
-    game._log(f"【{game.db.cards[ctx.card.id].name}】置回牌库", owner=ctx.controller)
+    game._log(f"【{game.db.cards[card.id].name}】置回牌库", owner=ctx.controller)
 
 
 @action("hand_to_deck")

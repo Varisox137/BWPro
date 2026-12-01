@@ -1,0 +1,25 @@
+id: 10050604
+name: 觉醒·鬼童丸
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 0
+      awaken_health: 0
+      rarity: SR
+      level: 2
+      effects:
+        steps: []
+      abilities:
+        - when: on_turn_start
+          condition: {player: self, deck_top_belongs_to: self}
+          steps:
+            - {op: buff_power, amount: 1, perm: true, target: {kind: self}}
+            - {op: buff_health, amount: 1, perm: true, target: {kind: self}}
+        - when: on_turn_start
+          condition: {player: self, deck_top_not_belongs_to: self}
+          steps:
+            - {op: move_deck_top, position: bottom, side: self}
+      text: "[觉醒]：{己方回合开始时，若你牌库顶牌是鬼童丸的牌，鬼童丸永久获得1力量和1生命，否则将该牌置入牌库底。}"

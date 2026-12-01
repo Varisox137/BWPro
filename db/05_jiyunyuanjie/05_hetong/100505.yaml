@@ -1,0 +1,17 @@
+id: 100505
+name: 河童
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      faction: 紫岩
+      power: 2
+      health: 6
+      ability:
+        # 己方回合每回合一次，己方运势判定成功后占卜1。
+        when: on_luck_success
+        condition: {judge: self, active: self, turn_mark_not: hetong_divine}
+        steps:
+          - {op: turn_mark, key: hetong_divine}
+          - {op: divine, count: 1, side: self}
+      text: "己方回合每回合一次，当你[运势]判定成功时，[占卜1]。"

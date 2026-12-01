@@ -1,0 +1,14 @@
+id: 10050501
+name: 河中窥探
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 1
+      effects:
+        steps:
+          - {op: divine, count: 3, side: self}
+          - {op: draw, count: 1}
+      text: "[占卜3]，抽一张牌。"

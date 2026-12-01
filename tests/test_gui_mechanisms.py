@@ -124,7 +124,7 @@ def test_card_detail_without_mechanisms_has_no_forced_blank_space(qapp, monkeypa
     dialog.close()
 
 
-def test_shikigami_detail_renders_runtime_keyword_and_invocation(qapp):
+def test_shikigami_detail_separates_current_keywords_from_embedded_mechanisms(qapp):
     db = F.base_db()
     game = F.mk_game(db)
     shiki = game.current.shikigami[0]
@@ -134,16 +134,14 @@ def test_shikigami_detail_renders_runtime_keyword_and_invocation(qapp):
         {"name": "测试灵咒", "source": None, "player": 0},
     ])
     from types import SimpleNamespace
-    db.invocations["测试灵咒"] = SimpleNamespace(text="测试灵咒说明。")
+    db.invocations["测试灵咒"] = SimpleNamespace(text="[唯一]。测试灵咒说明。")
     dialog = ShikigamiDetailDialog(game, Ref(player=0, shikigami=0), 0)
     assert dialog.main_art_pixmap.height() == 512
     assert dialog.mechanism_panel is not None
     assert dialog.mechanism_panel.maximumHeight() == 512
     assert dialog.status_panel.maximumHeight() == 512
-    assert len(dialog.mechanism_labels) == 1
-    assert all(not label.pixmap().isNull() for label in dialog.mechanism_labels)
-    assert any("测试灵咒说明。" in item["text"] for item in dialog.status_mechanisms)
-    assert [item["name"] for item in dialog.status_mechanisms] == ["测试灵咒×2"]
+    assert [item["name"] for item in dialog.status_mechanisms] == ["测试灵咒×2", "迅捷"]
+    assert len(dialog.mechanism_labels) == 1  # 仅灵咒文本引入的[唯一]，不重复[迅捷]
     dialog.close()
 
 
@@ -157,7 +155,8 @@ def test_shikigami_mechanism_columns_stay_top_aligned_and_scroll(qapp):
     for index in range(8):
         name = f"测试灵咒{index}"
         shiki.invocations.append({"name": name, "source": None, "player": 0})
-        db.invocations[name] = SimpleNamespace(text="超长机制说明。" * 20)
+        prefix = "[唯一]。" if index == 0 else ""
+        db.invocations[name] = SimpleNamespace(text=prefix + "超长机制说明。" * 20)
     dialog = ShikigamiDetailDialog(game, Ref(player=0, shikigami=0), 0)
     dialog.show()
     qapp.processEvents()

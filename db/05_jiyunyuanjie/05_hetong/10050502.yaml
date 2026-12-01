@@ -1,0 +1,20 @@
+id: 10050502
+name: 水流弹
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 1
+      target: {kind: choose, pool: any_shikigami}
+      effects:
+        # 先获得4破甲，运势4成功再对同一目标造成1点伤害。
+        steps:
+          - {op: gain_shield, amount: 4, kind: fragile}
+          - op: luck_roll
+            x: 4
+            judge: self
+            then:
+              - {op: damage, amount: 1}
+      text: "使一个式神获得4破甲，然后[运势4]：{对其再造成1点伤害。}"

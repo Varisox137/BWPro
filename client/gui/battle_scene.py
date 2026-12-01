@@ -639,6 +639,7 @@ class BattleScene(QGraphicsScene):
     read_detail_requested = Signal(str, object)
     action_requested = Signal(dict)
     animations_settled = Signal()
+    opening_finished = Signal()
 
     def __init__(self, db):
         super().__init__(0, 0, SCENE_WIDTH, SCENE_HEIGHT)
@@ -935,6 +936,7 @@ class BattleScene(QGraphicsScene):
         }.get(self._opening_stage)
         if next_stage is None:
             self.hide_opening()
+            self.opening_finished.emit()
         else:
             self._set_opening_stage(next_stage)
 

@@ -1,0 +1,17 @@
+id: 10050606
+name: 猎魂狂杀
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 2
+      keywords: [hunt]
+      conditional_keywords:
+        - {keyword: lethal, drawn_turn: true}
+      effects:
+        # +2/+0；抽到此牌的回合获得[必杀]。
+        steps:
+          - {op: buff_power, amount: 2, target: {kind: self}}
+      text: "[追猎]。[增强]：{抽到此牌的回合获得[必杀]。}"

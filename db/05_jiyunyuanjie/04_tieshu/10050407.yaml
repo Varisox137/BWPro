@@ -1,0 +1,19 @@
+id: 10050407
+name: 天降横财
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: SSR
+      level: 3
+      effects:
+        steps:
+          # 按手牌顺序自动使用至多前三张；每张照常结算硬币效果后投射4。
+          - op: auto_use
+            card_id: 10050451
+            from_hand: true
+            limit: 3
+            after_each:
+              - {op: damage, amount: 4, target: {kind: all, pool: projectile}}
+      text: "使用你手牌中至多3张‘幸运钱币’，每张[投射]：{造成4点伤害。}"

@@ -96,6 +96,10 @@ def _render_definition(item, db, library_dir: Path, cache_dir: Path,
 def _parallel_results(pending, db, library_dir: Path, cache_dir: Path,
                       art_context: dict, workers: int) -> Iterator[tuple[dict, dict | None]]:
     """有界守护线程池；主窗口退出时不需要等待尚未完成的合成。"""
+    if workers <= 1:
+        for item in pending:
+            yield _render_definition(item, db, library_dir, cache_dir, art_context)
+        return
     items = iter(pending)
     item_lock = threading.Lock()
     results = Queue()

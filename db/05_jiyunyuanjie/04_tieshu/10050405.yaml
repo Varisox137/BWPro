@@ -1,0 +1,16 @@
+id: 10050405
+name: 骗局
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: combat
+      rarity: SR
+      level: 2
+      effects:
+        # +1/+0；使用时若本回合用过硬币则本次战斗获得[必杀]。
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - {op: grant_keyword, keyword: lethal, target: {kind: self},
+             condition: {card_use_ge: {card_id: 10050451, count: 1}}}
+      text: "[增强]：{本回合若使用过‘幸运钱币’，此牌获得[必杀]。}"

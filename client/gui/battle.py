@@ -75,6 +75,8 @@ class ChoiceDialog(QDialog):
         self._on_cancel = on_cancel
         self._custom_options = options
         self._title = title
+        self._review = False
+        self._art_context = {}
         self.setModal(False)
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(12, 8, 12, 12)
@@ -103,7 +105,8 @@ class ChoiceDialog(QDialog):
                 self.cancel_button.clicked.connect(self.reject)
                 footer.addWidget(self.cancel_button)
             else:
-                self.done_button = QPushButton("结束调度")
+                self.done_button = QPushButton(
+                    "完成调度" if kind == "mulligan" else "结束调度")
                 self.done_button.setObjectName("dialogButton")
                 self.done_button.setFixedSize(96, 30)
                 self.done_button.clicked.connect(lambda: self._answer(None))
@@ -135,8 +138,9 @@ class ChoiceDialog(QDialog):
             "effect_pick": "选择一项尚未生效过的效果",
             "hand_deck_pick": "选择一张手牌置于牌库",
         }
-        title = self._title or titles.get(kind, "请选择一项")
+        title = self._title or ("最终起手" if self._review else titles.get(kind, "请选择一项"))
         self.title_label.setText(f"{player.name}：{title}")
+        option_viewer = pending["player"] if self._review else view.viewer
         if self._custom_options is not None:
             options = list(self._custom_options)
         else:
@@ -145,10 +149,10 @@ class ChoiceDialog(QDialog):
             runtime_info = None
             for index, answer in enumerate(pending.get("options", [])):
                 preview = previews[index] if index < len(previews) else None
-                option = resolve_card_option(view.game, view.viewer, pending, answer, preview)
+                option = resolve_card_option(view.game, option_viewer, pending, answer, preview)
                 if option.instance is not None and any(
                         owned.uid == option.instance.uid
-                        for owned in view.game.state.players[view.viewer].hand):
+                        for owned in view.game.state.players[option_viewer].hand):
                     if runtime_info is None:
                         runtime_info = view.hand_info()
                     option.art_options = {
@@ -157,7 +161,7 @@ class ChoiceDialog(QDialog):
                     }
                 options.append(option)
         previous = self.option_view
-        self.option_view = CardChoiceView(options, db=view.db)
+        self.option_view = CardChoiceView(options, db=view.db, art_context=self._art_context)
         self.option_view.widget().layout().setSpacing(4)
         self.option_view.chosen.connect(self._answer)
         self.option_view.detail_clicked.connect(view.show_card_option_detail)
@@ -171,8 +175,19 @@ class ChoiceDialog(QDialog):
         self.option_view.setFixedWidth(width)
         self.resize(self.sizeHint())
 
+    def show_final_hand(self, player: int, uids: list[int]) -> None:
+        self._review = True
+        self.update_pending({"kind": "mulligan", "player": player, "options": uids})
+        self.done_button.setText("切换玩家")
+        self.done_button.setEnabled(self.parent()._handoff_pending)
+        self.show()
+
     def _answer(self, value) -> None:
         if not self.isEnabled():
+            return
+        if self._review:
+            if value is None:
+                self.parent().confirm_mulligan_review(self)
             return
         self.setEnabled(False)
         view = self.parent()
@@ -201,7 +216,11 @@ class ChoiceDialog(QDialog):
             if self._on_answer is not None:
                 answered = self._on_answer(value)
             elif kind == "mulligan":
-                answered = view.ready() if value is None else view.mulligan(value)
+                if not view.mulligan_review_enabled:
+                    answered = view.ready() if value is None else view.mulligan(value)
+                else:
+                    answered = (view.ready_with_review(self) if value is None
+                                else view.mulligan_with_review(self, value))
             else:
                 answer_value = value
                 if kind == "divine" and self.divine_zone is not None:
@@ -248,6 +267,8 @@ class HotseatView(QWidget):
 
     state_changed = Signal()
     exit_confirmation = True
+    mulligan_waits_for_opening = True
+    mulligan_review_enabled = True
 
     def __init__(self, db, store_path: Path = deckstore.PATH, on_back=None,
                  official_db=None, parent=None):
@@ -268,6 +289,7 @@ class HotseatView(QWidget):
         self.target_specs: list[tuple[str, object]] = []
         self.legal_targets: list[Ref] = []
         self.choice_dialog: ChoiceDialog | None = None
+        self._mulligan_review: ChoiceDialog | None = None
         self.usage_dialog: ChoiceDialog | None = None
         self._choice_key = None
         self._choice_generation = 0
@@ -458,6 +480,7 @@ class HotseatView(QWidget):
         self.battle_scene.action_requested.connect(self._scene_action)
         self.battle_scene.target_requested.connect(self._scene_target)
         self.battle_scene.read_detail_requested.connect(self._scene_read_detail)
+        self.battle_scene.opening_finished.connect(self._sync_pending_choice)
 
     def _scene_read_detail(self, kind: str, payload) -> None:
         if kind == "shiki":
@@ -683,7 +706,8 @@ class HotseatView(QWidget):
         self.pending_command = None
         self.target_specs = []
         self.legal_targets = []
-        self._close_choice_dialog()
+        if self._mulligan_review is None:
+            self._close_choice_dialog()
         self.close_log()
         next_name = self.game.state.players[self.viewer].name
         self.handoff_button.setToolTip(f"确认后交给 {next_name}")
@@ -691,8 +715,17 @@ class HotseatView(QWidget):
                     - self.battle_scene.handoff_item.size().height()) / 2
         position = self.battle_scene.end_turn_item.pos() + QPointF(-112, offset_y)
         self.battle_scene.handoff_item.setPos(position)
-        self.battle_scene.handoff_item.show()
+        self.battle_scene.handoff_item.setVisible(self._mulligan_review is None)
+        if self._mulligan_review is not None:
+            self._mulligan_review.done_button.setEnabled(True)
         self._update_input_widgets()
+
+    def confirm_mulligan_review(self, dialog: ChoiceDialog) -> None:
+        if self._mulligan_review is not dialog:
+            return
+        self._mulligan_review = None
+        self._close_choice_dialog(dialog)
+        self.confirm_handoff()
 
     def confirm_handoff(self) -> None:
         if not self._handoff_pending:
@@ -717,6 +750,10 @@ class HotseatView(QWidget):
         self._handoff_waiting = False
         self._handoff_boundary_seen = False
         self.battle_scene.handoff_item.hide()
+        review = self._mulligan_review
+        self._mulligan_review = None
+        if review is not None:
+            self._close_choice_dialog(review)
 
     def _phase_lines(self, countdown="") -> tuple[str, str]:
         state = self.game.state
@@ -840,6 +877,30 @@ class HotseatView(QWidget):
 
     def ready(self) -> bool:
         return self.apply_command({"op": "ready", "player": self.viewer})
+
+    def ready_with_review(self, dialog: ChoiceDialog) -> bool:
+        player = self.viewer
+        final_hand = [card.uid for card in self.game.state.players[player].hand]
+        self._mulligan_review = dialog
+        if not self.ready():
+            self._mulligan_review = None
+            return False
+        dialog.show_final_hand(player, final_hand)
+        return True
+
+    def mulligan_with_review(self, dialog: ChoiceDialog, uid: int) -> bool:
+        player = self.viewer
+        self._mulligan_review = dialog
+        if not self.mulligan(uid):
+            self._mulligan_review = None
+            return False
+        state = self.game.state.players[player]
+        if state.mulligan_done:
+            dialog.show_final_hand(player, [card.uid for card in state.hand])
+        else:
+            self._mulligan_review = None
+            self._sync_pending_choice()
+        return True
 
     def upgrade(self, index: int) -> bool:
         if not self._inputs_open():
@@ -1055,7 +1116,10 @@ class HotseatView(QWidget):
         target.deleteLater()
 
     def _sync_pending_choice(self) -> None:
-        if self._handoff_pending:
+        if self.game is None or self._handoff_pending or self._mulligan_review is not None:
+            return
+        if (self.mulligan_waits_for_opening and self.game.state.phase == "mulligan"
+                and self.battle_scene._opening_stage is not None):
             return
         pending = self.game.state.pending_choice
         if pending is None and self.game.state.phase == "mulligan":

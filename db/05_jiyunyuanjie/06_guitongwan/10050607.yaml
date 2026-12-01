@@ -1,0 +1,24 @@
+id: 10050607
+name: 修罗骸锁
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 3
+      effects:
+        # +3/+2
+        steps:
+          - {op: buff_power, amount: 3, target: {kind: self}}
+          - {op: gain_shield, amount: 2, target: {kind: self}}
+      temp_grants:
+        # 战斗伤害命中牌手后抽牌；抽到鬼童丸的牌则追加一次攻击。
+        - when: on_player_damaged
+          uses: 99
+          condition: {source_shikigami: self, player: opponent, kind: combat}
+          steps:
+            - {op: draw, count: 1}
+            - {op: launch_attack, shikigami: self,
+               condition: {last_drawn_belongs_to: self}}
+      text: "当对牌手造成战斗伤害时，抽一张牌。若该牌是鬼童丸的牌则使鬼童丸再发起攻击。"

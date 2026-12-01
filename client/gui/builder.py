@@ -673,22 +673,45 @@ class DeckBuilderView(QWidget):
         if self.loading_label.isVisible():
             self._set_loading_text(self.loading_label.text())
 
+    def _clear_cards(self) -> None:
+        for widget in getattr(self, "_all_card_widgets", []):
+            widget.deleteLater()
+        self._all_card_widgets = []
+        self._card_pages = []
+        _clear_layout(self.card_layout)
+        self.card_widgets = []
+
+    def _show_card_page(self) -> None:
+        while self.card_layout.count():
+            item = self.card_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None and widget not in self._all_card_widgets:
+                widget.deleteLater()
+        for widget in self._all_card_widgets:
+            widget.hide()
+        self.card_widgets = (self._card_pages[self.page_index]
+                             if self._card_pages else [])
+        fill_card_row(self.card_layout, self.card_widgets)
+        for widget in self.card_widgets:
+            widget.show()
+        self.card_page_label.setText(f"第 {self.page_index + 1}/{self.page_count} 页")
+        self.card_previous.setEnabled(self.page_index > 0)
+        self.card_next.setEnabled(self.page_index < self.page_count - 1)
+
     def _render_cards(self) -> None:
         try:
-            _clear_layout(self.card_layout)
-            self.card_widgets = []
+            self._clear_cards()
             cards = self._current_cards()
             self.page_count = max(1, (len(cards) + CARD_PAGE_SIZE - 1) // CARD_PAGE_SIZE)
             self.page_index = max(0, min(self.page_index, self.page_count - 1))
-            shown = cards[self.page_index * CARD_PAGE_SIZE:(self.page_index + 1) * CARD_PAGE_SIZE]
-            self._start_loading(len(shown))
+            self._start_loading(len(cards))
+            edb = self.db.at_date(self.current_env())
             art_context = {}
-            for cdef in shown:
+            for cdef in cards:
                 base_shiki = getattr(cdef, "card_type", None) is None
                 copies = self.picks.get(self.selected_sid, {}).get(cdef.id, 0)
                 widget = CardWidget(cdef, copies, editable=not base_shiki,
-                                    db=self.db.at_date(self.current_env()),
-                                    art_context=art_context)
+                                    db=edb, art_context=art_context)
                 if base_shiki:
                     widget.count_label.setText(" ")
                 else:
@@ -697,12 +720,11 @@ class DeckBuilderView(QWidget):
                     widget.minus_button.clicked.connect(
                         lambda _=False, cid=cdef.id: self.change_card(cid, -1))
                 widget.detail_clicked.connect(self.show_card_detail)
-                self.card_widgets.append(widget)
+                self._all_card_widgets.append(widget)
                 self._loading_tick()
-            fill_card_row(self.card_layout, self.card_widgets)
-            self.card_page_label.setText(f"第 {self.page_index + 1}/{self.page_count} 页")
-            self.card_previous.setEnabled(self.page_index > 0)
-            self.card_next.setEnabled(self.page_index < self.page_count - 1)
+            self._card_pages = [self._all_card_widgets[start:start + CARD_PAGE_SIZE]
+                                for start in range(0, len(self._all_card_widgets), CARD_PAGE_SIZE)]
+            self._show_card_page()
             self._render_selected_bar()
         finally:
             self._finish_loading()
@@ -720,7 +742,7 @@ class DeckBuilderView(QWidget):
         new_page = max(0, min(self.page_index + direction, self.page_count - 1))
         if new_page != self.page_index:
             self.page_index = new_page
-            self._render_cards()
+            self._show_card_page()
 
     def next_card_page(self) -> None:
         self.turn_card_page(1)
@@ -735,7 +757,11 @@ class DeckBuilderView(QWidget):
         picks[cid] = max(0, picks[cid] + delta)
         if not picks[cid]:
             del picks[cid]
-        self._render_cards()
+        for widget in self._all_card_widgets:
+            if widget.cdef.id == cid:
+                widget.copies = picks.get(cid, 0)
+                widget.count_label.setText(f"已选 {widget.copies}/2")
+        self._render_selected_bar()
         self._render_shiki_list()
         self._update_validation()
         self._mark_dirty()

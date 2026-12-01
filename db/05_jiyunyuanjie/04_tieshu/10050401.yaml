@@ -1,0 +1,21 @@
+id: 10050401
+name: 敛财
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 1
+      effects:
+        # +1/+1
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - {op: gain_shield, amount: 1, target: {kind: self}}
+      temp_grants:
+        - when: on_player_damaged
+          uses: 99
+          condition: {source_shikigami: self, player: opponent, kind: combat}
+          steps:
+            - {op: generate, card_id: 10050451}
+      text: "当对牌手造成战斗伤害时，将一张‘幸运钱币’置入手牌。"

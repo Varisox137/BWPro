@@ -1,0 +1,27 @@
+id: 10050404
+name: 有鼠如宝
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: R
+      level: 2
+      form_power: 5
+      form_health: 4
+      effects:
+        steps:
+          # 形态期间手牌硬币获得响应；响应本身照常付火/占名额并结算硬币运势。
+          - op: card_aura
+            card_id: 10050451
+            scope: form
+            response:
+              when: on_damage_start
+              condition: {victim_shikigami: self}
+              steps:
+                - {op: grant_immunity, kind: all, scope: once, target: {kind: self}}
+                - op: luck_roll
+                  x: 4
+                  then:
+                    - {op: bounce_self}
+      text: "你手牌中的‘幸运钱币’获得‘[响应]：{当铁鼠受到伤害时，自动使用并免疫本次伤害。}’"

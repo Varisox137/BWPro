@@ -1,0 +1,20 @@
+id: 10050508
+name: 川沼怪谈
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: SSR
+      level: 3
+      form_power: 8
+      form_health: 8
+      keywords: [unyielding]
+      conditional_mods:
+        # 最终有效骰点累计达到50/100时，进场分别叠加两段身材与[贯通]。
+        - {dice_total_ge: 50, mods: {form_power_delta: 4, form_health_delta: 4}}
+        - {dice_total_ge: 100, mods: {form_power_delta: 4, form_health_delta: 4,
+                                      keywords_add: [piercing]}}
+      effects:
+        steps: []
+      text: "[不屈]。[增强]：{若你投出累计50点骰子点数，获得+4力量和+4生命}。[增强]：{若投出累计100点骰子点数，获得+4力量、+4生命、[贯通]。}"

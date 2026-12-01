@@ -1,0 +1,15 @@
+id: 10050403
+name: 钱儿响叮当
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: combat
+      rarity: SR
+      level: 1
+      effects:
+        steps:
+          # 使用时按本回合硬币账本获得力量；至少一张时本次战斗免疫战斗伤害。
+          - {op: buff_power, amount: {card_use_count: {tag: lucky_coin}}, target: {kind: self}}
+          - {op: battle_immunity, condition: {card_use_ge: {card_id: 10050451, count: 1}}}
+      text: "[增强]：{本回合每使用过一张‘幸运钱币’，此牌便获得+1力量并免疫战斗伤害。}"

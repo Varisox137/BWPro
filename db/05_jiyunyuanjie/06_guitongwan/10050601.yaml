@@ -1,0 +1,23 @@
+id: 10050601
+name: 嗜杀冲动
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: SR
+      level: 1
+      form_power: 3
+      form_health: 6
+      effects:
+        steps: []
+      abilities:
+        # 每回合第一次实际抽牌若为鬼童丸的牌：免疫下一次由本效果发起的战斗伤害。
+        - when: on_card_moved
+          condition: {player: self, reason: draw, draw_index: 1,
+                      card_belongs_to: self}
+          steps:
+            - {op: grant_immunity, kind: combat_damage, scope: next_battle,
+               target: {kind: self}}
+            - {op: launch_attack, shikigami: self}
+      text: "若本回合你抽到的第一张牌是鬼童丸的牌，自动发起攻击且本次攻击免疫战斗伤害。"

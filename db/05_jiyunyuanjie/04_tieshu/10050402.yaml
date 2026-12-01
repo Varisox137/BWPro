@@ -1,0 +1,21 @@
+id: 10050402
+name: 生财有术
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: R
+      level: 1
+      form_power: 4
+      form_health: 5
+      effects:
+        steps: []
+      abilities:
+        # 每回合一次，使用幸运钱币后以[直击]发起额外攻击。
+        - when: on_card_played
+          condition: {player: self, card_id: 10050451, turn_mark_not: coin_assault}
+          steps:
+            - {op: turn_mark, key: coin_assault}
+            - {op: launch_attack, shikigami: self, keywords: [direct]}
+      text: "每回合一次，当你使用‘幸运钱币’时，铁鼠自动发起攻击，本次攻击获得[直击]。"

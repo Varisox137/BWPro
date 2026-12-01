@@ -1,0 +1,20 @@
+id: 10050406
+name: 钱多不压身
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: R
+      level: 2
+      form_power: 5
+      form_health: 5
+      effects:
+        steps: []
+      abilities:
+        - when: on_card_played
+          condition: {player: self, card_id: 10050451}
+          steps:
+            - {op: buff_power, amount: 1, target: {kind: self}}
+            - {op: buff_health, amount: 1, target: {kind: self}}
+      text: "[增强]：{当你使用‘幸运钱币’时，铁鼠获得1力量和1生命。}"

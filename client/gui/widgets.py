@@ -236,7 +236,7 @@ class CardChoiceView(QScrollArea):
 
     def __init__(self, options, db=None, parent=None, *,
                  frame_variant: str | None = None, frame_variants: dict | None = None,
-                 button_text: str = "选择"):
+                 button_text: str = "选择", art_context: dict | None = None):
         super().__init__(parent)
         self._syncing_height = False
         self.setWidgetResizable(True)
@@ -269,7 +269,8 @@ class CardChoiceView(QScrollArea):
                 card.setMinimumSize(180, 60)
                 card.setEnabled(option.enabled)
             else:
-                card = CardWidget(option.cdef, db=db, art_options=option.art_options)
+                card = CardWidget(option.cdef, db=db, art_options=option.art_options,
+                                  art_context=art_context)
                 card.count_label.hide()
                 card.setFixedSize(180, 390)
                 card.setFrameShape(QFrame.NoFrame)

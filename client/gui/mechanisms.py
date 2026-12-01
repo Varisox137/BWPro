@@ -133,6 +133,17 @@ def card_mechanisms(cdef, runtime: dict | None = None) -> list[dict]:
     return mechanisms
 
 
+def shiki_keyword_mechanisms(shiki) -> list[dict]:
+    """式神当前实际持有的关键字，归入详情的“当前状态/能力”列。"""
+    mechanisms: list[dict] = []
+    for keyword in shiki.keywords + shiki.one_shot_keywords + shiki.perm_keywords:
+        _add_mechanism(mechanisms, _canonical_name(keyword))
+    for buff in shiki.attack_buffs:
+        for keyword, _cls in buff.get("keywords", ()):
+            _add_mechanism(mechanisms, _canonical_name(keyword))
+    return mechanisms
+
+
 def shikigami_mechanisms(game, ref, status_texts=()) -> list[dict]:
     """按主卡、形态、额外状态文本及当前关键字顺序提取机制说明。"""
     shiki = game.state.players[ref.player].shikigami[ref.shikigami]

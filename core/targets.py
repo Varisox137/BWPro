@@ -812,6 +812,16 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
             # 控制者骰子历史去重数 ≥ n（九莲宝灯动态身材；ext dice_history）
             if len(set(game.state.players[controller].ext.get("dice_history", []))) < int(want):
                 return False
+        elif key == "dice_total_ge":
+            if sum(game.state.players[controller].ext.get("dice_history", [])) < int(want):
+                return False
+        elif key == "card_use_ge":
+            spec = want or {}
+            use_key = (f"tag:{spec['tag']}" if spec.get("tag") is not None
+                       else f"id:{int(spec.get('card_id', 0))}")
+            used = game.state.players[controller].ext.get("card_use_turn", {}).get(use_key, 0)
+            if int(used) < int(spec.get("count", 1)):
+                return False
         elif key == "luck_success_total_ge":
             # 双方运势判定成功合计 ≥ n（福满乾坤 [条件] 使用前提）
             total = sum(int(q.ext.get("luck_success_game", 0)) for q in game.state.players)
@@ -926,6 +936,17 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
                 sid = game.state.players[holder.player].shikigami[holder.shikigami].id
             if not game._card_belongs_to(game.db.cards[card.id], int(sid)):
                 return False
+        elif key == "last_drawn_belongs_to":
+            card = game.state.players[controller].ext.get("last_drawn_card")
+            if card is None:
+                return False
+            sid = want
+            if want == "self":
+                if holder is None or holder.shikigami is None:
+                    return False
+                sid = game.state.players[holder.player].shikigami[holder.shikigami].id
+            if not game._card_belongs_to(game.db.cards[card.id], int(sid)):
+                return False
         elif key == "holder_defeated":
             # 能力持有者当前是否气绝（觉醒·犬神类"气绝时也能触发"限定）
             if holder is None or holder.shikigami is None:
@@ -1000,6 +1021,18 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
         elif key == "deck_ge":
             # 控制者牌库张数 ≥ n（明心"若己方牌库有牌"触发门控，全卡盘点(13)）
             if len(game.state.players[controller].deck) < int(want):
+                return False
+        elif key in ("deck_top_belongs_to", "deck_top_not_belongs_to"):
+            deck = game.state.players[controller].deck
+            if not deck:
+                return False
+            sid = want
+            if want == "self":
+                if holder is None or holder.shikigami is None:
+                    return False
+                sid = game.state.players[holder.player].shikigami[holder.shikigami].id
+            belongs = game._card_belongs_to(game.db.cards[deck[0].id], int(sid))
+            if belongs == (key == "deck_top_not_belongs_to"):
                 return False
         elif key == "enemy_deck_le":
             # 敌方牌库张数 ≤ n（月夜幻响包条件[增强]：conditional_mods 求值/步骤门控）

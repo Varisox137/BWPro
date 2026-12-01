@@ -1,0 +1,20 @@
+id: 10050451
+name: 幸运钱币
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      token: true
+      level: 1
+      keywords: [fast]
+      tags: [lucky_coin]
+      effects:
+        # 法术已入墓再结算效果，运势4成功后原实例回手。
+        steps:
+          - op: luck_roll
+            x: 4
+            judge: self
+            then:
+              - {op: bounce_self}
+      text: "[瞬发]。[运势4]：将此牌移回手上。"

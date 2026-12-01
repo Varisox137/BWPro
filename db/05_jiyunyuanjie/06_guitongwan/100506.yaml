@@ -1,0 +1,15 @@
+id: 100506
+name: 鬼童丸
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      faction: 紫岩
+      power: 2
+      health: 6
+      ability:
+        when: on_turn_start
+        condition: {player: self, deck_top_not_belongs_to: self}
+        steps:
+          - {op: move_deck_top, position: bottom, side: self}
+      text: "己方回合开始时，若你牌库顶的牌不是鬼童丸的牌，将该牌置入牌库底。"

@@ -1,0 +1,20 @@
+id: 10050507
+name: 乱流
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: field
+      rarity: SR
+      level: 3
+      intensity: 5
+      effects:
+        steps: []
+      abilities:
+        # 攻击者运势失败则本次攻击改随机目标；随机池包含原交战目标。
+        - when: on_before_assault
+          luck: {x: 4, "on": fail}
+          steps:
+            - {op: battle_retarget, include_original: true,
+               target: {kind: context, key: attacker}}
+      text: "每当一个式神攻击时，[运势4]：{失败则随机攻击一个敌方角色。}"

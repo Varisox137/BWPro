@@ -246,8 +246,8 @@ class Game:
         self._battle_counter_piercing: set[int] = set()
         # 蚀刃毒羽：battle id → [(目标 Ref, 破甲量, 来源 Ref)]，"攻击时"登记、战斗结束后回赋
         self._battle_echo: dict[int, list[tuple[Ref, int, Ref | None]]] = {}
-        # 交战目标改换登记（声东击西 battle_retarget）：battle id -> [改换者 Ref]
-        self._battle_retarget: dict[int, list[Ref]] = {}
+        # 交战目标改换登记：battle id -> [(改换者 Ref, 是否包含原目标)]
+        self._battle_retarget: dict[int, list[tuple[Ref, bool]]] = {}
         # 战斗结束后的追加攻击登记：battle id → [攻击者 Ref]（followup_attack 动作登记；
         # 战斗终止点清理后依次结算，不享受原战斗牌的力量/关键字加成——地狱之手）
         self._battle_followups: dict[int, list[Ref]] = {}
@@ -817,6 +817,11 @@ class Game:
                 continue  # "此牌"限定：仅命中指定数据 id
             if a.get("tag") is not None and a["tag"] not in cdef.tags:
                 continue  # 标记限定：仅命中 tags 含该标记的牌（寒冬之心的"雪球"）
+            if a.get("turn_use_limit") is not None:
+                use_key = f"tag:{a['tag']}" if a.get("tag") is not None else f"id:{cdef.id}"
+                used = p.ext.get("card_use_turn", {}).get(use_key, 0)
+                if used >= int(a["turn_use_limit"]):
+                    continue
             if a.get("level") is not None and a["level"] != cdef.level:
                 continue  # 使用等级限定：仅命中该等级的牌（火照之路"等级为1的牌"）
             fo = a.get("field_obj")
@@ -878,7 +883,7 @@ class Game:
         下限——血香型条件[连击]；enemy_deck_le = 敌方牌库张数上限——意外之喜型
         条件[瞬发]）；invocation_on_field = 场上有己方式神结附指定灵咒的通用条件关键字；
         enemy_drew_invocation = 对方牌手本回合抽到过结附指定灵咒的牌——惊梦型条件[瞬发]）；
-        式神未出战时条件不满足。"""
+        drawn_turn = 卡牌实例于本回合经抽牌入手；式神未出战时条件不满足。"""
         kws = set(cdef.keywords)
         if card is not None:
             kws |= set(card.mods.get("keywords_add", []))
@@ -898,6 +903,9 @@ class Game:
             if ck.get("if_alive") and not st.in_play:
                 continue
             if ck.get("if_defeated") and not st.defeated:
+                continue
+            if ck.get("drawn_turn") and (
+                    card is None or card.mods.get("drawn_turn") != self.state.turn):
                 continue
             if ck.get("combat_nonempty") and p.combat_index is None:
                 continue  # 己方战斗区有人（闪烁型条件瞬发）
@@ -975,16 +983,24 @@ class Game:
         按条目条件写入实例 mods，不走持久 store。击杀账本计数（_step_amount 的
         kill_count 动态数值）也在此按打出点快照入 card.mods["_kill"]。
         """
-        # 条件实例修饰（CardDef.conditional_mods；牙牙我们走[增强]身材、汤盆冲撞[增强]
-        # 伤害翻倍）：装配点按条目条件（条件迷你语言，控制者视角、空事件求值）把 mods
-        # 键写入实例——先于持久 store 早退判定，无持久修饰的牌同样生效
-        for cm in cdef.conditional_mods:
+        # 条件实例修饰（CardDef.conditional_mods）：各命中条目累加数值、合并关键字；
+        # 同一实例重复装配不重复累计，未命中的条目可在之后装配点补入。
+        applied = card.mods.setdefault("_conditional_mat", [])
+        for index, cm in enumerate(cdef.conditional_mods):
+            if index in applied:
+                continue
             cond = {k: v for k, v in cm.items() if k != "mods"}
             if cond and not targets.match_condition(
                     self, cond, {}, self.state.players.index(p)):
                 continue
             for k, v in (cm.get("mods") or {}).items():
-                card.mods[k] = v
+                if k == "keywords_add":
+                    card.mods[k] = sorted(set(card.mods.get(k, [])) | set(v))
+                elif isinstance(v, int) and not isinstance(v, bool):
+                    card.mods[k] = int(card.mods.get(k, 0)) + v
+                else:
+                    card.mods[k] = v
+            applied.append(index)
         # 击杀账本快照（禁锢之刀"每消灭过一个…"）：打出装配点把当前账本计数写入实例，
         # 本次结算读快照（_step_amount 的 kill_count 分支）；先于持久 store 早退判定
         specs: list[str] = []  # 已快照的 spec 键（去重）
@@ -1057,6 +1073,7 @@ class Game:
           memo["burst_x"] 优先，供触发块转写）。
         - {"dice_distinct": true}：效果归属玩家骰子历史（ext dice_history）的
           去重数字种数（九莲宝灯"每投出过一个不重复数字 +1/+1"）。
+        - {"card_use_count": {"tag": 标记} | {"card_id": id}}：本回合对应卡牌使用数。
         - {"enemy_stunned_count": true}：场上眩晕的敌方角色数（霜天之织[增强]
           "每有一个[眩晕]的敌方角色便+1力量"；活局面量，engine._enemy_stunned_count）。
         - {"hand_count_half": "controller"}：效果归属玩家当前手牌数的一半（向上取整，
@@ -1151,6 +1168,12 @@ class Game:
             if raw.get("dice_distinct") and game is not None and controller is not None:
                 # 骰子历史去重种数（九莲宝灯动态身材；ext dice_history 记最终有效骰点）
                 dyn += len(set(game.state.players[controller].ext.get("dice_history", [])))
+            if raw.get("card_use_count") and game is not None and controller is not None:
+                spec = raw["card_use_count"] or {}
+                use_key = (f"tag:{spec['tag']}" if spec.get("tag") is not None
+                           else f"id:{int(spec.get('card_id', 0))}")
+                dyn += int(game.state.players[controller].ext.get(
+                    "card_use_turn", {}).get(use_key, 0))
             if raw.get("enemy_stunned_count") and game is not None and controller is not None:
                 # 场上眩晕的敌方角色数（霜天之织[增强]"每有一个便+1力量"；活局面量，
                 # 眩晕解除即减——统一读取点 engine._enemy_stunned_count）
@@ -1285,7 +1308,8 @@ class Game:
             raise IllegalAction("存在待处理的选择（请先完成检视选牌）")
         if self.state.phase == "mulligan" and op not in ("mulligan", "ready"):
             raise IllegalAction("调度阶段：请先完成调度（mulligan/ready）")
-        if self.state.phase == "upgrade" and op not in ("upgrade",):
+        if (self.state.phase == "upgrade" and op != "upgrade"
+                and not (op == "choose" and self.state.pending_choice is not None)):
             raise IllegalAction("升级阶段：请先完成升级")
         if self.state.phase == "battle" and op == "upgrade":
             raise IllegalAction("当前不在升级阶段")
@@ -1393,6 +1417,22 @@ class Game:
             # 重复结束（或牌库已空无可检视）：续跑挂起块
             self._resume_suspended()
 
+    def _append_suspended_after(self, after) -> None:
+        """把收尾/外层续跑接到当前挂起链，避免嵌套选择覆盖尚未完成的块。"""
+        current = self._suspended
+        assert current is not None
+        previous = current[3] if len(current) > 3 else None
+        if previous is None:
+            chained = after
+        else:
+            def chained() -> None:
+                previous()
+                if self.state.pending_choice is None:
+                    after()
+                elif self._suspended is not None:
+                    self._append_suspended_after(after)
+        self._suspended = (*current[:3], chained)
+
     def _resume_suspended(self) -> None:
         """续跑交互选择挂起块；战斗牌可附带效果结算完毕后的统一收尾。"""
         if self._suspended is None:
@@ -1406,7 +1446,7 @@ class Game:
             if self.state.pending_choice is None:
                 after()
             elif self._suspended is not None:
-                self._suspended = (*self._suspended, after)
+                self._append_suspended_after(after)
 
     def _open_deck_top_pick(self, pi: int, count: int, remaining: int) -> bool:
         """开启一次牌库顶挑选：设置 pending_choice 挂起等待 choose 指令；返回是否挂起。
@@ -2599,12 +2639,17 @@ class Game:
         snowball 时累计本局使用数（流霰"本局每从手牌使用过一张'雪球'额外重复一次"——
         本记账点只覆盖手牌/响应使用，凭空自动使用不经此处，不计）。
         （lianmo 炼磨记账已前移至"使用前"小步骤 `_emit_before_card_play`——
-        全卡盘点(8) 裁决：计数增加时机在卡牌使用事件的预使用小步骤。）"""
+        全卡盘点(8) 裁决：计数增加时机在卡牌使用事件的预使用小步骤。）
+        card_use_turn 同时按卡牌 id 与全部 tags 记账，供每回合费用名额、动态数值和条件共用。"""
         if "golden_feather" in cdef.tags:
             p.ext["feather_used_game"] = p.ext.get("feather_used_game", 0) + 1
             p.ext["feather_used_turn"] = p.ext.get("feather_used_turn", 0) + 1
         if "snowball" in cdef.tags:
             p.ext["snowball_used_game"] = p.ext.get("snowball_used_game", 0) + 1
+        ledger = p.ext.setdefault("card_use_turn", {})
+        keys = [f"id:{cdef.id}"] + [f"tag:{tag}" for tag in cdef.tags]
+        for key in keys:
+            ledger[key] = int(ledger.get(key, 0)) + 1
         if cdef.subtype == "talisman":
             ledger_id = card.origin_id if card is not None and card.origin_id is not None else cdef.id
             ledger = p.ext.setdefault("talisman_ledger", [])
@@ -2835,8 +2880,8 @@ class Game:
             self._change_shield(ref, abs(shield), "combat_card", kind=kind, visual=False)
 
     def _combat_card_keywords(self, p: PlayerState, cdef: CardDef,
-                              s: ShikigamiState) -> set[str]:
-        keywords = self._card_keywords(p, cdef)
+                              s: ShikigamiState, card: CardInstance | None = None) -> set[str]:
+        keywords = self._card_keywords(p, cdef, card)
         for ck in cdef.conditional_remove_keywords:
             if ck.get("if_defeated") and not s.defeated:
                 continue
@@ -2869,7 +2914,7 @@ class Game:
         # 正常发起战斗；仍未气绝则牌入墓地、不发起战斗（不崩守卫）
         tgt = self.card_target(p, cdef, method)
         hunt_target: Ref | None = None
-        combat_keywords = self._combat_card_keywords(p, cdef, s)
+        combat_keywords = self._combat_card_keywords(p, cdef, s, card)
         removed_keywords = {
             ck["keyword"] for ck in cdef.conditional_remove_keywords
             if not (ck.get("if_defeated") and not s.defeated)
@@ -2967,8 +3012,7 @@ class Game:
             effect_steps.append(st)
         self._resolve_block(block.model_copy(update={"steps": effect_steps}), ctx)
         if self.state.pending_choice is not None:
-            assert self._suspended is not None
-            self._suspended = (*self._suspended, finish)
+            self._append_suspended_after(finish)
             return
         finish()
 
@@ -3084,11 +3128,18 @@ class Game:
         if to_zone == "hand":
             cap = self.cfg(pi, "hand_cap")
             burst = cap is not None and len(p.zones["hand"]) > cap
+            if reason == "draw" and not burst:
+                draw_index = int(p.ext.get("draw_count_turn", 0)) + 1
+                p.ext["draw_count_turn"] = draw_index
+                card.mods["drawn_turn"] = self.state.turn
+                card.mods["draw_index_turn"] = draw_index
             if not burst:
                 self._enter_hand(p, card)  # 入手统一钩子（爆牌转墓地不视为进入手牌）
         self._refresh_stat_auras()  # 手牌数变化影响动态身材光环（闻世）
         payload = dict(player=pi, uid=card.uid, card=card,
                        from_zone=src_zone, to_zone=to_zone, reason=reason)
+        if reason == "draw" and not burst:
+            payload["draw_index"] = card.mods["draw_index_turn"]
         self.emit("on_card_move", **payload)    # 牌移动后（即时时机）
         self.emit("on_card_moved", **payload)   # 牌移动后（延时时机；灵咒挂点）
         hand_invocations = ([inv["name"] for inv in card.invocations]
@@ -3870,18 +3921,18 @@ class Game:
         initiative = self._has_keyword(attacker, "initiative")
         self._refresh_stat_auras()
 
-        # 交战目标改换（声东击西 battle_retarget 登记）：改换者的交战伤害打向另一个
-        # 随机敌方角色（排除原交战目标；无另一个敌方角色时该次攻击落空）
+        # 交战目标改换：默认排除原交战目标；乱流可选择让原目标留在随机池。
         retargets = self._battle_retarget.get(self._battle_stack[-1], [])
 
         def _retarget(src_ref: Ref, original: Ref) -> Ref | None:
+            include_original = any(r == src_ref and include for r, include in retargets)
             pool = [r for r in targets.pool_refs(self, "enemy_character", src_ref.player)
-                    if r != original]
+                    if include_original or r != original]
             return self.rng.choice(pool) if pool else None
 
         def attack_event() -> _DamageEvent | None:
             victim = Ref(player=def_pi, shikigami=vic_idx)
-            if any(r == atk_ref for r in retargets):
+            if any(r == atk_ref for r, _include in retargets):
                 victim = _retarget(atk_ref, victim)
                 if victim is None:
                     self._log("交战目标改换：无另一个敌方角色，攻击落空")
@@ -3924,7 +3975,7 @@ class Game:
             cp = any(b in self._battle_counter_piercing for b in self._battle_stack)
             src_ref = Ref(player=def_pi, shikigami=vic_idx)
             victim = atk_ref
-            if any(r == src_ref for r in retargets):
+            if any(r == src_ref for r, _include in retargets):
                 victim = _retarget(src_ref, atk_ref)
                 if victim is None:
                     self._log("交战目标改换：无另一个敌方角色，攻击落空")
@@ -4512,10 +4563,13 @@ class Game:
         if cdef.form_health is not None:
             s.base_health = cdef.form_health + int(card.mods.get("form_health_delta", 0))
         s.health = s.max_health
-        # 形态牌 keywords（fast/trigger 为卡牌级除外）结附期间授予式神
-        for kw in cdef.keywords:
-            if kw not in CARD_LEVEL_KEYWORDS:
-                self._grant_keyword(s, kw)
+        # 定义、实例修饰与条件关键字均在结附点装配；额外授予按实例记录，离场时撤销。
+        for kw in self._card_keywords(p, cdef, card):
+            if kw in CARD_LEVEL_KEYWORDS:
+                continue
+            cls = self._grant_keyword(s, kw)
+            if kw not in cdef.keywords:
+                card.mods.setdefault("granted_keywords", []).append([kw, cls])
         # 结附期间临时改派系（诅咒之木"被变为此形态的式神会临时变为紫岩"，
         # 形态 tags faction_override:<派系>；只动 faction 不动 perm_faction，
         # 形态离场经 _destroy_form 还原）
@@ -4585,6 +4639,7 @@ class Game:
                 self._remove_keyword(s, kw)
         for kw, cls in old.mods.get("granted_keywords", []):
             self._remove_keyword(s, kw, cls)
+        old.mods.pop("granted_keywords", None)
         s.ext.pop("power_zero", None)  # 力量覆写随形态离场清除（power_override）
         s.faction = s.perm_faction  # 结附期临时派系覆写（faction_override tag）随形态离场还原
         s.keep_fragile = False  # 破甲保留（肿胀体质）随形态离场解除——"形态在场时"语义
@@ -6812,6 +6867,17 @@ class Game:
         """响应牌实际结算的效果块：response 覆盖优先（魔音扰心主动/响应结构不同），缺省 effects。"""
         return cdef.response if cdef.response is not None else cdef.effects
 
+    def _dynamic_response_block(self, p: PlayerState, cdef: CardDef) -> EffectBlock | None:
+        """卡牌光环授予的响应块（有鼠如宝）；读取时求值，来源离场即消失。"""
+        for aura in self._match_auras(p, cdef):
+            if aura.get("response") is not None:
+                return EffectBlock.model_validate(aura["response"])
+        return None
+
+    def _card_response_block(self, p: PlayerState, cdef: CardDef) -> tuple[EffectBlock, bool]:
+        dynamic = self._dynamic_response_block(p, cdef)
+        return (dynamic, True) if dynamic is not None else (self._response_block(cdef), False)
+
     def _collect_responses(self, event: dict, pi: int) -> list[_Pending]:
         """收集玩家 pi 的响应牌（调用方需已确认其为非回合方且本窗口本时机未占用名额）。
 
@@ -6825,8 +6891,9 @@ class Game:
         candidates: list[tuple[int, CardInstance, EffectBlock, int | None]] = []
         for card in p.hand:
             cdef = self.db.cards[card.id]
-            eb = self._response_block(cdef)
-            if "trigger" not in cdef.keywords or eb.when != event["name"]:
+            eb, dynamic = self._card_response_block(p, cdef)
+            if ((not dynamic and "trigger" not in cdef.keywords)
+                    or eb.when != event["name"]):
                 continue
             si = self._find_card_owner(p, cdef.shikigami) if cdef.shikigami is not None else None
             if cdef.shikigami is not None:
@@ -6901,7 +6968,9 @@ class Game:
             si = self._find_card_owner(p, cdef.shikigami)
             if si is None:
                 return True
-        resp_blk = self._response_block(cdef)
+        resp_blk, dynamic = self._card_response_block(p, cdef)
+        if not dynamic and "trigger" not in cdef.keywords:
+            return True  # 光环来源在收集后离场：授予的响应同步失效
         if ctx.event is not None and resp_blk.exec_condition is None and not self._match(
                 resp_blk.condition, ctx.event, ctx.controller,
                 holder=Ref(player=ctx.controller, shikigami=si)
@@ -7047,7 +7116,7 @@ class Game:
                 if self._settle_response_card(p, cdef, ctx):
                     return
                 cdef = self.db.cards[ctx.card.id]
-                block = self._response_block(cdef)
+                block = self._card_response_block(p, cdef)[0]
                 self._ctx_stack[-1] = (block, ctx)
                 self._affected_stack.append({"controller": ctx.controller, "refs": []})  # 响应法术：记录该次使用伤害过的敌方式神
             try:
@@ -7083,9 +7152,13 @@ class Game:
             if block.mode == "interleaved":
                 self._drain_queue()  # 步骤之间允许其它效果结算
             if self.state.pending_choice is not None and not ctx.triggered:
-                # 交互选择挂起（响应牌无此类步骤，triggered 块不挂起：
-                # 避免响应开销/受影响栈被重复结算）
-                self._suspended = (block, ctx, idx + 1)
+                # 交互选择挂起（响应牌无此类步骤，triggered 块不挂起）；
+                # 内层能力先挂起时，把外层剩余步骤接到其续跑链之后。
+                if self._suspended is None:
+                    self._suspended = (block, ctx, idx + 1)
+                else:
+                    self._append_suspended_after(
+                        lambda: self._resolve_block(block, ctx, idx + 1))
                 return
 
     # ==================== 运势管线（契约 §3） ====================
@@ -7110,8 +7183,8 @@ class Game:
         （当前回合玩家先，再非回合玩家——事件顺序由调用方排定）。
 
         时机：投掷骰子（必 6 修饰：萌即正义判定者级 / 这把算我赢来源级首投并消耗）→
-        判定时（on_luck_judge 即时时机，座敷童子重投改写骰点）→ 确定结果（掷骰记账：
-        dice_history 只记最终有效骰点、dice_six_count 同步维护）→ 判定后
+        判定时（on_luck_judge 即时时机，座敷童子重投改写骰点）→ 确定结果（应用本回合
+        加减修正并封顶 6；dice_history 只记最终有效骰点、dice_six_count 同步维护）→ 判定后
         （on_luck_success 默认延时、可由块级 timing: insert 插入）→ 执行成功/失败效果
         （成功效果在翻倍标记下执行两次，不重新掷骰；失败效果不翻倍）→ 生效后
         （on_luck_effect_after 延时，预留）。
@@ -7169,15 +7242,21 @@ class Game:
                 })
         # 3. 确定结果 + 掷骰记账（只记最终有效骰点；被重投覆盖的首投不计入）
         for ev in events:
-            ev["success"] = ev["dice"] >= ev["x"]
             jp = self.state.players[ev["judge"]]
+            judged_dice = ev["dice"]
+            bonus = int(jp.ext.get("dice_bonus_turn", 0))
+            if bonus:
+                ev["dice"] = min(6, max(1, ev["dice"] + bonus))
+            ev["success"] = ev["dice"] >= ev["x"]
             jp.ext.setdefault("dice_history", []).append(ev["dice"])
             if ev["dice"] == 6:
                 jp.ext["dice_six_count"] = jp.ext.get("dice_six_count", 0) + 1
             # 结算明细：运势判定全程可见（重投/必 6 修饰一并标注）
-            cast = f"掷出 {ev['dice']} 点"
-            if ev["dice"] != ev["first_dice"]:
-                cast = f"掷出 {ev['first_dice']} 点，重投为 {ev['dice']} 点"
+            cast = f"掷出 {judged_dice} 点"
+            if judged_dice != ev["first_dice"]:
+                cast = f"掷出 {ev['first_dice']} 点，重投为 {judged_dice} 点"
+            if bonus:
+                cast += f"，修正为 {ev['dice']} 点"
             mods = ["必 6"] if ev.get("forced") else []
             mods.append(f"需 ≥{ev['x']}")
             self._settle(f"【运势】{jp.name} {cast}（{'；'.join(mods)}）："

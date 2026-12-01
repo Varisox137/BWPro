@@ -114,6 +114,18 @@ def test_new_edit_save_rename_delete_flow(qapp, db, view):
     assert deckstore.load_decks(db, view.store_path) == []
 
 
+def test_editor_preloads_shikigami_cards_for_page_turns(qapp, view):
+    view.new_deck()
+    view.add_shikigami(factories.TEAM[0])
+    first_page = list(view.card_widgets)
+    assert len(first_page) == 5
+    view.next_card_page()
+    assert len(view.card_widgets) == 4
+    assert all(widget not in first_page for widget in view.card_widgets)
+    view.previous_card_page()
+    assert view.card_widgets == first_page
+
+
 def test_deck_code_import_export(qapp, db, view):
     code = deckcode.encode_deck(legal_groups(db))
     view.import_code(code, name="导入")
@@ -2278,7 +2290,7 @@ def test_portrait_snapshot_changes_and_failure_are_not_cached(qapp, tmp_path, mo
         "artwork:\n  images:\n    - path: art.png\n"
         "portrait:\n  offset_x: 0\n  scale: 1\n  rotate: 0\n",
         encoding="utf-8")
-    Image.new("RGBA", (2, 2), "#229955").save(library_dir / "项目" / "images" / "art.png")
+    Image.new("RGBA", (3, 3), "#229955").save(library_dir / "项目" / "images" / "art.png")
     third = portrait.shikigami_portrait(definition, size=4, root=tmp_path, library_dir=library_dir)
     assert third.toImage() != second.toImage()
     assert third.toImage().pixelColor(1, 1).name() == "#229955"

@@ -1,0 +1,21 @@
+id: 10050603
+name: 引路人
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: SR
+      level: 1
+      form_power: 3
+      form_health: 6
+      effects:
+        steps: []
+      abilities:
+        # 任意形态离场原因均将原实例回库；同名牌本局形态身材修饰累加。
+        - when: on_form_destroyed
+          condition: {target_shikigami: self}
+          steps:
+            - {op: return_to_deck, from_event: true, shuffle: true,
+               mods: {form_power_delta: 2, form_health_delta: 1}}
+      text: "离场或被消灭时将其置入牌库并洗牌库，并使本局游戏内同名牌永久获得2力量和1生命。"

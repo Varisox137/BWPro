@@ -1,0 +1,20 @@
+id: 10050503
+name: 鲤之缘
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: R
+      level: 1
+      form_power: 3
+      form_health: 6
+      effects:
+        steps: []
+      abilities:
+        # 每次己方式神占卜后叠加1点本回合骰点修正，最终骰点封顶6。
+        - when: on_divine
+          condition: {source_side: friendly}
+          steps:
+            - {op: set_dice_modifier, mode: add_turn, value: 1}
+      text: "当你[占卜]后，本回合你的[运势]判定的骰子点数+1。（最大为6）"

@@ -9,7 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6")
 
 from PySide6.QtCore import QEvent
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 
 from client.gui.app import MainWindow
@@ -56,11 +56,11 @@ def test_prewarm_writes_manifest_and_tracks_changes(qapp, tmp_path, monkeypatch)
     db = F.db_of([F.shiki(100101)], [F.card(10010101)])
     calls = []
     monkeypatch.setattr(prewarm, "card_pixmap",
-                        lambda cdef, _db, **kwargs: calls.append(("card", cdef.id, kwargs)) or QPixmap(2, 2))
+                        lambda cdef, _db, **kwargs: calls.append(("card", cdef.id, kwargs)) or QImage(2, 2, QImage.Format_ARGB32))
     monkeypatch.setattr(prewarm, "entity_pixmap",
-                        lambda shiki, _db, **kwargs: calls.append(("entity", shiki.id, kwargs)) or QPixmap(2, 2))
+                        lambda shiki, _db, **kwargs: calls.append(("entity", shiki.id, kwargs)) or QImage(2, 2, QImage.Format_ARGB32))
     monkeypatch.setattr(prewarm, "shikigami_portrait",
-                        lambda definition, **kwargs: calls.append(("portrait", definition.id, kwargs)) or QPixmap(2, 2),
+                        lambda definition, **kwargs: calls.append(("portrait", definition.id, kwargs)) or QImage(2, 2, QImage.Format_ARGB32),
                         raising=False)
     fingerprints = []
     original_fingerprint = prewarm.portrait._config_fingerprint
@@ -107,9 +107,9 @@ def test_prewarm_stats_record_unchanged_manifest_skip(qapp, tmp_path, monkeypatc
     db = F.db_of([F.shiki(100101)], [F.card(10010101), F.card(10010102)])
     calls = []
     monkeypatch.setattr(prewarm, "card_pixmap",
-                        lambda *_args, **_kwargs: calls.append("card") or QPixmap(2, 2))
+                        lambda *_args, **_kwargs: calls.append("card") or QImage(2, 2, QImage.Format_ARGB32))
     monkeypatch.setattr(prewarm, "entity_pixmap",
-                        lambda *_args, **_kwargs: calls.append("entity") or QPixmap(2, 2))
+                        lambda *_args, **_kwargs: calls.append("entity") or QImage(2, 2, QImage.Format_ARGB32))
     prewarm_all(db, tmp_path / "library", tmp_path / "cache")
     calls.clear()
     entries = prewarm_all(db, tmp_path / "library", tmp_path / "cache")
@@ -147,9 +147,10 @@ def test_prewarm_reuses_manifest_and_pngs_across_unpack_roots(qapp, tmp_path, mo
     renderer.cache_clear = original_renderer.cache_clear
     monkeypatch.setattr(cardart, "_renderer", renderer)
     monkeypatch.setattr(cardart, "_render_card_pixmap",
-                        lambda *_args: renders.append("card") or QPixmap(2, 2))
+                        lambda *_args: renders.append("card") or QImage(2, 2, QImage.Format_ARGB32))
     monkeypatch.setattr(cardart, "_render_entity_pixmap",
-                        lambda *_args: renders.append("entity") or QPixmap(2, 2))
+                        lambda *_args: renders.append("entity") or QImage(2, 2, QImage.Format_ARGB32))
+    monkeypatch.setattr(prewarm, "_prewarm_workers", lambda: 1)
     cardart.clear_cardart_caches()
     try:
         db = F.db_of([F.shiki(100101)], [F.card(10010101)])
@@ -180,8 +181,8 @@ def test_prewarm_manifest_replace_failure_preserves_old_and_cleans_temp(
 
     _configs(tmp_path)
     db = F.db_of([F.shiki(100101)], [F.card(10010101)])
-    monkeypatch.setattr(prewarm, "card_pixmap", lambda *_args, **_kwargs: QPixmap(2, 2))
-    monkeypatch.setattr(prewarm, "entity_pixmap", lambda *_args, **_kwargs: QPixmap(2, 2))
+    monkeypatch.setattr(prewarm, "card_pixmap", lambda *_args, **_kwargs: QImage(2, 2, QImage.Format_ARGB32))
+    monkeypatch.setattr(prewarm, "entity_pixmap", lambda *_args, **_kwargs: QImage(2, 2, QImage.Format_ARGB32))
     cache_dir = tmp_path / "cache"
     prewarm_all(db, tmp_path / "library", cache_dir)
     manifest_path = cache_dir / "manifest.json"
@@ -216,9 +217,9 @@ def test_prewarm_version_bump_does_not_invalidate_manifest(qapp, tmp_path, monke
     db = F.db_of([F.shiki(100101)], [F.card(10010101)])
     calls = []
     monkeypatch.setattr(prewarm, "card_pixmap",
-                        lambda *_args, **_kwargs: calls.append("card") or QPixmap(2, 2))
+                        lambda *_args, **_kwargs: calls.append("card") or QImage(2, 2, QImage.Format_ARGB32))
     monkeypatch.setattr(prewarm, "entity_pixmap",
-                        lambda *_args, **_kwargs: calls.append("entity") or QPixmap(2, 2))
+                        lambda *_args, **_kwargs: calls.append("entity") or QImage(2, 2, QImage.Format_ARGB32))
     prewarm_all(db, tmp_path / "library", tmp_path / "cache")
     manifest_path = tmp_path / "cache" / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -242,12 +243,12 @@ def test_prewarm_failure_summary_is_not_a_success_manifest(qapp, tmp_path, monke
     def render_card(cdef, _db, **kwargs):
         calls.append(("card", cdef.id, kwargs))
         if cdef.id in failed:
-            return QPixmap() if null_pixmap else None
-        return QPixmap(2, 2)
+            return QImage() if null_pixmap else None
+        return QImage(2, 2, QImage.Format_ARGB32)
 
     monkeypatch.setattr(prewarm, "card_pixmap", render_card)
     monkeypatch.setattr(prewarm, "entity_pixmap",
-                        lambda shiki, _db, **kwargs: calls.append(("entity", shiki.id, kwargs)) or QPixmap(2, 2))
+                        lambda shiki, _db, **kwargs: calls.append(("entity", shiki.id, kwargs)) or QImage(2, 2, QImage.Format_ARGB32))
     entries = prewarm_all(db, tmp_path / "library", tmp_path / "cache")
     assert [entry["id"] for entry in entries] == [100101]
     manifest_path = tmp_path / "cache" / "manifest.json"
@@ -279,7 +280,7 @@ def test_prewarm_retries_failed_real_cache_entries(qapp, tmp_path, monkeypatch):
     def fail_once(kind):
         def render(*_args):
             calls.append(kind)
-            return None if calls.count(kind) == 1 else QPixmap(2, 2)
+            return None if calls.count(kind) == 1 else QImage(2, 2, QImage.Format_ARGB32)
         return render
 
     monkeypatch.setattr(cardart, "_render_card_pixmap", fail_once("card"))
@@ -296,9 +297,9 @@ def test_prewarm_forwards_explicit_paths(qapp, tmp_path, monkeypatch):
     db = F.db_of([F.shiki(100101)], [F.card(10010101)])
     calls = []
     monkeypatch.setattr(prewarm, "card_pixmap",
-                        lambda cdef, _db, **kwargs: calls.append(("card", cdef.id, kwargs)) or QPixmap(2, 2))
+                        lambda cdef, _db, **kwargs: calls.append(("card", cdef.id, kwargs)) or QImage(2, 2, QImage.Format_ARGB32))
     monkeypatch.setattr(prewarm, "entity_pixmap",
-                        lambda shiki, _db, **kwargs: calls.append(("entity", shiki.id, kwargs)) or QPixmap(2, 2))
+                        lambda shiki, _db, **kwargs: calls.append(("entity", shiki.id, kwargs)) or QImage(2, 2, QImage.Format_ARGB32))
     prewarm_all(db, tmp_path / "library", tmp_path / "cache")
     for call in calls:
         kwargs = call[2]
@@ -323,8 +324,8 @@ def test_prewarm_iter_yields_progress_and_returns_entries(qapp, tmp_path, monkey
     data["type"] = "式神"
     (shiki_dir / "100101@20260720.yaml").write_text(
         yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
-    monkeypatch.setattr(prewarm, "card_pixmap", lambda *_args, **_kwargs: QPixmap(2, 2))
-    monkeypatch.setattr(prewarm, "entity_pixmap", lambda *_args, **_kwargs: QPixmap(2, 2))
+    monkeypatch.setattr(prewarm, "card_pixmap", lambda *_args, **_kwargs: QImage(2, 2, QImage.Format_ARGB32))
+    monkeypatch.setattr(prewarm, "entity_pixmap", lambda *_args, **_kwargs: QImage(2, 2, QImage.Format_ARGB32))
     iterator = prewarm.prewarm_iter(db, library_dir, tmp_path / "cache")
     assert next(iterator) == (1, 2)
     assert next(iterator) == (2, 2)

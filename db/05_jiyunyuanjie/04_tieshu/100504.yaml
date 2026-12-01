@@ -1,0 +1,15 @@
+id: 100504
+name: 铁鼠
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      faction: 苍叶
+      power: 3
+      health: 4
+      ability:
+        when: on_upgrade
+        condition: {target_shikigami: self}
+        steps:
+          - {op: generate, card_id: 10050451}
+      text: "当铁鼠升级时，将一张‘幸运钱币’置入手牌。"

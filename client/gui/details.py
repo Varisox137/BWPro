@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from client.gui.cardart import card_pixmap, seat_level_color, shikigami_pixmap
-from client.gui.mechanisms import mechanism_panel, shikigami_mechanisms
+from client.gui.mechanisms import mechanism_panel, shiki_keyword_mechanisms, shikigami_mechanisms
 from client.gui.widgets import DETAIL_COLUMN_SPACING, polish_dialog_buttons
 
 
@@ -230,7 +230,10 @@ class ShikigamiDetailDialog(QDialog):
             self.column_names.append("form")
 
         panel_width = self.main_art_label.width()
-        self.status_mechanisms = shiki_status_mechanisms(game, ref, viewer)
+        keyword_mechanisms = shiki_keyword_mechanisms(shiki)
+        keyword_names = {entry["name"] for entry in keyword_mechanisms}
+        self.status_mechanisms = (shiki_status_mechanisms(game, ref, viewer)
+                                  + keyword_mechanisms)
         status_texts = [entry["text"] for entry in self.status_mechanisms]
         self.status_panel, self.status_labels = mechanism_panel(
             self.status_mechanisms, self, max_height=512, width=panel_width)
@@ -238,9 +241,12 @@ class ShikigamiDetailDialog(QDialog):
             cards.addWidget(self.status_panel, 0, Qt.AlignLeft | Qt.AlignTop)
             self.column_names.append("status")
 
+        extra_mechanisms = [
+            entry for entry in shikigami_mechanisms(game, ref, status_texts=status_texts)
+            if entry["name"] not in keyword_names
+        ]
         self.mechanism_panel, self.mechanism_labels = mechanism_panel(
-            shikigami_mechanisms(game, ref, status_texts=status_texts), self,
-            max_height=512, width=panel_width)
+            extra_mechanisms, self, max_height=512, width=panel_width)
         if self.mechanism_panel is not None:
             cards.addWidget(self.mechanism_panel, 0, Qt.AlignLeft | Qt.AlignTop)
             self.column_names.append("mechanisms")

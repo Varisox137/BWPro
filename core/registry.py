@@ -87,6 +87,10 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     # 该式神（气绝/复活不丢失）对结附指定灵咒的式神造成的伤害无效（伤害管线早期终止）
     # ---- 牌手宿主 ----
     "feather_used_turn": ("player", CLEAR_OWN_TURN_START),    # 黄金羽本回合计数
+    "card_use_turn": ("player", CLEAR_ANY_TURN_START),        # 按卡牌 id/tags 分键的使用计数
+    "draw_count_turn": ("player", CLEAR_ANY_TURN_START),      # 本回合实际抽牌入手数
+    "last_drawn_card": ("player", CLEAR_NEVER),               # 最近一次实际抽牌入手的原实例
+    "dice_bonus_turn": ("player", CLEAR_ANY_TURN_START),      # 本回合最终骰点修正（可叠加）
     "turn_marks": ("player", CLEAR_ANY_TURN_START),           # 每回合合计一次标记表
     "energy_free_turn": ("player", CLEAR_ANY_TURN_START),     # 钩子：重置为 True
     "cost_mods": ("player", CLEAR_ANY_TURN_START),            # 钩子：按回合号过滤
@@ -201,6 +205,12 @@ CONDITION_KEYS: set[str] = set({
     "enemy_drew_invocation",  # 对方牌手本回合抽到过结附指定灵咒的牌（惊梦瞬发条件）；
                               # 读取对方 ext["drew_invocation_turn"] 账本
     "card_belongs_to",  # 事件 card 的所属式神（self=能力持有者，或数据 id）
+    "last_drawn_belongs_to",  # 最近一次实际抽牌入手的卡牌归属（self=能力持有者）
+    "deck_top_belongs_to",  # 控制者牌库顶牌归属（self=能力持有者，或数据 id）
+    "deck_top_not_belongs_to",  # 牌库顶非指定式神牌；空库与未命中同归不成立
+    "card_use_ge",  # 本回合卡牌 id/tag 使用次数 >= count
+    "dice_total_ge",  # 最终有效骰点历史之和 >= n
+    "draw_index",  # 本次抽牌是控制者本回合第几张（on_card_moved payload）
     # —— 收集器专用（不进 match_condition 按键循环）——
     "card_in_hand", "field_self", "field_intensity_ge",
     "memo_ge",  # 步级执行器专用键（同 field_intensity_ge 通道，engine._run_step 消费）：
@@ -248,6 +258,7 @@ CONDITIONAL_KEYWORD_KEYS: frozenset[str] = frozenset({
     "invocation_on_field",  # 场上有己方式神结附指定灵咒（麓鸣·穿条件[瞬发]）
     "enemy_drew_invocation",  # 对方牌手本回合抽到过结附指定灵咒的牌（惊梦[瞬发]）
     "if_defeated",  # 所属式神当前气绝（含气绝可行动变形实体）
+    "drawn_turn",  # 该卡牌实例在本回合经抽牌入手（抽到回合条件关键字）
 })
 
 # TargetSpec model_extra 键白名单（targets._spec_filtered / resolve /
@@ -302,6 +313,7 @@ DYNAMIC_VALUE_KEYS: frozenset[str] = frozenset({
                               # "side": "self"|"enemy"}}
     "friendly_defeated_count",  # 控制者当前气绝式神数（含未离场、等级≥1）
     "source_level",  # 来源式神当前等级（如 {"source_level": "self", "per": 2}）
+    "card_use_count",  # 本回合使用计数：{"tag": 标记} 或 {"card_id": id}
 })
 
 # 次数参数字典（count/times）白名单：draw/generate/repeat/deck_top_pick/

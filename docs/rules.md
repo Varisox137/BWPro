@@ -1413,6 +1413,30 @@ payload 的 victim_invocations）/ `turn_count_eq` / `from_coffin_not` /
 - 新增通用动作/字段包括 `return_to_deck`、`hand_to_deck`、`destroy_deck_top_owner`、`choose_once_effect`、`set_max_health`、`reconcile_defeated_snapshot`、`override_invocation`、`zero_orb_fast`、`consume_on_play`、`defeat_into`、`defeated_actionable`、`cannot_block`、`no_revive`、`permanent_haste`、`clear_orb_on_spend`。
 - 新 ext：`curse_used`（本局不重复选项账本）、`turn_start_defeated` / `prev_turn_start_defeated`（相邻半回合气绝快照）；均登记于 `core/registry.py` 与 terminology.md。
 
+## 三十九、吉运缘结次批机制（05 包第 4–6 式神，已实现）
+
+### 一、幸运钱币与使用账本
+
+- 幸运钱币为铁鼠衍生法术，自带[瞬发]，[运势4]成功后由原实例从墓地回手；`bounce_self` 与自动使用共用同一路径。铁鼠基础/觉醒按原文在升级或使用硬币时触发相应能力。
+- `PlayerState.ext["card_use_turn"]` 按卡牌 id/tag 记录本回合实际使用次数；`card_use_ge` 供增强条件，`card_use_count` 供动态数值。天降横财按手牌顺序自动使用至多前三张真实硬币，每张结算后投射 4，不弹选择界面。
+- `auto_use(from_hand=True, limit, after_each)` 支持限张与逐张后续步骤；`card_aura(turn_use_limit=1)` 让觉醒铁鼠每回合第一张硬币不耗鬼火，与硬币自身[瞬发]名额独立。`card_aura(response=...)` 可向手牌授予响应块：有鼠如宝让硬币在铁鼠受伤时响应使用并免疫该次伤害，响应费用、空闲点名额及硬币自身运势回手均按正常管线结算。
+
+### 二、骰点修正、累计与乱流
+
+- `set_dice_modifier(mode="add_turn")` 在本回合最终骰点上累加修正，重投后统一应用并封顶 6；骰点历史仍只记每次判定的最终有效点数，`dice_total_ge` 读取其总和，川沼怪谈的 50/100 阈值分别叠加两段形态身材，第二段另给[贯通]。
+- 乱流在攻击时进行[运势4]，失败则原攻击者本次交战改为随机攻击其敌方角色；`battle_retarget(include_original=True)` 的随机池包含原目标。声东击西默认排除原目标的旧口径不变。
+
+### 三、牌库顶与抽牌实例
+
+- `deck_top_belongs_to` / `deck_top_not_belongs_to` 判断控制者顶牌归属，空库均不成立；`move_deck_top` 将顶牌置底，`reveal_deck_top` 展示顶牌并把等级写入块内暂存，供大河之歌按该牌等级造成全体伤害。
+- 抽牌入手记录实例的抽到回合与本回合抽牌序号。`drawn_turn` 驱动降诛[瞬发]、修罗之鬼[不屈]、猎魂狂杀[必杀]；嗜杀冲动只响应本回合第一张实际抽牌且其属于鬼童丸的情况，随后免疫并自动攻击。`last_drawn_belongs_to` 供修罗骸锁追加攻击与残月鬼衣重新结附判断。
+- 引路人在任意形态离场原因下由原实例回库并洗牌，同名牌本局形态力量/生命修饰累加。残月鬼衣仅在其持有者气绝时抽 1 并复活；抽到鬼童丸的牌才从墓地找回同一形态实例重新结附，其他离场原因不触发。
+
+### 四、登记键
+
+- 新 ext：`card_use_turn`、`draw_count_turn`、`dice_bonus_turn`（任一回合开始清除）与 `last_drawn_card`（本局最近实际抽牌快照）。
+- 新条件/动态键：`card_use_ge`、`card_use_count`、`dice_total_ge`、`deck_top_belongs_to`、`deck_top_not_belongs_to`、`last_drawn_belongs_to`、`draw_index`、`drawn_turn`。全部登记于 `core/registry.py`。
+
 ## 三十五、本地 DIY 扩展运行时（已实现）
 
 - 正式内容仍由 `CardDatabase.load()` 单独加载；`diy.runtime.load_database()` 默认把正式内容与 `~/.bwpro/diy/own/` 自有 DIY 合并，也可用 `content_roots` 追加可信本地工作区、`include_builtin=False` 排除默认自有目录、`at_date` 直接解析环境。仓库 `diy/content/` 仅供开发示例与测试，不随 EXE 打包。各来源分别 strict 加载，合并时跨来源检查式神/卡牌/灵咒冲突，并再次执行全库 schema、事件、op、目标与白名单校验。

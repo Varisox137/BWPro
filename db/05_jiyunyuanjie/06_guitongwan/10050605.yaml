@@ -1,0 +1,16 @@
+id: 10050605
+name: 修罗之鬼
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: R
+      level: 2
+      form_power: 6
+      form_health: 6
+      conditional_keywords:
+        - {keyword: unyielding, drawn_turn: true}
+      effects:
+        steps: []
+      text: "[增强]：{抽到此牌的回合获得[不屈]。}"

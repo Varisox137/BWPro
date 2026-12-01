@@ -74,11 +74,20 @@ def player_tuple(name="玩家"):
 
 
 def start(view, **kwargs):
+    finish_opening = kwargs.pop("finish_opening", True)
     kwargs.setdefault("first", 0)
     kwargs.setdefault("shuffle_team", False)
     kwargs.setdefault("config", GameConfig(auto_skip_upgrade=True))
     view.start_game(player_tuple("玩家A"), player_tuple("玩家B"), seed=7, **kwargs)
     settle(view)
+    if finish_opening and view.game.state.phase == "mulligan":
+        scene = view.battle_scene
+        for _ in range(20):
+            if scene._opening_stage is None:
+                break
+            scene._opening_frame = scene._opening_frames
+            scene._advance_opening()
+            QApplication.processEvents()
 
 
 @pytest.fixture(autouse=True)
@@ -694,6 +703,37 @@ def test_one_shot_haste_border_returns_yellow_after_assault(qapp, view):
     assert view.battle_scene.cards[("shiki", 0, 0)].border_color == "yellow"
 
 
+def test_initial_mulligan_waits_for_opening_and_reviews_final_hand(qapp, view):
+    view.start_game(player_tuple("玩家A"), player_tuple("玩家B"), seed=7,
+                    first=0, shuffle_team=False, config=GameConfig(auto_skip_upgrade=True))
+    scene = view.battle_scene
+    assert scene._opening_stage == "preview"
+    assert view.choice_dialog is None
+    for _ in range(20):
+        if scene._opening_stage is None:
+            break
+        scene._opening_frame = scene._opening_frames
+        scene._advance_opening()
+        qapp.processEvents()
+    dialog = view.choice_dialog
+    assert dialog is not None and dialog._pending["kind"] == "mulligan"
+    assert dialog.done_button.text() == "完成调度"
+    player = view.game.state.players[0]
+    final_hand = [card.uid for card in player.hand]
+    dialog.done_button.click()
+    qapp.processEvents()
+    assert player.mulligan_done
+    assert view.choice_dialog is dialog and dialog.isVisible()
+    assert dialog.done_button.text() == "切换玩家"
+    assert set(dialog.option_view.option_buttons) == set(final_hand)
+    assert view._handoff_pending
+    dialog.done_button.click()
+    qapp.processEvents()
+    assert view.choice_dialog is not dialog
+    assert view.choice_dialog._pending["player"] == 1
+    assert view.viewer == 1
+
+
 @pytest.mark.parametrize("replace_all", [False, True], ids=["ready", "third-replacement"])
 def test_initial_mulligan_choice_dialog_reuses_window_for_each_player(qapp, view, replace_all):
     start(view)
@@ -717,16 +757,16 @@ def test_initial_mulligan_choice_dialog_reuses_window_for_each_player(qapp, view
                 assert set(dialog.option_view.option_buttons) == {
                     card.uid for card in player.hand}
         if not replace_all:
-            done = next(button for button in dialog.findChildren(QPushButton)
-                        if button.text() == "结束调度")
-            done.click()
+            dialog.done_button.click()
             qapp.processEvents()
-        settle_visuals(view)
         assert player.mulligan_done
+        settle_visuals(view)
         assert view._handoff_pending, (view.viewer, view._handoff_waiting,
                                        [p.mulligan_done for p in game.state.players])
-        assert view.choice_dialog is None
-        view.handoff_button.click()
+        assert view.choice_dialog is dialog
+        assert dialog.done_button.text() == "切换玩家"
+        dialog.done_button.click()
+        qapp.processEvents()
         settle(view)
         assert view.viewer == (pi + 1) % 2
     assert game.state.phase == "battle"
@@ -1358,7 +1398,7 @@ def test_scene_loading_lifecycle(qapp, view):
 
 
 def test_opening_and_turn_start_banners(qapp, view):
-    start(view)
+    start(view, finish_opening=False)
     scene = view.battle_scene
     assert scene._opening_stage == "preview"
     assert scene.opening_item.isVisible() and scene.opening_timer.isActive()
@@ -1905,7 +1945,7 @@ def test_mulligan_dialog_width_grows_to_five_cards_then_scrolls(qapp, view):
     assert dialog.option_view.widget().sizeHint().width() > dialog.option_view.viewport().width()
     assert dialog.option_view.horizontalScrollBar().maximum() > 0
     done = next(button for button in dialog.findChildren(QPushButton)
-                if button.text() == "结束调度")
+                if button.text() == "完成调度")
     assert done.objectName() == "dialogButton"
     assert done.width() <= 100
     assert done.x() > dialog.width() / 2
@@ -2592,7 +2632,8 @@ def test_hidden_enemy_hand_has_no_detail_signal(qapp, view):
 def test_shiki_runtime_details_cover_registered_state(qapp, db, view, monkeypatch):
     form_id = 10010151
     awaken_id = 10010152
-    db.cards[form_id] = F.card(form_id, name="测试形态", card_type="form", text="形态原文")
+    db.cards[form_id] = F.card(form_id, name="测试形态", card_type="form",
+                               text="[唯一]。形态原文")
     db.cards[awaken_id] = F.card(awaken_id, name="测试觉醒", text="觉醒原文")
     db.invocations["测试灵咒"] = InvocationDef(name="测试灵咒", text="灵咒原文")
     start(view, mulligan=False)
@@ -2656,10 +2697,11 @@ def test_shiki_runtime_details_cover_registered_state(qapp, db, view, monkeypatc
     assert any(item["name"] == "测试灵咒" and "灵咒原文" in item["text"]
                for item in dialog.status_mechanisms)
     assert "类型：normal" in text
+    assert {"贯通", "屏障", "迅捷"} <= {
+        item["name"] for item in dialog.status_mechanisms}
     assert all(word not in text for word in (
         "护甲/破甲", "能量", "永久修正", "临时修正", "动态光环合计", "力量覆写",
-        "贯通", "屏障", "迅捷", "免疫", "气绝", "倒计时",
-        "基础 力量", "增强 +2", "修饰 力量", "攻击后到期强化",
+        "免疫", "气绝", "倒计时", "基础 力量", "增强 +2", "修饰 力量", "攻击后到期强化",
         "保留护甲", "保留破甲", "濒死", "已离场"))
     assert "inv_mod" not in text and "'block'" not in text
     assert "其他扩展不得导出" not in text

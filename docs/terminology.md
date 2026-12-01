@@ -516,6 +516,13 @@
 | 气绝快照结算 | `turn_start_defeated` / `prev_turn_start_defeated` / `reconcile_defeated_snapshot` | 每半回合开始、复活批次前轮换双方座次气绝快照；按上一快照消灭当时气绝者、复活当时未气绝者，0 级与离场除外 | ✅ |
 | 耗火清空 | `clear_orb_on_spend`（幻境 tags） | 任一方场上有标记幻境时，任一牌手实际支付鬼火 >0 后清空付费方鬼火；0 火不触发，清空事件只发一次 | ✅ |
 | 吉运缘结动态键 | `friendly_defeated_count` / `source_level` / `card_belongs_to` / `new` | 分别读取己方气绝式神数、来源式神等级（可配 per）、事件卡牌所属式神、事件新值等值条件（月食 new=1） | ✅ |
+| 卡牌使用账本 | `card_use_turn` / `card_use_ge` / `card_use_count` / `turn_use_limit` | 按 id/tag 记录本回合实际使用次数，供条件、动态数值与每回合前 N 张卡牌光环；幸运钱币、天降横财与觉醒铁鼠共用 | ✅ |
+| 限张自动使用 | `auto_use(limit, after_each)` / `bounce_self` | 从手牌按序自动使用至多 N 张并逐张执行后续步；硬币运势成功后由原实例从墓地回手 | ✅ |
+| 卡牌光环响应 | `card_aura(response=...)` | 向匹配手牌动态授予响应块，响应收集、复查、付火、空闲点名额与使用效果共用正常响应管线；来源离场即失效 | ✅ |
+| 骰点修正与累计 | `set_dice_modifier(add_turn)` / `dice_bonus_turn` / `dice_total_ge` | 本回合最终骰点可叠加修正并封顶 6；累计只读取最终有效 `dice_history` 之和 | ✅ |
+| 随机交战改向 | `battle_retarget(include_original)` | 当前战斗改随机攻击敌方角色；true 时包含原目标（乱流），缺省仍排除（声东击西） | ✅ |
+| 牌库顶归属与展示 | `deck_top_(not_)belongs_to` / `move_deck_top` / `reveal_deck_top` | 判断顶牌是否属于指定式神（空库不成立）、顶牌置底、展示顶牌并把等级写入 memo | ✅ |
+| 抽牌实例标记 | `drawn_turn` / `draw_index` / `last_drawn_belongs_to` / `last_drawn_card` | 记录实例抽到回合、当回合抽牌序号与最近实际抽牌归属，驱动抽到回合关键字、首抽攻击和抽后联动 | ✅ |
 
 ## DIY 本地扩展注册
 

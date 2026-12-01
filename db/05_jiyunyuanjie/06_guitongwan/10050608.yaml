@@ -1,0 +1,23 @@
+id: 10050608
+name: 残月鬼衣
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: form
+      rarity: SSR
+      level: 3
+      form_power: 7
+      form_health: 7
+      effects:
+        steps:
+          - {op: divine, count: 3, side: self}
+      abilities:
+        # 气绝时抽1并复活；抽到鬼童丸的牌时找回墓地中的同一形态实例结附。
+        - when: on_form_destroyed
+          condition: {target_shikigami: self, reason: defeat}
+          steps:
+            - {op: draw, count: 1}
+            - {op: revive, target: {kind: self}}
+            - {op: reattach_form, condition: {last_drawn_belongs_to: self}}
+      text: "使用此牌时[占卜3]。当鬼童丸气绝时，抽一张牌并复活他。如果抽到的是鬼童丸的牌，将此形态再次结附于鬼童丸。"

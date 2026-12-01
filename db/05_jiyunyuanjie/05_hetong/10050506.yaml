@@ -1,0 +1,15 @@
+id: 10050506
+name: 大河之歌
+versions:
+  best: 20201224
+  history:
+    - date: 20201224  # 发布日期
+      card_type: spell
+      rarity: SR
+      level: 2
+      effects:
+        steps:
+          - {op: reveal_deck_top, side: self, memo: deck_top_level}
+          - {op: damage, amount: {memo: deck_top_level}, condition: {deck_ge: 1},
+             target: {kind: all, pool: enemy_shikigami}}
+      text: "展示你的牌库顶牌，对敌方所有式神造成等同于此牌等级的伤害。"
