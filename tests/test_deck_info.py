@@ -19,6 +19,7 @@ def test_deck_info_groups_unknown_ranges_and_hides_ids(db, make_game):
     game = make_game()
     player = game.state.players[0]
     first, second, *_ = player.deck
+    first.mods["internal"] = "hotseat-only"
     _open_divine(game)
     _answer_all(game, [(first.uid, "top"), (second.uid, "bottom")])
 
@@ -26,6 +27,7 @@ def test_deck_info_groups_unknown_ranges_and_hides_ids(db, make_game):
 
     assert [group["kind"] for group in groups] == ["card", "backs", "card"]
     assert groups[0]["card"]["uid"] == first.uid
+    assert groups[0]["card"]["mods"] == {"internal": "hotseat-only"}
     assert groups[0]["position"] == 1
     assert groups[1] == {"kind": "backs", "first": 2, "last": len(player.deck) - 1}
     assert groups[2]["card"]["uid"] == second.uid
@@ -89,6 +91,8 @@ def test_online_deck_info_is_per_viewer_and_never_serializes_unknown_ids(db):
         game.state.phase = "battle"
         game.state.players[viewer].upgrades = 0
         first, second, *_ = game.state.players[target].deck
+        first.mods["internal"] = "must-not-leak"
+        first.invocations.append({"name": "梦魇", "player": viewer, "source": None})
         _open_divine(game, player=viewer, side="enemy")
         _answer_all(game, [(first.uid, "top"), (second.uid, "bottom")])
 
@@ -97,7 +101,9 @@ def test_online_deck_info_is_per_viewer_and_never_serializes_unknown_ids(db):
         other_payload = [m for m in ws1.messages if m["type"] == "state"][-1]["payload"]
         source_groups = source_payload["deck_info"][target]
         assert [group["kind"] for group in source_groups] == ["card", "backs", "card"]
-        assert source_groups[0]["card"]["id"] == first.id
+        assert source_groups[0]["card"] == {"uid": first.uid, "id": first.id}
+        assert "mods" not in source_groups[0]["card"]
+        assert "invocations" not in source_groups[0]["card"]
         assert source_groups[1] == {
             "kind": "backs", "first": 2, "last": len(game.state.players[target].deck) - 1}
         assert "id" not in source_groups[1] and "uid" not in source_groups[1]

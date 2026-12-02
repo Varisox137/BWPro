@@ -3237,7 +3237,8 @@ class Game:
         先于外层结算），随单元 drain 结算；否则入普通队列（控制者 = 灵咒来源所属
         牌手）。爆牌：先发 deck→hand（reason="draw"）移动事件故触发并移除，
         再经 hand_cap 递归转墓地。card_target 为所抽牌对应式神（含气绝者），供缘结
-        恢复/复活目标使用；牌手 ext bond_effect_times 使缘结事件与效果逐轮重复。
+        恢复/复活目标使用；对应座次兼容变形、替换与气绝变形快照，无对应式神则为 None；
+        牌手 ext bond_effect_times 使缘结事件与效果逐轮重复。
         每轮灵咒与事件监听者归入同一 horizon、按此次序结算后再收集下一轮，
         保证每回合一次能力不重复触发。"""
         if not card.invocations:
@@ -3260,9 +3261,13 @@ class Game:
             ledger = self.state.players[pi].ext.setdefault("drew_invocation_turn", [])
             ledger.append(inv["name"])
             cdef = self.db.cards[card.id]
+            owner_id = cdef.shikigami
             card_target = next((Ref(player=pi, shikigami=si)
                                 for si, s in enumerate(p.shikigami)
-                                if s.id == cdef.shikigami and not s.despawned), None)
+                                if owner_id is not None and not s.despawned
+                                and owner_id in (s.id, s.transform_owner,
+                                                 s.ext.get("replace_owner"),
+                                                 (s.defeat_origin or {}).get("id"))), None)
             payload["card_target"] = card_target
             times = (max(1, int(p.ext.get("bond_effect_times", 1)))
                      if inv["name"] == "缘结" else 1)
@@ -6905,15 +6910,16 @@ class Game:
 
     def _collect_player_auras(self, event: dict, pi: int) -> list[_Pending]:
         """收集牌手级监听（PlayerState.auras；豪焰/形态能力）：不限触发次数，
-        按注册顺序收集；game 跨气绝保留，form 由形态离场通道清除。"""
+        按注册顺序收集；game/turn 保持无来源结算，form 注入保存座次供 self 使用。"""
         out: list[_Pending] = []
         for entry in self.state.players[pi].auras:
             block = entry["block"]
             if block.when != event["name"]:
                 continue
             if self._match(block.condition, event, pi):
+                source = entry.get("source") if entry.get("scope") == "form" else None
                 out.append(_Pending(block, ExecContext(
-                    controller=pi, source=entry.get("source"), event=event,
+                    controller=pi, source=source, event=event,
                     is_ability=True)))
         return out
 

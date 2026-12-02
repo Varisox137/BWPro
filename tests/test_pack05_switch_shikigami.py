@@ -65,7 +65,7 @@ def switch_db():
             form_power=6, form_health=5,
             keywords=["fast", "lethal", "initiative"],
             steps=[F.Step(
-                op="player_aura", when="on_turn_end",
+                op="player_aura", when="on_turn_end", scope="form",
                 steps=[
                     {"op": "switch_shikigami", "target": {"kind": "self"},
                      "into": WHITE, "reason": "effect"},

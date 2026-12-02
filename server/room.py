@@ -91,6 +91,15 @@ def sanitize_state(payload: dict, viewer: int) -> dict:
     return payload
 
 
+def _online_deck_info(game: Game, viewer: int, target: int) -> list[dict]:
+    """联机已知卡只下发展示所需身份；实例修饰与灵咒明细留在服务端。"""
+    return [
+        {**group, "card": {key: group["card"].get(key) for key in ("uid", "id")}}
+        if group["kind"] == "card" else group
+        for group in game.deck_info(viewer, target)
+    ]
+
+
 def sanitize_trace(entry, viewer):
     owner = entry.get("owner")
     if owner is not None and owner != viewer:
@@ -811,7 +820,8 @@ class Room:
             payload["hand_info"] = hand_cards_info(self.game, viewer)
             payload["deck_invocations"] = [deck_invocation_counts(self.game, pi)
                                            for pi in (0, 1)]
-            payload["deck_info"] = [self.game.deck_info(viewer, pi) for pi in (0, 1)]
+            payload["deck_info"] = [_online_deck_info(self.game, viewer, pi)
+                                    for pi in (0, 1)]
             opponent = self.conns[1 - c.seat]
             await c.send(protocol.state(
                 payload, vlog, timer=timer, settle=vsettle,
@@ -836,7 +846,8 @@ class Room:
         payload["hand_info"] = hand_cards_info(self.game, viewer)  # 同 broadcast_state
         payload["deck_invocations"] = [deck_invocation_counts(self.game, pi)
                                        for pi in (0, 1)]
-        payload["deck_info"] = [self.game.deck_info(viewer, pi) for pi in (0, 1)]
+        payload["deck_info"] = [_online_deck_info(self.game, viewer, pi)
+                                for pi in (0, 1)]
         opponent = self.conns[1 - conn.seat]
         await conn.send(protocol.state(
             payload,

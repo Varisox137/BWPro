@@ -1770,7 +1770,7 @@ def delay_grant(game, ctx, *, targets: list[Ref], when: str,
     bind="chosen"：改登记到选择目标式神上（沧海之盾"使一个己方式神获得……当他造成
     战斗伤害时……"——延迟能力的持有者与条件 self 基准均为被选式神）。
     bind="target"：改登记到本步目标式神上（targets[0]；初会之舞"该出击式神获得"——
-    配 context 目标键 attacker 取自触发事件，全卡盘点）。
+    配 context 目标键 attacker 取自触发事件，全卡盘点）；无对应目标时安全空过。
     bind="player"：改登记到控制者牌手身上（魔音扰心"己方牌手获得"，裁决③）——
     来源式神气绝/离场不影响该延迟能力；收集时 holder=None，条件不得含 self 基准键；
     过期清除目前仅支持 scope="turn"（己方回合开始）与 uses 耗尽（scope="play"/"battle"
@@ -1784,7 +1784,7 @@ def delay_grant(game, ctx, *, targets: list[Ref], when: str,
         holder_ref: Ref | None = ctx.chosen[0]
     elif bind == "target":
         if not targets or targets[0].shikigami is None:
-            raise ValueError("delay_grant(bind=target) 需要目标式神")
+            return  # 对应式神不存在时目标类效果安全空过（缘结/月下花）
         holder_ref = targets[0]
     elif bind == "player":
         holder_ref = None  # 牌手级：登记到控制者牌手（holders 与条件 self 基准均为牌手）
@@ -2210,8 +2210,8 @@ def player_aura(game, ctx, *, targets: list[Ref], when: str,
     触发次数。scope="game"（默认）本局游戏有效、跨气绝保留；scope="turn" 仅本回合
     （己方回合开始时随回合通道清除）；scope="form" 绑定来源式神形态，形态最终离场
     时清除，黑白切换不触发生命周期清除。once_key：已登记同键监听时跳过（"四项均有
-    则不会再赋予"类不可叠加）；不指定则可叠加。登记时的来源 Ref 随监听保留，供
-    delayed steps 的 self 目标在双向切换后解析当前座次实体。
+    则不会再赋予"类不可叠加）；不指定则可叠加。登记时的来源 Ref 随监听保留，仅供
+    scope="form" 的 steps 以 self 在双向切换后解析当前座次实体；game/turn 结算仍无来源。
     """
     from db.schema import EffectBlock, Step
     p = game.state.players[ctx.controller]

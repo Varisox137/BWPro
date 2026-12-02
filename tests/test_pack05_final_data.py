@@ -40,7 +40,8 @@ def _install_support(gdb):
 
 def _game(real_game, gdb, main):
     _install_support(gdb)
-    game = real_game([main, *SUPPORT])
+    team = [main, *SUPPORT] if isinstance(main, int) else main
+    game = real_game(team)
     for player in game.state.players:
         for index, card in enumerate(player.deck):
             card.id = SUPPORT[index % len(SUPPORT)] * 100 + index % 4 + 1
@@ -308,6 +309,76 @@ def test_inspire_and_prior_bond_targets_gain_turn_keywords(real_game, gdb):
     assert not game._has_keyword(other, "hunt") and not game._has_keyword(other, "haste")
 
 
+def test_bond_target_restores_defeat_origin(real_game, gdb):
+    """幽魂经 defeat_origin 映射原座次，对应牌仍可触发神赐良缘复活。"""
+    game, player, _ = _game(real_game, gdb, [100501, BOND, 100591, 100592])
+    _play(game, 10050805)
+    spirit = player.shikigami[0]
+    spirit.health = 0
+    game.check_defeated(SELF)
+    assert player.shikigami[0].id == 10050199
+    _attach_top(game, 10050101)
+
+    _draw(game)
+
+    restored = player.shikigami[0]
+    assert restored.id == 100501 and not restored.defeated
+    assert (restored.temp_power, restored.temp_health) == (1, 1)
+
+
+def test_bond_target_tracks_switched_white_and_delayed_grant(real_game, gdb):
+    """真实切换白经 transform_owner 接收对应牌效果，月下花监听正常登记。"""
+    game, player, _ = _game(real_game, gdb, [BLACK, BOND, 100591, 100592])
+    _switch(game, WHITE)
+    white = player.shikigami[0]
+    _attach_top(game, 10050901)
+
+    _draw(game)
+    _play(game, 10050806)
+
+    assert player.shikigami[0] is white
+    assert game._has_keyword(white, "hunt") and game._has_keyword(white, "haste")
+
+
+def test_bond_without_corresponding_shikigami_still_completes_draw(real_game, gdb):
+    """牌无所属座次时只跳过对应式神目标与月下花登记，抽牌和牌手治疗照常。"""
+    game, player, _ = _game(real_game, gdb, BOND)
+    player.health = 20
+    card = _attach_top(game, 10050701)
+
+    _draw(game)
+
+    assert card in player.hand
+    assert player.health == 22
+    assert all(not spirit.delayed for spirit in player.shikigami)
+
+
+def test_defeated_exists_uses_revivable_pool(real_game, gdb):
+    """只有不可复活的觉醒幽魂时，惊鸿之舞的复活分支不进入随机池。"""
+    game, player, _ = _game(real_game, gdb, [100501, 100202, 100591, 100592])
+    _play(game, 10050108)
+    _play(game, 10020208)
+    assert player.shikigami[0].id == 10050199
+    assert targets.pool_refs(game, "friendly_defeated", 0) == []
+
+    class BranchRng:
+        def __init__(self):
+            self.pools = []
+
+        def choice(self, seq):
+            self.pools.append(list(seq))
+            return seq[0]
+
+    game.rng = BranchRng()
+    game.state.active = 0
+    game.emit("on_turn_start", player=0)
+    game._drain_queue()
+
+    assert len(game.rng.pools) == 1
+    assert not any((branch.get("condition") or {}).get("friendly_defeated_exists")
+                   for branch in game.rng.pools[0])
+
+
 def test_hand_bonds_return_to_deck_then_draw_three(real_game, gdb):
     game, player, _ = _game(real_game, gdb, BOND)
     _play(game, 10050802)
@@ -481,6 +552,37 @@ def test_reuse_scales_with_prior_uses_and_countdown_switches(real_game, gdb):
     assert game.history.count("on_after_assault") == 4
     assert player.shikigami[0].shield == 6
     assert player.ext["card_use_game"]["id:10050907"] == 4
+
+
+def test_player_aura_source_scope_preserves_legacy_and_form_self(real_game, gdb):
+    """旧 game 监听的伤害仍无来源；form 监听的 self 在双方回合切白并给甲。"""
+    game, player, enemy = _game(real_game, gdb, [100404, BLACK, 100591, 100592])
+    player.quest_counts["quest_used"] = 7
+    damaged = []
+    original_emit = game.emit
+
+    def record_emit(name, **payload):
+        if name == "on_player_damaged":
+            damaged.append(payload)
+        return original_emit(name, **payload)
+
+    game.emit = record_emit
+    _play(game, 10040465)
+    assert enemy.health == 27
+
+    black = player.shikigami[1]
+    black.energy = 3
+    _play(game, 10050908)
+    game.emit("on_turn_end", player=0)
+    game._drain_queue()
+    white = player.shikigami[1]
+    assert white.id == WHITE and white.shield == 3
+
+    white.energy = 2
+    game.emit("on_turn_end", player=1)
+    game._drain_queue()
+    assert player.shikigami[1] is white and white.shield == 5
+    assert damaged[0]["source"] is None
 
 
 def test_turn_end_form_switches_and_grants_energy_shield(real_game, gdb):

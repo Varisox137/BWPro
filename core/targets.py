@@ -751,11 +751,8 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
             if game.state.players[side].combat_index is None:
                 return False
         elif key == "friendly_defeated_exists":
-            # 控制者有气绝式神（未离场、等级 ≥1，同 friendly_defeated 池口径；
-            # 惊鸿之舞复活项前置）
-            ap = game.state.players[controller]
-            has = any(s.defeated and not s.despawned and s.level >= 1
-                      for s in ap.shikigami)
+            # 与复活步骤共用同一目标池，排除不可复活的气绝可行动实体。
+            has = bool(pool_refs(game, "friendly_defeated", controller))
             if has != bool(want):
                 return False
         elif key == "enemy_alive_exists":

@@ -1446,22 +1446,22 @@ payload 的 victim_invocations）/ `turn_count_eq` / `from_coffin_not` /
 
 ### 二、缘结、对应式神与手牌回库
 
-- 缘结为 `unique=none` 的牌库灵咒。抽到触发时，移动事件与 `on_invocation_drawn` 的上下文新增 `card_target`（所抽牌对应式神 Ref，允许指向气绝者）；神赐良缘据此组合 `revive` 与非永久 `buff_power/buff_health`，存活者同样获得 +1/+1，气绝者先复活再获得。月下花仅使本回合此前已受过缘结效果的式神在使用后获得本回合[迅捷]与[追猎]。
+- 缘结为 `unique=none` 的牌库灵咒。抽到触发时，移动事件与 `on_invocation_drawn` 的上下文新增 `card_target`（所抽牌对应式神 Ref，允许指向气绝者；当前 id 之外同时识别 `defeat_origin`、`transform_owner`、`replace_owner`，幽魂、切换白和其他变形/替换状态仍映射原座次）；神赐良缘据此组合 `revive` 与非永久 `buff_power/buff_health`，存活者同样获得 +1/+1，气绝者先复活再获得。月下花仅使本回合此前已受过缘结效果的式神在使用后获得本回合[迅捷]与[追猎]；牌无对应式神时跳过该目标及 `delay_grant(bind=target)` 登记，抽牌与牌手治疗仍完成。
 - 觉醒缘结神以 `PlayerState.ext["bond_effect_times"]`（本局保留）把缘结的 `draw_trigger`、`on_invocation_drawn` 及其形态联动执行两轮；物理抽牌、灵咒移除和抽到账本仍只执行一次。每轮先结算灵咒基础效果，再结算本轮监听者并排完嵌套队列，然后才收集下一轮；每回合一次的形态在每轮独立判定，不会因翻倍多触发。
 - `attach_deck_invocation(field_bonus=...)` 仅在显式声明时按控制者每个同名在场幻境额外结附一张；手牌结附不读取该加成，多个绯色花月可叠加。`draw(invocation=...)` 从牌库中结附指定灵咒的牌里随机抽取，无候选则跳过且不判空库。
 - `attach_invocation(zone="hand", count=N)` 把本次选中的手牌 uid 写入块内 `memo["hand_invocation_uids"]`；`return_to_deck(from_hand_invocation=..., count=N, shuffle=...)` 只回库这些本次新结附且仍在手牌的原实例，既有缘结牌不被重新随机选中，最后统一洗牌。
 
 ### 三、鬼使黑/鬼使白双向切换与整局卡牌转化
 
-- `switch_shikigami(targets, into, reason, energy_cost=2)` 使用独立 `ShikigamiState.switch_origin` 保存切换快照，不与普通 `transform_origin` 混用。`reason` 支持 `energy_defeat`、`countdown`、`effect`、`defeated`。黑→白采用白基础状态并继承白已有永久修正、永久关键字与觉醒；倒计时白→黑恢复黑切换前的形态、觉醒和增减益完整快照，清除濒死/气绝状态并仅在此原因递增 `PlayerState.ext["switch_back_count"]`；效果切黑不恢复快照也不计数，同时清除随被丢弃形态结束的 `scope="form"` 牌手监听。
+- `switch_shikigami(targets, into, reason, energy_cost=2)` 使用独立 `ShikigamiState.switch_origin` 保存切换快照，不与普通 `transform_origin` 混用。`reason` 支持 `energy_defeat`、`countdown`、`effect`、`defeated`。黑→白采用白基础状态并继承白已有永久修正、永久关键字与觉醒；倒计时白→黑恢复黑切换前的形态、觉醒和增减益完整快照，清除濒死/气绝状态并仅在此原因递增 `PlayerState.ext["switch_back_count"]`；效果切黑以黑基础状态进场，不恢复完整快照也不计数，但继承原黑的永久力量/生命、永久关键字、觉醒等永久层，同时清除随被丢弃形态结束的 `scope="form"` 牌手监听。
 - 黑能量气绝在能量足够时经统一支付通道切为存活的白，消耗 2（觉醒为 1），照常计一次气绝/击杀并登记战斗气绝；不足则走普通气绝。白气绝在气绝前 2 还原黑快照后继续普通气绝，最终黑保持气绝且不增加倒计时切回计数。双方切换共享眩晕、灵咒、等级和能量。
 - 变形物通常不能使用原式神卡牌；真实切换的白仅放行兄弟之忆与冥界领路人，魂狩只能经自动使用通道。此例外要求 `switch_origin` 有效，普通变形成白不放行；武士之灵幽魂保留原式神全部卡牌与出击能力的例外不扩散。
-- `PlayerState.ext["card_use_game"]` 在使用前记录主动、响应与自动使用事件；动态数值 `card_use_game_count` 读取当前实例先前使用数，故索命首次 +0/+0。`reuse_card(count={"ext":"switch_back_count"})` 按倒计时切回次数复制，复制前逐段复查攻击者仍可行动且对局未结束，复制不再次登记同类攻击后复制触发。动态数值 `energy_of` 读取来源式神当前能量；夺命宣判以来源保留的 `player_aura(scope="form")` 在双方半回合结束切白并给甲，已为白仍给甲，重复结附不叠加。
+- `PlayerState.ext["card_use_game"]` 在使用前记录主动、响应与自动使用事件；动态数值 `card_use_game_count` 读取当前实例先前使用数，故索命首次 +0/+0。`reuse_card(count={"ext":"switch_back_count"})` 按倒计时切回次数复制，复制前逐段复查攻击者仍可行动且对局未结束，复制不再次登记同类攻击后复制触发。动态数值 `energy_of` 读取来源式神当前能量；夺命宣判以来源保留的 `player_aura(scope="form")` 在双方半回合结束切白并给甲，已为白仍给甲，重复结附不叠加。牌手监听仅 `scope="form"` 在结算上下文注入保存的来源 Ref 供 `self` 使用，`game`/`turn` 保持旧有无来源语义，不把登记式神变成后续伤害来源。
 - `transform_card(game_wide=True)` 把转化表写入 `PlayerState.ext["card_transforms"]`（本局保留）：当前所有区域的同名牌保留实例并改为目标 id，后续移动、生成与复制经 `move_card`/`_materialize` 统一应用；当前这次使用事件与回合账本仍按原卡完成。
 
 ### 四、跨卡互动修正
 
-- 幽魂可使用原式神卡牌并出击，但不进入一般敌方式神目标池，在己方战斗区也不阻挡投射；未觉醒时可被效果复活。觉醒后的不可复活幽魂同时从 `friendly_defeated` 复活目标池排除，直接复活仍由 `no_revive` 守卫阻止。
+- 幽魂可使用原式神卡牌并出击，但不进入一般敌方式神目标池，在己方战斗区也不阻挡投射；未觉醒时可被效果复活。觉醒后的不可复活幽魂同时从 `friendly_defeated` 复活目标池排除，直接复活仍由 `no_revive` 守卫阻止；`friendly_defeated_exists` 直接读取同一池，故只有觉醒幽魂时惊鸿之舞复活分支不进入随机池。
 - 兼具[追猎]与 `assault_any_target` 时，出击合法池排除敌方牌手，保留己方角色与敌方式神。乱流每个同名幻境分别运势；`battle_retarget(immediate=True, include_original=True)` 在每次登记时按当时合法池（含原目标）随机并保存，随后按登记顺序应用，最后一次保存的目标生效。默认延迟随机及 `include_original=False` 的声东击西旧路径不变。
 - 引路人永久增强覆盖手牌、牌库等区域，不覆盖场上或正在使用结算中的实例；新引路人替换旧引路人时，不当次获得旧卡离场产生的增强，下一次使用才装配。
 
@@ -1469,7 +1469,7 @@ payload 的 victim_invocations）/ `turn_count_eq` / `from_coffin_not` /
 
 - `Game._deck_knowledge` 以 `(viewer, target)` 保存来源观察者实际检视过的卡牌实例 uid，不进入公开 `GameState`。`Game.deck_info(viewer, target)` 每次按目标牌库当前真实顺序重算：已知实例返回卡牌及从顶起算的位置，连续未知实例只返回 `{"kind":"backs","first":N,"last":M}`，不含 id/uid/card；非洗牌的顶底重排、离库与回库保留实例知识。
 - 所有牌库洗牌统一经过 `Game.shuffle_deck(player)`，并清除所有观察者对该目标牌库的知识。联机 `Room.broadcast_state` 与 `resync` 按接收者视角附加双方 `deck_info` 分组，未知区间不泄露身份，客户端不能请求其他观察者的知识。
-- 热坐与联机右键牌库共用 `DeckInfoDialog`：已知卡显示大卡图和实际序号，连续未知区间显示一张卡背及序号范围，最多同屏 5 组、超出横向滚动，左下列出全部灵咒与数量。无灵咒且无已知卡时不打开空弹窗；联机只读取服务端分组，不从本地只读状态重建知识。
+- 热坐与联机右键牌库共用 `DeckInfoDialog`：已知卡显示大卡图和实际序号，连续未知区间显示一张卡背及序号范围，最多同屏 5 组、超出横向滚动，左下列出全部灵咒与数量。无灵咒且无已知卡时不打开空弹窗；联机只读取服务端分组，不从本地只读状态重建知识。热坐分组仍保留完整实例供本地展示；联机已知卡负载仅含 `{uid,id}`，内部 mods、灵咒条目等实例信息不下发。
 
 ### 六、末批登记键与事件载荷
 
