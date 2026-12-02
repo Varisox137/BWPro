@@ -212,6 +212,7 @@ def test_deck_top_combat_auto_use_after_attack(real_game, gdb):
     _install(gdb)
     game, player, _ = _game(real_game, [BORE, *SUPPORT])
     card = _set_top(game, 10050703)
+    assaults = player.assaults_left
     battles = game.history.count("on_before_battle_prep")
     events = _record_card_events(game)
 
@@ -221,7 +222,9 @@ def test_deck_top_combat_auto_use_after_attack(real_game, gdb):
     assert card in player.graveyard
     assert game.history.count("on_before_battle_prep") > battles
     assert player.orb == 9
-    _assert_deck_auto_events(events, card.uid)
+    auto_events = _assert_deck_auto_events(events, card.uid)
+    assert auto_events[0]["assaults_left"] == auto_events[1]["assaults_left"]
+    assert player.assaults_left == auto_events[1]["assaults_left"] == assaults
 
 
 def test_divine_turn_grants_conditional_fast(real_game, gdb):
