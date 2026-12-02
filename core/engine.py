@@ -3173,8 +3173,9 @@ class Game:
         先于外层结算），随单元 drain 结算；否则入普通队列（控制者 = 灵咒来源所属
         牌手）。爆牌：先发 deck→hand（reason="draw"）移动事件故触发并移除，
         再经 hand_cap 递归转墓地。card_target 为所抽牌对应式神（含气绝者），供缘结
-        恢复/复活目标使用；牌手 ext bond_effect_times 使缘结事件与效果逐轮重复，
-        轮间排水以保证每回合一次能力不重复触发。"""
+        恢复/复活目标使用；牌手 ext bond_effect_times 使缘结事件与效果逐轮重复。
+        每轮灵咒与事件监听者归入同一 horizon、按此次序结算后再收集下一轮，
+        保证每回合一次能力不重复触发。"""
         if not card.invocations:
             return
         pi = self.state.players.index(p)
@@ -3202,17 +3203,22 @@ class Game:
             times = (max(1, int(p.ext.get("bond_effect_times", 1)))
                      if inv["name"] == "缘结" else 1)
             for repetition in range(times):
-                self.emit("on_invocation_drawn", player=pi, card=card,
-                          invocation=inv["name"], source_player=inv["player"],
-                          card_target=card_target)
                 ability_uid = f"inv:{card.uid}:{inv['name']}"
                 if times > 1:
                     ability_uid += f":{repetition}"
                 self.queue.append(_Pending(idef.draw_trigger, ExecContext(
                     controller=inv["player"], card=card, event=payload,
                     is_ability=True, ability_uid=ability_uid), horizon=horizon))
+                listener_start = len(self.queue)
+                self.emit("on_invocation_drawn", player=pi, card=card,
+                          invocation=inv["name"], source_player=inv["player"],
+                          card_target=card_target)
+                if horizon:
+                    for pend in list(self.queue)[listener_start:]:
+                        if pend.horizon == 0:
+                            pend.horizon = horizon
                 if repetition + 1 < times:
-                    # 每回合一次标记须在下一轮事件收集前完成结算。
+                    self._drain_horizon(horizon)
                     self._drain_queue()
 
     # ---------- 灵咒（灵咒框架，docs/rules.md「灵咒」；沧海刀鸣预备） ----------

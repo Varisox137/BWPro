@@ -153,24 +153,59 @@ def _complete_divine(game):
                     "uid": pending["options"][0], "zone": "top"})
 
 
+def _record_card_events(game):
+    records = []
+    original = game.emit
+
+    def record(name, **payload):
+        if name in ("on_before_card_play", "on_card_played"):
+            records.append({"name": name, "payload": payload,
+                            "assaults_left": game.state.players[0].assaults_left,
+                            "orb": game.state.players[0].orb})
+        return original(name, **payload)
+
+    game.emit = record
+    return records
+
+
+def _assert_deck_auto_events(records, uid):
+    events = [e for e in records if e["payload"]["uid"] == uid]
+    assert [e["name"] for e in events] == ["on_before_card_play", "on_card_played"]
+    assert events[1]["payload"]["play_from"] == "deck"
+    assert events[1]["payload"]["triggered"] == "auto"
+    return events
+
+
 @pytest.mark.parametrize("mode", ["attack", "attacked"])
 def test_deck_top_combat_auto_use_is_free_on_either_battle_side(real_game, gdb, mode):
     _install(gdb)
     game, player, _ = _game(real_game, [BORE, *SUPPORT])
     card = _set_top(game, 10050701)
     orb = player.orb
+    assaults = player.assaults_left
+    battles = game.history.count("on_before_battle_prep")
+    events = _record_card_events(game)
     own = Ref(player=0, shikigami=0)
     other = Ref(player=1, shikigami=0)
 
-    game.emit("on_before_assault", attacker=own if mode == "attack" else other,
-              victim=other if mode == "attack" else own, origin="assault")
-    game._drain_queue()
+    if mode == "attack":
+        game.apply({"op": "assault", "index": 0})
+    else:
+        game.emit("on_before_assault", attacker=other, victim=own, origin="assault")
+        game._drain_queue()
 
     assert card in player.graveyard
     assert card not in player.deck
     assert card.mods["revealed"]
-    assert player.orb == orb
     assert not player.fast_used
+    assert game.history.count("on_before_battle_prep") > battles
+    auto_events = _assert_deck_auto_events(events, card.uid)
+    assert auto_events[0]["assaults_left"] == auto_events[1]["assaults_left"]
+    assert auto_events[0]["orb"] == auto_events[1]["orb"]
+    assert player.assaults_left == auto_events[1]["assaults_left"]
+    assert player.orb == auto_events[1]["orb"]
+    assert player.assaults_left == assaults - int(mode == "attack")
+    assert player.orb == orb - int(mode == "attack")
 
 
 def test_deck_top_combat_auto_use_after_attack(real_game, gdb):
@@ -178,6 +213,7 @@ def test_deck_top_combat_auto_use_after_attack(real_game, gdb):
     game, player, _ = _game(real_game, [BORE, *SUPPORT])
     card = _set_top(game, 10050703)
     battles = game.history.count("on_before_battle_prep")
+    events = _record_card_events(game)
 
     game.emit("on_after_assault", attacker=Ref(player=0, shikigami=0))
     game._drain_queue()
@@ -185,6 +221,7 @@ def test_deck_top_combat_auto_use_after_attack(real_game, gdb):
     assert card in player.graveyard
     assert game.history.count("on_before_battle_prep") > battles
     assert player.orb == 9
+    _assert_deck_auto_events(events, card.uid)
 
 
 def test_divine_turn_grants_conditional_fast(real_game, gdb):
@@ -249,6 +286,26 @@ def test_bond_repetition_preserves_form_once_per_turn(real_game, gdb):
 
     assert len(player.hand) == hand_before + 2
     assert player.ext["turn_marks"]["bond_draw_form"] is True
+
+
+@pytest.mark.parametrize("times", [1, 2])
+def test_bond_draw_trigger_precedes_nested_form_draw_each_round(real_game, gdb, times):
+    _install(gdb)
+    game, player, _ = _game(real_game, [YUANJIE, *SUPPORT])
+    _play(game, 10050801)
+    if times == 2:
+        _play(game, 10050808)
+    _attach_to_top(game)
+    game.attach_invocation(BOND, player=0, card=player.deck[1])
+    start = len(game.history)
+
+    _draw(game)
+
+    ordered = [name for name in game.history[start:]
+               if name in ("on_heal", "on_before_draw")]
+    expected = (["on_before_draw"] + ["on_heal"] * 2 + ["on_before_draw"]
+                + ["on_heal"] * (2 * times) + ["on_heal"] * (2 * (times - 1)))
+    assert ordered == expected
 
 
 @pytest.mark.parametrize("defeated", [False, True])
