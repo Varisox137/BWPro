@@ -252,7 +252,7 @@
 
 【注意】每当一个时机的结算完成后，若受伤者气绝，终止该伤害事件的结算。
 
-1. **造成伤害前**（即时时机）：来源具有"穿刺"时，移除受伤者的所有护甲/屏障——与本次伤害是否最终生效（免疫/归零/屏障）无关；适用于任意来源的伤害，含非战斗伤害。变体 `pierce_armor`（伪关键字，碎岩 20191212）：同点处理，仅清零受伤者正值护甲、不触屏障（见 terminology「穿刺」条）。
+1. **造成伤害前**（即时时机）：来源具有"穿刺"时，移除受伤者的所有护甲/屏障——与本次伤害是否最终生效（免疫/归零/屏障）无关；适用于任意来源的伤害，含非战斗伤害。保留变体 `pierce_armor`（伪关键字，供通用机制与合成数据使用）：同点处理，仅清零受伤者正值护甲、不触屏障；正式碎岩已统一使用 `pierce`（见 terminology「穿刺」条）。
 2. **造成/受到伤害开始时**（即时时机）：（多种能力）。【破魔符/破魔箭已实现（裁决(4)）：受伤者式神带 `crit_pierce_mark` 时，本次伤害事件在本批次置位获得[暴击][贯通]属性（`_DamageEvent.crit_pierce` + piercing）——被贴标记者的反击伤害受伤者是攻击方（无标记），天然对防守侧不生效；效果伤害命中带标记者同样获得】
 3. **贯通修正**（本次伤害不是反击战斗伤害、伤害原因具有"贯通"、且受伤者是式神时；伤害原因是否具有贯通见 terminology.md「贯通」——式神持有的贯通仅传导至其战斗伤害与基础/觉醒/形态能力伤害，不传导至其卡牌效果伤害。**例外**：经战斗上下文登记的反击贯通（counter_piercing op，战斗牌效果授予、绑定本次战斗）可使该战斗中被攻击方的反击伤害具有贯通，同样走本批次；破魔符事件属性（crit_pierce）同样放行反击事件的贯通修正——裁决(4)）：
    - ① 额外进行一次护甲计算（依护甲/破甲数值增减伤害值）；但原伤害值为 0 且受伤者具有破甲时，改为移除破甲并跳过此次额外计算，且后续不再进行破甲计算。
@@ -1424,18 +1424,58 @@ payload 的 victim_invocations）/ `turn_count_eq` / `from_coffin_not` /
 ### 二、骰点修正、累计与乱流
 
 - `set_dice_modifier(mode="add_turn")` 在本回合最终骰点上累加修正，重投后统一应用并封顶 6；骰点历史仍只记每次判定的最终有效点数，`dice_total_ge` 读取其总和，川沼怪谈的 50/100 阈值分别叠加两段形态身材，第二段另给[贯通]。
-- 乱流在攻击时进行[运势4]，失败则原攻击者本次交战改为随机攻击其敌方角色；`battle_retarget(include_original=True)` 的随机池包含原目标。声东击西默认排除原目标的旧口径不变。
+- 乱流在攻击时进行[运势4]，失败则原攻击者本次交战改为随机攻击其敌方角色；`battle_retarget(immediate=True, include_original=True)` 的随机池包含原目标，并在登记时立即随机保存。同名幻境分别判定、按登记顺序应用，最后一次保存的目标生效。声东击西默认延迟随机且排除原目标的旧口径不变。
 
 ### 三、牌库顶与抽牌实例
 
 - `deck_top_belongs_to` / `deck_top_not_belongs_to` 判断控制者顶牌归属，空库均不成立；`move_deck_top` 将顶牌置底，`reveal_deck_top` 展示顶牌并把等级写入块内暂存，供大河之歌按该牌等级造成全体伤害。
 - 抽牌入手记录实例的抽到回合与本回合抽牌序号。`drawn_turn` 驱动降诛[瞬发]、修罗之鬼[不屈]、猎魂狂杀[必杀]；嗜杀冲动只响应本回合第一张实际抽牌且其属于鬼童丸的情况，随后免疫并自动攻击。`last_drawn_belongs_to` 供修罗骸锁追加攻击与残月鬼衣重新结附判断。
-- 引路人在任意形态离场原因下由原实例回库并洗牌，同名牌本局形态力量/生命修饰累加。残月鬼衣仅在其持有者气绝时抽 1 并复活；抽到鬼童丸的牌才从墓地找回同一形态实例重新结附，其他离场原因不触发。
+- 引路人在任意形态离场原因下由原实例回库并洗牌，同名牌本局形态力量/生命修饰累加；增强不作用于场上或正在使用结算中的实例，新引路人替换旧卡时不当次获得该次离场增强。残月鬼衣仅在其持有者气绝时抽 1 并复活；抽到鬼童丸的牌才从墓地找回同一形态实例重新结附，其他离场原因不触发，重新结附的占卜仍受控制者行动回合限制。
 
 ### 四、登记键
 
 - 新 ext：`card_use_turn`、`draw_count_turn`、`dice_bonus_turn`（任一回合开始清除）与 `last_drawn_card`（本局最近实际抽牌快照）。
 - 新条件/动态键：`card_use_ge`、`card_use_count`、`dice_total_ge`、`deck_top_belongs_to`、`deck_top_not_belongs_to`、`last_drawn_belongs_to`、`draw_index`、`drawn_turn`。全部登记于 `core/registry.py`。
+
+## 四十、吉运缘结末批机制与牌库知识（05 包第 7–9 式神，已实现）
+
+### 一、牌库顶自动使用与占卜回合瞬发
+
+- `auto_use_deck_top(card_id)` 仅在当前牌库顶的数据 id 匹配时生效：保留并展示原实例，将其移出牌库后免费使用；不支付鬼火、不消耗瞬发名额或出击次数，用后进入墓地。当前支持法术/战斗管线，事件载荷为 `play_from="deck"`、`triggered="auto"`，来源式神按卡牌所属确定。鬼袭在攻击/被攻击两侧、恶戏在攻击后调用同一通道。
+- `divine` 仅当效果控制者为当前行动玩家时打开占卜；敌方回合抽到牌并重新结附残月鬼衣不会为控制者打开占卜。有效 `on_divine(count>0)` 以来源牌手记录 `PlayerState.ext["divine_count_turn"]`（任一回合开始清除），`conditional_keywords` 可复用 `{keyword: fast, player_ext: divine_count_turn}` 授予本回合瞬发。
+
+### 二、缘结、对应式神与手牌回库
+
+- 缘结为 `unique=none` 的牌库灵咒。抽到触发时，移动事件与 `on_invocation_drawn` 的上下文新增 `card_target`（所抽牌对应式神 Ref，允许指向气绝者）；神赐良缘据此组合 `revive` 与非永久 `buff_power/buff_health`，存活者同样获得 +1/+1，气绝者先复活再获得。月下花仅使本回合此前已受过缘结效果的式神在使用后获得本回合[迅捷]与[追猎]。
+- 觉醒缘结神以 `PlayerState.ext["bond_effect_times"]`（本局保留）把缘结的 `draw_trigger`、`on_invocation_drawn` 及其形态联动执行两轮；物理抽牌、灵咒移除和抽到账本仍只执行一次。每轮先结算灵咒基础效果，再结算本轮监听者并排完嵌套队列，然后才收集下一轮；每回合一次的形态在每轮独立判定，不会因翻倍多触发。
+- `attach_deck_invocation(field_bonus=...)` 仅在显式声明时按控制者每个同名在场幻境额外结附一张；手牌结附不读取该加成，多个绯色花月可叠加。`draw(invocation=...)` 从牌库中结附指定灵咒的牌里随机抽取，无候选则跳过且不判空库。
+- `attach_invocation(zone="hand", count=N)` 把本次选中的手牌 uid 写入块内 `memo["hand_invocation_uids"]`；`return_to_deck(from_hand_invocation=..., count=N, shuffle=...)` 只回库这些本次新结附且仍在手牌的原实例，既有缘结牌不被重新随机选中，最后统一洗牌。
+
+### 三、鬼使黑/鬼使白双向切换与整局卡牌转化
+
+- `switch_shikigami(targets, into, reason, energy_cost=2)` 使用独立 `ShikigamiState.switch_origin` 保存切换快照，不与普通 `transform_origin` 混用。`reason` 支持 `energy_defeat`、`countdown`、`effect`、`defeated`。黑→白采用白基础状态并继承白已有永久修正、永久关键字与觉醒；倒计时白→黑恢复黑切换前的形态、觉醒和增减益完整快照，清除濒死/气绝状态并仅在此原因递增 `PlayerState.ext["switch_back_count"]`；效果切黑不恢复快照也不计数，同时清除随被丢弃形态结束的 `scope="form"` 牌手监听。
+- 黑能量气绝在能量足够时经统一支付通道切为存活的白，消耗 2（觉醒为 1），照常计一次气绝/击杀并登记战斗气绝；不足则走普通气绝。白气绝在气绝前 2 还原黑快照后继续普通气绝，最终黑保持气绝且不增加倒计时切回计数。双方切换共享眩晕、灵咒、等级和能量。
+- 变形物通常不能使用原式神卡牌；真实切换的白仅放行兄弟之忆与冥界领路人，魂狩只能经自动使用通道。此例外要求 `switch_origin` 有效，普通变形成白不放行；武士之灵幽魂保留原式神全部卡牌与出击能力的例外不扩散。
+- `PlayerState.ext["card_use_game"]` 在使用前记录主动、响应与自动使用事件；动态数值 `card_use_game_count` 读取当前实例先前使用数，故索命首次 +0/+0。`reuse_card(count={"ext":"switch_back_count"})` 按倒计时切回次数复制，复制前逐段复查攻击者仍可行动且对局未结束，复制不再次登记同类攻击后复制触发。动态数值 `energy_of` 读取来源式神当前能量；夺命宣判以来源保留的 `player_aura(scope="form")` 在双方半回合结束切白并给甲，已为白仍给甲，重复结附不叠加。
+- `transform_card(game_wide=True)` 把转化表写入 `PlayerState.ext["card_transforms"]`（本局保留）：当前所有区域的同名牌保留实例并改为目标 id，后续移动、生成与复制经 `move_card`/`_materialize` 统一应用；当前这次使用事件与回合账本仍按原卡完成。
+
+### 四、跨卡互动修正
+
+- 幽魂可使用原式神卡牌并出击，但不进入一般敌方式神目标池，在己方战斗区也不阻挡投射；未觉醒时可被效果复活。觉醒后的不可复活幽魂同时从 `friendly_defeated` 复活目标池排除，直接复活仍由 `no_revive` 守卫阻止。
+- 兼具[追猎]与 `assault_any_target` 时，出击合法池排除敌方牌手，保留己方角色与敌方式神。乱流每个同名幻境分别运势；`battle_retarget(immediate=True, include_original=True)` 在每次登记时按当时合法池（含原目标）随机并保存，随后按登记顺序应用，最后一次保存的目标生效。默认延迟随机及 `include_original=False` 的声东击西旧路径不变。
+- 引路人永久增强覆盖手牌、牌库等区域，不覆盖场上或正在使用结算中的实例；新引路人替换旧引路人时，不当次获得旧卡离场产生的增强，下一次使用才装配。
+
+### 五、占卜知识、洗牌失效与牌库详情弹窗
+
+- `Game._deck_knowledge` 以 `(viewer, target)` 保存来源观察者实际检视过的卡牌实例 uid，不进入公开 `GameState`。`Game.deck_info(viewer, target)` 每次按目标牌库当前真实顺序重算：已知实例返回卡牌及从顶起算的位置，连续未知实例只返回 `{"kind":"backs","first":N,"last":M}`，不含 id/uid/card；非洗牌的顶底重排、离库与回库保留实例知识。
+- 所有牌库洗牌统一经过 `Game.shuffle_deck(player)`，并清除所有观察者对该目标牌库的知识。联机 `Room.broadcast_state` 与 `resync` 按接收者视角附加双方 `deck_info` 分组，未知区间不泄露身份，客户端不能请求其他观察者的知识。
+- 热坐与联机右键牌库共用 `DeckInfoDialog`：已知卡显示大卡图和实际序号，连续未知区间显示一张卡背及序号范围，最多同屏 5 组、超出横向滚动，左下列出全部灵咒与数量。无灵咒且无已知卡时不打开空弹窗；联机只读取服务端分组，不从本地只读状态重建知识。
+
+### 六、末批登记键与事件载荷
+
+- 新 op：`auto_use_deck_top`、`switch_shikigami`。既有 op 扩展：`battle_retarget(immediate)`、`draw(invocation)`、`attach_deck_invocation(field_bonus)`、`attach_invocation(zone,count)`、`return_to_deck(from_hand_invocation,count,shuffle)`、`auto_use(inherit_event)`、`transform_card(game_wide)`、`reuse_card(count)`、`player_aura(scope="form")`；`conditional_keywords` 新增 `player_ext` 条件支持。
+- 新 ext：`divine_count_turn`（任一回合开始清除）、`bond_effect_times`、`switch_back_count`、`card_use_game`、`card_transforms`（后四项本局保留）。新动态数值：`card_use_game_count`、`energy_of`。均登记于 `core/registry.py`。
+- 未新增事件名；`on_invocation_drawn`/灵咒移动上下文增加 `card_target`，自动使用事件以 `play_from="deck"|"void"`、`triggered="auto"` 标识来源。`auto_use(inherit_event=True)` 让凭空生成牌的效果上下文继承触发事件，供 `{event: amount}` 读取。
 
 ## 三十五、本地 DIY 扩展运行时（已实现）
 

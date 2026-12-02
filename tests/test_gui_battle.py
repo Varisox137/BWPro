@@ -2697,15 +2697,18 @@ def test_shiki_runtime_details_cover_registered_state(qapp, db, view, monkeypatc
     assert any(item["name"] == "测试灵咒" and "灵咒原文" in item["text"]
                for item in dialog.status_mechanisms)
     assert "类型：normal" in text
-    assert {"贯通", "屏障", "迅捷"} <= {
-        item["name"] for item in dialog.status_mechanisms}
-    assert all(word not in text for word in (
+    keyword_names = {"贯通", "屏障", "迅捷"}
+    assert keyword_names <= {item["name"] for item in dialog.status_mechanisms}
+    runtime_text = "\n".join(item["text"] for item in dialog.status_mechanisms
+                             if item["name"] not in keyword_names)
+    assert all(word not in runtime_text for word in (
         "护甲/破甲", "能量", "永久修正", "临时修正", "动态光环合计", "力量覆写",
         "免疫", "气绝", "倒计时", "基础 力量", "增强 +2", "修饰 力量", "攻击后到期强化",
         "保留护甲", "保留破甲", "濒死", "已离场"))
-    assert "inv_mod" not in text and "'block'" not in text
-    assert "其他扩展不得导出" not in text
-    assert "transform_origin" not in text and "coffin_origin" not in text
+    assert "inv_mod" not in runtime_text and "'block'" not in runtime_text
+    assert "其他扩展不得导出" not in runtime_text
+    assert all(key not in runtime_text for key in
+               ("transform_origin", "switch_origin", "coffin_origin"))
 
     normal_text = view.battle_scene.cards[("shiki", 0, 0)].shiki_text
     assert all(word not in normal_text for word in

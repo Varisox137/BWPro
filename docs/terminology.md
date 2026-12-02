@@ -114,7 +114,7 @@
 | 追猎 | `hunt` | 有目标的战斗：战斗牌持追猎主动使用时须选择 1 名合法敌方式神为战斗目标（不能选牌手；无合法目标则不能使用）；式神/形态持追猎主动出击可任选合法敌方式神为目标（不选 = 默认无目标战斗）；发起者无远程照常移入战斗区；`launch_attack` 类"使己方式神发起攻击"是无目标战斗，不吃追猎 | ✅ |
 | 贯通 | `piercing` | 对式神的非反击伤害超过其当前生命时，溢出部分改对所属牌手造成。是"伤害原因"的属性：式神持有的贯通仅传导至其战斗伤害与基础/觉醒/形态能力（含形态倒计时、延迟"会"）伤害；卡牌效果伤害不继承，除非步骤显式声明 `piercing: true`（实现：`ExecContext.is_ability` + damage/random_damage 动作缺省继承）；与连击交互——连击第一段击杀被攻击者时贯通同样改打对方牌手（无贯通则第二段继续以原角色为目标，气绝拦截/倒计时转化照常；见「连击」） | ✅ |
 | 穿刺 | `pierce` | 造成伤害前（伤害事件批次0，即时时机）移除受伤者所有护甲/屏障——与本次伤害是否最终生效（免疫/归零/屏障）无关；适用于任意来源伤害（含非战斗伤害） | ✅ |
-| 穿刺（仅护甲变体） | `pierce_armor` | 伪关键字（碎岩 20191212，卡面为描述文本不出现括号关键字）：与穿刺同点（伤害事件批次0）处理，仅清零受伤者正值护甲、不触屏障/不动破甲；后期版本卡面即[穿刺]，可视作该变体的更名（维护者已定案） | ✅ |
+| 穿刺（仅护甲变体） | `pierce_armor` | 保留伪关键字变体：与穿刺同点（伤害事件批次0）处理，仅清零受伤者正值护甲、不触屏障/不动破甲；正式碎岩已统一使用 `pierce`，本变体继续由通用机制与合成数据回归覆盖 | ✅ |
 | 吸血 | `lifesteal` | 伤害流程"造成/受到伤害后"（延时，优先级 1 锚点）：来源式神持有则生成以其控制者牌手为执行者的恢复生命事件（治疗量 = 该次伤害值，走 `Game.heal` 管线；实现 `Game._queue_lifesteal` 合成 _Pending 入队） | ✅ |
 | 投射 | `projectile`（目标池） | 优先敌方战斗区式神，战斗区为空则退回敌方牌手 | ✅ |
 | 唯一 | `unique` | | 🔧 |
@@ -483,7 +483,7 @@
 | 形态气绝使用 | `form_death_play`（动作）/ `form_death_play`（ext 键） | 登记玩家级旗标（{holder, energy}——觉醒·小鹿男）：旗标持有者的形态牌在其气绝时可用，使用时消耗 energy 能量并**先复活**持有者再正常结附（`_cmd_play_card` 合法性/支付/复活管线；觉醒常驻玩家级旗标、跨气绝保留） | ✅ |
 | 取消攻击 | `cancel_attack`（动作） | on_before_assault 响应时置事件 `cancel` 旗标，战斗流程在响应结算后检查并终止整场战斗（鸦羽疾走）；已支付鬼火/出击次数不退还（维护者定案）；非该时机静默跳过 | ✅ |
 | 攻击替换 | `attack_replace`（动作） | on_before_assault 响应时置事件 `attack_replace` 旗标，战斗流程以"对两个随机不重复敌方角色的效果伤害（X=力量+战力含乏力）"替换先攻/交战阶段——无交战、不受反击，on_after_assault 照常发出（烬染不夜）；目标池可含牌手、伤害为**非战斗伤害**（能力造成、非法术——kind=effect，不触发[吸血]；均维护者定案） | ✅ |
-| 交战改向 | `battle_retarget`（动作） | 登记到当前战斗上下文（`_battle_retarget`）：目标角色的交战伤害（攻击/反击）改向另一个随机敌方角色（可含牌手——维护者定案；排除原交战目标，无另一个敌方角色时落空），仅本次战斗有效（声东击西） | ✅ |
+| 交战改向 | `battle_retarget`（动作） | 登记到当前战斗上下文（`_battle_retarget`）：目标角色的交战伤害改向随机敌方角色（可含牌手）。默认延迟随机且排除原交战目标（声东击西）；`include_original=True` 包含原目标，`immediate=True` 在登记时按当时合法池随机并保存，多项按登记顺序应用（乱流同名叠加） | ✅ |
 | 复制使用 | `use_card_copy`（动作） | 凭空生成指定牌复制并自动使用（爆能"{额外使用'三太郎之斧'}"类）：不耗鬼火/瞬发名额/出击次数（维护者定案）；法术按基础方式效果结算（`_auto_cast_copy` 共用助手）、战斗牌按基础方式走完整战斗流程（来源式神须在场）；用后入墓地、照常 emit on_card_played（void/auto）；链式"再额外使用"=并列多个 step | ✅ |
 | 分身复制法术 | `mirror_spell`（动作） | 挂 on_card_played：复制持有者使用的法术牌并自动使用一次——**按原牌相同使用方式**（PlayMethod 透传，爆能方式复制照常支付/免单，爆能X时 X 按分身自身当前能量读、口径待裁决 questions.md）+ 继承原牌实例 mods/灵咒（`_auto_cast_copy` method/inherit_inst 参数）+ **觉醒牌可复制**（`_awaken_rebind` 完整换绑 + on_awakened + 属性队列；数据侧 subtype_not 排除已删，全卡盘点(9)(10)）；**主动/响应/自动使用均触发**（维护者定案；引擎 `mirror_copy` 标记防递归，复制自身不连锁）；choose 目标沿用原选（仍合法）否则随机重选（烟烟罗的分身） | ✅ |
 | 召唤继承 | `inherit_stats` / `energy_ratio`（summon 参数） | inherit_stats：召唤物复制来源**全部当前身材**（eff_power/max_health/health 快照为静态永久修正——含持续性/光环增益与受伤不满生命，不进 dyn 缓存；**来源已气绝时改用基础+永久修正口径、满生命进场**——气绝不进墓地复活类口径，全卡盘点(16)；并照搬来源当前护甲 `shield`；来源带眩晕时分身获得 until_event=[on_stun_released]、watch=来源式神的持续眩晕条目——来源解除同步解除、气绝清除不同步；维护者定案，烟烟罗的分身）；energy_ratio：召唤物能量 = floor（来源能量 × 比例）（0.5） | ✅ |
@@ -509,7 +509,7 @@
 | 气绝可行动变形 | `defeat_into` / `defeat_origin` / `defeated_actionable` / `cannot_block` / `no_revive` / `permanent_haste` | 气绝后变指定 transform 实体，保留气绝倒计时并允许其出击/用牌；归零或效果复活统一还原。不能阻挡者被无目标攻击越过；禁止复活在还原前判定；永久迅捷不被消耗 | ✅ |
 | 条件战斗关键字移除 | `conditional_remove_keywords` / `Game.card_target` | 条件命中时从战斗牌关键字集合移除，并在目标判定中抑制攻击者对应固有关键字（幽魂失去直击）；条件 hunt 动态生成 choose enemy_shikigami，主动出牌、usage_options 与 GUI 同源 | ✅ |
 | 战斗气绝复用 | `reuse_card(on_defeat=true)` / `_battle_defeated` | 仅本次战斗实际发生新气绝才复用，起始气绝不计、复活不撤销；同实例重新结算战力/效果/使用事件，第二次不连锁。气绝时同步清理该角色临时力量挂账，避免终止点二次扣减 | ✅ |
-| 占卜 | `divine` / `on_divine` / `divine_bonus` / pending `divine` | 来源方检视目标牌库顶 N 张并逐张决定顶/底及同侧顺序，最终=置顶组+余牌+置底组；为敌方占卜仍来源方操作且仅其可见。事件 count=实际数量，洞察之眼只增幅己方式神发动的占卜 | ✅ |
+| 占卜 | `divine` / `on_divine` / `divine_bonus` / pending `divine` | 仅在来源方为当前行动玩家时打开；来源方检视目标牌库顶 N 张并逐张决定顶/底及同侧顺序，最终=置顶组+余牌+置底组。为敌方占卜仍来源方操作且仅其可见，实际检视实例记入该观察者的牌库知识。事件 count=实际数量，洞察之眼只增幅己方式神发动的占卜 | ✅ |
 | 不重复效果选择 | `choose_once_effect` / `curse_used` / pending `effect_pick` / `set_max_health` | 由指定作答方从本局尚未选过的选项中选择；账本按玩家+选项 id 去重，全部用过后不挂起。生命上限设置只钳当前生命、不治疗；弃一半沿用向上取整 | ✅ |
 | 卡牌区域效果 | `return_to_deck` / `hand_to_deck` / `destroy_deck_top_owner` / pending `hand_deck_pick` | 原牌回库并可洗牌及累积同名牌本局修饰；选择手牌置顶（空手跳过）；展示指定方顶牌并消灭其对应在场未气绝式神 | ✅ |
 | 宵月灵咒 | `zero_orb_fast` / `consume_on_play` / `override_invocation` / `assault_invocation:<名>` | 0 火时持有者的牌瞬发、使用后移除；觉醒覆写可扩至己方全部式神牌。形态标记允许次数 0 时移除指定灵咒进行不耗火/次数的额外出击 | ✅ |
@@ -520,9 +520,22 @@
 | 限张自动使用 | `auto_use(limit, after_each)` / `bounce_self` | 从手牌按序自动使用至多 N 张并逐张执行后续步；硬币运势成功后由原实例从墓地回手 | ✅ |
 | 卡牌光环响应 | `card_aura(response=...)` | 向匹配手牌动态授予响应块，响应收集、复查、付火、空闲点名额与使用效果共用正常响应管线；来源离场即失效 | ✅ |
 | 骰点修正与累计 | `set_dice_modifier(add_turn)` / `dice_bonus_turn` / `dice_total_ge` | 本回合最终骰点可叠加修正并封顶 6；累计只读取最终有效 `dice_history` 之和 | ✅ |
-| 随机交战改向 | `battle_retarget(include_original)` | 当前战斗改随机攻击敌方角色；true 时包含原目标（乱流），缺省仍排除（声东击西） | ✅ |
+| 随机交战改向 | `battle_retarget(include_original,immediate)` | 当前战斗改随机攻击敌方角色；`include_original=true` 包含原目标，`immediate=true` 登记时立即随机并保存（乱流同名叠加依次应用），缺省延迟随机且排除原目标（声东击西） | ✅ |
 | 牌库顶归属与展示 | `deck_top_(not_)belongs_to` / `move_deck_top` / `reveal_deck_top` | 判断顶牌是否属于指定式神（空库不成立）、顶牌置底、展示顶牌并把等级写入 memo | ✅ |
 | 抽牌实例标记 | `drawn_turn` / `draw_index` / `last_drawn_belongs_to` / `last_drawn_card` | 记录实例抽到回合、当回合抽牌序号与最近实际抽牌归属，驱动抽到回合关键字、首抽攻击和抽后联动 | ✅ |
+
+| 牌库顶自动使用 | `auto_use_deck_top(card_id)` | 仅顶牌 id 匹配时保留并展示原实例，移出牌库后免费使用法术/战斗牌；不耗鬼火、瞬发名额或出击次数，事件为 `play_from=deck`、`triggered=auto` | ✅ |
+| 占卜回合瞬发 | `divine_count_turn` / `conditional_keywords(player_ext)` | 有效占卜按来源牌手记录本回合次数，任一回合开始清除；条件关键字可读控制者 `PlayerState.ext`，怨海唤声在有效占卜后本回合获得[瞬发]；占卜仅在控制者行动回合打开 | ✅ |
+| 缘结双倍 | `bond_effect_times` / `card_target` | 牌手级本局倍率（默认 1，觉醒为 2），重复灵咒 `draw_trigger`、`on_invocation_drawn` 与形态联动，不重复物理抽牌/离库移除；事件上下文 `card_target` 指向所抽牌对应式神，允许气绝目标 | ✅ |
+| 牌库结附增幅与灵咒抽牌 | `attach_deck_invocation(field_bonus)` / `draw(invocation)` | 显式牌库结附按每个同名在场幻境额外结附，手牌路径不读加成；抽牌 op 可从结附指定灵咒的牌中随机抽取，无候选不判空库 | ✅ |
+| 手牌灵咒回库 | `attach_invocation(zone="hand",count)` / `return_to_deck(from_hand_invocation)` | 记录本次新结附的手牌 uid，回库只移动这些仍在手牌的原实例，避免误伤既有灵咒牌；最后统一洗牌 | ✅ |
+| 双向式神切换 | `switch_shikigami` / `switch_origin` / `switch_back_count` | `reason=energy_defeat/countdown/effect/defeated`，支持能量气绝切白、倒计时恢复快照、效果切黑与白气绝还原；独立于普通变形快照，仅倒计时切回计数，双方共享眩晕/灵咒/等级/能量 | ✅ |
+| 本局使用与复制 | `card_use_game` / `card_use_game_count` / `reuse_card(count)` / `energy_of` | 使用前记录全部主动/响应/自动使用，动态数值读取当前实例先前次数；复制次数可读 ext 并逐段检查攻击者气绝/对局结束；`energy_of` 读取来源式神当前能量 | ✅ |
+| 整局卡牌转化 | `transform_card(game_wide=True)` / `card_transforms` | 本局同名卡覆盖当前所有区域及后续移动/生成/复制，保留 uid 与实例修饰；当前使用事件仍按原卡定义完成 | ✅ |
+| 形态牌手光环 | `player_aura(scope="form")` | 保留来源 Ref 并随当前形态最终离场清除；黑白切换保留，效果切黑丢弃形态快照时同步清理；配 `once_key` 可防重复结附叠加 | ✅ |
+| 事件继承自动使用 | `auto_use(inherit_event=True)` | 凭空生成牌的效果上下文继承触发事件，可由 `{event: amount}` 读取本次伤害等数值 | ✅ |
+| 牌库知识 | `Game._deck_knowledge` / `Game.deck_info(viewer,target)` / `Game.shuffle_deck` | 按观察者记录实际占卜检视的实例 uid；分组按当前牌库顺序返回已知卡位置与纯卡背区间，非洗牌移动保留、统一洗牌清除全部观察者知识；不进入公开 GameState | ✅ |
+| 牌库详情弹窗 | `DeckInfoDialog` / 服务端 `deck_info` | 热坐/联机右键牌库共用：已知大卡图与实际序号、连续未知区间卡背、左下灵咒计数；联机广播与重连按接收者生成，未知牌不泄露 id/uid | ✅ |
 
 ## DIY 本地扩展注册
 
