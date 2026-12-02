@@ -1,0 +1,312 @@
+"""牌库顶自动使用与缘结灵咒的通用机制回归。"""
+import pytest
+
+from core.model import Ref
+from db.schema import InvocationDef
+from tests import factories as F
+
+
+BORE = 100507
+YUANJIE = 100508
+SUPPORT = [100591, 100592, 100593]
+BOND = "缘结"
+BOND_TARGET = F.T(kind="context", key="card_target")
+
+
+class StubRng:
+    def __init__(self):
+        self.choice_pools = []
+
+    def randint(self, a, b):
+        return a
+
+    def shuffle(self, seq):
+        pass
+
+    def choice(self, seq):
+        self.choice_pools.append([
+            (c.uid, bool(c.invocations)) for c in seq
+        ])
+        return seq[-1]
+
+
+def _install(database):
+    for sid in SUPPORT:
+        database.shikigami[sid] = F.shiki(sid, faction="无相")
+        for n in range(1, 5):
+            database.cards[sid * 100 + n] = F.card(sid * 100 + n, shikigami=sid)
+    database.invocations[BOND] = InvocationDef(
+        name=BOND, unique="none",
+        draw_trigger=F.block(
+            F.Step(op="heal", amount=2, target=BOND_TARGET),
+            F.Step(op="heal", amount=2, target=F.T(kind="all", pool="self_player")),
+            when="on_invocation_drawn"))
+    database.shikigami[BORE] = F.shiki(BORE, name="般若", power=3, health=4, faction="青岚")
+    database.shikigami[YUANJIE] = F.shiki(
+        YUANJIE, name="缘结神", power=1, health=5, faction="紫岩",
+        abilities=[F.block(
+            F.Step(op="attach_deck_invocation", name=BOND, count=1, side="self",
+                   field_bonus="绯色花月"),
+            when="on_turn_end", condition={"active": "self"})])
+    for sid in (BORE, YUANJIE):
+        for n in range(1, 9):
+            cid = sid * 100 + n
+            database.cards[cid] = F.card(
+                cid, shikigami=sid, level=(n - 1) % 3 + 1,
+                card_type="combat" if sid == BORE and (n <= 5 or n == 7) else "spell")
+
+    database.cards[10050701] = F.card(
+        10050701, shikigami=BORE, name="鬼袭", card_type="combat",
+        steps=[F.Step(op="buff_power", amount=1, target=F.T(kind="self")),
+               F.Step(op="battle_immunity", kind="all")],
+        triggers=[F.block(
+            F.Step(op="auto_use_deck_top", card_id=10050701),
+            when="on_before_assault",
+            condition={"any_of": [{"attacker_shikigami": BORE},
+                                  {"victim_shikigami": BORE}]})])
+    database.cards[10050703] = F.card(
+        10050703, shikigami=BORE, name="恶戏", card_type="combat",
+        triggers=[F.block(
+            F.Step(op="auto_use_deck_top", card_id=10050703),
+            when="on_after_assault", condition={"attacker_shikigami": BORE})])
+    database.cards[10050704] = F.card(
+        10050704, shikigami=BORE, name="怨海唤声", card_type="combat", level=2,
+        conditional_keywords=[{"keyword": "fast", "player_ext": "divine_count_turn"}])
+    database.cards[10050751] = F.card(
+        10050751, shikigami=BORE, name="测试占卜", token=True,
+        steps=[F.Step(op="divine", count=1)])
+
+    database.cards[10050801] = F.card(
+        10050801, shikigami=YUANJIE, name="结缘女神", card_type="form",
+        form_power=2, form_health=5,
+        abilities=[F.block(
+            F.Step(op="turn_mark", key="bond_draw_form"),
+            F.Step(op="draw", count=1),
+            when="on_invocation_drawn",
+            condition={"player": "self", "invocation": BOND,
+                       "turn_mark_not": "bond_draw_form"})])
+    database.cards[10050802] = F.card(
+        10050802, shikigami=YUANJIE, name="绯色花月", card_type="field", intensity=5)
+    database.cards[10050803] = F.card(
+        10050803, shikigami=YUANJIE, name="旅人", level=2,
+        steps=[F.Step(op="attach_deck_invocation", name=BOND, count=3, side="self",
+                      field_bonus="绯色花月"),
+               F.Step(op="draw", count=1, invocation=BOND)])
+    database.cards[10050805] = F.card(
+        10050805, shikigami=YUANJIE, name="神赐良缘", card_type="form", level=2,
+        form_power=3, form_health=5,
+        abilities=[F.block(
+            F.Step(op="revive", target=BOND_TARGET),
+            F.Step(op="buff_power", amount=1, target=BOND_TARGET),
+            F.Step(op="buff_health", amount=1, target=BOND_TARGET),
+            when="on_invocation_drawn",
+            condition={"player": "self", "invocation": BOND})])
+    database.cards[10050808] = F.card(
+        10050808, shikigami=YUANJIE, name="觉醒·缘结神", level=3, subtype="awaken",
+        awaken_power=2, awaken_health=2,
+        steps=[F.Step(op="bump_ext", key="bond_effect_times", value=2,
+                      host="controller", target=F.T(kind="self"))],
+        abilities=[F.block(
+            F.Step(op="attach_deck_invocation", name=BOND, count=2, side="self",
+                   field_bonus="绯色花月"),
+            when="on_turn_end", condition={"active": "self"})])
+
+
+def _game(real_game, team):
+    game = real_game(team)
+    for player in game.state.players:
+        player.orb = 9
+        for spirit in player.shikigami:
+            spirit.level = 3
+    game.state.players[1].shield = 0
+    return game, game.state.players[0], game.state.players[1]
+
+
+def _play(game, cid):
+    card = F.give(game, 0, cid)
+    game.apply({"op": "play_card", "uid": card.uid})
+    return card
+
+
+def _set_top(game, cid):
+    card = game.state.players[0].deck[0]
+    card.id = cid
+    return card
+
+
+def _attach_to_top(game, cid=10059101):
+    card = _set_top(game, cid)
+    game.attach_invocation(BOND, player=0, card=card)
+    return card
+
+
+def _draw(game):
+    game.draw_cards(0, 1)
+    game._drain_queue()
+
+
+def _complete_divine(game):
+    while game.state.pending_choice is not None:
+        pending = game.state.pending_choice
+        assert pending["kind"] == "divine"
+        game.apply({"op": "choose", "player": pending["player"],
+                    "uid": pending["options"][0], "zone": "top"})
+
+
+@pytest.mark.parametrize("mode", ["attack", "attacked"])
+def test_deck_top_combat_auto_use_is_free_on_either_battle_side(real_game, gdb, mode):
+    _install(gdb)
+    game, player, _ = _game(real_game, [BORE, *SUPPORT])
+    card = _set_top(game, 10050701)
+    orb = player.orb
+    own = Ref(player=0, shikigami=0)
+    other = Ref(player=1, shikigami=0)
+
+    game.emit("on_before_assault", attacker=own if mode == "attack" else other,
+              victim=other if mode == "attack" else own, origin="assault")
+    game._drain_queue()
+
+    assert card in player.graveyard
+    assert card not in player.deck
+    assert card.mods["revealed"]
+    assert player.orb == orb
+    assert not player.fast_used
+
+
+def test_deck_top_combat_auto_use_after_attack(real_game, gdb):
+    _install(gdb)
+    game, player, _ = _game(real_game, [BORE, *SUPPORT])
+    card = _set_top(game, 10050703)
+    battles = game.history.count("on_before_battle_prep")
+
+    game.emit("on_after_assault", attacker=Ref(player=0, shikigami=0))
+    game._drain_queue()
+
+    assert card in player.graveyard
+    assert game.history.count("on_before_battle_prep") > battles
+    assert player.orb == 9
+
+
+def test_divine_turn_grants_conditional_fast(real_game, gdb):
+    _install(gdb)
+    game, player, _ = _game(real_game, [BORE, *SUPPORT])
+    cdef = game.db.cards[10050704]
+    assert game._effective_cost(player, cdef) == 1
+
+    _play(game, 10050751)
+    _complete_divine(game)
+
+    assert player.ext["divine_count_turn"] == 1
+    assert game._effective_cost(player, cdef) == 0
+    orb = player.orb
+    _play(game, 10050704)
+    assert player.orb == orb
+    assert player.fast_used
+
+
+def test_bond_draw_heals_corresponding_shikigami_and_player(real_game, gdb):
+    _install(gdb)
+    game, player, _ = _game(real_game, [YUANJIE, *SUPPORT])
+    target = player.shikigami[1]
+    target.health -= 1
+    player.health = 20
+    _attach_to_top(game)
+
+    _draw(game)
+
+    assert target.health == target.max_health
+    assert player.health == 22
+
+
+def test_bond_effect_repeats_after_source_defeated_and_despawned(real_game, gdb):
+    _install(gdb)
+    game, player, _ = _game(real_game, [YUANJIE, *SUPPORT])
+    _play(game, 10050808)
+    spirit = player.shikigami[0]
+    spirit.health = 0
+    game.check_defeated(Ref(player=0, shikigami=0))
+    spirit.despawned = True
+    player.health = 20
+    _attach_to_top(game)
+    events = game.history.count("on_invocation_drawn")
+
+    _draw(game)
+
+    assert player.health == 24
+    assert game.history.count("on_invocation_drawn") == events + 2
+    assert player.ext["bond_effect_times"] == 2
+
+
+def test_bond_repetition_preserves_form_once_per_turn(real_game, gdb):
+    _install(gdb)
+    game, player, _ = _game(real_game, [YUANJIE, *SUPPORT])
+    _play(game, 10050801)
+    _play(game, 10050808)
+    _attach_to_top(game)
+    hand_before = len(player.hand)
+
+    _draw(game)
+
+    assert len(player.hand) == hand_before + 2
+    assert player.ext["turn_marks"]["bond_draw_form"] is True
+
+
+@pytest.mark.parametrize("defeated", [False, True])
+def test_bond_form_revives_or_buffs_corresponding_shikigami(real_game, gdb, defeated):
+    _install(gdb)
+    game, player, _ = _game(real_game, [YUANJIE, *SUPPORT])
+    _play(game, 10050805)
+    target = player.shikigami[1]
+    if defeated:
+        target.health = 0
+        game.check_defeated(Ref(player=0, shikigami=1))
+    _attach_to_top(game)
+
+    _draw(game)
+
+    assert not target.defeated
+    assert (target.temp_power, target.temp_health) == (1, 1)
+    assert (target.perm_power, target.perm_health) == (0, 0)
+
+
+def test_deck_invocation_field_bonus_is_opt_in_and_stacks(real_game, gdb):
+    _install(gdb)
+    game, player, _ = _game(real_game, [YUANJIE, *SUPPORT])
+    _play(game, 10050802)
+    _play(game, 10050802)
+
+    _play(game, 10050803)
+
+    assert sum(any(e["name"] == BOND for e in c.invocations) for c in player.deck) == 4
+
+
+def test_hand_invocation_path_does_not_read_deck_field_bonus(real_game, gdb):
+    """都要在一起的手牌结附不读绯色花月的牌库结附加成。"""
+    _install(gdb)
+    game, player, _ = _game(real_game, [YUANJIE, *SUPPORT])
+    _play(game, 10050802)
+    _play(game, 10050802)
+    card = F.give(game, 0, 10059101)
+
+    game.attach_invocation(BOND, player=0, card=card)
+    game.move_card(player, card, "deck")
+
+    assert sum(any(e["name"] == BOND for e in c.invocations) for c in player.deck) == 1
+
+
+def test_draw_with_invocation_selects_random_bonded_card(real_game, gdb):
+    _install(gdb)
+    game, player, _ = _game(real_game, [YUANJIE, *SUPPORT])
+    game.rng = StubRng()
+    unbonded_top = player.deck[0]
+    player.health = 20
+
+    _play(game, 10050803)
+
+    pool = game.rng.choice_pools[-1]
+    assert len(pool) == 3
+    assert all(bonded for _, bonded in pool)
+    chosen_uid = pool[-1][0]
+    assert any(c.uid == chosen_uid for c in player.hand)
+    assert unbonded_top in player.deck
+    assert player.health == 22

@@ -883,7 +883,8 @@ class Game:
         下限——血香型条件[连击]；enemy_deck_le = 敌方牌库张数上限——意外之喜型
         条件[瞬发]）；invocation_on_field = 场上有己方式神结附指定灵咒的通用条件关键字；
         enemy_drew_invocation = 对方牌手本回合抽到过结附指定灵咒的牌——惊梦型条件[瞬发]）；
-        drawn_turn = 卡牌实例于本回合经抽牌入手；式神未出战时条件不满足。"""
+        drawn_turn = 卡牌实例于本回合经抽牌入手；player_ext = 控制者牌手 ext 真值
+        （占卜回合条件瞬发）；式神未出战时条件不满足。"""
         kws = set(cdef.keywords)
         if card is not None:
             kws |= set(card.mods.get("keywords_add", []))
@@ -898,6 +899,8 @@ class Game:
             if si is None:
                 continue
             st = p.shikigami[si]
+            if ck.get("player_ext") is not None and not p.ext.get(ck["player_ext"]):
+                continue
             if ck.get("level_ge") is not None and st.level < int(ck["level_ge"]):
                 continue
             if ck.get("if_alive") and not st.in_play:
@@ -3169,7 +3172,9 @@ class Game:
         时触发块记为该挂起单元（抽牌事件单元——倒序定案：内层单元的移动+灵咒
         先于外层结算），随单元 drain 结算；否则入普通队列（控制者 = 灵咒来源所属
         牌手）。爆牌：先发 deck→hand（reason="draw"）移动事件故触发并移除，
-        再经 hand_cap 递归转墓地。"""
+        再经 hand_cap 递归转墓地。card_target 为所抽牌对应式神（含气绝者），供缘结
+        恢复/复活目标使用；牌手 ext bond_effect_times 使缘结事件与效果逐轮重复，
+        轮间排水以保证每回合一次能力不重复触发。"""
         if not card.invocations:
             return
         pi = self.state.players.index(p)
@@ -3189,12 +3194,26 @@ class Game:
             # 惊梦账本：抽牌者本回合抽到过结附该灵咒的牌（enemy_drew_invocation 读取）
             ledger = self.state.players[pi].ext.setdefault("drew_invocation_turn", [])
             ledger.append(inv["name"])
-            self.emit("on_invocation_drawn", player=pi, card=card,
-                      invocation=inv["name"], source_player=inv["player"])
-            self.queue.append(_Pending(idef.draw_trigger, ExecContext(
-                controller=inv["player"], card=card, event=payload,
-                is_ability=True, ability_uid=f"inv:{card.uid}:{inv['name']}"),
-                horizon=horizon))
+            cdef = self.db.cards[card.id]
+            card_target = next((Ref(player=pi, shikigami=si)
+                                for si, s in enumerate(p.shikigami)
+                                if s.id == cdef.shikigami and not s.despawned), None)
+            payload["card_target"] = card_target
+            times = (max(1, int(p.ext.get("bond_effect_times", 1)))
+                     if inv["name"] == "缘结" else 1)
+            for repetition in range(times):
+                self.emit("on_invocation_drawn", player=pi, card=card,
+                          invocation=inv["name"], source_player=inv["player"],
+                          card_target=card_target)
+                ability_uid = f"inv:{card.uid}:{inv['name']}"
+                if times > 1:
+                    ability_uid += f":{repetition}"
+                self.queue.append(_Pending(idef.draw_trigger, ExecContext(
+                    controller=inv["player"], card=card, event=payload,
+                    is_ability=True, ability_uid=ability_uid), horizon=horizon))
+                if repetition + 1 < times:
+                    # 每回合一次标记须在下一轮事件收集前完成结算。
+                    self._drain_queue()
 
     # ---------- 灵咒（灵咒框架，docs/rules.md「灵咒」；沧海刀鸣预备） ----------
 
@@ -6589,6 +6608,11 @@ class Game:
             raise ValueError(f"未声明的事件名: {name}（核心事件见 core/events.py，自定义事件见 db/events.yaml）")
         self._refresh_stat_auras()  # 事件发出前刷新动态身材光环缓存（条件/伤害读取最新值）
         self.history.append(name)
+        if name == "on_divine" and int(payload.get("count", 0)) > 0:
+            source_player = payload.get("source_player")
+            if source_player in (0, 1):
+                ext = self.state.players[source_player].ext
+                ext["divine_count_turn"] = int(ext.get("divine_count_turn", 0)) + 1
         owner = payload.get("player")
         source = payload.get("source")
         if owner is None and isinstance(source, Ref):

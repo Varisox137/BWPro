@@ -40,7 +40,8 @@ CORE_EVENTS: frozenset[str] = frozenset({
     "on_invocation_attached",  # 灵咒结附后（延时时机）{player（来源所属牌手）,
     #                       target: Ref|None, uid: int|None, invocation（灵咒名）, source}（预留）
     "on_invocation_drawn",  # 抽到结附灵咒的牌后 {player（抽牌者）, card, invocation（灵咒名）,
-    #                       source_player（灵咒来源牌手）}（延时时机；梦魇三监听挂点）
+    #                       source_player（灵咒来源牌手）, card_target（对应式神 Ref|None，
+    #                       含气绝者）}（延时时机；梦魇三监听挂点）
     "on_invocation_trigger",  # 灵咒能力触发宣告 {player（持有者方）, invocation（灵咒名）,
     #                       holder: Ref, target: Ref|None}（即时时机；鬼斩响应挂点）
     "on_upgrade",           # 式神升级 {player, shikigami, level}

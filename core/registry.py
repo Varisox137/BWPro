@@ -89,6 +89,8 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     "feather_used_turn": ("player", CLEAR_OWN_TURN_START),    # 黄金羽本回合计数
     "card_use_turn": ("player", CLEAR_ANY_TURN_START),        # 按卡牌 id/tags 分键的使用计数
     "draw_count_turn": ("player", CLEAR_ANY_TURN_START),      # 本回合实际抽牌入手数
+    "divine_count_turn": ("player", CLEAR_ANY_TURN_START),    # 来源牌手本回合有效占卜次数
+    "bond_effect_times": ("player", CLEAR_NEVER),             # 缘结抽牌事件与效果执行次数
     "last_drawn_card": ("player", CLEAR_NEVER),               # 最近一次实际抽牌入手的原实例
     "dice_bonus_turn": ("player", CLEAR_ANY_TURN_START),      # 本回合最终骰点修正（可叠加）
     "turn_marks": ("player", CLEAR_ANY_TURN_START),           # 每回合合计一次标记表
@@ -259,6 +261,7 @@ CONDITIONAL_KEYWORD_KEYS: frozenset[str] = frozenset({
     "enemy_drew_invocation",  # 对方牌手本回合抽到过结附指定灵咒的牌（惊梦[瞬发]）
     "if_defeated",  # 所属式神当前气绝（含气绝可行动变形实体）
     "drawn_turn",  # 该卡牌实例在本回合经抽牌入手（抽到回合条件关键字）
+    "player_ext",  # 控制者牌手 ext 指定键为真值（占卜回合条件瞬发）
 })
 
 # TargetSpec model_extra 键白名单（targets._spec_filtered / resolve /

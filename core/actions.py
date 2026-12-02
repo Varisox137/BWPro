@@ -340,12 +340,13 @@ def convert_heal_to_damage(game, ctx, *, targets: list[Ref]) -> None:
 
 @action("draw")
 def draw(game, ctx, *, targets: list[Ref], count: int | dict = 1,
-         side: str | None = None) -> None:
+         side: str | None = None, invocation: str | None = None) -> None:
     """抽牌（targets 忽略）：默认效果归属玩家抽 count 张。牌库抽空判负。
 
     count 支持 {"memo": key}：读块内暂存 ctx.memo[key]（射怪鸟事"弃多少抽多少"，与
     discard 写入的 discarded_count 组合）；{"hand_to": n}：抽至手牌 n 张（福满乾坤
     "抽手牌直至十张"）。side="self"/"opponent"：改由指定方抽牌（福满乾坤依次对双方）。
+    invocation 指定时逐次从结附该灵咒的牌中随机抽一张；无候选则跳过，不判空库。
     """
     pi = ctx.controller if side in (None, "self") else 1 - ctx.controller
     p = game.state.players[pi]
@@ -356,6 +357,17 @@ def draw(game, ctx, *, targets: list[Ref], count: int | dict = 1,
             n = int((ctx.memo or {}).get(count.get("memo"), 0))
     else:
         n = int(count)
+    if invocation is not None:
+        for _ in range(n):
+            pool = [c for c in p.deck
+                    if any(e["name"] == invocation for e in c.invocations)]
+            if not pool:
+                break
+            card = game.rng.choice(pool)
+            p.deck.remove(card)
+            p.deck.insert(0, card)
+            game.draw_cards(pi, 1)
+        return
     game.draw_cards(pi, n)
 
 
@@ -2542,6 +2554,56 @@ def recast_recorded(game, ctx, *, targets: list[Ref]) -> None:
     game._clear_play_delayed(s)  # "本次使用期间"延迟能力的窗口随自动使用结束（黑羽之刃）
     game._emit_card_played(ctx.controller, inst.uid, cdef, affected,
                            play_from="void", triggered="auto")
+
+
+@action("auto_use_deck_top")
+def auto_use_deck_top(game, ctx, *, targets: list[Ref], card_id: int) -> None:
+    """牌库顶 id 匹配时展示该原牌并免费自动使用（不耗鬼火/瞬发名额）。
+
+    使用前后事件分别为 play_from="deck"、triggered="auto"；法术与战斗牌分别
+    复用既有效果块和完整战斗管线，用后照常入墓。targets 忽略，来源按卡牌所属
+    式神确定，因而也可由游离卡牌触发器调用。
+    """
+    p = game.state.players[ctx.controller]
+    if not p.deck or p.deck[0].id != int(card_id):
+        return
+    card = p.deck[0]
+    cdef = game.db.cards[card.id]
+    if cdef.card_type not in ("spell", "combat"):
+        raise ValueError("auto_use_deck_top 目前仅支持法术牌与战斗牌")
+    if not game._play_condition_met(p, cdef, card):
+        return
+    si = game._find_card_owner(p, cdef.shikigami) if cdef.shikigami is not None else None
+    if cdef.card_type == "combat" and si is None:
+        return
+    source = Ref(player=ctx.controller, shikigami=si) if si is not None else ctx.source
+    card.mods["revealed"] = True
+    game._log(f"展示{p.name}牌库顶的【{cdef.name}】并自动使用")
+    game._remove_from_zone(p, card)
+    if card.invocations:
+        card.invocations = []
+    game._materialize(p, card, cdef)
+    game._affected_stack.append({"controller": ctx.controller, "refs": []})
+    try:
+        marker = game._emit_before_card_play(ctx.controller, card, cdef, cdef.card_type,
+                                             play_from="deck")
+        if marker["nullified"]:
+            game.move_card(p, card, "graveyard")
+            game._log(f"【{cdef.name}】的使用被无效化")
+            return
+        if cdef.card_type == "combat":
+            game._resolve_combat_card(p, si, card, cdef, None, [], from_reuse=True)
+        else:
+            game.move_card(p, card, "graveyard")
+            game._resolve_block(game._played_block(p, cdef, card, None), ExecContext(
+                controller=ctx.controller, source=source, card=card))
+    finally:
+        affected = game._affected_stack.pop()["refs"]
+    if si is not None:
+        game._clear_play_delayed(p.shikigami[si])
+    game._account_card_played(p, cdef, card)
+    game._emit_card_played(ctx.controller, card.uid, cdef, affected,
+                           play_from="deck", triggered="auto")
 
 
 @action("auto_use")
@@ -4902,14 +4964,21 @@ def choose_once_effect(game, ctx, *, targets: list[Ref], ledger: str,
 
 @action("attach_deck_invocation")
 def attach_deck_invocation(game, ctx, *, targets: list[Ref], name: str,
-                           count: int = 1, side: str = "enemy") -> None:
+                           count: int = 1, side: str = "enemy",
+                           field_bonus: str | None = None) -> None:
     """牌库结附灵咒（食梦貘"将一张'梦魇'置入敌方牌库"；targets 忽略）：随机选
     指定侧牌库中 N 张**未结附该灵咒**的牌各结附一个（牌级灵咒，"抽到触发"走
     InvocationDef.draw_trigger；牌离库非入手时由 move_card 静默移除）。
     side="enemy"（缺省）= 敌方牌库；"self"= 己方牌库。未标记牌不足 N 张时按实际
-    张数结附；来源所属牌手 = ctx.controller（惊梦账本/结算控制者口径）。"""
+    张数结附；来源所属牌手 = ctx.controller（惊梦账本/结算控制者口径）。
+    field_bonus 显式给出幻境名时，控制者场上每个同名幻境使本次额外结附一张；
+    其它结附路径不读取该加成。"""
     pi = ctx.controller if side == "self" else 1 - ctx.controller
     p = game.state.players[pi]
+    if field_bonus is not None:
+        count = int(count) + sum(
+            1 for f in game.state.players[ctx.controller].fields
+            if game.db.cards[f.card.id].name == field_bonus)
     pool = [c for c in p.deck
             if not any(e["name"] == name for e in c.invocations)]
     if not pool:
