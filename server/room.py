@@ -811,6 +811,7 @@ class Room:
             payload["hand_info"] = hand_cards_info(self.game, viewer)
             payload["deck_invocations"] = [deck_invocation_counts(self.game, pi)
                                            for pi in (0, 1)]
+            payload["deck_info"] = [self.game.deck_info(viewer, pi) for pi in (0, 1)]
             opponent = self.conns[1 - c.seat]
             await c.send(protocol.state(
                 payload, vlog, timer=timer, settle=vsettle,
@@ -835,6 +836,7 @@ class Room:
         payload["hand_info"] = hand_cards_info(self.game, viewer)  # 同 broadcast_state
         payload["deck_invocations"] = [deck_invocation_counts(self.game, pi)
                                        for pi in (0, 1)]
+        payload["deck_info"] = [self.game.deck_info(viewer, pi) for pi in (0, 1)]
         opponent = self.conns[1 - conn.seat]
         await conn.send(protocol.state(
             payload,

@@ -256,6 +256,8 @@ class Game:
         self._battle_strikes: dict[int, int] = {}
         # 结算中交互选择的挂起续点：(block, ctx, 下一步下标[, 块完收尾])；内存态不序列化
         self._suspended: tuple | None = None
+        # 占卜知识：(观察者, 目标牌库方) → 已知实例 uid；仅内存态，联机按观察者分组下发
+        self._deck_knowledge: dict[tuple[int, int], set[int]] = {}
         # 伤害插入帧栈（damage 动作 insert 参数，裁决(7)(9)：风神一扇伤害后插入移动/
         # 引燃伤害后插入牌手伤害）：帧在 damage 步结算期间压栈，伤害事件"造成/受到
         # 伤害后"挂点（扣减生命后、on_damage/on_player_damaged 发出前）逐事件判定
@@ -1247,10 +1249,37 @@ class Game:
 
     # ==================== 对局初始化 ====================
 
+    def shuffle_deck(self, player: PlayerState) -> None:
+        """统一牌库洗牌入口；洗牌使所有观察者对该牌库的占卜知识失效。"""
+        target = self.state.players.index(player)
+        self.rng.shuffle(player.deck)
+        for key in [key for key in self._deck_knowledge if key[1] == target]:
+            del self._deck_knowledge[key]
+
+    def deck_info(self, viewer: int, target: int) -> list[dict]:
+        """按真实牌序合并观察者的已知实例与连续未知区间；未知区间不含卡牌身份。"""
+        known = self._deck_knowledge.get((viewer, target), set())
+        groups: list[dict] = []
+        first_unknown = None
+        for position, card in enumerate(self.state.players[target].deck, 1):
+            if card.uid in known:
+                if first_unknown is not None:
+                    groups.append({"kind": "backs", "first": first_unknown,
+                                   "last": position - 1})
+                    first_unknown = None
+                groups.append({"kind": "card", "card": card.model_dump(mode="json"),
+                               "position": position})
+            elif first_unknown is None:
+                first_unknown = position
+        if first_unknown is not None:
+            groups.append({"kind": "backs", "first": first_unknown,
+                           "last": len(self.state.players[target].deck)})
+        return groups
+
     def start(self) -> None:
         """游戏开始阶段：发起始手牌 →（调度阶段）→ 式神已入场 → 最左升 1 级 → 先手抽 1。"""
         for pi, p in enumerate(self.state.players):
-            self.rng.shuffle(p.deck)
+            self.shuffle_deck(p)
             for _ in range(min(self.cfg(pi, "starting_hand"), len(p.deck))):
                 card = p.deck.pop(0)
                 self._assign_hand_seq(p, card)
@@ -1431,7 +1460,7 @@ class Game:
         self.move_card(p, card, "hand", reason="pick")
         self._log(f"{p.name} 将检视的【{self.db.cards[card.id].name}】置入手牌",
                   owner=pi)  # 检视内容仅所属方可见（改进②）
-        self.rng.shuffle(p.deck)  # 按原文"然后洗牌库"：每次选择后都洗牌
+        self.shuffle_deck(p)  # 按原文"然后洗牌库"：每次选择后都洗牌
         self.state.pending_choice = None
         if not self._open_deck_top_pick(pi, pending["count"],
                                         pending["remaining"] - 1):
@@ -1495,6 +1524,8 @@ class Game:
                       source_player=ctx.controller, count=0)
             return False
         cards = list(p.deck[:actual])
+        self._deck_knowledge.setdefault((ctx.controller, target_player), set()).update(
+            card.uid for card in cards)
         self.state.pending_choice = {
             "kind": "divine", "player": ctx.controller,
             "target_player": target_player, "source_player": ctx.controller,
@@ -1565,7 +1596,7 @@ class Game:
         if card is None or pending["remaining"] <= 0 or not p.hand:
             self.state.pending_choice = None
             if pending.get("shuffle"):
-                self.rng.shuffle(p.deck)
+                self.shuffle_deck(p)
                 self._log(f"{p.name} 洗了牌库")
             self._resume_suspended()
 
@@ -1778,7 +1809,7 @@ class Game:
             card.mods["intensity_boost"] = boost
         cdef = self._materialize(p, card, cdef)
         self._log(f"{p.name} 将牌库中的【{cdef.name}】置入手牌", owner=pi)
-        self.rng.shuffle(p.deck)
+        self.shuffle_deck(p)
         self._log(f"{p.name} 洗了牌库")
         self.state.pending_choice = None
         self._resume_suspended()

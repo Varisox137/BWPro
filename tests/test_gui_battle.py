@@ -5675,7 +5675,7 @@ def test_deck_invocation_summary_dialog_for_both_players(qapp, view, monkeypatch
         assert view.battle_scene.deck_backs[("deck_back", pi, 0)].acceptedMouseButtons() & Qt.RightButton
     assert len(opened) == 2
     assert all(type(dialog) is DeckInvocationDialog for dialog in opened)
-    assert [[label.text() for label in dialog.findChildren(QLabel)]
+    assert [[label.text() for label in dialog.invocation_labels]
             for dialog in opened] == [["梦魇 × 2"], ["梦魇 × 1"]]
 
     opened.clear()

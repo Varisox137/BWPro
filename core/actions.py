@@ -1001,13 +1001,13 @@ def mulligan_hand(game, ctx, *, targets: list[Ref], times: int = 3,
         if swapped:
             game._log(f"{p.name} 的 {swapped} 张手牌被强制调度")
             if shuffle:
-                game.rng.shuffle(p.deck)
+                game.shuffle_deck(p)
                 game._log(f"{p.name} 洗了牌库")
         return
     p = game.state.players[ctx.controller]
     if int(times) <= 0 or not p.hand:
         if shuffle:
-            game.rng.shuffle(p.deck)
+            game.shuffle_deck(p)
             game._log(f"{p.name} 洗了牌库")
         return
     game.state.pending_choice = {
@@ -1504,7 +1504,7 @@ def replace_cards(game, ctx, *, targets: list[Ref], shikigami: int | str = "self
             game._log(f"替换为【{game.db.cards[cid].name}】")
             deck_touched = deck_touched or zone == "deck"
     if deck_touched:
-        game.rng.shuffle(p.deck)
+        game.shuffle_deck(p)
         game._log(f"{p.name} 洗了牌库")
 
 
@@ -1621,7 +1621,7 @@ def search_deck(game, ctx, *, targets: list[Ref], shikigami: int | str = "target
         card.mods["intensity_boost"] = int(intensity_boost)  # 召唤时结算入耐久（五道难题）
     cdef = game._materialize(p, card, cdef)  # 生成点统一快照（置入手牌即获"本局游戏"类增强）
     game._log(f"从牌库检索了【{cdef.name}】")
-    game.rng.shuffle(p.deck)
+    game.shuffle_deck(p)
     game._log(f"{p.name} 洗了牌库")
 
 
@@ -4629,7 +4629,7 @@ def return_to_deck(game, ctx, *, targets: list[Ref], shuffle: bool = False,
             game.move_card(p, card, "deck")
             game._log(f"【{game.db.cards[card.id].name}】置回牌库", owner=ctx.controller)
         if shuffle and cards:
-            game.rng.shuffle(p.deck)
+            game.shuffle_deck(p)
         return
     card = (ctx.event or {}).get("card") if from_event else ctx.card
     if not isinstance(card, CardInstance):
@@ -4639,7 +4639,7 @@ def return_to_deck(game, ctx, *, targets: list[Ref], shuffle: bool = False,
         store[key] = store.get(key, 0) + int(amount)
     game.move_card(p, card, "deck")
     if shuffle:
-        game.rng.shuffle(p.deck)
+        game.shuffle_deck(p)
     elif position == "top":
         p.deck.insert(0, p.deck.pop())
     elif position != "bottom":

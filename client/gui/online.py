@@ -154,6 +154,10 @@ class OnlineBattleView(HotseatView):
         summaries = (self.payload or {}).get("deck_invocations", [])
         return dict(summaries[pi]) if pi < len(summaries) else {}
 
+    def deck_info(self, pi: int) -> list[dict]:
+        summaries = (self.payload or {}).get("deck_info", [])
+        return list(summaries[pi]) if pi < len(summaries) else []
+
     def _usage_options(self, card, runtime: dict):
         return runtime.get("usage", [])
 

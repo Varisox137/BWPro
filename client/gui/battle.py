@@ -20,6 +20,7 @@ from client.gui.battle_scene import (
 from client.gui.cardart import seat_level_color
 from client.gui.card_options import resolve_card_option, runtime_art_options, usage_card_option
 from client.gui.details import ShikigamiDetailDialog, player_ability_mechanisms
+from client.gui.deck_info import DeckInfoDialog
 from client.gui.player_details import PlayerDetailDialog
 from client.gui.ui_assets import end_turn_button_pixmap, ui_pixmap
 from client.gui.widgets import CardChoiceView, CardDetailDialog, ask_confirmation, polish_dialog_buttons
@@ -238,19 +239,7 @@ class ChoiceDialog(QDialog):
             self._on_cancel()
 
 
-class DeckInvocationDialog(QDialog):
-    """牌库中结附灵咒的种类与数量，不显示具体卡牌。"""
-
-    def __init__(self, player_name: str, counts: dict[str, int], parent=None):
-        super().__init__(parent)
-        self.setWindowTitle(f"{player_name}的牌库灵咒")
-        layout = QVBoxLayout(self)
-        for name, count in sorted(counts.items()):
-            layout.addWidget(QLabel(f"{name} × {count}"))
-        buttons = QDialogButtonBox(QDialogButtonBox.Close)
-        polish_dialog_buttons(buttons)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+DeckInvocationDialog = DeckInfoDialog
 
 
 class BattleErrorLabel(QLabel):
@@ -495,12 +484,19 @@ class HotseatView(QWidget):
     def deck_invocation_counts(self, pi: int) -> dict[str, int]:
         return cli.deck_invocation_counts(self.game, pi)
 
+    def deck_info(self, pi: int) -> list[dict]:
+        return self.game.deck_info(self.viewer, pi)
+
     def show_deck_invocations(self, pi: int) -> None:
         counts = self.deck_invocation_counts(pi)
-        if not counts:
+        groups = self.deck_info(pi)
+        if not counts and not any(group["kind"] == "card" for group in groups):
             return
         player = self.game.state.players[pi]
-        DeckInvocationDialog(player.name, counts, self).exec()
+        DeckInfoDialog(
+            groups, counts, db=self.db, player_name=player.name,
+            cardback_side="own" if pi == self.viewer else "enemy",
+            cardback_name=self.battle_scene._cardback_name(pi), parent=self).exec()
 
     def _scene_action(self, command: dict) -> bool:
         op = command.get("op")
