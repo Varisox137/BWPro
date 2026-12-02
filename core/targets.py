@@ -202,11 +202,12 @@ def pool_refs(game, pool: str, controller: int, *, targeted: bool = False) -> li
         return [r for r in alive_shiki(controller)
                 if cp.shikigami[r.shikigami].health < cp.shikigami[r.shikigami].max_health]
     if pool == "friendly_defeated":
-        # 己方已气绝式神：未离场、等级 ≥1（桃华灼灼"复活所有己方式神"）
+        # 己方已气绝式神：未离场、等级 ≥1；不可复活的气绝可行动实体除外
         return [
             Ref(player=controller, shikigami=i)
             for i, s in enumerate(game.state.players[controller].shikigami)
             if s.defeated and not s.despawned and s.level >= 1
+            and not (game._defeated_actionable(s) and not game._can_revive(s))
         ]
     if pool == "active_character":
         # 回合方（当前行动玩家）的所有角色（凋零之森"当每个牌手的回合开始时，

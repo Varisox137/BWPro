@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import Callable
 
+from core import targets as target_rules
 from core.model import CardInstance, ExecContext, PlayerState, Ref, ShikigamiState
 
 ACTIONS: dict[str, Callable] = {}
@@ -2911,18 +2912,27 @@ def attack_replace(game, ctx, *, targets: list[Ref]) -> None:
 
 @action("battle_retarget")
 def battle_retarget(game, ctx, *, targets: list[Ref],
-                    include_original: bool = False) -> None:
+                    include_original: bool = False, immediate: bool = False) -> None:
     """交战目标改换为随机敌方角色，仅当前战斗中登记有效。
 
     默认排除原交战目标；include_original=True 时原目标也进入随机池。
+    immediate=True 时在登记时随机并保存目标；同名效果各自结算并依次应用。
     """
     if not game._battle_stack:
         return
     bid = game._battle_stack[-1]
+    original = (ctx.event or {}).get("victim")
     for ref in targets:
         if ref.shikigami is None:
             continue
-        game._battle_retarget.setdefault(bid, []).append((ref, bool(include_original)))
+        chosen = None
+        if immediate:
+            pool = target_rules.pool_refs(game, "enemy_character", ref.player)
+            if not include_original and isinstance(original, Ref):
+                pool = [r for r in pool if r != original]
+            chosen = game.rng.choice(pool) if pool else None
+        game._battle_retarget.setdefault(bid, []).append(
+            (ref, bool(include_original), bool(immediate), chosen))
 
 
 @action("fragile_echo")
@@ -3498,7 +3508,9 @@ def reveal_deck_top(game, ctx, *, targets: list[Ref], side: str = "self",
 @action("divine")
 def divine(game, ctx, *, targets: list[Ref], count: int = 1,
            side: str = "self") -> None:
-    """由效果来源方检视指定侧牌库顶 N 张，逐张决定置顶/底及选择顺序。"""
+    """仅在控制者回合，由来源方检视指定侧牌库顶 N 张并逐张决定置顶/底。"""
+    if ctx.controller != game.state.active:
+        return
     if side not in ("self", "enemy"):
         raise ValueError(f"未知 divine 目标侧: {side}")
     target_player = ctx.controller if side == "self" else 1 - ctx.controller

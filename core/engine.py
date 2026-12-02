@@ -246,8 +246,8 @@ class Game:
         self._battle_counter_piercing: set[int] = set()
         # 蚀刃毒羽：battle id → [(目标 Ref, 破甲量, 来源 Ref)]，"攻击时"登记、战斗结束后回赋
         self._battle_echo: dict[int, list[tuple[Ref, int, Ref | None]]] = {}
-        # 交战目标改换登记：battle id -> [(改换者 Ref, 是否包含原目标)]
-        self._battle_retarget: dict[int, list[tuple[Ref, bool]]] = {}
+        # 交战目标改换登记：battle id -> [(改换者, 包含原目标, 即时, 已保存目标)]
+        self._battle_retarget: dict[int, list[tuple[Ref, bool, bool, Ref | None]]] = {}
         # 战斗结束后的追加攻击登记：battle id → [攻击者 Ref]（followup_attack 动作登记；
         # 战斗终止点清理后依次结算，不享受原战斗牌的力量/关键字加成——地狱之手）
         self._battle_followups: dict[int, list[Ref]] = {}
@@ -3925,14 +3925,21 @@ class Game:
         retargets = self._battle_retarget.get(self._battle_stack[-1], [])
 
         def _retarget(src_ref: Ref, original: Ref) -> Ref | None:
-            include_original = any(r == src_ref and include for r, include in retargets)
-            pool = [r for r in targets.pool_refs(self, "enemy_character", src_ref.player)
-                    if include_original or r != original]
-            return self.rng.choice(pool) if pool else None
+            victim = original
+            for ref, include, immediate, saved in retargets:
+                if ref != src_ref:
+                    continue
+                if immediate:
+                    victim = saved
+                    continue
+                pool = [r for r in targets.pool_refs(self, "enemy_character", src_ref.player)
+                        if include or r != original]
+                victim = self.rng.choice(pool) if pool else None
+            return victim
 
         def attack_event() -> _DamageEvent | None:
             victim = Ref(player=def_pi, shikigami=vic_idx)
-            if any(r == atk_ref for r, _include in retargets):
+            if any(r == atk_ref for r, _include, _immediate, _saved in retargets):
                 victim = _retarget(atk_ref, victim)
                 if victim is None:
                     self._log("交战目标改换：无另一个敌方角色，攻击落空")
@@ -3975,7 +3982,7 @@ class Game:
             cp = any(b in self._battle_counter_piercing for b in self._battle_stack)
             src_ref = Ref(player=def_pi, shikigami=vic_idx)
             victim = atk_ref
-            if any(r == src_ref for r, _include in retargets):
+            if any(r == src_ref for r, _include, _immediate, _saved in retargets):
                 victim = _retarget(src_ref, atk_ref)
                 if victim is None:
                     self._log("交战目标改换：无另一个敌方角色，攻击落空")
@@ -4171,13 +4178,16 @@ class Game:
             want = want if isinstance(want, Ref) else Ref(**want)
             if self._has_keyword(s, "assault_any_target"):
                 # 飘零之舞"出击时可以指定攻击任何其他角色"：任意一方的在场式神或
-                # 牌手，仅排除攻击者本人；帷幕对敌方式神照常（targeted=True）。
-                # 气绝式神入池按樱花妖门控（定案(2)：己方气绝需 heal_defeated_countdown
+                # 牌手，仅排除攻击者本人；兼具追猎时另排除敌方牌手。
+                # 帷幕对敌方式神照常（targeted=True）；气绝式神入池按樱花妖门控（定案(2)：己方气绝需 heal_defeated_countdown
                 # 在场、敌方气绝需 damage_defeated_countdown 在场）
                 pool = targets.pool_refs(self, "any_character", self.state.active,
                                          targeted=True)
                 pool += targets.gated_defeated_refs(self, "any_character",
                                                     self.state.active)
+                if self._has_keyword(s, "hunt"):
+                    pool = [r for r in pool if r.player == self.state.active
+                            or r.shikigami is not None]
                 if (want == Ref(player=self.state.active, shikigami=i)
                         or want not in pool):
                     raise IllegalAction("出击目标须为攻击者以外的任一角色")
