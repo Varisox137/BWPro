@@ -2206,21 +2206,28 @@ def player_aura(game, ctx, *, targets: list[Ref], when: str,
                 once_key: str | None = None, scope: str = "game") -> None:
     """给控制者牌手登记一个持久监听（targets 忽略；豪焰/鼓舞类附着于牌手的能力）。
 
-    事件 when 触发且 condition 满足时结算 steps；登记于 `PlayerState.auras`——
-    跨气绝保留、不限触发次数。scope="game"（默认）本局游戏有效；scope="turn"
-    仅本回合（己方回合开始时随回合通道清除）。once_key：已登记同键监听时跳过
-    （"四项均有则不会再赋予"类不可叠加）；不指定则可叠加。登记时的来源 Ref 随
-    监听保留，供 delayed steps 的 self 目标在双向切换后解析当前座次实体。
+    事件 when 触发且 condition 满足时结算 steps；登记于 `PlayerState.auras`，不限
+    触发次数。scope="game"（默认）本局游戏有效、跨气绝保留；scope="turn" 仅本回合
+    （己方回合开始时随回合通道清除）；scope="form" 绑定来源式神形态，形态最终离场
+    时清除，黑白切换不触发生命周期清除。once_key：已登记同键监听时跳过（"四项均有
+    则不会再赋予"类不可叠加）；不指定则可叠加。登记时的来源 Ref 随监听保留，供
+    delayed steps 的 self 目标在双向切换后解析当前座次实体。
     """
     from db.schema import EffectBlock, Step
     p = game.state.players[ctx.controller]
+    if scope == "form" and (ctx.source is None or ctx.source.shikigami is None):
+        raise ValueError("player_aura(scope=form) 需要来源式神")
+    holder = ([ctx.controller, ctx.source.shikigami]
+              if scope == "form" else None)
     if once_key is not None and any(a.get("once_key") == once_key for a in p.auras):
         return
     block = EffectBlock(when=when, condition=condition,
                         steps=[Step.model_validate(st) for st in (steps or [])])
     p.auras.append({"block": block, "once_key": once_key, "scope": scope,
-                    "source": ctx.source, **_source_display_metadata(game, ctx)})
-    game._log(f"{p.name} 获得了牌手级能力（{'本回合' if scope == 'turn' else '本局游戏'}）")
+                    "holder": holder, "source": ctx.source,
+                    **_source_display_metadata(game, ctx)})
+    scope_label = {"turn": "本回合", "form": "形态在场"}.get(scope, "本局游戏")
+    game._log(f"{p.name} 获得了牌手级能力（{scope_label}）")
 
 
 @action("random_enhance")
@@ -4604,15 +4611,17 @@ def return_to_deck(game, ctx, *, targets: list[Ref], shuffle: bool = False,
     """将来源牌原实例置回其控制者牌库，并累加同名牌的本局修饰。
 
     from_event=True 改取触发事件的 card（形态离场事件中的原形态实例）。
-    from_hand_invocation 改为从控制者手牌选择至多 count 张结附指定灵咒的牌，
-    保持原实例一并回库；此路径只累加修饰、不逐张洗牌，最后统一按 shuffle 处理。
+    from_hand_invocation 只移动 attach_invocation(zone="hand") 在共享 memo 记录的
+    本次结附实例，保持原实例一并回库；此路径只累加修饰、不逐张洗牌，最后统一按
+    shuffle 处理。
     """
     p = game.state.players[ctx.controller]
     if from_hand_invocation is not None:
-        pool = [c for c in p.hand
-                if any(e["name"] == from_hand_invocation for e in c.invocations)]
-        game.rng.shuffle(pool)
-        cards = pool[:max(0, int(count))]
+        selected = ((ctx.memo or {}).get("hand_invocation_uids", {})
+                    .get(from_hand_invocation, []))
+        cards = [c for uid in selected[:max(0, int(count))]
+                 if (c := next((card for card in p.hand if card.uid == uid), None))
+                 is not None]
         for card in cards:
             store = p.card_mods.setdefault(card.id, {})
             for key, amount in (mods or {}).items():
@@ -4814,7 +4823,8 @@ def attach_invocation(game, ctx, *, targets: list[Ref], name: str,
 
     - 式神结附：targets 为式神 Ref 列表（逐目标结附）；
     - 卡牌结附：uid 指定牌实例（按 uid 找局内卡牌，targets 忽略）；
-      zone="hand" 改为从控制者手牌中随机选至多 count 张未结附同名灵咒的牌。
+      zone="hand" 改为从控制者手牌中随机选至多 count 张未结附同名灵咒的牌，
+      选中 uid 按灵咒名写入共享 ctx.memo["hand_invocation_uids"] 供后续回库步骤使用。
     灵咒本体在 db.invocations 注册（InvocationDef）；来源所属牌手 = ctx.controller。
     效果类（power/health）结附期间生效、能力类（abilities）结附期间参与收集、
     结附卡牌的灵咒（draw_trigger）"抽到触发"；唯一性移除与 on_invocation_attached
@@ -4832,7 +4842,11 @@ def attach_invocation(game, ctx, *, targets: list[Ref], name: str,
         pool = [c for c in p.hand
                 if not any(e["name"] == name for e in c.invocations)]
         game.rng.shuffle(pool)
-        for card in pool[:max(0, int(count))]:
+        cards = pool[:max(0, int(count))]
+        if ctx.memo is not None:
+            ctx.memo.setdefault("hand_invocation_uids", {})[name] = [
+                card.uid for card in cards]
+        for card in cards:
             game.attach_invocation(name, player=ctx.controller, source=ctx.source,
                                    card=card, grant_keywords=extra)
         return

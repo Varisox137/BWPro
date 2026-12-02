@@ -2,6 +2,7 @@
 import pytest
 
 from core import actions, targets
+from core.engine import IllegalAction
 from core.model import ExecContext, Ref
 from tests import factories as F
 
@@ -319,6 +320,23 @@ def test_hand_bonds_return_to_deck_then_draw_three(real_game, gdb):
     assert len(bonded) == 3
 
 
+def test_hand_bond_return_preserves_prebonded_card_uid(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BOND)
+    for card in list(player.hand):
+        game.move_card(player, card, "deck")
+    old = F.give(game, 0, 10059101)
+    game.attach_invocation("缘结", player=0, card=old)
+    selected = [F.give(game, 0, 10059100 + n) for n in range(2, 5)]
+    game.rng = NoShuffleRng()
+
+    _play(game, 10050807)
+
+    assert old in player.hand
+    assert all(card in player.deck for card in selected)
+    moved = {card.uid for card in player.deck} & {old.uid, *(c.uid for c in selected)}
+    assert moved == {card.uid for card in selected}
+
+
 def test_awakened_bond_attaches_two_and_repeats_healing(real_game, gdb):
     game, player, _ = _game(real_game, gdb, BOND)
     _play(game, 10050808)
@@ -386,6 +404,21 @@ def test_white_only_spell_switches_and_attacks_with_immunity(real_game, gdb):
     assert game.history.count("on_before_battle_prep") == battles + 1
     assert player.shikigami[0].in_play
     assert player.shikigami[0].health == player.shikigami[0].max_health
+
+
+@pytest.mark.parametrize("cid", [10050902, 10050951])
+def test_white_dedicated_cards_reject_black_and_allow_white(real_game, gdb, cid):
+    game, player, _ = _game(real_game, gdb, BLACK)
+    forbidden = F.give(game, 0, cid)
+    with pytest.raises(IllegalAction):
+        game.apply({"op": "play_card", "uid": forbidden.uid})
+
+    _switch(game, WHITE)
+    _play(game, cid)
+    if cid == 10050902:
+        assert player.shikigami[0].id == BLACK
+    else:
+        assert player.shikigami[0].awakened == cid
 
 
 def test_form_damage_grants_energy_for_shikigami_and_player(real_game, gdb):
@@ -462,6 +495,38 @@ def test_turn_end_form_switches_and_grants_energy_shield(real_game, gdb):
     game.emit("on_turn_end", player=1)
     game._drain_queue()
     assert player.shikigami[0] is white and white.shield == 5
+
+
+def test_form_aura_does_not_stack_when_replaced(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BLACK)
+    player.shikigami[0].energy = 3
+    _play(game, 10050908)
+    _play(game, 10050908)
+
+    game.emit("on_turn_end", player=0)
+    game._drain_queue()
+
+    assert len(player.auras) == 1
+    assert player.shikigami[0].shield == 3
+
+
+def test_form_aura_stops_after_white_defeat(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BLACK)
+    player.shikigami[0].energy = 2
+    _play(game, 10050908)
+    game.emit("on_turn_end", player=0)
+    game._drain_queue()
+    assert player.shikigami[0].id == WHITE
+
+    game.deal_to_shikigami(SELF, 99, ENEMY)
+    game._drain_queue()
+    assert player.shikigami[0].id == BLACK and player.shikigami[0].defeated
+    player.shikigami[0].shield = 0
+    game.emit("on_turn_end", player=1)
+    game._drain_queue()
+
+    assert not player.auras
+    assert player.shikigami[0].shield == 0
 
 
 def test_awakened_white_auto_soul_hunt_inherits_damage_amount(real_game, gdb):

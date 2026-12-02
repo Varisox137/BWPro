@@ -14,6 +14,8 @@ versions:
         steps:
           - op: player_aura
             when: on_turn_end
+            scope: form
+            once_key: duoming_verdict
             steps:
               - {op: switch_shikigami, target: {kind: self}, into: 10050999,
                  reason: effect}

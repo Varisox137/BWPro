@@ -4800,6 +4800,9 @@ class Game:
         # 无 holder 的牌手级条目不受影响）
         p.ext["boost_flags"] = [e for e in p.ext.get("boost_flags", [])
                                 if e.get("holder") != [pi, i]]
+        # 牌手级形态监听随形态最终离场；黑白切换不走本通道，保留原 holder 座次。
+        p.auras[:] = [a for a in p.auras
+                      if not (a.get("scope") == "form" and a.get("holder") == [pi, i])]
         # 同路径移除该式神持有的形态作用域免疫条目（grant_immunity scope="form"，霸主）
         s.immunities[:] = [e for e in s.immunities if not e.get("form")]
         # 同路径移除绑定该形态的手牌费用修正（cost_delta_player scope="form"，心灵迷宫；
@@ -6864,8 +6867,8 @@ class Game:
         return out
 
     def _collect_player_auras(self, event: dict, pi: int) -> list[_Pending]:
-        """收集牌手级持久监听（PlayerState.auras，"本局游戏"类能力；豪焰）：
-        附着于牌手——跨气绝保留、回合开始不清除、不限触发次数，按注册顺序收集。"""
+        """收集牌手级监听（PlayerState.auras；豪焰/形态能力）：不限触发次数，
+        按注册顺序收集；game 跨气绝保留，form 由形态离场通道清除。"""
         out: list[_Pending] = []
         for entry in self.state.players[pi].auras:
             block = entry["block"]
@@ -7673,6 +7676,10 @@ class Game:
         （ext["replace_owner"]，觉醒·番茄——替换物承继原式神的全部卡牌使用权，
         以替换物座次为来源）；气绝变形实体经 defeat_origin 找回原式神。普通变形物
         （transform_owner）不在此列；鬼使白仅放行兄弟之忆与冥界领路人。"""
+        if defn_id == 100509 and card_id in (10050902, 10050951):
+            return next((j for j, st in enumerate(p.shikigami)
+                         if st.id == 10050999 and st.transform_owner == defn_id
+                         and st.switch_origin is not None), None)
         si = self._find_shikigami(p, defn_id)
         if si is not None:
             return si
@@ -7680,12 +7687,6 @@ class Game:
                          if st.ext.get("replace_owner") == defn_id), None)
         if replaced is not None:
             return replaced
-        if defn_id == 100509 and card_id in (10050902, 10050951):
-            switched = next((j for j, st in enumerate(p.shikigami)
-                             if st.id == 10050999 and st.transform_owner == defn_id
-                             and st.switch_origin is not None), None)
-            if switched is not None:
-                return switched
         return next((j for j, st in enumerate(p.shikigami)
                      if st.defeat_origin is not None
                      and st.defeat_origin.get("id") == defn_id), None)
