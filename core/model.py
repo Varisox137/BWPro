@@ -122,6 +122,8 @@ class ShikigamiState(BaseModel):
     # 的卡牌——出牌校验按此拒绝；万象之书类按原式神取牌的读取处预留，本批仅作字段）
     transform_origin: dict | None = None  # 变形还原式神快照（ShikigamiState dump，不含本字段）：
     # 被变形时 = 原式神快照；原式神该值非空则继承之（连续变形解除时还原到最初的原式神状态）
+    switch_origin: dict | None = None  # 鬼使黑/白双向切换的另一形态快照（不含本字段）；
+    # 独立于普通 transform_origin：白气绝不走解除变形，倒计时切回才恢复完整黑快照
     coffin_origin: dict | None = None  # 棺材占位实体的原式神快照（气绝结算完成后的
     # ShikigamiState dump，不含 transform_origin/coffin_origin——非变形快照还原语义：
     # 倒计时归零 = 移除棺材并按正常复活进场；棺材被击杀 = 原式神保持气绝、
@@ -345,6 +347,7 @@ class TempGrant(BaseModel):
     block: EffectBlock
     controller: int  # 效果归属玩家
     holder: Ref | None = None  # 能力持有者（条件 self 匹配基准）
+    card: CardInstance | None = None  # 战斗牌来源实例（攻击后复制此牌等）
     battle: int | None = None  # 绑定的战斗 id；None = 不绑定
     uses: int = 1  # 剩余触发次数
     seq: int = 0  # 能力进场序号（注册时记录；同事件触发按序排序，0=未登记按注册顺序）

@@ -157,6 +157,9 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     "curse_used": ("player", CLEAR_NEVER),                     # 不重复效果选择账本（选项 id 列表）
     "turn_start_defeated": ("player", CLEAR_NEVER),            # 本半回合开始气绝快照
     "prev_turn_start_defeated": ("player", CLEAR_NEVER),       # 上一半回合开始气绝快照
+    "switch_back_count": ("player", CLEAR_NEVER),              # 鬼使白倒计时切回鬼使黑次数
+    "card_use_game": ("player", CLEAR_NEVER),                  # 全部使用事件的卡牌 id/tag 本局计数
+    "card_transforms": ("player", CLEAR_NEVER),                # 本局同名卡 id 永久转化表
 }
 
 # ---------- 条件迷你语言键白名单 ----------
@@ -317,6 +320,8 @@ DYNAMIC_VALUE_KEYS: frozenset[str] = frozenset({
     "friendly_defeated_count",  # 控制者当前气绝式神数（含未离场、等级≥1）
     "source_level",  # 来源式神当前等级（如 {"source_level": "self", "per": 2}）
     "card_use_count",  # 本回合使用计数：{"tag": 标记} 或 {"card_id": id}
+    "card_use_game_count",  # 本局全部使用事件计数：{"tag": 标记} 或 {"card_id": id}
+    "energy_of",  # 来源式神当前能量：{"energy_of": "self"|"source"}
 })
 
 # 次数参数字典（count/times）白名单：draw/generate/repeat/deck_top_pick/

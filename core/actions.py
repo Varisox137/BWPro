@@ -1368,9 +1368,9 @@ def generate(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
             p.deck.remove(inst)
             p.deck.insert(game.rng.randrange(len(p.deck) + 1), inst)
         if not copy_instance:
-            game._materialize(p, inst, game.db.cards[cid])  # 生成点统一快照
+            game._materialize(p, inst, game.db.cards[inst.id])  # 生成点统一快照
         # 生成得手的是哪张牌仅所属方可见（改进②）；入墓地等公开区域不打标
-        game._log(f"生成了【{game.db.cards[cid].name}】",
+        game._log(f"生成了【{game.db.cards[inst.id].name}】",
                   owner=ctx.controller if zone in ("hand", "deck") else None)
 
     if copy_instance:
@@ -1510,15 +1510,24 @@ def replace_cards(game, ctx, *, targets: list[Ref], shikigami: int | str = "self
 
 @action("transform_card")
 def transform_card(game, ctx, *, targets: list[Ref], card_id: int, into: int,
-                   count: int = 1) -> None:
-    """手牌中至多 count 张指定数据 id 的牌原位变成另一张牌（千羽风之舞"将你手牌中
-    一张'黄金羽'变成'金风流羽'"；targets 忽略）。
+                   count: int = 1, game_wide: bool = False) -> None:
+    """手牌中至多 count 张指定数据 id 的牌原位变成另一张牌（targets 忽略）。
 
-    原牌消失（不入墓地、不触发弃牌）；新牌占据原手牌位置（新 uid，经生成点统一
-    快照 _materialize；原位替换不改变手牌数，不走手牌上限路径）。无匹配牌为空操作。
+    game_wide=True：本局该同名牌永久变为 into，覆盖当前所有区域与之后生成/移动的
+    实例，保留 uid 与实例修饰；调用步骤之后的当前使用事件仍按原 cdef 完成。
+    默认手牌替换原牌消失（不入墓地、不触发弃牌），新牌占据原手牌位置。
     """
     from core.model import CardInstance
     p = game.state.players[ctx.controller]
+    if game_wide:
+        p.ext.setdefault("card_transforms", {})[int(card_id)] = int(into)
+        for zone in p.zones.values():
+            for inst in zone:
+                if inst.id == int(card_id):
+                    inst.id = int(into)
+        game._log(f"本局游戏的【{game.db.cards[int(card_id)].name}】变为"
+                  f"【{game.db.cards[int(into)].name}】")
+        return
     hand = p.zones.get("hand", [])
     done = 0
     for idx, inst in enumerate(list(hand)):
@@ -1601,7 +1610,7 @@ def search_deck(game, ctx, *, targets: list[Ref], shikigami: int | str = "target
             if cdef.card_type != "form":
                 raise ValueError("search_deck 直接使用目前仅支持形态牌")
             game._remove_from_zone(p, card)
-            game._materialize(p, card, cdef)  # 生成点统一快照（断罪 form_power_delta 等）
+            cdef = game._materialize(p, card, cdef)  # 生成点统一快照（断罪 form_power_delta 等）
             game._log(f"{p.name} 直接使用了牌库中的【{cdef.name}】")
             game._play_form_card(p, ref.shikigami, card, cdef, ctx.controller, [])
             game._emit_card_played(ctx.controller, card.uid, cdef,
@@ -1610,7 +1619,7 @@ def search_deck(game, ctx, *, targets: list[Ref], shikigami: int | str = "target
     game.move_card(p, card, "hand", reason="search")
     if intensity_boost:
         card.mods["intensity_boost"] = int(intensity_boost)  # 召唤时结算入耐久（五道难题）
-    game._materialize(p, card, cdef)  # 生成点统一快照（置入手牌即获"本局游戏"类增强）
+    cdef = game._materialize(p, card, cdef)  # 生成点统一快照（置入手牌即获"本局游戏"类增强）
     game._log(f"从牌库检索了【{cdef.name}】")
     game.rng.shuffle(p.deck)
     game._log(f"{p.name} 洗了牌库")
@@ -2200,7 +2209,8 @@ def player_aura(game, ctx, *, targets: list[Ref], when: str,
     事件 when 触发且 condition 满足时结算 steps；登记于 `PlayerState.auras`——
     跨气绝保留、不限触发次数。scope="game"（默认）本局游戏有效；scope="turn"
     仅本回合（己方回合开始时随回合通道清除）。once_key：已登记同键监听时跳过
-    （"四项均有则不会再赋予"类不可叠加）；不指定则可叠加。
+    （"四项均有则不会再赋予"类不可叠加）；不指定则可叠加。登记时的来源 Ref 随
+    监听保留，供 delayed steps 的 self 目标在双向切换后解析当前座次实体。
     """
     from db.schema import EffectBlock, Step
     p = game.state.players[ctx.controller]
@@ -2209,7 +2219,7 @@ def player_aura(game, ctx, *, targets: list[Ref], when: str,
     block = EffectBlock(when=when, condition=condition,
                         steps=[Step.model_validate(st) for st in (steps or [])])
     p.auras.append({"block": block, "once_key": once_key, "scope": scope,
-                    **_source_display_metadata(game, ctx)})
+                    "source": ctx.source, **_source_display_metadata(game, ctx)})
     game._log(f"{p.name} 获得了牌手级能力（{'本回合' if scope == 'turn' else '本局游戏'}）")
 
 
@@ -2582,7 +2592,7 @@ def auto_use_deck_top(game, ctx, *, targets: list[Ref], card_id: int) -> None:
     game._remove_from_zone(p, card)
     if card.invocations:
         card.invocations = []
-    game._materialize(p, card, cdef)
+    cdef = game._materialize(p, card, cdef)
     game._affected_stack.append({"controller": ctx.controller, "refs": []})
     try:
         marker = game._emit_before_card_play(ctx.controller, card, cdef, cdef.card_type,
@@ -2717,7 +2727,7 @@ def auto_use(game, ctx, *, targets: list[Ref], card_id: int,
     inst = CardInstance(uid=game.state.next_uid, id=int(card_id), origin_id=origin_id,
                                     appearance_source=game._appearance_source_id(ctx))  # 凭空生成，不进任何区域
     game.state.next_uid += 1
-    game._materialize(p, inst, cdef)  # 生成点统一快照
+    cdef = game._materialize(p, inst, cdef)  # 生成点统一快照
     game._log(f"凭空自动使用了【{cdef.name}】")
     game._affected_stack.append({"controller": ctx.controller, "refs": []})
     try:
@@ -2797,6 +2807,10 @@ def _auto_cast_copy(game, controller: int, cdef, source: Ref | None, *,
     inst = CardInstance(  # 凭空生成，不进入任何区
         uid=game.state.next_uid, id=cdef.id, appearance_source=appearance_source)
     game.state.next_uid += 1
+    transformed = p.ext.get("card_transforms", {}).get(inst.id)
+    if transformed is not None:
+        inst.id = int(transformed)
+        cdef = game.db.cards[inst.id]
     if inherit_inst is not None:
         inst.mods = dict(inherit_inst.mods)  # 实例修饰照搬（已展示/失去弹回等）
         inst.invocations = [dict(e) for e in inherit_inst.invocations]  # 结附灵咒照搬
@@ -3782,6 +3796,35 @@ def stun(game, ctx, *, targets: list[Ref], kind: str = "normal",
         game.emit("on_stun", victim=ref, source=ctx.source)
 
 
+@action("switch_shikigami")
+def switch_shikigami(game, ctx, *, targets: list[Ref], into: int,
+                     reason: str, energy_cost: int = 2) -> None:
+    """鬼使黑/白双向切换；能量气绝切换仍记一次气绝与击杀。"""
+    for ref in targets:
+        if ref.shikigami is None:
+            continue
+        p = game.state.players[ref.player]
+        s = p.shikigami[ref.shikigami]
+        if reason == "energy_defeat":
+            if s.defeated or s.health > 0 or not game._can_pay_energy(
+                    p, ref.shikigami, int(energy_cost)):
+                continue
+            event = dict(ctx.event or {})
+            game._spend_energy(p, ref.shikigami, int(energy_cost))
+            game._switch_shikigami(p, ref.player, ref.shikigami, int(into), reason)
+            source = event.get("source", ctx.source)
+            game._account_kill(source, ref, s)
+            game.emit(
+                "on_shikigami_defeated", victim=ref, source=source,
+                reason=event.get("reason"), in_combat=p.combat_index == ref.shikigami,
+                summon=False, victim_invocations=[e["name"] for e in s.invocations],
+                battle=game._battle_stack[-1] if game._battle_stack else None)
+            continue
+        if s.defeated or s.despawned or s.level < 1:
+            continue
+        game._switch_shikigami(p, ref.player, ref.shikigami, int(into), reason)
+
+
 @action("transform")
 def transform(game, ctx, *, targets: list[Ref], into: int) -> None:
     """把目标式神变为变形物 into（契约 §2；into 须为 kind=transform 的式神定义）。
@@ -4021,13 +4064,15 @@ def repeat_random_damage(game, ctx, *, targets: list[Ref], amount: int, pool: st
 
 
 @action("reuse_card")
-def reuse_card(game, ctx, *, targets: list[Ref], on_defeat: bool = False) -> None:
+def reuse_card(game, ctx, *, targets: list[Ref], on_defeat: bool = False,
+               count: int | dict = 1) -> None:
     """再次使用本牌（转运/叠风斩；targets 忽略）：法术→凭空自动使用管线（同目标，
     牌已在墓地不再移动）；战斗牌→同实例完整使用流程（战力/效果/关键字重新结算，
     自动使用不耗火，on_defeat 复用不再连锁）。照常 emit on_card_played（triggered=auto，可再触发"使用牌时"
     类能力——叠风斩两次触发妖狐能力）。法术分支以实例标记 _reused 防无限自循环
     （再次使用不再触发"再次使用"）。on_defeat=True 是战斗牌流程提取标记：
-    攻击者在本次战斗气绝后复用同一实例，不作为普通效果步立即执行。"""
+    攻击者在本次战斗气绝后复用同一实例，不作为普通效果步立即执行。
+    count 支持 {"ext": key}，供攻击后按牌手本局计数复制战斗牌。"""
     if ctx.card is None:
         raise ValueError("reuse_card 需要来源卡牌实例")
     cdef = game.db.cards[ctx.card.id]
@@ -4038,20 +4083,23 @@ def reuse_card(game, ctx, *, targets: list[Ref], on_defeat: bool = False) -> Non
         s = p.shikigami[ctx.source.shikigami]
         if not s.in_play and not game._defeated_actionable(s):
             return
-        game._log(f"【{cdef.name}】再次发起战斗（不耗鬼火）")
-        game._affected_stack.append({"controller": ctx.controller, "refs": []})
-        try:
-            marker = game._emit_before_card_play(ctx.controller, ctx.card, cdef, "combat",
-                                                 play_from="void")
-            if marker["nullified"]:
-                game._log(f"【{cdef.name}】的使用被无效化")
-                return
-            game._resolve_combat_card(p, ctx.source.shikigami, ctx.card, cdef, None,
-                                      list(ctx.chosen or []), from_reuse=True)
-        finally:
-            affected = game._affected_stack.pop()["refs"]
-        game._emit_card_played(ctx.controller, ctx.card.uid, cdef, affected,
-                               play_from="void", triggered="auto", chosen=ctx.chosen)
+        n = (int(p.ext.get(count["ext"], 0)) if isinstance(count, dict)
+             else int(count))
+        for _ in range(n):
+            game._log(f"【{cdef.name}】再次发起战斗（不耗鬼火）")
+            game._affected_stack.append({"controller": ctx.controller, "refs": []})
+            try:
+                marker = game._emit_before_card_play(ctx.controller, ctx.card, cdef, "combat",
+                                                     play_from="void")
+                if marker["nullified"]:
+                    game._log(f"【{cdef.name}】的使用被无效化")
+                    return
+                game._resolve_combat_card(p, ctx.source.shikigami, ctx.card, cdef, None,
+                                          list(ctx.chosen or []), from_reuse=True)
+            finally:
+                affected = game._affected_stack.pop()["refs"]
+            game._emit_card_played(ctx.controller, ctx.card.uid, cdef, affected,
+                                   play_from="void", triggered="auto", chosen=ctx.chosen)
         return
     if ctx.card.mods.get("_reused"):
         return  # 再次使用不再触发"再次使用"（叠风斩恰触发两次）
@@ -4105,7 +4153,7 @@ def echo_event_card(game, ctx, *, targets: list[Ref]) -> None:
     inst = CardInstance(uid=game.state.next_uid, id=cdef.id,
                                   appearance_source=src_inst.appearance_source or src_inst.id)  # 凭空生成，不进任何区域
     game.state.next_uid += 1
-    game._materialize(p, inst, cdef)  # 生成点统一快照
+    cdef = game._materialize(p, inst, cdef)  # 生成点统一快照
     chosen = [caster] if (caster is not None and cdef.target.kind == "choose") else []
     game._log(f"凭空复制使用了【{cdef.name}】（目标为其施法者）")
     game._affected_stack.append({"controller": ctx.controller, "refs": []})
@@ -4243,7 +4291,7 @@ def random_play_form(game, ctx, *, targets: list[Ref]) -> None:
             uid=game.state.next_uid, id=cdef.id,
             appearance_source=game._appearance_source_id(ctx))  # 凭空生成，不进入任何区域
         game.state.next_uid += 1
-        game._materialize(p, inst, cdef)  # 生成点统一快照
+        cdef = game._materialize(p, inst, cdef)  # 生成点统一快照
         game._log(f"{game.db.shikigami[s.id].name} 随机使用了【{cdef.name}】")
         game._play_form_card(p, ref.shikigami, inst, cdef, ref.player, [])
         game._emit_card_played(ref.player, inst.uid, cdef,
@@ -5148,7 +5196,7 @@ def pick_generate(game, ctx, *, targets: list[Ref], pool: list[int],
             uid=game.state.next_uid, id=cid, generated=True,
             appearance_source=game._appearance_source_id(ctx))
     game.state.next_uid += 1
-    game._materialize(p, inst, cdef)  # 生成点统一快照
+    cdef = game._materialize(p, inst, cdef)  # 生成点统一快照
     game.move_card(p, inst, zone, reason="generate")
     if unique_ext:
         p.ext.setdefault(unique_ext, []).append(cid)
