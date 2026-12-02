@@ -1,7 +1,7 @@
 """吉运缘结：鬼使黑/鬼使白双向切换与关联卡牌。"""
 import pytest
 
-from core import actions
+from core import actions, targets
 from core.engine import IllegalAction
 from core.model import CardInstance, ExecContext, Ref
 from tests import factories as F
@@ -326,3 +326,85 @@ def test_game_card_transform_covers_zones_and_future_generation(switch_game):
     actions.ACTIONS["auto_use"](game, _ctx(game), targets=[], card_id=GUIDE)
     assert player.ext["card_use_game"]["id:10050951"] == 1
     assert player.ext["card_use_game"]["id:10050905"] == 1
+
+
+
+def test_countdown_switch_back_clears_dying_after_real_lethal_damage(switch_game):
+    game = switch_game()
+    player = game.state.players[0]
+    black = player.shikigami[0]
+    black.energy = 2
+    ref = Ref(player=0, shikigami=0)
+
+    game.deal_to_shikigami(ref, 99, Ref(player=1, shikigami=0))
+    game._drain_queue()
+    assert player.shikigami[0].id == WHITE
+
+    _switch(game, BLACK, "countdown")
+    restored = player.shikigami[0]
+    assert restored.in_play and not restored.dying and not restored.defeated
+    assert ref in targets.pool_refs(game, "enemy_shikigami", 1)
+
+    game.deal_to_shikigami(ref, 1, Ref(player=1, shikigami=0))
+    game._drain_queue()
+    assert restored.health == restored.max_health - 1
+
+
+def test_energy_switch_records_battle_defeat_and_clears_card_power(
+        switch_game, monkeypatch):
+    game = switch_game()
+    player, enemy = game.state.players
+    black = player.shikigami[0]
+    black.energy = 2
+    enemy.combat_index = 0
+    defender = enemy.shikigami[0]
+    defender.base_power = 10
+    defender.base_health = 20
+    defender.health = 20
+    ref = Ref(player=0, shikigami=0)
+    battle_defeats = []
+    account_kill = game._account_kill
+
+    def observe_battle_defeat(source, victim, state):
+        bid = game._battle_stack[-1]
+        battle_defeats.append(list(game._battle_defeated.get(bid, [])))
+        return account_kill(source, victim, state)
+
+    monkeypatch.setattr(game, "_account_kill", observe_battle_defeat)
+    _play(game, 10050901)
+
+    white = player.shikigami[0]
+    assert white.id == WHITE and white.in_play
+    assert white.temp_power == 0
+    assert battle_defeats == [[ref]]
+    assert game.history.count("on_shikigami_defeated") == 1
+
+
+def test_normal_transform_does_not_allow_white_dedicated_cards(switch_game):
+    game = switch_game()
+    player = game.state.players[0]
+    game._transform_shikigami(player, 0, WHITE)
+    assert player.shikigami[0].switch_origin is None
+
+    for cid in (10050902, LEADER):
+        card = F.give(game, 0, cid)
+        with pytest.raises(IllegalAction):
+            game.apply({"op": "play_card", "uid": card.uid})
+
+
+def test_reuse_stops_when_attacker_dies_during_first_copy(switch_game):
+    game = switch_game()
+    player, enemy = game.state.players
+    player.ext["switch_back_count"] = 2
+    black = player.shikigami[0]
+    black.shield = 5
+    enemy.combat_index = 0
+    defender = enemy.shikigami[0]
+    defender.base_power = 5
+    defender.base_health = 20
+    defender.health = 20
+
+    _play(game, 10050907)
+
+    assert black.defeated
+    assert game.history.count("on_after_assault") == 2

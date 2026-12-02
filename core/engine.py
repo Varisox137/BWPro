@@ -4438,8 +4438,11 @@ class Game:
             if origin is None:
                 raise ValueError("鬼使白缺少鬼使黑切换快照")
             b = ShikigamiState.model_validate(origin)
-            if reason == "countdown" and b.health <= 0:
-                b.health = b.max_health
+            if reason == "countdown":
+                if b.health <= 0:
+                    b.health = b.max_health
+                b.dying = False
+                b.defeated = False
         else:
             b = ShikigamiState(
                 id=into, kind=d.kind, faction=d.faction, perm_faction=d.faction,
@@ -6067,6 +6070,16 @@ class Game:
             return True
         return False
 
+    def _record_battle_defeat(self, ref: Ref) -> None:
+        """登记一次战斗气绝，并移除该 Ref 的战斗临时力量挂账，避免终止点
+        把旧实体的力量修正倒扣到同座次新实体。"""
+        if self._battle_stack:
+            defeated = self._battle_defeated.setdefault(self._battle_stack[-1], [])
+            if ref not in defeated:
+                defeated.append(ref)
+        for pending_power in self._battle_temp_power.values():
+            pending_power[:] = [entry for entry in pending_power if entry[0] != ref]
+
     def _account_kill(self, source: Ref | None, ref: Ref, s: ShikigamiState) -> None:
         """击杀账本统一记账 + 委托 enemy_defeat 计数（check_defeated 正常流程与
         棺材被击破还原路径共用；s = 气绝者当前状态）。
@@ -6208,8 +6221,7 @@ class Game:
             for pd in list(self.queue)[qmark:])
         s.defeated = True
         s.dying = False  # 濒死标记在气绝时清除
-        if self._battle_stack:
-            self._battle_defeated.setdefault(self._battle_stack[-1], []).append(ref)
+        self._record_battle_defeat(ref)
         self._clear_countdown(s)  # 气绝清除倒计时能力（大天狗记录的法术随之丢失，复活后不再具有）
         self._clear_ability_card_auras(owner, ref.player, ref.shikigami)  # 能力离场：其授予的 ability 光环移除
         # 气绝清除的 ext 键（EXT_KEYS 登记表 on_defeat 时机：recorded_card 大天狗记录、
@@ -6223,9 +6235,6 @@ class Game:
         inv_snapshot = [e["name"] for e in s.invocations]
         self._detach_invocations(s, reason="气绝")  # 灵咒随气绝移除（身材光环层随之失效）
         s.temp_power = 0  # 临时修正气绝时清除（复活只保留永久修正）
-        # 同步移除战斗力量挂账，避免终止点二次扣减或扣到同座次新实体。
-        for pending_power in self._battle_temp_power.values():
-            pending_power[:] = [entry for entry in pending_power if entry[0] != ref]
         # 本回合力量挂账同步清除，避免负增益在回合开始核销时反向变成复活后加成。
         s.ext.pop("turn_power", None)
         s.temp_health = 0
@@ -7673,7 +7682,8 @@ class Game:
             return replaced
         if defn_id == 100509 and card_id in (10050902, 10050951):
             switched = next((j for j, st in enumerate(p.shikigami)
-                             if st.id == 10050999 and st.transform_owner == defn_id), None)
+                             if st.id == 10050999 and st.transform_owner == defn_id
+                             and st.switch_origin is not None), None)
             if switched is not None:
                 return switched
         return next((j for j, st in enumerate(p.shikigami)

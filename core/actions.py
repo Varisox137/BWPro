@@ -3811,6 +3811,7 @@ def switch_shikigami(game, ctx, *, targets: list[Ref], into: int,
                 continue
             event = dict(ctx.event or {})
             game._spend_energy(p, ref.shikigami, int(energy_cost))
+            game._record_battle_defeat(ref)
             game._switch_shikigami(p, ref.player, ref.shikigami, int(into), reason)
             source = event.get("source", ctx.source)
             game._account_kill(source, ref, s)
@@ -4080,12 +4081,14 @@ def reuse_card(game, ctx, *, targets: list[Ref], on_defeat: bool = False,
     if cdef.card_type == "combat":
         if ctx.source is None or ctx.source.shikigami is None:
             return
-        s = p.shikigami[ctx.source.shikigami]
-        if not s.in_play and not game._defeated_actionable(s):
-            return
         n = (int(p.ext.get(count["ext"], 0)) if isinstance(count, dict)
              else int(count))
         for _ in range(n):
+            if game.state.pending_end or game.state.winner is not None:
+                return
+            s = p.shikigami[ctx.source.shikigami]
+            if not s.in_play and not game._defeated_actionable(s):
+                return
             game._log(f"【{cdef.name}】再次发起战斗（不耗鬼火）")
             game._affected_stack.append({"controller": ctx.controller, "refs": []})
             try:
