@@ -1,0 +1,19 @@
+id: 10050804
+name: 木偶商人
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: form
+      rarity: SR
+      level: 2
+      form_power: 4
+      form_health: 5
+      effects: {steps: []}
+      abilities:
+        - when: on_invocation_drawn
+          condition: {player: self, invocation: 缘结, turn_mark_not: bond_orb_form}
+          steps:
+            - {op: turn_mark, key: bond_orb_form}
+            - {op: gain_orb, amount: 1}
+      text: "每回合一次，当你抽到结附‘缘结’的牌时，获得1点鬼火。"

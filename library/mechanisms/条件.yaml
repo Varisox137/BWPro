@@ -1,0 +1,5 @@
+name: 条件
+frame: skill
+text: 满足[[条件]]要求时，才能使用此牌。
+badge: null
+version_date: '20200928'

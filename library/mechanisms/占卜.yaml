@@ -1,0 +1,5 @@
+name: 占卜
+frame: skill
+text: 展示你牌库顶的前X张牌。你可以以任意次序将这些牌放入牌库顶或牌库底。只在己方回合生效。
+badge: null
+version_date: '20201224'

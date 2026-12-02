@@ -1,0 +1,29 @@
+id: 10050706
+name: 觉醒·般若
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 2
+      effects: {steps: []}
+      abilities:
+        - when: on_awakened
+          condition: {target_shikigami: self}
+          steps:
+            - {op: grant_keyword, keyword: haste, target: {kind: self}}
+        - when: on_shikigami_revived
+          condition: {shikigami_shikigami: self}
+          steps:
+            - {op: grant_keyword, keyword: haste, target: {kind: self}}
+        - when: on_player_damaged
+          condition: {source_shikigami: self, player: opponent, active: self,
+                      turn_mark_not: bore_divine}
+          steps:
+            - {op: turn_mark, key: bore_divine}
+            - {op: divine, count: 2, side: self}
+      text: "[觉醒]：{[迅捷]。己方回合当般若首次对敌方牌手造成伤害时，[占卜2]。}"

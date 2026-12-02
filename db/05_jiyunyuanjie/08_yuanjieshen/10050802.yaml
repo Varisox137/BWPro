@@ -1,0 +1,12 @@
+id: 10050802
+name: 绯色花月
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: field
+      rarity: R
+      level: 1
+      intensity: 5
+      effects: {steps: []}
+      text: "每次你结附‘缘结’时多结附一张牌。"

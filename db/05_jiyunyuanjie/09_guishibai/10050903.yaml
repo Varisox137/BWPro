@@ -1,0 +1,22 @@
+id: 10050903
+name: 活死人
+versions:
+  best: 20210207
+  history:
+    - date: 20210207
+      card_type: form
+      rarity: SR
+      level: 1
+      form_power: 3
+      form_health: 6
+      effects: {steps: []}
+      abilities:
+        - when: on_damage
+          condition: {source_shikigami: self}
+          steps:
+            - {op: gain_energy, amount: 1, target: {kind: self}}
+        - when: on_player_damaged
+          condition: {source_shikigami: self}
+          steps:
+            - {op: gain_energy, amount: 1, target: {kind: self}}
+      text: "造成伤害时获得1能量。"

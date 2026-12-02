@@ -1,0 +1,5 @@
+name: 屏障
+frame: skill
+text: 具有[[屏障]]的式神可以免疫一次伤害，[[屏障]]生效后式神失去[[屏障]]。
+badge: null
+version_date: '20200928'

@@ -433,7 +433,7 @@ def test_mechanism_text_uses_library_definitions():
     cdef = F.card(10010101, text="[唯一][追猎][八尺琼曲玉]")
     mechanisms = card_mechanisms(cdef)
     assert [(item["name"], item["text"]) for item in mechanisms] == [
-        ("唯一", "己方将结附具此能力的[[灵咒]]或召唤具此能力的[[幻境]]时，移除当前己方已有的同名[[灵咒]]或[[幻境]]。"),
+        ("唯一", "己方将结附具此能力的[[灵咒]]或[[幻境]]时，移除当前己方已结附的同名[[灵咒]]或[[幻境]]。"),
         ("追猎", "攻击时可以指定攻击任一敌方式神。"),
         ("八尺琼曲玉", "[[唯一]]。结附的式神获得1#ll。"),
     ]

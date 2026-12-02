@@ -1,0 +1,19 @@
+id: 10050901
+name: 冥界之镰
+versions:
+  best: 20210207
+  history:
+    - date: 20210207
+      card_type: combat
+      rarity: R
+      level: 1
+      keywords: [pierce]
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - {op: gain_shield, amount: 1, target: {kind: self}}
+      methods:
+        - id: burst
+          energy_cost: 2
+          keywords: [fast]
+      text: "[穿刺]。[爆能2]：{获得[瞬发]。}"

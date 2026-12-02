@@ -1,0 +1,18 @@
+id: 100509
+name: 鬼使黑
+versions:
+  best: 20210207
+  history:
+    - date: 20210207
+      faction: 红莲
+      power: 3
+      health: 4
+      keywords: [charge]
+      ability:
+        when: on_before_defeat
+        timing: insert
+        condition: {victim_shikigami: 100509}
+        steps:
+          - {op: switch_shikigami, target: {kind: self}, into: 10050999,
+             reason: energy_defeat, energy_cost: 2}
+      text: "[充能]。当鬼使黑气绝时，消耗2能量，切换为‘鬼使白’。"

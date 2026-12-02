@@ -1,0 +1,13 @@
+id: 10050952
+name: 魂狩
+versions:
+  best: 20210207
+  history:
+    - date: 20210207
+      card_type: spell
+      token: true
+      level: 3
+      effects:
+        steps:
+          - {op: damage, amount: {event: amount}, target: {kind: all, pool: projectile}}
+      text: "[投射]：{造成等同于鬼使白受到伤害的伤害。}"

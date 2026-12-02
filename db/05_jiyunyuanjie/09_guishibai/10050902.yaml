@@ -1,0 +1,15 @@
+id: 10050902
+name: 兄弟之忆
+versions:
+  best: 20210207
+  history:
+    - date: 20210207
+      card_type: spell
+      rarity: R
+      level: 1
+      effects:
+        steps:
+          - {op: switch_shikigami, target: {kind: self}, into: 100509, reason: effect}
+          - {op: grant_immunity, scope: next_battle, target: {kind: self}}
+          - {op: launch_attack, shikigami: self}
+      text: "仅鬼使白可用。切换为‘鬼使黑’并使其发起攻击，本次战斗免疫战斗伤害。"

@@ -1,0 +1,16 @@
+id: 10050703
+name: 恶戏
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: combat
+      rarity: R
+      level: 1
+      effects: {steps: []}
+      triggers:
+        - when: on_after_assault
+          condition: {attacker_shikigami: 100507}
+          steps:
+            - {op: auto_use_deck_top, card_id: 10050703}
+      text: "当般若攻击后，若此牌在你牌库顶，展示它并自动使用。"

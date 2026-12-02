@@ -1,0 +1,15 @@
+id: 10050803
+name: 旅人
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: spell
+      rarity: R
+      level: 2
+      effects:
+        steps:
+          - {op: attach_deck_invocation, name: 缘结, count: 3, side: self,
+             field_bonus: 绯色花月}
+          - {op: draw, count: 1, invocation: 缘结}
+      text: "随机为你牌库里三张牌结附‘缘结’。然后抽一张结附了‘缘结’的牌。"

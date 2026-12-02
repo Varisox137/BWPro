@@ -1,0 +1,32 @@
+id: 10050905
+name: 冥界引路人
+versions:
+  best: 20210207
+  history:
+    - date: 20210207
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 2
+      keywords: [charge]
+      effects:
+        steps:
+          - {op: transform_card, card_id: 10050905, into: 10050951, game_wide: true}
+      abilities:
+        - when: on_awakened
+          condition: {target_shikigami: self}
+          steps:
+            - {op: grant_keyword, keyword: haste, target: {kind: self}}
+        - when: on_shikigami_revived
+          condition: {shikigami_shikigami: self}
+          steps:
+            - {op: grant_keyword, keyword: haste, target: {kind: self}}
+        - when: on_before_defeat
+          timing: insert
+          condition: {victim_shikigami: 100509}
+          steps:
+            - {op: switch_shikigami, target: {kind: self}, into: 10050999,
+               reason: energy_defeat, energy_cost: 1}
+      text: "[觉醒]：{[充能]，[迅捷]。当鬼使黑气绝时，消耗1能量，切换为‘鬼使白’}。使用后本局游戏内所有同名牌改为‘冥界领路人’。"

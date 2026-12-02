@@ -1,0 +1,20 @@
+id: 10050701
+name: 鬼袭
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: combat
+      rarity: R
+      level: 1
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - {op: battle_immunity, target: {kind: self}}
+      triggers:
+        - when: on_before_assault
+          condition:
+            any_of: [{attacker_shikigami: 100507}, {victim_shikigami: 100507}]
+          steps:
+            - {op: auto_use_deck_top, card_id: 10050701}
+      text: "免疫战斗伤害。当般若攻击或被攻击时，若此牌在你牌库顶，展示它并自动使用。"

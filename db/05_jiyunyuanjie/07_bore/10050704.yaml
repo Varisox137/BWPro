@@ -1,0 +1,16 @@
+id: 10050704
+name: 怨海唤声
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: combat
+      rarity: R
+      level: 2
+      conditional_keywords:
+        - {keyword: fast, player_ext: divine_count_turn}
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - {op: gain_shield, amount: 1, target: {kind: self}}
+      text: "[增强]：{若本回合你已[占卜]过，得[瞬发]。}"

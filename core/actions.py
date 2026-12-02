@@ -2620,7 +2620,8 @@ def auto_use_deck_top(game, ctx, *, targets: list[Ref], card_id: int) -> None:
 def auto_use(game, ctx, *, targets: list[Ref], card_id: int,
              inherit_target: bool = False, from_hand: bool = False,
              delayed: bool = False, origin_id: int | None = None,
-             limit: int | None = None, after_each: list | None = None) -> None:
+             limit: int | None = None, after_each: list | None = None,
+             inherit_event: bool = False) -> None:
     """凭空生成指定卡牌并免费自动使用（流霰"对目标使用一张'雪球'"；targets 忽略）。
 
     不耗鬼火、不视作从手牌使用、用后进墓地、play_from=void、triggered=auto，
@@ -2628,7 +2629,8 @@ def auto_use(game, ctx, *, targets: list[Ref], card_id: int,
     照常 emit on_card_played（recast_recorded 同管线）。inherit_target=True：
     不另选目标，以本效果的卡牌选择目标（ctx.chosen）作为其使用目标（目标继承
     流霰目标，无视该牌自身目标限制）。目前仅支持法术牌（效果块结算）与战斗牌；
-    [条件] 使用前提同检。
+    [条件] 使用前提同检。inherit_event=True 把当前触发事件传给自动生成牌的效果，
+    供 {event: amount} 等动态数值读取（冥界领路人自动魂狩）。
 
     delayed=True（转运"生成延时的'转运'使用事件"，全卡盘点(6)）：不立即执行，
     追加到运势延时复用栈（engine._deferred_luck_stack）当前层，由 _run_luck_events
@@ -2739,6 +2741,7 @@ def auto_use(game, ctx, *, targets: list[Ref], card_id: int,
             return
         game._resolve_block(game._played_block(p, cdef, inst, None), ExecContext(
             controller=ctx.controller, source=ctx.source, card=inst, chosen=chosen,
+            event=ctx.event if inherit_event else None,
             chosen_ignore_veil=inherit_target))
     finally:
         affected = game._affected_stack.pop()["refs"]
@@ -4596,15 +4599,32 @@ def remove_deck(game, ctx, *, targets: list[Ref], position: str = "bottom",
 @action("return_to_deck")
 def return_to_deck(game, ctx, *, targets: list[Ref], shuffle: bool = False,
                    position: str = "bottom", mods: dict | None = None,
-                   from_event: bool = False) -> None:
+                   from_event: bool = False, from_hand_invocation: str | None = None,
+                   count: int = 1) -> None:
     """将来源牌原实例置回其控制者牌库，并累加同名牌的本局修饰。
 
     from_event=True 改取触发事件的 card（形态离场事件中的原形态实例）。
+    from_hand_invocation 改为从控制者手牌选择至多 count 张结附指定灵咒的牌，
+    保持原实例一并回库；此路径只累加修饰、不逐张洗牌，最后统一按 shuffle 处理。
     """
+    p = game.state.players[ctx.controller]
+    if from_hand_invocation is not None:
+        pool = [c for c in p.hand
+                if any(e["name"] == from_hand_invocation for e in c.invocations)]
+        game.rng.shuffle(pool)
+        cards = pool[:max(0, int(count))]
+        for card in cards:
+            store = p.card_mods.setdefault(card.id, {})
+            for key, amount in (mods or {}).items():
+                store[key] = store.get(key, 0) + int(amount)
+            game.move_card(p, card, "deck")
+            game._log(f"【{game.db.cards[card.id].name}】置回牌库", owner=ctx.controller)
+        if shuffle and cards:
+            game.rng.shuffle(p.deck)
+        return
     card = (ctx.event or {}).get("card") if from_event else ctx.card
     if not isinstance(card, CardInstance):
         raise ValueError("return_to_deck 需要来源卡牌实例")
-    p = game.state.players[ctx.controller]
     store = p.card_mods.setdefault(card.id, {})
     for key, amount in (mods or {}).items():
         store[key] = store.get(key, 0) + int(amount)
@@ -4789,11 +4809,12 @@ def transform_hand_card(game, ctx, *, targets: list[Ref], from_id: int,
 def attach_invocation(game, ctx, *, targets: list[Ref], name: str,
                       uid: int | None = None,
                       grant_keywords: list | None = None,
-                      count: int = 1) -> None:
+                      count: int = 1, zone: str | None = None) -> None:
     """结附灵咒（灵咒框架，docs/rules.md「灵咒」；沧海刀鸣预备）。
 
     - 式神结附：targets 为式神 Ref 列表（逐目标结附）；
-    - 卡牌结附：uid 指定牌实例（按 uid 找局内卡牌，targets 忽略）。
+    - 卡牌结附：uid 指定牌实例（按 uid 找局内卡牌，targets 忽略）；
+      zone="hand" 改为从控制者手牌中随机选至多 count 张未结附同名灵咒的牌。
     灵咒本体在 db.invocations 注册（InvocationDef）；来源所属牌手 = ctx.controller。
     效果类（power/health）结附期间生效、能力类（abilities）结附期间参与收集、
     结附卡牌的灵咒（draw_trigger）"抽到触发"；唯一性移除与 on_invocation_attached
@@ -4804,6 +4825,17 @@ def attach_invocation(game, ctx, *, targets: list[Ref], name: str,
     觉醒·巫蛊师"结附时数量+1"增幅在 engine 层按来源牌手叠加（仅本 op 的'结附'
     动作触发——存量增减走 inv_count_mod，不吃增幅，裁决13）。"""
     extra = tuple(str(k) for k in (grant_keywords or ()))
+    if zone is not None:
+        if zone != "hand":
+            raise ValueError(f"未知 attach_invocation 区域: {zone}")
+        p = game.state.players[ctx.controller]
+        pool = [c for c in p.hand
+                if not any(e["name"] == name for e in c.invocations)]
+        game.rng.shuffle(pool)
+        for card in pool[:max(0, int(count))]:
+            game.attach_invocation(name, player=ctx.controller, source=ctx.source,
+                                   card=card, grant_keywords=extra)
+        return
     if uid is not None:
         card = game._card_by_uid(int(uid))
         if card is None:

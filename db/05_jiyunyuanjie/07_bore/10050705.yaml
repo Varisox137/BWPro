@@ -1,0 +1,17 @@
+id: 10050705
+name: 嫉恨之心
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: combat
+      rarity: SR
+      level: 2
+      effects:
+        steps:
+          - {op: buff_power, amount: {enhance: true, base: 2}, target: {kind: self}}
+      temp_grants:
+        - when: on_after_assault
+          steps:
+            - {op: return_to_deck, shuffle: true, position: bottom, mods: {enhance: 2}}
+      text: "攻击后将此牌置入牌库并洗牌库，且本局游戏内同名牌获得+2力量。"

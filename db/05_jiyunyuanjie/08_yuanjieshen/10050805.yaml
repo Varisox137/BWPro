@@ -1,0 +1,24 @@
+id: 10050805
+name: 神赐良缘
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: form
+      rarity: SR
+      level: 2
+      form_power: 3
+      form_health: 5
+      effects: {steps: []}
+      abilities:
+        - when: on_turn_start
+          condition: {active: self}
+          steps:
+            - {op: divine, count: 1, side: self}
+        - when: on_invocation_drawn
+          condition: {player: self, invocation: 缘结}
+          steps:
+            - {op: revive, target: {kind: context, key: card_target}}
+            - {op: buff_power, amount: 1, target: {kind: context, key: card_target}}
+            - {op: buff_health, amount: 1, target: {kind: context, key: card_target}}
+      text: "己方回合开始时，[占卜1]。当你抽到结附‘缘结’的牌时，复活对应式神，使其获得1力量和1生命。"

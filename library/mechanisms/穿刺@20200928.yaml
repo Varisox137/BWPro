@@ -1,0 +1,5 @@
+name: 穿刺
+frame: skill
+text: 攻击时无视目标的护甲和[[屏障]]。
+badge: null
+version_date: '20200928'

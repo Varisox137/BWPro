@@ -1,0 +1,17 @@
+id: 100507
+name: 般若
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      faction: 青岚
+      power: 3
+      health: 4
+      ability:
+        when: on_player_damaged
+        condition: {source_shikigami: self, player: opponent, active: self,
+                    turn_mark_not: bore_divine}
+        steps:
+          - {op: turn_mark, key: bore_divine}
+          - {op: divine, count: 2, side: self}
+      text: "己方回合当般若首次对敌方牌手造成伤害时，[占卜2]。"

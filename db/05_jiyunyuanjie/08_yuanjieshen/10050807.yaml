@@ -1,0 +1,16 @@
+id: 10050807
+name: 都要在一起
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: spell
+      rarity: R
+      level: 3
+      keywords: [fast]
+      effects:
+        steps:
+          - {op: attach_invocation, name: 缘结, zone: hand, count: 3}
+          - {op: return_to_deck, from_hand_invocation: 缘结, count: 3, shuffle: true}
+          - {op: draw, count: 3}
+      text: "[瞬发]。随机使你手中的至多3张牌结附‘缘结’，将它们置入牌库并洗牌库，抽三张牌。"

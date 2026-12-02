@@ -1,0 +1,25 @@
+id: 10050906
+name: 无常鬼使
+versions:
+  best: 20210207
+  history:
+    - date: 20210207
+      card_type: spell
+      rarity: R
+      level: 2
+      keywords: [trigger]
+      effects:
+        when: on_before_assault
+        condition: {victim_shikigami: 100509}
+        steps:
+          - {op: switch_shikigami, target: {kind: self}, into: 10050999, reason: effect}
+          - op: set_countdown
+            target: {kind: self}
+            initial: 1
+            steps:
+              - {op: switch_shikigami, target: {kind: self}, into: 100509,
+                 reason: countdown}
+          - {op: buff_power, amount: 3, target: {kind: self}}
+          - {op: buff_health, amount: 1, target: {kind: self}}
+          - {op: launch_attack, shikigami: self}
+      text: "切换为‘鬼使白’并使其[倒计时]变为1，并获得+3力量和+1生命，然后发起攻击。[响应]：{当鬼使黑被攻击时，自动使用。}"

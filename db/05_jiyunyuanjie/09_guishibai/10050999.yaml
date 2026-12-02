@@ -1,0 +1,16 @@
+id: 10050999
+name: 鬼使白
+versions:
+  best: 20210207
+  history:
+    - date: 20210207
+      kind: transform
+      faction: 红莲
+      power: 2
+      health: 6
+      abilities:
+        - countdown: 3
+          steps:
+            - {op: switch_shikigami, target: {kind: self}, into: 100509,
+               reason: countdown}
+      text: "[倒计时3]：{切换为‘鬼使黑’。}"

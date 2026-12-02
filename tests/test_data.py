@@ -1569,8 +1569,8 @@ def test_generate_on_spell_play(real_game):
 # 山童（100116）
 #
 # 覆盖：先天[贯通]（ShikigamiDef.keywords）、鲁莽回合开始自动攻击、怪力永久力量
-# （非战力提取）、怒吼全体临时力量、笨拙敌方回合力量覆写、碎岩仅护甲穿刺
-# （pierce_armor）、觉醒免疫敌方非战斗伤害、伺机响应（敌方回合光环 + 反击贯通）、
+# （非战力提取）、怒吼全体临时力量、笨拙敌方回合力量覆写、碎岩穿刺、
+# 觉醒免疫敌方非战斗伤害、伺机响应（敌方回合光环 + 反击贯通）、
 # 崩山增强。
 # 队伍 [山童, 凤凰火, 白狼, 妖刀姬]。
 # ==========================================================================
@@ -1663,7 +1663,7 @@ def test_power_zero_enemy_turn(real_game):
 
 
 def test_pierce_strips_shield_before_damage(real_game):
-    """碎岩（仅护甲穿刺 pierce_armor）：先移除目标全部护甲再结算伤害；+2 战力/+2 一次性护甲。"""
+    """碎岩[穿刺]：先移除目标全部护甲再结算伤害；+2 战力/+2 一次性护甲。"""
     g, pa, pb = _game(real_game, ST_TEAM, {IDX: 2})
     move(g, 1, 0)
     b0 = pb.shikigami[0]
@@ -1674,6 +1674,18 @@ def test_pierce_strips_shield_before_damage(real_game):
     assert pb.health == 29                    # 先天贯通：溢出 1
     s = pa.shikigami[IDX]
     assert s.shield == 0 and s.health == 3    # 反击 3：一次性护甲吸收 2 后扣 1
+
+
+def test_pierce_strips_barrier_before_damage(real_game):
+    """碎岩[穿刺]：与护甲一样，目标的屏障也不能阻止本次战斗伤害。"""
+    g, pa, pb = _game(real_game, ST_TEAM, {IDX: 2})
+    move(g, 1, 0)
+    b0 = pb.shikigami[0]
+    b0.base_health = b0.health = 20
+    b0.one_shot_keywords.append("barrier")
+    play(g, 0, SY)
+    assert b0.health == 15
+    assert "barrier" not in b0.one_shot_keywords
 
 
 def test_awaken_enemy_effect_immunity(real_game):

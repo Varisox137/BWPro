@@ -7,9 +7,9 @@ versions:
       card_type: combat
       rarity: SR
       level: 2
-      keywords: [pierce_armor]  # 伪关键字：仅移除被攻击者护甲、不动屏障（卡面为描述文本）
+      keywords: [pierce]
       effects:
         steps:
           - {op: buff_power, amount: 2, target: {kind: self}}
           - {op: gain_shield, amount: 2, target: {kind: self}}
-      text: 移除被山童攻击的角色的护甲。
+      text: "[穿刺]"

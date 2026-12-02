@@ -1,0 +1,19 @@
+id: 10050904
+name: 惩戒
+versions:
+  best: 20210207
+  history:
+    - date: 20210207
+      card_type: combat
+      rarity: R
+      level: 2
+      effects:
+        steps:
+          - {op: buff_power, amount: 2, target: {kind: self}}
+          - {op: gain_shield, amount: 2, target: {kind: self}}
+      methods:
+        - id: burst
+          energy_cost: 2
+          keywords: [hunt]
+          target: {kind: choose, pool: enemy_shikigami}
+      text: "[爆能2]：{获得[追猎]。}"

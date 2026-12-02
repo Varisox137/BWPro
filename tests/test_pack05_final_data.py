@@ -1,0 +1,485 @@
+"""吉运缘结末批真实数据行为验收。"""
+import pytest
+
+from core import actions, targets
+from core.model import ExecContext, Ref
+from tests import factories as F
+
+BORE = 100507
+BOND = 100508
+BLACK = 100509
+WHITE = 10050999
+SUPPORT = [100591, 100592, 100593]
+SELF = Ref(player=0, shikigami=0)
+ENEMY = Ref(player=1, shikigami=0)
+
+
+class NoShuffleRng:
+    def randint(self, a, b):
+        return a
+
+    def shuffle(self, seq):
+        pass
+
+    def choice(self, seq):
+        return seq[0]
+
+    def randrange(self, n):
+        return 0
+
+
+def _install_support(gdb):
+    for sid in SUPPORT:
+        if sid not in gdb.shikigami:
+            gdb.shikigami[sid] = F.shiki(sid, faction="无相")
+            for n in range(1, 5):
+                cid = sid * 100 + n
+                gdb.cards[cid] = F.card(cid, shikigami=sid)
+
+
+def _game(real_game, gdb, main):
+    _install_support(gdb)
+    game = real_game([main, *SUPPORT])
+    for player in game.state.players:
+        for index, card in enumerate(player.deck):
+            card.id = SUPPORT[index % len(SUPPORT)] * 100 + index % 4 + 1
+    for player in game.state.players:
+        player.orb = 9
+        player.shield = 0
+        for spirit in player.shikigami:
+            spirit.level = 3
+    return game, game.state.players[0], game.state.players[1]
+
+
+def _play(game, cid, **extra):
+    card = F.give(game, 0, cid)
+    game.apply({"op": "play_card", "uid": card.uid, **extra})
+    return card
+
+
+def _complete_choices(game):
+    while game.state.pending_choice is not None:
+        pending = game.state.pending_choice
+        if pending["kind"] == "divine":
+            game.apply({"op": "choose", "player": pending["player"],
+                        "uid": pending["options"][0], "zone": "top"})
+        elif pending["kind"] == "hand_deck_pick":
+            game.apply({"op": "choose", "player": pending["player"],
+                        "uid": pending["options"][0]})
+        else:
+            raise AssertionError(f"未预期的选择: {pending}")
+
+
+def _set_top(game, cid, index=0):
+    card = game.state.players[0].deck[index]
+    card.id = cid
+    return card
+
+
+def _attach_top(game, cid=10059101):
+    card = _set_top(game, cid)
+    game.attach_invocation("缘结", player=0, card=card)
+    return card
+
+
+def _draw(game):
+    game.draw_cards(0, 1)
+    game._drain_queue()
+
+
+def _record_play_events(game):
+    records = []
+    original = game.emit
+
+    def record(name, **payload):
+        if name in ("on_before_card_play", "on_card_played"):
+            records.append((name, payload))
+        return original(name, **payload)
+
+    game.emit = record
+    return records
+
+
+def _switch(game, into, reason="effect"):
+    actions.ACTIONS["switch_shikigami"](
+        game, ExecContext(controller=0, source=SELF),
+        targets=[SELF], into=into, reason=reason)
+    game._drain_queue()
+
+
+def test_release_date_boundary(gdb):
+    current = gdb.at_date(20210207)
+    early = gdb.at_date(20201224)
+    assert BLACK in current.shikigami and WHITE in current.shikigami
+    assert all(BLACK * 100 + n in current.cards for n in range(1, 9))
+    assert all(cid in current.cards for cid in (10050951, 10050952))
+    assert BLACK not in early.shikigami and WHITE not in early.shikigami
+    assert all(BLACK * 100 + n not in early.cards for n in range(1, 9))
+    assert all(cid not in early.cards for cid in (10050951, 10050952))
+    assert BORE in early.shikigami and BOND in early.shikigami
+    assert all(sid * 100 + n in early.cards
+               for sid in (BORE, BOND) for n in range(1, 9))
+
+
+def test_first_player_damage_divines_once_per_turn(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BORE)
+    game.deal_to_player(1, 1, SELF)
+    game._drain_queue()
+    assert game.state.pending_choice["kind"] == "divine"
+    assert len(game.state.pending_choice["options"]) == 2
+    _complete_choices(game)
+    game.deal_to_player(1, 1, SELF)
+    game._drain_queue()
+    assert game.state.pending_choice is None
+    assert player.ext["turn_marks"]["bore_divine"] is True
+
+
+def test_deck_top_combat_auto_uses_real_card_on_either_side(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BORE)
+    card = _set_top(game, 10050701)
+    battles = game.history.count("on_before_battle_prep")
+    orb = player.orb
+    events = _record_play_events(game)
+    game.emit("on_before_assault", attacker=ENEMY, victim=SELF, origin="assault")
+    game._drain_queue()
+    assert card in player.graveyard and card.mods["revealed"]
+    assert game.history.count("on_before_battle_prep") == battles + 1
+    assert player.orb == orb and not player.fast_used
+    own_events = [(name, payload) for name, payload in events
+                  if payload.get("uid") == card.uid]
+    assert [name for name, _ in own_events] == ["on_before_card_play", "on_card_played"]
+    assert own_events[0][1]["play_from"] == "deck"
+    assert own_events[1][1]["play_from"] == "deck"
+    assert own_events[1][1]["triggered"] == "auto"
+
+
+def test_draw_then_choose_hand_card_to_deck_top(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BORE)
+    chosen = F.give(game, 0, 10059101)
+    top_before = player.deck[0]
+    _play(game, 10050702)
+    assert top_before in player.hand
+    assert game.state.pending_choice["kind"] == "hand_deck_pick"
+    game.apply({"op": "choose", "player": 0, "uid": chosen.uid})
+    assert player.deck[0] is chosen and chosen not in player.hand
+
+
+def test_deck_top_combat_auto_use_after_attack(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BORE)
+    card = _set_top(game, 10050703)
+    game.emit("on_after_assault", attacker=SELF)
+    game._drain_queue()
+    assert card in player.graveyard and card.mods["revealed"]
+    assert player.orb == 9
+
+
+def test_divine_turn_grants_combat_fast(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BORE)
+    assert game._effective_cost(player, gdb.cards[10050704]) == 1
+    game.deal_to_player(1, 1, SELF)
+    game._drain_queue()
+    _complete_choices(game)
+    assert game._effective_cost(player, gdb.cards[10050704]) == 0
+    _play(game, 10050704)
+    assert player.fast_used and player.orb == 9
+
+
+def test_returned_combat_card_accumulates_power(real_game, gdb):
+    game, player, enemy = _game(real_game, gdb, BORE)
+    enemy.combat_index = 0
+    defender = enemy.shikigami[0]
+    defender.base_health = defender.health = 30
+    defender.base_power = 0
+    _play(game, 10050705)
+    assert player.card_mods[10050705]["enhance"] == 2
+    assert any(c.id == 10050705 for c in player.deck)
+    _play(game, 10050705)
+    assert defender.health == 18
+
+
+def test_awaken_replaces_base_and_grants_haste(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BORE)
+    _play(game, 10050706)
+    spirit = player.shikigami[0]
+    assert spirit.awakened == 10050706
+    assert (spirit.perm_power, spirit.perm_health) == (1, 1)
+    assert game._has_keyword(spirit, "haste")
+    game.deal_to_player(1, 1, SELF)
+    game._drain_queue()
+    assert game.state.pending_choice["kind"] == "divine"
+
+
+def test_combat_generates_five_deck_top_copies(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BORE)
+    _play(game, 10050707)
+    assert sum(c.id == 10050703 for c in player.deck) == 5
+
+
+def test_form_critical_doubles_real_damage(real_game, gdb):
+    game, player, enemy = _game(real_game, gdb, BORE)
+    _play(game, 10050708)
+    assert player.shikigami[0].form.id == 10050708
+    health = enemy.shikigami[0].health
+    game.deal_to_shikigami(ENEMY, 2, SELF)
+    assert enemy.shikigami[0].health == health - 4
+
+
+def test_turn_end_attaches_bond_to_deck(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BOND)
+    game.emit("on_turn_end", player=0)
+    game._drain_queue()
+    assert sum(any(e["name"] == "缘结" for e in c.invocations)
+               for c in player.deck) == 1
+
+
+def test_bond_draw_heals_corresponding_shikigami_and_player(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BOND)
+    target = player.shikigami[1]
+    target.health -= 1
+    player.health = 20
+    _attach_top(game)
+    _draw(game)
+    assert target.health == target.max_health and player.health == 22
+
+
+def test_bond_form_draws_only_once_per_turn(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BOND)
+    _play(game, 10050801)
+    _attach_top(game)
+    before = len(player.hand)
+    _draw(game)
+    assert len(player.hand) == before + 2
+    assert player.ext["turn_marks"]["bond_draw_form"] is True
+
+
+def test_bond_field_adds_one_attachment_per_copy(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BOND)
+    _play(game, 10050802)
+    _play(game, 10050802)
+    game.emit("on_turn_end", player=0)
+    game._drain_queue()
+    assert sum(any(e["name"] == "缘结" for e in c.invocations)
+               for c in player.deck) == 3
+
+
+def test_traveler_attaches_three_then_draws_bonded_card(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BOND)
+    player.health = 20
+    hand_before = len(player.hand)
+    _play(game, 10050803)
+    assert len(player.hand) == hand_before + 1 and player.health == 22
+    assert sum(any(e["name"] == "缘结" for e in c.invocations)
+               for c in player.deck) == 2
+
+
+def test_bond_form_gains_one_orb_per_turn(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BOND)
+    _play(game, 10050804)
+    _attach_top(game)
+    player.orb = 2
+    _draw(game)
+    assert player.orb == 3
+    assert player.ext["turn_marks"]["bond_orb_form"] is True
+
+
+def test_bond_form_revives_and_buffs_corresponding_shikigami(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BOND)
+    _play(game, 10050805)
+    target = player.shikigami[1]
+    target.health = 0
+    game.check_defeated(Ref(player=0, shikigami=1))
+    _attach_top(game)
+    _draw(game)
+    assert not target.defeated
+    assert (target.temp_power, target.temp_health) == (1, 1)
+
+
+def test_inspire_and_prior_bond_targets_gain_turn_keywords(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BOND)
+    _attach_top(game)
+    _draw(game)
+    _play(game, 10050806)
+    target = player.shikigami[1]
+    other = player.shikigami[2]
+    assert player.assault_boosts[-1]["power"] == 3
+    assert player.assault_boosts[-1]["shield"] == 3
+    assert game._has_keyword(target, "hunt") and game._has_keyword(target, "haste")
+    assert not game._has_keyword(other, "hunt") and not game._has_keyword(other, "haste")
+
+
+def test_hand_bonds_return_to_deck_then_draw_three(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BOND)
+    _play(game, 10050802)
+    hand_before = len(player.hand)
+    game.rng = NoShuffleRng()
+    _play(game, 10050807)
+    assert len(player.hand) == hand_before
+    bonded = [c for c in player.deck
+              if any(e["name"] == "缘结" for e in c.invocations)]
+    assert len(bonded) == 3
+
+
+def test_awakened_bond_attaches_two_and_repeats_healing(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BOND)
+    _play(game, 10050808)
+    game.emit("on_turn_end", player=0)
+    game._drain_queue()
+    assert sum(any(e["name"] == "缘结" for e in c.invocations)
+               for c in player.deck) == 2
+    player.health = 20
+    _attach_top(game)
+    _draw(game)
+    assert player.health == 24
+    assert player.ext["bond_effect_times"] == 2
+
+
+@pytest.mark.parametrize("energy,expected", [(2, WHITE), (1, BLACK)])
+def test_energy_defeat_switches_only_when_affordable(real_game, gdb, energy, expected):
+    game, player, _ = _game(real_game, gdb, BLACK)
+    spirit = player.shikigami[0]
+    spirit.energy = energy
+    spirit.health = 0
+    game.check_defeated(SELF, source=ENEMY)
+    game._drain_queue()
+    assert player.shikigami[0].id == expected
+    assert player.shikigami[0].energy == (0 if expected == WHITE else energy)
+    if expected == WHITE:
+        assert player.shikigami[0].in_play
+
+
+def test_white_countdown_restores_black_and_counts(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BLACK)
+    _play(game, 10050903)
+    _switch(game, WHITE)
+    assert player.shikigami[0].countdown_initial == 3
+    game._countdown_zero(0, 0)
+    game._drain_queue()
+    assert player.shikigami[0].id == BLACK
+    assert player.shikigami[0].form.id == 10050903
+    assert player.ext["switch_back_count"] == 1
+
+
+def test_pierce_burst_combat_ignores_armor_and_barrier(real_game, gdb):
+    game, player, enemy = _game(real_game, gdb, BLACK)
+    enemy.combat_index = 0
+    defender = enemy.shikigami[0]
+    defender.base_health = defender.health = 20
+    defender.base_power = 0
+    defender.shield = 2
+    defender.one_shot_keywords.append("barrier")
+    player.shikigami[0].energy = 2
+    _play(game, 10050901, play_method="burst")
+    assert player.shikigami[0].energy == 0 and player.orb == 9
+    assert defender.shield == 0 and defender.health == 16
+    assert "barrier" not in defender.one_shot_keywords
+
+
+def test_white_only_spell_switches_and_attacks_with_immunity(real_game, gdb):
+    game, player, enemy = _game(real_game, gdb, BLACK)
+    _switch(game, WHITE)
+    enemy.combat_index = 0
+    defender = enemy.shikigami[0]
+    defender.base_power = 10
+    battles = game.history.count("on_before_battle_prep")
+    _play(game, 10050902)
+    assert player.shikigami[0].id == BLACK
+    assert game.history.count("on_before_battle_prep") == battles + 1
+    assert player.shikigami[0].in_play
+    assert player.shikigami[0].health == player.shikigami[0].max_health
+
+
+def test_form_damage_grants_energy_for_shikigami_and_player(real_game, gdb):
+    game, player, enemy = _game(real_game, gdb, BLACK)
+    _play(game, 10050903)
+    player.shikigami[0].energy = 0
+    game.deal_to_shikigami(ENEMY, 1, SELF)
+    game.deal_to_player(1, 1, SELF)
+    game._drain_queue()
+    assert player.shikigami[0].energy == 2
+
+
+def test_burst_hunt_combat_can_target_bench(real_game, gdb):
+    game, player, enemy = _game(real_game, gdb, BLACK)
+    enemy.combat_index = 0
+    bench = enemy.shikigami[1]
+    bench.base_health = bench.health = 20
+    health = bench.health
+    player.shikigami[0].energy = 2
+    _play(game, 10050904, play_method="burst", target=Ref(player=1, shikigami=1))
+    assert bench.health == health - 5
+    assert player.shikigami[0].energy == 0
+
+
+def test_awaken_renames_all_copies_and_reduces_switch_cost(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BLACK)
+    other = F.give(game, 0, 10050905)
+    played = _play(game, 10050905)
+    assert played.id == other.id == 10050951
+    assert player.ext["card_transforms"][10050905] == 10050951
+    spirit = player.shikigami[0]
+    assert spirit.awakened == 10050905
+    spirit.energy = 1
+    spirit.health = 0
+    game.check_defeated(SELF)
+    game._drain_queue()
+    assert player.shikigami[0].id == WHITE
+    assert player.shikigami[0].energy == 0
+
+
+def test_effect_switch_sets_countdown_buffs_and_attacks(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BLACK)
+    battles = game.history.count("on_before_battle_prep")
+    _play(game, 10050906)
+    white = player.shikigami[0]
+    assert white.id == WHITE and white.countdown_initial == 1
+    assert (white.temp_power, white.temp_health) == (3, 1)
+    assert game.history.count("on_before_battle_prep") == battles + 1
+
+
+def test_reuse_scales_with_prior_uses_and_countdown_switches(real_game, gdb):
+    game, player, enemy = _game(real_game, gdb, BLACK)
+    enemy.combat_index = None
+    _play(game, 10050907)
+    assert player.shikigami[0].shield == 0 and enemy.health == 27
+    for _ in range(2):
+        _switch(game, WHITE)
+        _switch(game, BLACK, "countdown")
+    _play(game, 10050907)
+    assert game.history.count("on_after_assault") == 4
+    assert player.shikigami[0].shield == 6
+    assert player.ext["card_use_game"]["id:10050907"] == 4
+
+
+def test_turn_end_form_switches_and_grants_energy_shield(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BLACK)
+    player.shikigami[0].energy = 3
+    _play(game, 10050908)
+    game.emit("on_turn_end", player=0)
+    game._drain_queue()
+    white = player.shikigami[0]
+    assert white.id == WHITE and white.shield == 3
+    white.energy = 2
+    game.emit("on_turn_end", player=1)
+    game._drain_queue()
+    assert player.shikigami[0] is white and white.shield == 5
+
+
+def test_awakened_white_auto_soul_hunt_inherits_damage_amount(real_game, gdb):
+    game, player, enemy = _game(real_game, gdb, BLACK)
+    _switch(game, WHITE)
+    _play(game, 10050951)
+    white = player.shikigami[0]
+    assert white.awakened == 10050951 and white.countdown_initial == 1
+    assert game._has_keyword(white, "unyielding")
+    before = len(game.history)
+    events = _record_play_events(game)
+    game.deal_to_shikigami(SELF, 3, ENEMY)
+    game._drain_queue()
+    assert white.health == white.max_health - 3
+    assert enemy.health == 27
+    assert player.graveyard[-1].id == 10050952
+    assert "on_card_played" in game.history[before:]
+    played = [payload for name, payload in events
+              if name == "on_card_played" and payload.get("card_id") == 10050952]
+    assert len(played) == 1
+    assert played[0]["play_from"] == "void" and played[0]["triggered"] == "auto"

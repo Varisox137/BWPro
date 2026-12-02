@@ -1,0 +1,24 @@
+# 灵咒定义（loader 特判收集；text 逐字 = card_data_raw.md 引号内原文）
+invocations:
+  - name: 缘结
+    versions:
+      best: 20201224
+      history:
+        - date: 20201224
+          unique: none
+          draw_trigger:
+            when: on_invocation_drawn
+            steps:
+              - {op: heal, amount: 2, target: {kind: context, key: card_target}}
+              - {op: heal, amount: 2, target: {kind: all, pool: self_player}}
+              - op: delay_grant
+                bind: target
+                target: {kind: context, key: card_target}
+                when: on_card_played
+                condition: {card_id: 10050806}
+                scope: turn
+                unique: true
+                steps:
+                  - {op: grant_keyword, keyword: hunt, scope: turn, target: {kind: self}}
+                  - {op: grant_keyword, keyword: haste, scope: turn, target: {kind: self}}
+          text: "当你抽到结附‘缘结’的牌时，为对应式神和你恢复2生命。当结附‘缘结’的牌离开牌库时，移除结附于其上的‘缘结’。"

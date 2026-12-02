@@ -1,0 +1,21 @@
+id: 10050908
+name: 夺命宣判
+versions:
+  best: 20210207
+  history:
+    - date: 20210207
+      card_type: form
+      rarity: SSR
+      level: 3
+      form_power: 6
+      form_health: 5
+      keywords: [fast, lethal, initiative]
+      effects:
+        steps:
+          - op: player_aura
+            when: on_turn_end
+            steps:
+              - {op: switch_shikigami, target: {kind: self}, into: 10050999,
+                 reason: effect}
+              - {op: gain_shield, target: {kind: self}, amount: {energy_of: self}}
+      text: "[瞬发]，[必杀]，[先攻]。回合结束时切换为‘鬼使白’，且每有1能量‘鬼使白’获得1护甲。"

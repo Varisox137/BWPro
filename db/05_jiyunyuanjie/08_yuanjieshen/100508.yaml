@@ -1,0 +1,16 @@
+id: 100508
+name: 缘结神
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      faction: 紫岩
+      power: 1
+      health: 5
+      ability:
+        when: on_turn_end
+        condition: {active: self}
+        steps:
+          - {op: attach_deck_invocation, name: 缘结, count: 1, side: self,
+             field_bonus: 绯色花月}
+      text: "己方回合结束时，随机为你牌库里一张牌结附‘缘结’。"

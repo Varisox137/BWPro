@@ -1,0 +1,16 @@
+id: 10050707
+name: 妒生千面
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: combat
+      rarity: SSR
+      level: 3
+      effects:
+        steps:
+          - {op: buff_power, amount: 2, target: {kind: self}}
+          - {op: gain_shield, amount: 2, target: {kind: self}}
+          - {op: generate, card_id: 10050703, count: 5, zone: deck}
+          - {op: mulligan_hand, times: 0, shuffle: true}
+      text: "将五张‘恶戏’置入牌库，然后洗牌库。"

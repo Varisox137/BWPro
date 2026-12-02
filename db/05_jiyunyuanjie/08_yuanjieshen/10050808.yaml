@@ -1,0 +1,23 @@
+id: 10050808
+name: 觉醒·缘结神
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: spell
+      subtype: awaken
+      awaken_power: 2
+      awaken_health: 2
+      rarity: SSR
+      level: 3
+      effects:
+        steps:
+          - {op: bump_ext, key: bond_effect_times, value: 2, host: controller,
+             target: {kind: self}}
+      abilities:
+        - when: on_turn_end
+          condition: {active: self}
+          steps:
+            - {op: attach_deck_invocation, name: 缘结, count: 2, side: self,
+               field_bonus: 绯色花月}
+      text: "[觉醒]：{己方回合结束时，随机为你牌库里两张牌结附‘缘结’。你抽到‘缘结’牌时的效果生效两次。}"

@@ -1,0 +1,20 @@
+id: 10050907
+name: 索命
+versions:
+  best: 20210207
+  history:
+    - date: 20210207
+      card_type: combat
+      rarity: SR
+      level: 3
+      effects:
+        steps:
+          - {op: buff_power, amount: {card_use_game_count: {card_id: 10050907}},
+             target: {kind: self}}
+          - {op: gain_shield, amount: {card_use_game_count: {card_id: 10050907}},
+             target: {kind: self}}
+      temp_grants:
+        - when: on_after_assault
+          steps:
+            - {op: reuse_card, count: {ext: switch_back_count}}
+      text: "本次战斗每使用过一次此牌，此牌便+1力量与+1护甲。[增强]：{攻击后本局游戏每切换回鬼使黑一次，便复制使用一次此牌。}"

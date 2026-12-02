@@ -1,0 +1,14 @@
+id: 10050708
+name: 复仇之香
+versions:
+  best: 20201224
+  history:
+    - date: 20201224
+      card_type: form
+      rarity: R
+      level: 3
+      form_power: 3
+      form_health: 8
+      keywords: [critical]
+      effects: {steps: []}
+      text: "[暴击]"
