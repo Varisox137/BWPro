@@ -15,6 +15,6 @@ versions:
         - when: on_before_assault
           luck: {x: 4, "on": fail}
           steps:
-            - {op: battle_retarget, include_original: true,
+            - {op: battle_retarget, include_original: true, immediate: true,
                target: {kind: context, key: attacker}}
       text: "每当一个式神攻击时，[运势4]：{失败则随机攻击一个敌方角色。}"

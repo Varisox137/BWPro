@@ -231,8 +231,6 @@ def test_hunt_any_target_excludes_enemy_player_but_allows_friendly(real_game):
 
 def test_stacked_retarget_rolls_immediately_and_applies_in_order(real_game):
     game, player, enemy = _game(real_game, HETONG)
-    step = game.db.cards[10050507].abilities[0].steps[0]
-    step.model_extra["immediate"] = True
     _play(game, 10050507)
     game.state.active = 1
     _play(game, 10050507, player=1)
