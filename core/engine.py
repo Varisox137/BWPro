@@ -4444,6 +4444,12 @@ class Game:
                 b.dying = False
                 b.defeated = False
         else:
+            if into == 100509 and reason == "effect":
+                # 效果切黑丢弃原黑形态快照，不经过 _destroy_form；同步结束该座次的
+                # 形态监听，倒计时/气绝恢复路径不受影响。
+                p.auras[:] = [a for a in p.auras
+                              if not (a.get("scope") == "form"
+                                      and a.get("holder") == [pi, i])]
             b = ShikigamiState(
                 id=into, kind=d.kind, faction=d.faction, perm_faction=d.faction,
                 level=s.level, home_slot=s.home_slot,

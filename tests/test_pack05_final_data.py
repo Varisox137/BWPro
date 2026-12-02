@@ -529,6 +529,25 @@ def test_form_aura_stops_after_white_defeat(real_game, gdb):
     assert player.shikigami[0].shield == 0
 
 
+def test_form_aura_stops_after_effect_switch_discards_form(real_game, gdb):
+    game, player, _ = _game(real_game, gdb, BLACK)
+    player.shikigami[0].energy = 2
+    _play(game, 10050908)
+    game.emit("on_turn_end", player=0)
+    game._drain_queue()
+    assert player.shikigami[0].id == WHITE
+
+    _play(game, 10050902)
+    black = player.shikigami[0]
+    assert black.id == BLACK and black.form is None
+    assert not player.auras
+    black.shield = 0
+    game.emit("on_turn_end", player=1)
+    game._drain_queue()
+    assert player.shikigami[0].id == BLACK
+    assert player.shikigami[0].shield == 0
+
+
 def test_awakened_white_auto_soul_hunt_inherits_damage_amount(real_game, gdb):
     game, player, enemy = _game(real_game, gdb, BLACK)
     _switch(game, WHITE)
