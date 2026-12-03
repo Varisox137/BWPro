@@ -2077,6 +2077,34 @@ def test_random_injured_heal(real_game):
     assert pa2.shikigami[1].health == 4        # 2×3 集中于唯一受伤者：回满
 
 
+def test_repeat_heal_interleaves_triggered_stat_updates(real_game):
+    """重复治疗的每轮都先结算其永久赋益；同一目标的力量/生命刷新合并为一个动画。"""
+    g, pa, _ = _game(real_game, THY_TEAM, {IDX: 3, 1: 1, 2: 1, 3: 1})
+    play(g, 0, THY_AWAKEN)
+    play(g, 0, SHENGKAI)
+    for index in (1, 2, 3):
+        g.deal_to_shikigami(Ref(player=0, shikigami=index), 3, None)
+    g._drain_queue()
+    baseline = {index: (s.base_power, s.max_health)
+                for index, s in enumerate(pa.shikigami)}
+    g.state.timeline.clear()
+
+    g.emit("on_turn_start", player=0)
+    g._drain_queue()
+
+    heals = [(i, event) for i, event in enumerate(g.state.timeline)
+             if event.get("v") == "heal"]
+    assert len(heals) == 3
+    for heal_number, (heal_index, heal) in enumerate(heals):
+        end = heals[heal_number + 1][0] if heal_number + 1 < len(heals) else len(g.state.timeline)
+        buffs = [event for event in g.state.timeline[heal_index + 1:end]
+                 if event.get("v") == "stat" and event.get("s") == heal["s"]
+                 and event.get("g") is not None
+                 and event["r"]["base_power"] > baseline[heal["s"]][0]
+                 and event["r"]["base_health"] > baseline[heal["s"]][1]]
+        assert len(buffs) == 1
+
+
 def test_inspire_assault_boost(real_game):
     """鼓舞（桃之夭夭）：不消耗鬼火；+2战力/+2护甲出击加成下一次出击全部消耗。"""
     g, pa, pb = _game(real_game, THY_TEAM, {IDX: 2})

@@ -16,7 +16,7 @@ pool：enemy_shikigami / friendly_shikigami / any_shikigami / enemy_player / sel
      / friendly_character（己方在场式神 + 己方牌手，祝福之水"己方所有角色"）
      / friendly_others_character（己方其他在场式神 + 己方牌手，排除来源；蹈海"己方其他角色"）
      / any_character（双方在场式神 + 双方牌手，治愈之水/佛光"一个角色"）
-     / friendly_lowest_level（己方在场式神中等级最低者；并列全部入池由使用者选择，百闻一得）
+     / friendly_lowest_level（己方未离场式神中等级最低者，含气绝/变形；并列全入池，百闻一得）
      / friendly_combat（己方战斗区式神；生死无常"消灭己方战斗区的式神"）
      / side_of_last_heal（本块上一步 heal 目标所属方的所有角色——在场式神 + 牌手；佛光
        "为其操控者的所有角色"，仅 kind=all 可用，读 ctx.memo["last_heal_targets"]）
@@ -188,8 +188,10 @@ def pool_refs(game, pool: str, controller: int, *, targeted: bool = False) -> li
         return (alive_shiki(controller) + alive_shiki(enemy)
                 + [Ref(player=controller), Ref(player=enemy)])
     if pool == "friendly_lowest_level":
-        # 己方在场式神中等级最低者（并列全部入池，choose 时由使用者选择；百闻一得）
-        refs = alive_shiki(controller)
+        # 百闻一得：气绝/变形不影响目标资格；仅排除未进场、已离场与濒死者。
+        refs = [Ref(player=controller, shikigami=i)
+                for i, s in enumerate(game.state.players[controller].shikigami)
+                if not s.despawned and s.level >= 1 and not s.dying]
         if not refs:
             return []
         lowest = min(game.state.players[controller].shikigami[r.shikigami].level

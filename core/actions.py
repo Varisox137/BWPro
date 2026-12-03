@@ -3663,14 +3663,14 @@ def level_up(game, ctx, *, targets: list[Ref], amount: int = 1,
     """目标式神等级 +amount（百闻一得；不走升级次数、不受升级阶段限制，封顶 3 级）。
 
     overflow_draw=True：目标已为 3 级时改为控制者抽 1 张牌（"若其等级已为 3 则改为
-    抽一张牌"）。0 级未在场/气绝式神为目标为空操作。
+    抽一张牌"）。0 级未进场/已离场/濒死式神为目标为空操作；气绝与变形不影响升级。
     实际升级后 emit on_upgrade（与指令升级同事件——犬神"犬神升级时"类触发对两来源
     均生效，维护者答复）。"""
     for ref in targets:
         if ref.shikigami is None:
             continue
         s = game.state.players[ref.player].shikigami[ref.shikigami]
-        if not s.in_play:
+        if s.despawned or s.level < 1 or s.dying:
             continue
         if s.level >= 3:
             if overflow_draw:

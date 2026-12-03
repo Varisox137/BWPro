@@ -110,7 +110,6 @@ class DivineDialog(QDialog):
         row = PanScrollArea(self)
         row.setWidgetResizable(True)
         row.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        row.setFrameShape(QFrame.NoFrame)
         content = QWidget(self)
         content_layout = QHBoxLayout(content)
         content_layout.setContentsMargins(4, 4, 4, 4)
@@ -118,7 +117,7 @@ class DivineDialog(QDialog):
         row.setWidget(content)
         width = (_VISIBLE_CARDS * _CARD_WIDTH
                  + (_VISIBLE_CARDS - 1) * _CARD_SPACING + 8)
-        row.setFixedSize(width, _CARD_HEIGHT + 8)
+        row.setFixedSize(width, _CARD_HEIGHT + 28)  # 20px 上下拖动留白 + 边框
         return row, content, content_layout
 
     def _cards(self, zone: str) -> list[_DivineCard]:

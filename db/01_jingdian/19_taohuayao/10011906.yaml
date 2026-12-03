@@ -10,20 +10,20 @@ versions:
       form_power: 4
       form_health: 9
       effects:
-        # 进场：随机为一个己方受伤式神恢复2生命，将此过程再重复2次（合计 3 次；
-        # repeat 每轮重新解析 friendly_injured 池重新随机）
+        # 进场：随机为一个己方受伤式神恢复2生命，将此过程再重复2次（合计 3 次）。
+        # 每轮治疗及其触发的赋益结算完毕后，再重新解析 friendly_injured 池随机下一轮。
+        mode: interleaved
         steps:
-          - op: repeat
-            count: 3
-            steps:
-              - {op: heal, amount: 2, target: {kind: all, pool: friendly_injured, random: 1}}
+          - {op: heal, amount: 2, target: {kind: all, pool: friendly_injured, random: 1}}
+          - {op: heal, amount: 2, target: {kind: all, pool: friendly_injured, random: 1}}
+          - {op: heal, amount: 2, target: {kind: all, pool: friendly_injured, random: 1}}
       abilities:
         # 己方回合开始时：同进场效果
         - when: on_turn_start
           condition: {player: self}
+          mode: interleaved
           steps:
-            - op: repeat
-              count: 3
-              steps:
-                - {op: heal, amount: 2, target: {kind: all, pool: friendly_injured, random: 1}}
+            - {op: heal, amount: 2, target: {kind: all, pool: friendly_injured, random: 1}}
+            - {op: heal, amount: 2, target: {kind: all, pool: friendly_injured, random: 1}}
+            - {op: heal, amount: 2, target: {kind: all, pool: friendly_injured, random: 1}}
       text: "进场和己方回合开始时，随机为一个己方受伤式神恢复2点生命，将此过程再重复2次。"

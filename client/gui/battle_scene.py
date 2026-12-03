@@ -54,7 +54,7 @@ SHIKI_Z = 10
 FOCUS_Z = 80
 DRAG_Z = 100
 ENEMY_HAND_Y = -178  # 手牌放大后保持原下缘，避免遮住敌方式神
-OWN_HAND_Y = 826  # 为 50% 手牌与式神操作高亮保留间距
+OWN_HAND_Y = 772  # 对局区域下缘外仅保留一半卡图高度（256px 中的 128px）
 
 
 def _entity_render_signature(shiki, form, seat: int, show_defeated_countdown: bool,
@@ -163,7 +163,9 @@ def deck_back_layout(player: int, index: int, viewer: int,
 
 
 def layout_positions(game=None, viewer: int = 0,
-                     scene_width: float = SCENE_WIDTH) -> dict[tuple, QPointF]:
+                     scene_width: float = SCENE_WIDTH,
+                     excluded_hand: set[int] | None = None) -> dict[tuple, QPointF]:
+    """固定布局；excluded_hand 是尚未完成入手动画、暂不占位的卡牌 uid。"""
     extra = scene_width - SCENE_WIDTH
     center_shift = extra / 2
     positions = {
@@ -195,6 +197,7 @@ def layout_positions(game=None, viewer: int = 0,
     if game is None:
         return positions
 
+    excluded_hand = excluded_hand or set()
     arc = (120, 86, 86, 120)
     ready_x = (196, 421, 871, 1096)
     ready_positions = list(zip(ready_x, arc))
@@ -207,9 +210,11 @@ def layout_positions(game=None, viewer: int = 0,
                 position = combat_position(scene_width, top)
             else:
                 x, y = ready_positions[index]
-                position = QPointF(x + center_shift, y if top else (690 - y))
+                # 己方准备区随半高露出的手牌上移，保留卡图之间的垂直间距。
+                position = QPointF(x + center_shift, y if top else (640 - y))
             positions[("shiki", pi, index)] = position
-        cards = display_hand(game, pi, viewer)
+        cards = [card for card in display_hand(game, pi, viewer)
+                 if card.uid not in excluded_hand]
         spacing = 70 if len(cards) <= 8 else 490 / (len(cards) - 1)
         right = scene_width - 12
         for order, card in enumerate(cards):
@@ -1400,7 +1405,16 @@ class BattleScene(QGraphicsScene):
                     or uid not in {card.uid for card in self.game.state.players[player].hand}):
                 self._trace_visual("skip", event)
                 return
-            target = QPointF(item.pos())
+            card_positions = self._hand_animation_layouts.get(uid)
+            if card_positions is None:
+                card_positions = layout_positions(
+                    self.game, self.viewer, scene_width=self.layout_width)
+
+            def hand_target(current):
+                position = card_positions[current.key]
+                return position + QPointF(current.default_size.width() - current.size.width(), 0)
+
+            target = hand_target(item)
             if event.get("from") == "deck":
                 backs = [back for key, back in self.deck_backs.items() if key[1] == player]
                 if backs:
@@ -1420,9 +1434,16 @@ class BattleScene(QGraphicsScene):
                 if source is not None:
                     item.setPos(source.pos())
             item.show()
-            self._animate_position(item, target, group=event.get("g"),
+            group = event.get("g") if event.get("g") is not None else ("hand_reflow", uid)
+            self._animate_position(item, target, group=group,
                                    timeline_index=event.get("_t"),
                                    trace_id=event.get("_trace"))
+            for key, other in self.cards.items():
+                if (key[0] != "hand" or other is item or not other.isVisible()
+                        or key not in card_positions):
+                    continue
+                self._animate_position(other, hand_target(other), group=group)
+            self._start_queued_visuals()
             return
         if kind in ("stat", "countdown", "countdown_proc", "revive"):
             player = int(event.get("p", self.viewer))
@@ -1773,7 +1794,17 @@ class BattleScene(QGraphicsScene):
         self.game_over = game.state.winner is not None
         if not preserve_drag:
             self.drag_controller.cancel()
-        positions = layout_positions(game, viewer, scene_width=self.layout_width)
+        previous_pending = (getattr(self, "_hand_animation_layouts", {})
+                            if self.visual_busy else {})
+        excluded = set(previous_pending) | set(pending_hand)
+        positions = layout_positions(game, viewer, scene_width=self.layout_width,
+                                     excluded_hand=excluded)
+        self._hand_animation_layouts = {}
+        pending_order = list(dict.fromkeys([*previous_pending, *pending_hand]))
+        for uid in pending_order:
+            excluded.discard(uid)
+            self._hand_animation_layouts[uid] = layout_positions(
+                game, viewer, scene_width=self.layout_width, excluded_hand=excluded)
         self._hand_animation_cache = {
             key[1]: (QPointF(item.pos()), item.pixmap, QSizeF(item.size), item.revealed)
             for key, item in self.cards.items() if key[0] == "hand"
@@ -1785,9 +1816,11 @@ class BattleScene(QGraphicsScene):
             for player in game.state.players)
         self.loading.set_progress(0, self._loading_total)
         expected = {key for key in positions if key[0] in ("hand", "shiki", "player")}
+        expected |= {("hand", uid) for uid in self._hand_animation_layouts}
         for key in set(self.cards) - expected:
             item = self.cards.pop(key)
-            self._stop_move_animation(item)
+            # 同步过程中不发送 animations_settled，避免重入后清空本批布局。
+            self._stop_move_animation(item, refresh=False)
             self.removeItem(item)
 
         for pi, player in enumerate(game.state.players):
@@ -1958,8 +1991,10 @@ class BattleScene(QGraphicsScene):
                     inputs_open and own and game.state.phase == "battle"
                     and any(option["ok"] for option in usage))
                 item.targetable = False
-                x = positions[key].x() + item.default_size.width() - item.size.width()
-                target_pos = QPointF(x, positions[key].y())
+                card_positions = self._hand_animation_layouts.get(card.uid, positions)
+                position = card_positions[key]
+                x = position.x() + item.default_size.width() - item.size.width()
+                target_pos = QPointF(x, position.y())
                 move_animation = self._move_animations.get(item)
                 if move_animation is not None:
                     move_animation.setEndValue(target_pos)

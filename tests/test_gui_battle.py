@@ -346,8 +346,11 @@ def test_own_hand_display_sort_preserves_acquisition_sequence(qapp, db, view):
 
 
 def test_hand_layout_spacing_and_vertical_anchor(qapp, view):
-    from client.gui.battle_scene import ENEMY_HAND_Y, HAND_SIZE, OWN_HAND_Y, layout_positions
+    from client.gui.battle_scene import (
+        ENEMY_HAND_Y, HAND_SIZE, OWN_HAND_Y, SCENE_HEIGHT, layout_positions,
+    )
 
+    assert SCENE_HEIGHT - OWN_HAND_Y == HAND_SIZE.height() / 2
     start(view, mulligan=False)
     enemy = view.game.state.players[1]
     for count, spacing in ((8, 70), (9, 490 / 8), (12, 490 / 11)):
@@ -4043,8 +4046,12 @@ def test_hand_animation_hides_existing_item_on_return(qapp, view):
 
 
 def test_hand_animation_multiple_draws_are_fifo_and_leave_single_items(qapp, view):
+    from client.gui.battle_scene import OWN_HAND_Y, display_hand, layout_positions
+
     start(view, mulligan=False)
     scene = view.battle_scene
+    owner = view.game.current
+    owner.deck[1].id = owner.deck[0].id  # 同名牌按入手序相邻，便于检查空位
     before = len(view.game.state.timeline)
     view.game.draw_cards(view.viewer, 2)
     entries = view.game.state.timeline[before:]
@@ -4053,6 +4060,13 @@ def test_hand_animation_multiple_draws_are_fifo_and_leave_single_items(qapp, vie
                      pending_entries=entries, play_pending=False)
     first, second = [scene.cards[("hand", event["u"])] for event in events]
     assert not first.isVisible() and not second.isVisible()
+    ordered = display_hand(view.game, view.viewer, view.viewer)
+    assert ordered.index(next(card for card in ordered if card.uid == first.uid)) + 1 == \
+        ordered.index(next(card for card in ordered if card.uid == second.uid))
+    final_first = layout_positions(view.game, view.viewer,
+                                   scene_width=scene.layout_width)[("hand", first.uid)]
+    expected_x = final_first.x() + 70 + first.default_size.width() - first.size.width()
+    assert first.pos() == QPointF(expected_x, OWN_HAND_Y)
 
     for event in events:
         scene.play_visual_event(event)
@@ -4062,9 +4076,10 @@ def test_hand_animation_multiple_draws_are_fifo_and_leave_single_items(qapp, vie
 
     next(iter(scene._move_animations.values())).setCurrentTime(180)
     qapp.processEvents()
-    assert list(scene._move_animations) == [second]
+    assert second in scene._move_animations  # 第二张仅在第一张完成后开始
     assert second.isVisible()
-    next(iter(scene._move_animations.values())).setCurrentTime(180)
+    for animation in list(scene._move_animations.values()):
+        animation.setCurrentTime(180)
     qapp.processEvents()
     assert not scene.visual_busy
     for item in (first, second):
@@ -4073,9 +4088,8 @@ def test_hand_animation_multiple_draws_are_fifo_and_leave_single_items(qapp, vie
                    for candidate in scene.items()) == 1
 
 
-def test_hand_move_animation_uses_latest_layout_target(qapp, view):
-    from client.gui.battle_scene import layout_positions
-
+def test_hand_move_animation_defers_next_draw_layout(qapp, view):
+    """第一张仍在移动时抽到第二张：第一张目标不变，第二张稍后才占用手牌位置。"""
     start(view, mulligan=False)
     scene = view.battle_scene
     before = len(view.game.state.timeline)
@@ -4087,13 +4101,13 @@ def test_hand_move_animation_uses_latest_layout_target(qapp, view):
     item = scene.cards[("hand", event["u"])]
     scene.play_visual_event(event)
     animation = scene._move_animations[item]
+    expected = QPointF(animation.endValue())
 
+    before = len(view.game.state.timeline)
     view.game.draw_cards(view.viewer, 1)
+    entries = view.game.state.timeline[before:]
     scene.sync_state(view.game, view.viewer, {}, True,
-                     pending_entries=[], play_pending=False)
-    expected = layout_positions(view.game, view.viewer,
-                                scene_width=scene.layout_width)[("hand", item.uid)]
-    expected += QPointF(item.default_size.width() - item.size.width(), 0)
+                     pending_entries=entries, play_pending=False)
     assert animation.endValue() == expected
     animation.setCurrentTime(180)
     qapp.processEvents()

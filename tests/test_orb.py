@@ -324,6 +324,32 @@ def test_level_up_lowest_pool_and_overflow(make_game, db):
     assert pa.shikigami[2].level == 2                  # 未升级
 
 
+def test_level_up_lowest_pool_includes_defeated_transformed(make_game, db):
+    """百闻一得：气绝/变形不改变目标资格；唯一最低等级者即使是气绝变形物也可升级。"""
+    db.cards[MINGDENG] = F.card(MINGDENG, shikigami=SID, token=True)
+    db.cards[LEVEL_SPELL] = F.card(
+        LEVEL_SPELL, shikigami=SID, level=1, token=True,
+        play_condition={"hand_has": MINGDENG},
+        target=T(kind="choose", pool="friendly_lowest_level"),
+        steps=[F.Step(op="discard", card_id=MINGDENG, count=1),
+               F.Step(op="level_up", amount=1, overflow_draw=True)])
+    from core import targets as targets_mod
+    g, pa, _ = _game(make_game)
+    for i, level in enumerate([2, 2, 2, 1]):
+        pa.shikigami[i].level = level
+    target = pa.shikigami[3]
+    target.id = 100102
+    target.defeated = True
+
+    assert targets_mod.pool_refs(g, "friendly_lowest_level", 0) == [
+        Ref(player=0, shikigami=3)]
+    give(g, 0, MINGDENG)
+    g.apply({"op": "play_card", "uid": give(g, 0, LEVEL_SPELL).uid,
+             "target": Ref(player=0, shikigami=3).model_dump()})
+    assert target.level == 2
+    assert target.defeated
+
+
 # ---------- 鬼火变化事件与响应通道（月食类合成卡；月食本身不入数据） ----------
 
 ECLIPSE = 10010167            # 假月食：敌方鬼火变为 1 时响应清空敌方鬼火

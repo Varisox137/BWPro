@@ -667,9 +667,14 @@ class HotseatView(QWidget):
         if self._handoff_waiting:
             self._enqueue_timeline()
             pending = self.game.state.pending_choice
-            if pending is not None and pending["player"] == self.battle_scene.viewer:
+            owns_choice = (pending is not None
+                           and pending["player"] == self.battle_scene.viewer)
+            if owns_choice:
                 self._sync_pending_choice()
-            elif not self.battle_scene.visual_busy:
+            else:
+                # 作答已结束时不等动画播完，立即关闭已禁用的占卜/选择弹窗。
+                self._close_choice_dialog()
+            if not owns_choice and not self.battle_scene.visual_busy:
                 self._begin_handoff()
             return
         if self._handoff_pending:

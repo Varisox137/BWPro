@@ -265,7 +265,7 @@
 | 01 明灯 | ✅ | [瞬发] gain_orb 1；凤凰火/青行灯协战与青行灯基础能力的产物 |
 | 02 青灯夜谈 | ✅ | **pending_choice 结算中交互选择**机制（GameState.pending_choice + choose 指令 + _suspended 内存态续点）：deck_top_pick 次数={orb: true}（1+剩余鬼火，0 火仍执行基础 1 次），**clear_orb 先清火再执行、次数按清空前取值**（全卡盘点(1)）；联机 sanitize 对非选择方抹除 options；text 按 raw 无"洗牌库"——调度/牌库拿牌隐含检索洗牌（维护者答复(8)），引擎 deck_top_pick 固定洗牌为正确行为 |
 | 03 幽光之火 | ✅ | 形态 4/5：20191212 触发改"对敌方牌手造成战斗伤害时"——on_player_damaged {player: opponent, source_shikigami: self, kind: combat} → generate 明灯 |
-| 04 百闻一得 | ✅ | **play_condition {hand_has: 明灯}**（有明灯才能用，全卡盘点(2)）；discard card_id 精确弃明灯（步级 condition hand_has——执行时无明灯不弃不升级不抽牌）；level_up 步挂步级 **memo_ge 键**（memo.discarded_count ≥1 才执行，全卡盘点(2) 新条件键）；friendly_lowest_level 新池（并列全入池由使用者选择，答复 7）；level_up 新 op 不走升级次数，满 3 级 overflow_draw 改抽 1 |
+| 04 百闻一得 | ✅ | **play_condition {hand_has: 明灯}**（有明灯才能用，全卡盘点(2)）；discard card_id 精确弃明灯（步级 condition hand_has——执行时无明灯不弃不升级不抽牌）；level_up 步挂步级 **memo_ge 键**（memo.discarded_count ≥1 才执行，全卡盘点(2) 新条件键）；friendly_lowest_level 新池（并列全入池由使用者选择，气绝/变形不影响资格，答复 7）；level_up 新 op 不走升级次数，满 3 级 overflow_draw 改抽 1 |
 | 05 百物语之火 | ✅ | 形态 4/5：on_turn_end {player: self} → gain_orb 1 |
 | 06 不灭之火 | ✅ | 形态 4/5：on_form_destroyed {target_shikigami: self, orb_ge: 1, **reason: defeat**}（全卡盘点(3)：仅气绝/被消灭触发返场，**被替换不再触发**；裁决"气绝者移动回准备区不执行"未实现——复活仍回准备区，已报备）→ consume_orb 1 → revive（气绝先复活）→ reattach_form 新 op（墓地同一实例重新结附，不生成新牌，答复 6） |
 | 07 吸魂灯 | ✅ | repeat op（次数={orb: true}，1+剩余鬼火，0 火仍执行基础 1 次；**clear_orb 先清火再执行、次数按清空前取值**，全卡盘点(1)）：20191212 投射 5→4 ×鬼火，独立求值 |
@@ -312,7 +312,7 @@
 | 03 丰实 | ✅ | id 按 raw 卡序重排（原 04）：形态 3/7：进场与 on_turn_start {player: self} → heal 3，friendly_injured 池 + TargetSpec {random: 1} 键（rng.sample，repeat 每轮重解析重随机） |
 | 04 桃之夭夭 | ✅ | id 按 raw 卡序重排（原 03）：cost 0 + keywords [inspire]（鼓舞关键字登记）；basic_boost +2/+2 出击加成 |
 | 05 桃语春风 | ✅ | choose friendly_defeated 新池 revive + grant_keyword haste（迅捷天然一次性类别） |
-| 06 盛开 | ✅ | 形态 4/9：进场与 on_turn_start → repeat 3 × heal 2（friendly_injured + random 1） |
+| 06 盛开 | ✅ | 形态 4/9：进场与 on_turn_start → interleaved 3 × heal 2（friendly_injured + random 1；每轮治疗触发的赋益先结算再进入下一轮，同次 +2/+2 共用一个刷新组） |
 | 07 桃华灼灼 | ✅ | 20191212 回退去"全员[迅捷]"：conditional_keywords {keyword: fast, if_alive: true}（未气绝得[瞬发]）+ playable_when_defeated；revive friendly_defeated 全体 |
 | 08 觉醒·桃花妖 | ✅ | 20191212 回退去使用效果（原"为一个角色恢复5生命"）：+2/+1；同基础两 trigger 改 perm +2/+2 |
 | 21 繁花似锦 | ✅ | 协战本体（桃花妖&樱花妖，options=[10011951, 10040351]），随 raw 补文本入库 |

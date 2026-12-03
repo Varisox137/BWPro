@@ -1,31 +1,80 @@
 """横向卡牌弹窗共用的空白拖动平移容器。"""
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QPoint, Qt
-from PySide6.QtWidgets import QScrollArea
+from PySide6.QtCore import QEvent, QPoint, QRect, Qt
+from PySide6.QtWidgets import QAbstractButton, QFrame, QLabel, QScrollArea, QWidget
 
 
 class PanScrollArea(QScrollArea):
-    """隐藏水平滚动条，以内容空白处的左右拖动代替。"""
+    """隐藏水平滚动条，以卡图透明区及内容空白处的左右拖动代替。"""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setFrameShape(QFrame.StyledPanel)
+        self.setStyleSheet(
+            "QScrollArea { border: 1px solid palette(mid); border-radius: 8px; }"
+            "QScrollArea > QWidget#qt_scrollarea_viewport { background: transparent; }")
         self._pan_origin: QPoint | None = None
         self._pan_value = 0
         self.viewport().installEventFilter(self)
 
+    def _watch_widget(self, widget: QWidget) -> None:
+        widget.installEventFilter(self)
+        for child in widget.findChildren(QWidget):
+            child.installEventFilter(self)
+
     def setWidget(self, widget) -> None:
         super().setWidget(widget)
         if widget is not None:
-            widget.installEventFilter(self)
+            layout = widget.layout()
+            if layout is not None:
+                margins = layout.contentsMargins()
+                layout.setContentsMargins(margins.left(), max(10, margins.top()),
+                                          margins.right(), max(10, margins.bottom()))
+            self._watch_widget(widget)
+
+    @staticmethod
+    def _art_label(widget, content: QWidget):
+        """找到点击处所属卡图的 QLabel；CardWidget 用鸭类型避免循环导入。"""
+        current = widget
+        while current is not None and current is not content:
+            if isinstance(current, QLabel) and not current.pixmap().isNull():
+                return current
+            label = getattr(current, "art_label", None)
+            if isinstance(label, QLabel) and not label.pixmap().isNull():
+                return label
+            current = current.parentWidget()
+        return None
 
     def _blank_at(self, global_pos: QPoint) -> bool:
         content = self.widget()
         if content is None:
             return True
         local = content.mapFromGlobal(global_pos)
-        return not content.rect().contains(local) or content.childAt(local) is None
+        if not content.rect().contains(local):
+            return True
+        child = content.childAt(local)
+        if child is None:
+            return True
+        if isinstance(child, QAbstractButton):
+            return False
+        label = self._art_label(child, content)
+        if label is None:
+            return False
+        point = label.mapFromGlobal(global_pos)
+        pixmap = label.pixmap()
+        rect = QRect((label.width() - pixmap.width()) // 2,
+                     (label.height() - pixmap.height()) // 2,
+                     pixmap.width(), pixmap.height())
+        if not rect.contains(point):
+            return True
+        image = pixmap.toImage()
+        x = min(image.width() - 1,
+                max(0, int((point.x() - rect.x()) * image.width() / pixmap.width())))
+        y = min(image.height() - 1,
+                max(0, int((point.y() - rect.y()) * image.height() / pixmap.height())))
+        return image.pixelColor(x, y).alpha() == 0
 
     def begin_pan(self, global_pos: QPoint) -> None:
         self._pan_origin = QPoint(global_pos)
@@ -41,7 +90,11 @@ class PanScrollArea(QScrollArea):
         self._pan_origin = None
 
     def eventFilter(self, watched, event) -> bool:
-        if event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.LeftButton:
+        if event.type() == QEvent.Type.ChildAdded:
+            child = event.child()
+            if isinstance(child, QWidget):
+                self._watch_widget(child)
+        elif event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.LeftButton:
             pos = event.globalPosition().toPoint()
             if self._blank_at(pos):
                 self.begin_pan(pos)

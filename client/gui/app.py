@@ -401,15 +401,18 @@ class MainWindow(QMainWindow):
         save_gui_settings({"last_started_version": update.VERSION})
 
     def closeEvent(self, event):
-        self._finish_prewarm()
         page = self.stack.currentWidget()
-        for hook_name in ("return_to_menu", "leave_to_menu"):
-            hook = getattr(page, hook_name, None)
-            if callable(hook):
-                if hook() is False:
-                    event.ignore()
-                    return
-                break
+        battle = getattr(page, "battle", page) if self.in_battle() else None
+        game = getattr(battle, "game", None)
+        battle_live = (event.spontaneous() and battle is not None and game is not None
+                       and game.state.winner is None
+                       and not getattr(battle, "_game_over", False))
+        if battle_live:
+            answer = ask_confirmation(self, "关闭窗口", "对局正在进行中，是否确认关闭窗口？")
+            if answer != QMessageBox.Yes:
+                event.ignore()
+                return
+        self._finish_prewarm()
         self._update_closed = True
         self._update_generation += 1
         if self._update_cancel is not None:

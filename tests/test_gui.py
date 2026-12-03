@@ -87,6 +87,48 @@ def test_settings_show_shared_version_and_manual_update_entry(qapp, db, tmp_path
     win.close()
 
 
+def test_window_close_only_confirms_live_battle(qapp, db, tmp_path, monkeypatch):
+    """窗口关闭不复用返回主菜单；非对局直接关闭，对局中可取消或确认关闭。"""
+    from PySide6.QtGui import QCloseEvent
+    from PySide6.QtWidgets import QMessageBox
+
+    win = MainWindow(db=db, store_path=tmp_path / "decks.json")
+    monkeypatch.setattr("client.gui.app.ask_confirmation",
+                        lambda *_args: pytest.fail("非对局关闭不得弹窗"))
+    event = QCloseEvent()
+    monkeypatch.setattr(event, "spontaneous", lambda: True)
+    win.closeEvent(event)
+    assert event.isAccepted()
+    win.deleteLater()
+
+    win = MainWindow(db=db, store_path=tmp_path / "decks.json")
+    players = [("玩家A", list(F.TEAM), F.deck_of(*F.TEAM)),
+               ("玩家B", list(F.TEAM), F.deck_of(*F.TEAM))]
+    win.pages["hotseat"].start_game(*players, mulligan=False)
+    win.go("hotseat")
+    monkeypatch.setattr(win.pages["hotseat"], "return_to_menu",
+                        lambda: pytest.fail("关闭窗口不得复用返回主菜单"))
+    questions = []
+    answers = iter((QMessageBox.No, QMessageBox.Yes))
+
+    def confirm(*args):
+        questions.append(args)
+        return next(answers)
+
+    monkeypatch.setattr("client.gui.app.ask_confirmation", confirm)
+    event = QCloseEvent()
+    monkeypatch.setattr(event, "spontaneous", lambda: True)
+    win.closeEvent(event)
+    assert not event.isAccepted()
+    assert win.pages["hotseat"].game is not None
+    assert questions[0][1:] == ("关闭窗口", "对局正在进行中，是否确认关闭窗口？")
+    event = QCloseEvent()
+    monkeypatch.setattr(event, "spontaneous", lambda: True)
+    win.closeEvent(event)
+    assert event.isAccepted()
+    win.deleteLater()
+
+
 class ImmediateThread:
     def __init__(self, *, target, daemon):
         self.target = target
