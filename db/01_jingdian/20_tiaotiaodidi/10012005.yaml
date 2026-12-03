@@ -23,3 +23,23 @@ versions:
                target: {kind: self}}
             - {op: buff_health, amount: 1, perm: true, target: {kind: self}}
       text: "[觉醒]：{当跳跳弟弟受到伤害时，获得等量的破甲并永久获得1生命。}"
+    - date: 20210330
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1   # +1/+3：永久身材增益，"觉醒后"延时时机之后授予
+      awaken_health: 3
+      rarity: SR
+      level: 2
+      effects: {steps: []}
+      abilities:
+        # [觉醒]：{当跳跳弟弟受到伤害时，获得等量的破甲并永久获得1生命}
+        # （基础能力 + 永久 1 生命，同一 on_damage 触发两步；替换非叠加）。
+        # victim_dying: false（全卡盘点(2)）：致死伤害使跳跳弟弟濒死（生命≤0）时不发——
+        # "若跳跳弟弟生命>0"门控，不错误地永久 +1 生命
+        - when: on_damage
+          condition: {victim_shikigami: self, victim_dying: false}
+          steps:
+            - {op: gain_shield, amount: {event: amount}, kind: fragile,
+               target: {kind: self}}
+            - {op: buff_health, amount: 1, perm: true, target: {kind: self}}
+      text: "[觉醒]：{当跳跳弟弟受到伤害时，获得等量的破甲并永久获得1生命。}"

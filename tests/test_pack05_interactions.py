@@ -91,8 +91,9 @@ def test_defeated_actionable_uses_original_cards_and_assaults(real_game):
 
     assert card in player.graveyard
     assert spirit.id == 10050199
-    assert spirit.eff_power == 3
-    assert enemy.health == old_health - 3
+    # 20210107 基础力量 2→1，切腹的本局光环再 +1。
+    assert spirit.eff_power == 2
+    assert enemy.health == old_health - 2
 
 
 def test_defeated_actionable_is_not_normal_target_and_cannot_block_projectile(real_game):

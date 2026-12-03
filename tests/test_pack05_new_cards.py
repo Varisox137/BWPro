@@ -124,7 +124,7 @@ def test_coin_form_direct_attacks_only_once_per_turn(real_game):
     _play(game, COIN)
 
     assert game.history.count("on_before_battle_prep") == battles + 1
-    assert enemy.health == 26
+    assert enemy.health == 27  # 20210107：生财有术形态力量 4→3
 
 
 def test_coin_empowers_hand_combat_and_immunity(real_game):

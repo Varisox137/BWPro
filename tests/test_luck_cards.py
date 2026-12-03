@@ -346,14 +346,14 @@ def test_luck_success_insert_effects_precede_next_independent_roll(gdb, monkeypa
 
 
 def test_dice_six_ge_enhance_merges_buff(gdb):
-    """送祝福增强（dice_six_ge:3）：合并为一次性 +3/+3；不足为 +1/+1，均不抽牌。"""
+    """送祝福 20210330 增强：一次性 +3/+3 并获[迅捷]；不足为 +1/+1，均不抽牌。"""
     g, pa, pb = _game(gdb, ST_TEAM)
     pa.ext["dice_six_count"] = 3
     s = pa.shikigami[IDX]
     hand_before = len(pa.hand)
     play(g, 0, SONGZHUFU, target=Ref(player=0, shikigami=IDX))
     assert s.temp_power == 3 and s.temp_health == 3
-    assert "haste" not in s.keywords and "haste" not in s.one_shot_keywords
+    assert "haste" in s.one_shot_keywords
     assert len(pa.hand) == hand_before         # give+打出抵消，无额外抽牌
     g2, pa2, pb2 = _game(gdb, ST_TEAM)
     s2 = pa2.shikigami[IDX]

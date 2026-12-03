@@ -6,6 +6,18 @@ versions:
     - date: 20201224  # 发布日期
       card_type: spell
       subtype: awaken
+      awaken_power: 2
+      awaken_health: 0
+      rarity: SSR
+      level: 3
+      keywords: [no_revive, permanent_haste]
+      effects:
+        steps:
+          - {op: destroy, target: {kind: self}}
+      text: "使自己气绝。[觉醒]：{武士之灵不能复活。永远具有[迅捷]。}"
+    - date: 20210330
+      card_type: spell
+      subtype: awaken
       awaken_power: 3
       awaken_health: 0
       rarity: SSR

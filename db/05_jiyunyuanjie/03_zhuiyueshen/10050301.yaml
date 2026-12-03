@@ -12,3 +12,13 @@ versions:
           - {op: divine, count: 2, side: self}
           - {op: gain_orb, amount: 1}
       text: "[占卜2]，获得1点鬼火。"
+    - date: 20210204
+      card_type: spell
+      rarity: R
+      level: 1
+      effects:
+        steps:
+          - {op: divine, count: 2, side: self}
+          - {op: gain_orb, amount: 1}
+          - {op: attach_invocation, name: 宵月, target: {kind: self}}
+      text: "[占卜2]，获得1点鬼火，为追月神结附‘宵月’。"

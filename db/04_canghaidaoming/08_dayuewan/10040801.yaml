@@ -13,3 +13,17 @@ versions:
           # 将八尺琼曲玉结附于大岳丸（战斗牌效果步 target self = 攻击者本体）
           - {op: attach_invocation, name: 八尺琼曲玉, target: {kind: self}}
       text: "[贯通]。将‘八尺琼曲玉’结附于大岳丸。"
+    - date: 20210330
+      card_type: combat
+      rarity: R
+      level: 1
+      keywords: [piercing]
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+      temp_grants:
+        - when: on_player_damaged
+          condition: {source_shikigami: self, player: opponent}
+          steps:
+            - {op: attach_invocation, name: 八尺琼曲玉, target: {kind: self}}
+      text: "[贯通]。对敌方牌手造成伤害时，将八尺琼曲玉结附于大岳丸。"

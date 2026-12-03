@@ -14,3 +14,13 @@ versions:
       effects:
         steps: []
       text: "你可以将牌库顶的牌视同手牌使用。当你以此法使用牌时，你受到2点伤害。你牌库顶等级为1的牌不消耗鬼火。"
+    - date: 20210330
+      card_type: field
+      rarity: SSR
+      level: 3
+      intensity: 10
+      field_keywords: [deck_top_play]
+      effects:
+        steps:
+          - {op: divine, count: 2, side: self}
+      text: "使用此牌时[占卜2]。你可以将牌库顶的牌视同手牌使用。当你以此法使用牌时，你受到2点伤害。你牌库顶等级为1的牌不消耗鬼火。"

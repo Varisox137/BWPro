@@ -29,3 +29,15 @@ versions:
           - {op: card_aura, shikigami: self, card_type: combat,
              power_ext: lianmo_used_game, shield_ext: lianmo_used_game, scope: form}
       text: "[增强]：{本局游戏你每使用过一张‘心身炼磨’，犬神的战斗牌便额外获得+1力量与+1护甲。}"
+    - date: 20210330
+      card_type: form
+      rarity: R
+      level: 2
+      form_power: 3
+      form_health: 5
+      effects:
+        # 同上，记账卡为'心身炼磨'（tags lianmo 记于心身炼磨）
+        steps:
+          - {op: card_aura, shikigami: self, card_type: combat,
+             power_ext: lianmo_used_game, shield_ext: lianmo_used_game, scope: form}
+      text: "[增强]：{本局游戏你每使用过一张‘心身炼磨’，犬神的战斗牌便额外获得+1力量与+1护甲。}"

@@ -514,7 +514,7 @@ def test_burst_hunt_combat_can_target_bench(real_game, gdb):
     assert player.shikigami[0].energy == 0
 
 
-def test_awaken_renames_all_copies_and_reduces_switch_cost(real_game, gdb):
+def test_awaken_renames_all_copies_and_switch_cost(real_game, gdb):
     game, player, _ = _game(real_game, gdb, BLACK)
     other = F.give(game, 0, 10050905)
     played = _play(game, 10050905)
@@ -522,7 +522,7 @@ def test_awaken_renames_all_copies_and_reduces_switch_cost(real_game, gdb):
     assert player.ext["card_transforms"][10050905] == 10050951
     spirit = player.shikigami[0]
     assert spirit.awakened == 10050905
-    spirit.energy = 1
+    spirit.energy = 2  # 20210304：觉醒切换消耗 1→2 能量
     spirit.health = 0
     game.check_defeated(SELF)
     game._drain_queue()

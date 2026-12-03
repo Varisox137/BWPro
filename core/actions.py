@@ -3700,8 +3700,17 @@ def revive(game, ctx, *, targets: list[Ref]) -> None:
 
 
 @action("reconcile_defeated_snapshot")
-def reconcile_defeated_snapshot(game, ctx, *, targets: list[Ref]) -> None:
-    """消灭上一半回合开始已气绝者，复活当时未气绝者；0 级未出战除外。"""
+def reconcile_defeated_snapshot(game, ctx, *, targets: list[Ref],
+                                destroy_side: str = "any", revive_side: str = "any") -> None:
+    """按上一半回合开始快照消灭/复活；side 可为 any/friendly/enemy，0 级未出战除外。"""
+    if destroy_side not in ("any", "friendly", "enemy") \
+            or revive_side not in ("any", "friendly", "enemy"):
+        raise ValueError("reconcile_defeated_snapshot 的 side 须为 any/friendly/enemy")
+
+    def enabled(side: str, player: int) -> bool:
+        return (side == "any" or (side == "friendly" and player == ctx.controller)
+                or (side == "enemy" and player != ctx.controller))
+
     snapshot = game.state.players[ctx.controller].ext.get("prev_turn_start_defeated") or {}
     for pi, p in enumerate(game.state.players):
         for si, s in enumerate(p.shikigami):
@@ -3709,10 +3718,10 @@ def reconcile_defeated_snapshot(game, ctx, *, targets: list[Ref]) -> None:
                 continue
             ref = Ref(player=pi, shikigami=si)
             if snapshot[f"{pi}:{si}"]:
-                if s.in_play and not s.dying:
+                if enabled(destroy_side, pi) and s.in_play and not s.dying:
                     s.health = 0
                     game.check_defeated(ref, source=ctx.source, reason="消灭")
-            elif s.defeated:
+            elif enabled(revive_side, pi) and s.defeated:
                 game._revive(p, pi, si, source=ctx.source, reason="effect")
 
 
@@ -3910,8 +3919,9 @@ def coffin_revive(game, ctx, *, targets: list[Ref]) -> None:
     """棺材倒计时归零（棺材实体倒计时能力块的唯一 step）：移除棺材，原式神按
     正常复活进场（基础身材满血、非快照——快照为气绝结算完成后状态，即正常
     复活 baseline）；原式神属跳跳家族（棺材 def 扩展字段 coffin_assault 的
-    id 列表：跳跳哥哥/跳跳妹妹/跳跳弟弟）则立刻发动攻击，本次战斗获得[不屈]
-    （next_battle_keywords 挂账通道，战斗开始授予、终止点移除）。
+    id 列表：跳跳哥哥/跳跳妹妹/跳跳弟弟）则立刻发动攻击。20210330 起
+    coffin_assault_immunity=True 改为本次战斗免疫战斗伤害，旧版仍获得[不屈]；
+    分别走 next_battle_immunities/next_battle_keywords 挂账通道。
 
     目标不是棺材（无 coffin_origin）为空操作。复活走 _revive 完整流程
     （回满生命/能力重新进场/on_shikigami_revived reason="棺材"）。
@@ -3935,10 +3945,16 @@ def coffin_revive(game, ctx, *, targets: list[Ref]) -> None:
         game._revive(p, ref.player, i, source=ctx.source, reason="棺材")
         family = getattr(d, "coffin_assault", None) or ()
         if original.id in family and original.in_play:
-            game._log(f"{game.db.shikigami[original.id].name} 立刻发动攻击"
-                      f"（本次战斗获得[不屈]）")
-            original.ext.setdefault("next_battle_keywords", []).append(
-                {"keyword": "unyielding"})
+            if getattr(d, "coffin_assault_immunity", False):
+                game._log(f"{game.db.shikigami[original.id].name} 立刻发动攻击"
+                          "（本次战斗免疫战斗伤害）")
+                original.ext.setdefault("next_battle_immunities", []).append(
+                    {"kind": "combat_damage"})
+            else:
+                game._log(f"{game.db.shikigami[original.id].name} 立刻发动攻击"
+                          "（本次战斗获得[不屈]）")
+                original.ext.setdefault("next_battle_keywords", []).append(
+                    {"keyword": "unyielding"})
             game._resolve_combat(Ref(player=ref.player, shikigami=i), original,
                                  origin="effect")
 

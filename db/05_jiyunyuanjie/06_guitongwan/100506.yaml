@@ -13,3 +13,18 @@ versions:
         steps:
           - {op: move_deck_top, position: bottom, side: self}
       text: "己方回合开始时，若你牌库顶的牌不是鬼童丸的牌，将该牌置入牌库底。"
+    - date: 20210330
+      faction: 紫岩
+      power: 2
+      health: 6
+      ability:
+        when: on_turn_start
+        condition: {player: self, deck_top_belongs_to: self}
+        steps:
+          - {op: buff_power, amount: 1, scope: turn, target: {kind: self}}
+      abilities:
+        - when: on_turn_start
+          condition: {player: self, deck_top_not_belongs_to: self}
+          steps:
+            - {op: move_deck_top, position: bottom, side: self}
+      text: "己方回合开始时，若你牌库顶牌是鬼童丸的牌，鬼童丸本回合获得1力量，否则将该牌置入牌库底。"

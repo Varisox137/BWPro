@@ -16,3 +16,16 @@ versions:
           - {op: buff_power, amount: 2, condition: {dice_six_ge: 3}}
           - {op: buff_health, amount: 2, condition: {dice_six_ge: 3}}
       text: "使一个式神获得1力量与1生命。[增强]：{本局游戏若你骰子投出三次6点，该式神额外获得2力量与2生命。}"
+    - date: 20210330
+      card_type: spell
+      rarity: SR
+      level: 1
+      target: {kind: choose, pool: friendly_shikigami}
+      effects:
+        steps:
+          - {op: buff_power, amount: 1}
+          - {op: buff_health, amount: 1}
+          - {op: buff_power, amount: 2, condition: {dice_six_ge: 3}}
+          - {op: buff_health, amount: 2, condition: {dice_six_ge: 3}}
+          - {op: grant_keyword, keyword: haste, condition: {dice_six_ge: 3}}
+      text: "使一个式神获得1力量与1生命。[增强]：{本局游戏若你骰子投出三次6点，该式神额外获得2力量、2生命和[迅捷]。}"

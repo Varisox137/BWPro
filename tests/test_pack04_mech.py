@@ -3384,7 +3384,7 @@ def test_real_invocation_damage_reduce(real_game):
 def test_real_coffin_entity_loaded(gdb):
     """棺材占位实体（10040299）入库：kind=transform 不能攻击 0/3、coffin_assault
     跳跳家族名单、倒计时1 一次型能力块（归零=coffin_revive），text 逐字。"""
-    d = gdb.shikigami[10040299]
+    d = gdb.at_date(20200928).shikigami[10040299]  # 旧版[不屈]；20210330 另见版本回归
     assert d.kind == "transform" and d.no_attack
     assert (d.power, d.health) == (0, 3)
     assert d.coffin_assault == [100402, 100131, 100120]
@@ -3467,10 +3467,10 @@ def test_real_raw_text_updates(gdb):
         "attach_invocation", "inv_bonus_on_kill"]
 
 
-def test_real_piercing_invocation_combat_without_conditional_fast(real_game):
-    """麓鸣·穿自带贯通并结附灵咒；已有场上灵咒也不再触发旧增强瞬发。"""
+def test_real_piercing_invocation_combat_without_conditional_fast(real_game, gdb):
+    """20200928 麓鸣·穿自带贯通并结附灵咒；已有场上灵咒也不触发旧增强瞬发。"""
     team = [100408, 100101, 100102, 100103]
-    g = real_game(team, check_deck=False)
+    g = F.mk_game(gdb.at_date(20200928), team=team, check_deck=False)
     pa, pb = F.battle_setup(g, {0: 1, 1: 1})
     g.attach_invocation("八尺琼曲玉", player=0, target=Ref(player=0, shikigami=1))
     pb.shikigami[1].health = 4
