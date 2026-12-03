@@ -158,26 +158,22 @@ def test_exe_prunes_releases_before_smoke_failure(tmp_path, monkeypatch):
     assert released.with_name(released.name + ".sha256").is_file()
 
 
-def test_prune_releases_keeps_latest_patch_and_five_minor_series(tmp_path):
+def test_prune_releases_keeps_only_current_zip_and_checksum(tmp_path):
     build = importlib.import_module("scripts.build_exe")
-    versions = ("0.1.0", "0.2.0", "0.3.0", "0.3.1", "0.4.1", "0.5.0", "0.6.0")
-    for version in versions:
-        for suffix in ("exe", "zip"):
-            artifact = tmp_path / f"BWPro-v{version}.{suffix}"
-            artifact.write_bytes(version.encode())
-            artifact.with_name(artifact.name + ".sha256").write_text(version, encoding="utf-8")
+    keep = tmp_path / "BWPro-v0.6.0.zip"
+    keep.write_bytes(b"current")
+    keep.with_name(keep.name + ".sha256").write_text("current", encoding="utf-8")
+    for name in ("BWPro-v0.5.0.zip", "BWPro-v0.5.1.zip",
+                 "BWPro-v0.6.0.exe", "BWPro-v0.4.1.exe"):
+        (tmp_path / name).write_bytes(b"old")
+    for name in ("BWPro-v0.5.0.zip.sha256", "BWPro-v0.6.0.exe.sha256",
+                 "orphan.sha256"):
+        (tmp_path / name).write_text("old", encoding="utf-8")
     unrelated = tmp_path / "notes.txt"
     unrelated.write_text("保留", encoding="utf-8")
 
-    build._prune_releases(tmp_path)
+    build._prune_releases(tmp_path, keep)
 
-    for suffix in ("exe", "zip"):
-        assert {path.name for path in tmp_path.glob(f"*.{suffix}")} == {
-            f"BWPro-v0.2.0.{suffix}", f"BWPro-v0.3.1.{suffix}",
-            f"BWPro-v0.4.1.{suffix}", f"BWPro-v0.5.0.{suffix}",
-            f"BWPro-v0.6.0.{suffix}",
-        }
-        assert not (tmp_path / f"BWPro-v0.3.0.{suffix}.sha256").exists()
-        assert not (tmp_path / f"BWPro-v0.1.0.{suffix}.sha256").exists()
-        assert (tmp_path / f"BWPro-v0.3.1.{suffix}.sha256").is_file()
+    assert {path.name for path in tmp_path.iterdir()} == {
+        keep.name, keep.name + ".sha256", "notes.txt"}
     assert unrelated.read_text(encoding="utf-8") == "保留"

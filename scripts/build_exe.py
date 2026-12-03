@@ -26,24 +26,15 @@ from core.version import VERSION  # noqa: E402
 EXE_NAME = f"BWPro-v{VERSION}"
 
 
-def _prune_releases(releases: Path, keep_minor: int = 5) -> None:
-    """每个二级版本只留最新补丁，并且总共只留最近 keep_minor 个二级版本。"""
-    candidates = []
-    for suffix in ("exe", "zip"):
-        for path in releases.glob(f"BWPro-v*.{suffix}"):
-            match = re.fullmatch(rf"BWPro-v(\d+)\.(\d+)\.(\d+)\.{suffix}", path.name)
-            if match:
-                candidates.append((tuple(map(int, match.groups())), path))
-    latest = {}
-    for version, _path in candidates:
-        minor = version[:2]
-        if minor not in latest or version > latest[minor]:
-            latest[minor] = version
-    keep = {latest[minor] for minor in sorted(latest)[-keep_minor:]}
-    for version, path in candidates:
-        if version not in keep:
+def _prune_releases(releases: Path, keep: Path) -> None:
+    """仅保留本次 ZIP 与校验；其他版本和游离 SHA-256 全部清理。"""
+    checksum = keep.with_name(keep.name + ".sha256")
+    for path in releases.iterdir():
+        if path in (keep, checksum):
+            continue
+        if re.fullmatch(r"BWPro-v\d+\.\d+\.\d+\.(?:exe|zip)", path.name) \
+                or path.suffix == ".sha256":
             path.unlink(missing_ok=True)
-            path.with_name(path.name + ".sha256").unlink(missing_ok=True)
 
 
 def _add_data(source: Path, destination: str) -> list[str]:
@@ -135,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     digest = hashlib.sha256(destination.read_bytes()).hexdigest()
     checksum = destination.with_name(destination.name + ".sha256")
     checksum.write_text(f"{digest}  {destination.name}\n", encoding="utf-8", newline="\n")
-    _prune_releases(releases)
+    _prune_releases(releases, destination)
     if not options.no_smoke:
         _smoke_test(built)
     print(f"已输出：{destination}（{destination.stat().st_size / 1024 / 1024:.1f} MB）")
