@@ -174,7 +174,7 @@ class CardWidget(QFrame):
 
     @property
     def frame_axis_ratio(self) -> float:
-        """卡框中线的水平位置；中部最长不透明段可排除顶部等级角标。"""
+        """卡框中线的水平位置；中部横向外沿可排除角标并跨过透明插画区。"""
         if self._display_art is None:
             return 0.5
         image = self._display_art.toImage()
@@ -192,7 +192,7 @@ class CardWidget(QFrame):
                 start = None
         if not runs:
             return 0.5
-        left, right = max(runs, key=lambda run: run[1] - run[0])
+        left, right = runs[0][0], runs[-1][1]
         return (left + right) / (2 * image.width())
 
     def _request_art(self):

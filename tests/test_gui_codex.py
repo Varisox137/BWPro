@@ -208,6 +208,28 @@ def test_codex_cards_share_height_and_frame_axis_spacing(qapp, view, monkeypatch
     assert max(spacings) - min(spacings) <= 1
 
 
+def test_card_frame_axis_spans_transparent_center(qapp, db, monkeypatch):
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QImage, QPainter, QPixmap
+    from client.gui.widgets import CardWidget
+
+    image = QImage(100, 200, QImage.Format_ARGB32)
+    image.fill(Qt.transparent)
+    painter = QPainter(image)
+    painter.fillRect(QRect(10, 0, 4, 200), Qt.white)
+    painter.fillRect(QRect(86, 0, 4, 200), Qt.white)
+    painter.fillRect(QRect(0, 5, 12, 20), Qt.white)  # 等级角标不参与卡框中线
+    painter.end()
+    monkeypatch.setattr("client.gui.widgets.card_pixmap",
+                        lambda *_args, **_kwargs: QPixmap.fromImage(image))
+    widget = CardWidget(db.shikigami[100101], db=db)
+    try:
+        assert widget.frame_axis_ratio == pytest.approx(0.5)
+    finally:
+        widget.close()
+        widget.deleteLater()
+
+
 def test_derived_card_pages_and_group_navigation(qapp, real_view, monkeypatch):
     view = real_view
     view.select_shikigami(100121)
