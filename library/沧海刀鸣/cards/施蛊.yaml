@@ -6,3 +6,8 @@ description: '[[弹回]]。使一个敌方式神结附一个「[[蛊蚀]]」。'
 shikigami: 巫蛊师
 version_date: '20200928'
 id: '10041001'
+artwork:
+  images:
+  - path: 10041001.png
+    scale: 0.747
+    offset_y: -87
