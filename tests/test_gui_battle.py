@@ -289,7 +289,7 @@ def test_scene_hand_order_reveal_and_overlay(qapp, view):
     assert all(item.cdef is None and item.payload is None for item in
                (enemy_items[0], *enemy_items[2:]))
     assert enemy_items[0].zValue() > scene.cards[("shiki", 1, 0)].zValue()
-    assert scene.cards[("hand", own.hand[0].uid)].boundingRect().height() <= 170
+    assert scene.cards[("hand", own.hand[0].uid)].boundingRect().height() == 256
 
 
 def test_nightmare_snapshot_cleared_after_damage(qapp, view):
@@ -345,8 +345,8 @@ def test_own_hand_display_sort_preserves_acquisition_sequence(qapp, db, view):
     assert {card.uid: card.hand_seq for card in own.hand} == original_sequences
 
 
-def test_hand_layout_spacing_and_half_height(qapp, view):
-    from client.gui.battle_scene import HAND_SIZE, layout_positions
+def test_hand_layout_spacing_and_vertical_anchor(qapp, view):
+    from client.gui.battle_scene import ENEMY_HAND_Y, HAND_SIZE, OWN_HAND_Y, layout_positions
 
     start(view, mulligan=False)
     enemy = view.game.state.players[1]
@@ -358,16 +358,17 @@ def test_hand_layout_spacing_and_half_height(qapp, view):
         assert [points[i + 1].x() - points[i].x() for i in range(count - 1)] == pytest.approx(
             [spacing] * (count - 1))
         assert points[-1].x() + HAND_SIZE.width() == 1588
-        assert points[-1].x() - points[0].x() + HAND_SIZE.width() == 600
-        assert all(point.y() == -78 for point in points)
+        assert points[-1].x() - points[0].x() + HAND_SIZE.width() == pytest.approx(
+            spacing * (count - 1) + HAND_SIZE.width())
+        assert all(point.y() == ENEMY_HAND_Y for point in points)
 
     own_points = [layout_positions(view.game, view.viewer)[("hand", card.uid)]
                   for card in view.game.state.players[0].hand]
-    assert all(point.y() == 822 for point in own_points)
+    assert all(point.y() == OWN_HAND_Y for point in own_points)
     view.game.state.phase = "mulligan"
     mulligan_points = [layout_positions(view.game, view.viewer)[("hand", card.uid)]
                        for card in view.game.state.players[0].hand]
-    assert all(point.y() == 822 for point in mulligan_points)
+    assert all(point.y() == OWN_HAND_Y for point in mulligan_points)
 
 
 def test_hand_layout_shifts_shikigami_slots_left(qapp, view):
@@ -987,7 +988,7 @@ def test_card_detail_hides_deck_builder_copy_count(qapp, view, monkeypatch):
 def test_scene_card_art_preserves_ratio_and_visible_outer_margins(qapp, view):
     start(view, mulligan=False)
     scene = view.battle_scene
-    for key, max_size in ((("hand", view.game.current.hand[0].uid), (110, 156)),
+    for key, max_size in ((("hand", view.game.current.hand[0].uid), (180, 256)),
                           (("shiki", 0, 0), (148, 210))):
         item = scene.cards[key]
         pixmap = item.pixmap
@@ -1000,6 +1001,20 @@ def test_scene_card_art_preserves_ratio_and_visible_outer_margins(qapp, view):
     own_hand = max((item for key, item in scene.cards.items()
                     if key[0] == "hand" and item.player == 0), key=lambda item: item.x())
     assert own_hand.x() + own_hand.size.width() == 1588
+
+
+def test_hand_drag_ghost_uses_quarter_native_height(qapp, view):
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    item = scene.cards[("hand", view.game.current.hand[0].uid)]
+    assert item.size.height() == 256
+    item.playable = True
+    origin = item.scenePos()
+    scene.drag_controller.press(item, origin)
+    scene.drag_controller.move(origin + QPointF(180, -90))
+    assert scene.drag_controller.drag_ghost is not None
+    assert scene.drag_controller.drag_ghost.boundingRect().height() == pytest.approx(128)
+    scene.drag_controller.cancel()
 
 
 def test_scene_card_art_geometry_change_is_notified(qapp, view, monkeypatch):
@@ -1637,10 +1652,10 @@ def test_scene_native_render_heights(qapp, view, monkeypatch):
     monkeypatch.setattr(battle_scene, "entity_pixmap",
                         lambda _shiki, _db, **kwargs: heights.append(("entity", kwargs.get("height"))))
     start(view)
-    assert ("card", 156) in heights and ("entity", 210) in heights
+    assert ("card", 256) in heights and ("entity", 210) in heights
     heights.clear()
     start(view, mulligan=False)
-    assert ("card", 156) in heights and ("entity", 210) in heights
+    assert ("card", 256) in heights and ("entity", 210) in heights
 
 
 def test_scene_card_art_receives_runtime_display(qapp, db, view, monkeypatch):
@@ -1952,11 +1967,14 @@ def test_mulligan_dialog_width_grows_to_five_cards_then_scrolls(qapp, view):
 
 
 def test_initial_mulligan_uses_dialog_without_activating_scene_hand(qapp, view):
+    from client.gui.battle_scene import HAND_SIZE, OWN_HAND_Y
+
     start(view)
     scene = view.battle_scene
     items = scene_items(view, "hand", player=0)
     assert view.choice_dialog is not None
-    assert all(item.y() == 822 and item.default_size.width() == 110 for item in items)
+    assert all(item.y() == OWN_HAND_Y and item.default_size.width() == HAND_SIZE.width()
+               for item in items)
     assert all(not item.playable for item in items)
     assert not scene.focus_overlay.isVisible()
     assert view.order_label.text() == "己方先手"
@@ -2932,7 +2950,7 @@ def test_player_detail_fields_abilities_scroll_and_card_click(qapp, view, monkey
     assert dialog.scroll_area.horizontalScrollBar().maximum() == 0
     dialog.resize(640, 700)
     qapp.processEvents()
-    assert dialog.scroll_area.horizontalScrollBarPolicy() == Qt.ScrollBarAsNeeded
+    assert dialog.scroll_area.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
     assert dialog.scroll_area.verticalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
     assert dialog.scroll_area.horizontalScrollBar().maximum() > 0
     dialog.close()
@@ -3233,6 +3251,7 @@ def test_field_summon_choice_dialog_horizontal_cards_click_closes(qapp, db, view
     qapp.processEvents()
     assert scroll.widget().sizeHint().width() > scroll.viewport().width()
     assert scroll.horizontalScrollBar().maximum() > 0
+    assert scroll.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
 
     choice = dialog.option_view
     for option_id in option_ids:
@@ -3259,7 +3278,7 @@ def test_field_summon_choice_dialog_horizontal_cards_click_closes(qapp, db, view
     required_view_height = (
         selected_card.height() + selected_button.height() + column_layout.spacing()
         + content_margins.top() + content_margins.bottom()
-        + 2 * choice.frameWidth() + scrollbar.sizeHint().height()
+        + 2 * choice.frameWidth()
     )
     assert choice.minimumHeight() >= required_view_height
     dialog_layout = dialog.layout()
@@ -3889,17 +3908,22 @@ def test_card_use_animation_for_both_players_is_nonblocking_and_cleans_up(qapp, 
 
 
 def test_card_use_animation_without_cache_uses_hand_layout_anchor(qapp, view):
+    from client.gui.battle_scene import ENEMY_HAND_Y, HAND_SIZE, OWN_HAND_Y
+
     start(view, mulligan=False)
     scene = view.battle_scene
     scene._hand_animation_cache.clear()
     cards = [view.game.state.players[pi].hand[0] for pi in (0, 1)]
+    source_x = scene.layout_width - HAND_SIZE.width() - 1
     for pi, card in enumerate(cards):
         scene.animate_card_use(card.uid, card.id, pi)
-    assert [item.pos() for item in scene._card_use_items.values()] == [QPointF(1489, 822)]
+    assert [item.pos() for item in scene._card_use_items.values()] == [
+        QPointF(source_x, OWN_HAND_Y)]
     animation = scene._card_use_animations[0]
     animation.setCurrentTime(animation.duration())
     qapp.processEvents()
-    assert [item.pos() for item in scene._card_use_items.values()] == [QPointF(1489, -78)]
+    assert [item.pos() for item in scene._card_use_items.values()] == [
+        QPointF(source_x, ENEMY_HAND_Y)]
 
 
 def test_enemy_card_use_animation_paints_card_back_before_flip(qapp, view):
@@ -4370,7 +4394,7 @@ def test_right_click_opens_public_details_without_actions(qapp, view, monkeypatc
 
 
 def test_battle_controls_keep_hand_padding_and_turn_position(qapp, view):
-    from client.gui.battle_scene import SCENE_WIDTH, display_hand, layout_positions
+    from client.gui.battle_scene import HAND_SIZE, SCENE_WIDTH, display_hand, layout_positions
 
     start(view, mulligan=False)
     positions = layout_positions(view.game, view.viewer)
@@ -4380,7 +4404,7 @@ def test_battle_controls_keep_hand_padding_and_turn_position(qapp, view):
     assert positions[("end_turn",)] == QPointF(1432, 348)
     ordered = display_hand(view.game, view.viewer, view.viewer)
     hand = positions[("hand", ordered[-1].uid)]
-    assert hand.x() + 110 == SCENE_WIDTH - 12
+    assert hand.x() + HAND_SIZE.width() == SCENE_WIDTH - 12
 
 
 def test_battle_view_uses_extra_width_instead_of_side_letterbox(qapp, view):

@@ -230,6 +230,24 @@ class OnlineBattleView(HotseatView):
                     and not state.players[self.me].mulligan_done)
         return state.active == self.me
 
+    def answer_divination(self, placements: list[dict], confirm: bool = True) -> bool:
+        if confirm:
+            return super().answer_divination(placements, confirm=True)
+        pending = self.game.state.pending_choice if self.game is not None else None
+        if pending is None or pending.get("kind") != "divine":
+            return False
+        command = {"op": "choose", "player": pending["player"],
+                   "placements": placements, "confirm": False}
+        try:
+            accepted = self.send_command(_json_command(command))
+        except Exception as error:
+            self.receive_error(f"指令发送失败：{error}")
+            return False
+        if accepted is False:
+            self.receive_error("指令发送失败：连接已断开")
+            return False
+        return True  # 镜像不进入等待状态，允许继续拖动
+
     def apply_command(self, command: dict) -> bool:
         if not self._can_send(command):
             return False

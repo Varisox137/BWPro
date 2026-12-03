@@ -44,6 +44,60 @@ def test_divine_orders_each_card_on_top_and_bottom(db, make_game):
     assert p.deck == [original[0], original[2], *original[3:], original[1]]
 
 
+def test_divine_batch_placements_match_sequential_order(db, make_game):
+    _divine_card(db, count=4)
+    game = make_game()
+    game.state.players[0].orb = 3
+    original = list(game.state.players[0].deck)
+    card = factories.give(game, 0, DIVINE_CARD)
+    game.apply({"op": "play_card", "uid": card.uid})
+
+    game.apply({"op": "choose", "player": 0, "confirm": True, "placements": [
+        {"uid": original[2].uid, "zone": "top"},
+        {"uid": original[0].uid, "zone": "top"},
+        {"uid": original[1].uid, "zone": "bottom"},
+        {"uid": original[3].uid, "zone": "bottom"},
+    ]})
+
+    assert game.state.pending_choice is None
+    assert game.state.players[0].deck == [
+        original[2], original[0], *original[4:], original[1], original[3]]
+
+
+def test_divine_mirror_does_not_move_cards(db, make_game):
+    _divine_card(db, count=2)
+    game = make_game()
+    game.state.players[0].orb = 3
+    original = list(game.state.players[0].deck)
+    card = factories.give(game, 0, DIVINE_CARD)
+    game.apply({"op": "play_card", "uid": card.uid})
+    placements = [{"uid": original[1].uid, "zone": "top"},
+                  {"uid": original[0].uid, "zone": "bottom"}]
+
+    game.apply({"op": "choose", "player": 0,
+                "placements": placements, "confirm": False})
+
+    assert game.state.players[0].deck == original
+    assert game.state.pending_choice["placements"] == placements
+
+
+def test_divine_batch_rejects_duplicate_without_mutating_deck(db, make_game):
+    _divine_card(db, count=2)
+    game = make_game()
+    game.state.players[0].orb = 3
+    original = list(game.state.players[0].deck)
+    card = factories.give(game, 0, DIVINE_CARD)
+    game.apply({"op": "play_card", "uid": card.uid})
+
+    with pytest.raises(IllegalAction, match="每张待选牌恰好出现一次"):
+        game.apply({"op": "choose", "player": 0, "confirm": True, "placements": [
+            {"uid": original[0].uid, "zone": "top"},
+            {"uid": original[0].uid, "zone": "bottom"},
+        ]})
+
+    assert game.state.players[0].deck == original
+
+
 def test_divine_enemy_deck_is_controlled_by_source_and_emits_actual_count(db, make_game):
     _divine_card(db, count=2, side="enemy")
     db.shikigami[100101].abilities = [EffectBlock(

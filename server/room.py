@@ -773,6 +773,10 @@ class Room:
             self._over_sent = True
             self._cancel_timer()
             return
+        pending = self.game.state.pending_choice
+        if (cmd.get("op") == "choose" and cmd.get("confirm") is False
+                and pending is not None and pending.get("kind") == "divine"):
+            return  # 占卜排列镜像只保存在服务端，不广播无变化状态
         self.reschedule_timer()
         await self.broadcast_state()
 
@@ -902,6 +906,26 @@ class Room:
             return
         await self._on_timeout(key)
 
+    def _timeout_choice_command(self, pending: dict) -> tuple[dict, str]:
+        """按交互类型生成默认作答；占卜与调度不随机改变玩家当前安排。"""
+        kind = pending.get("kind")
+        cmd = {"op": "choose", "player": pending["player"]}
+        if kind == "divine":
+            placed = list(pending.get("placements", []))
+            used = {item["uid"] for item in placed}
+            placed += [{"uid": uid, "zone": "top"} for uid in pending["options"]
+                       if uid not in used]
+            cmd.update(placements=placed, confirm=True)
+            return cmd, "占卜超时，按当前排列完成"
+        if kind == "mulligan_pick":
+            return cmd, "调度超时，保留当前手牌"
+        if kind in ("card_name", "field_summon_pick", "pick_generate",
+                    "invocation_pick", "effect_pick"):
+            cmd["choice"] = self.rng.choice(pending["options"])
+        else:
+            cmd["uid"] = self.rng.choice(pending["options"])
+        return cmd, "交互选择超时，已随机选择"
+
     async def _on_timeout(self, key: tuple) -> None:
         st = self.game.state
         try:
@@ -913,28 +937,17 @@ class Room:
                 for pi in (0, 1):  # 超时统一收尾所有未完成调度的玩家
                     if not st.players[pi].mulligan_done:
                         self.game.apply({"op": "ready", "player": pi})
-            else:  # 回合超时：先收尾结算中交互选择，升级阶段先随机升级，再结束回合
+            else:  # 回合超时：先收尾交互，再随机升级并结束回合
                 if st.pending_choice is not None:
-                    # 结算中交互选择（检视选牌/占卜排序/不重复效果/交互弃牌/忘忧牌名/
-                    # 灵咒结附/牌库选择检索等）挂起时随机作答到底——否则 apply 拒绝 choose
-                    # 以外的指令，回合无法超时收尾、计时器 key 不变也不会重启（死局）。
-                    # card_name / field_summon_pick / pick_generate / invocation_pick
-                    # 的作答键为 choice（数据 id 或灵咒名），其余 kind 为 uid（实例 uid）。
-                    # 回合内主动选择超时 → 系统自动随机选择并结束回合（定案(2)）
                     chooser = st.players[st.pending_choice["player"]].name
+                    notices = []
                     while st.pending_choice is not None:
-                        pend = st.pending_choice
-                        cmd = {"op": "choose", "player": pend["player"]}
-                        if pend.get("kind") in ("card_name", "field_summon_pick",
-                                                "pick_generate", "invocation_pick", "effect_pick"):
-                            cmd["choice"] = self.rng.choice(pend["options"])
-                        else:
-                            cmd["uid"] = self.rng.choice(pend["options"])
-                            if pend.get("kind") == "divine":
-                                cmd["zone"] = self.rng.choice(("top", "bottom"))
+                        cmd, notice = self._timeout_choice_command(st.pending_choice)
                         self.game.apply(cmd)
-                    await self._broadcast(protocol.notice(
-                        f"{chooser} 的交互选择超时，已随机选择"))
+                        if notice not in notices:
+                            notices.append(notice)
+                    for notice in notices:
+                        await self._broadcast(protocol.notice(f"{chooser}：{notice}"))
                 p = st.players[st.active]
                 if st.phase == "upgrade":
                     while st.phase == "upgrade" and p.upgrades > 0:

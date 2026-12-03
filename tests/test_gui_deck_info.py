@@ -50,6 +50,9 @@ def test_deck_info_dialog_shows_positions_card_art_backs_and_invocations(
     assert all(not item.art_label.pixmap().isNull() for item in dialog.group_widgets)
     assert all(item.art_label.height() >= 330 for item in dialog.group_widgets)
     assert dialog.windowTitle() == "玩家A的牌库详情"
+    assert dialog.title_label.text() == "正在查看玩家A的牌库"
+    from PySide6.QtCore import Qt
+    assert dialog.scroll_area.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
     dialog.close()
 
 

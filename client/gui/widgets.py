@@ -5,13 +5,14 @@ from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
     QDialog, QDialogButtonBox, QFrame, QGraphicsOpacityEffect,
     QHBoxLayout, QLabel, QMessageBox,
-    QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+    QPushButton, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from client import cardfmt
 from client.gui.card_options import CardOption
 from client.gui.cardart import card_pixmap
 from client.gui.mechanisms import card_mechanisms, mechanism_panel
+from client.gui.panning import PanScrollArea
 
 
 _DIALOG_BUTTON_TEXT = {
@@ -228,8 +229,8 @@ class CardWidget(QFrame):
 _NO_SELECTION = object()
 
 
-class CardChoiceView(QScrollArea):
-    """统一消费 CardOption；旧 (answer, cdef, label) 三元组仍可直接传入。"""
+class CardChoiceView(PanScrollArea):
+    """统一消费 CardOption；超宽内容用空白拖动平移。"""
 
     chosen = Signal(object)
     detail_clicked = Signal(object)
@@ -240,7 +241,6 @@ class CardChoiceView(QScrollArea):
         super().__init__(parent)
         self._syncing_height = False
         self.setWidgetResizable(True)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         content = QWidget()
         content.setObjectName("choiceContent")
@@ -331,9 +331,6 @@ class CardChoiceView(QScrollArea):
             )
         margins = self.widget().layout().contentsMargins()
         height = content_height + margins.top() + margins.bottom() + 2 * self.frameWidth()
-        scrollbar = self.horizontalScrollBar()
-        if not scrollbar.isHidden():
-            height += scrollbar.sizeHint().height()
         self._syncing_height = True
         self.setMinimumHeight(max(475, height))
         self._syncing_height = False

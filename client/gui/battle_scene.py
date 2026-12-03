@@ -35,7 +35,7 @@ _LOGGER = logging.getLogger("bwpro.animation")
 
 SCENE_WIDTH = 1600
 SCENE_HEIGHT = 900
-HAND_SIZE = QSizeF(110, 156)
+HAND_SIZE = QSizeF(180, 256)  # 原始卡图高 512 的 50%
 END_TURN_SIZE = 208
 # 参考点仅保存相对回合按钮中心的偏移；水平偏移可整体调整牌库位置。
 _DECK_REFERENCE_OFFSETS = ((127, -203), (60, -351), (-25, -399), (-71, -423))
@@ -53,8 +53,8 @@ HAND_Z = 40
 SHIKI_Z = 10
 FOCUS_Z = 80
 DRAG_Z = 100
-ENEMY_HAND_Y = -78
-OWN_HAND_Y = 822
+ENEMY_HAND_Y = -178  # 手牌放大后保持原下缘，避免遮住敌方式神
+OWN_HAND_Y = 826  # 为 50% 手牌与式神操作高亮保留间距
 
 
 def _entity_render_signature(shiki, form, seat: int, show_defeated_countdown: bool,
@@ -524,8 +524,9 @@ class BattleDragController:
             if QLineF(self.press_pos, scene_pos).length() <= QApplication.startDragDistance():
                 return
             self._start_drag()
-        self.drag_ghost.setPos(scene_pos - QPointF(item.size.width() / 2,
-                                                   item.size.height() / 2))
+        ghost_rect = self.drag_ghost.boundingRect()
+        self.drag_ghost.setPos(scene_pos - QPointF(ghost_rect.width() / 2,
+                                                   ghost_rect.height() / 2))
         path = QPainterPath(item.sceneBoundingRect().center())
         path.lineTo(scene_pos)
         self.drag_arrow.setPath(path)
@@ -583,12 +584,14 @@ class BattleDragController:
     def _start_drag(self) -> None:
         item = self.item
         self.scene._stop_move_animation(item, refresh=False)
+        # 手牌为原始高度 50%，出牌拖动残影固定为原始高度 25%。
+        ghost_size = QSizeF(item.size) * 0.5 if item.key[0] == "hand" else QSizeF(item.size)
         if item.pixmap is not None and not item.pixmap.isNull():
-            pixmap = item.pixmap.scaled(item.size.toSize(), Qt.KeepAspectRatio,
+            pixmap = item.pixmap.scaled(ghost_size.toSize(), Qt.KeepAspectRatio,
                                         Qt.SmoothTransformation)
             self.drag_ghost = QGraphicsPixmapItem(pixmap)
         else:
-            self.drag_ghost = QGraphicsRectItem(QRectF(QPointF(0, 0), item.size))
+            self.drag_ghost = QGraphicsRectItem(QRectF(QPointF(0, 0), ghost_size))
             self.drag_ghost.setPen(QPen(QColor("#d9b96a"), 2))
             self.drag_ghost.setBrush(QColor(45, 55, 65, 180))
         self.drag_ghost.setOpacity(0.65)
@@ -990,7 +993,7 @@ class BattleScene(QGraphicsScene):
             card.id, revealed, status,
             json.dumps(detail, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
             (appearance["frame_variant"], appearance["art_index"]) if appearance else None,
-            cardback, seat_level_color(owner_seat), 156, self.theme,
+            cardback, seat_level_color(owner_seat), int(HAND_SIZE.height()), self.theme,
         )
 
     def _sync_hand_art(self, item: BattleCardItem, card, cdef, revealed: bool,
@@ -1001,7 +1004,7 @@ class BattleScene(QGraphicsScene):
             card, revealed, detail, owner_seat, own, status)
         if getattr(item, "_render_signature", None) == signature:
             return
-        height = 156
+        height = int(HAND_SIZE.height())
         player = self.viewer if own else 1 - self.viewer
         pixmap = (card_pixmap(cdef, self.db, display=detail.get("render"),
                               level_color=seat_level_color(owner_seat), status=status,

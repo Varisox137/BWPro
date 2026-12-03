@@ -664,6 +664,85 @@ def test_turn_timeout_pending_choice_random_choose(db):
     run(go())
 
 
+async def _battle_timeout_room(db):
+    room, ws0, _ = await _started_room(db)
+    game = room.game
+    for pi in (0, 1):
+        game.apply({"op": "ready", "player": pi})
+    while game.state.phase == "upgrade":
+        index = game.legal_upgrade_indices(game.state.active)[0]
+        game.apply({"op": "upgrade", "player": game.state.active, "index": index})
+    room.reschedule_timer()
+    room._cancel_timer()
+    return room, ws0
+
+
+@pytest.mark.parametrize("mirror", [False, True], ids=["original", "mirrored"])
+def test_turn_timeout_divine_uses_current_or_original_order(db, mirror):
+    from tests.test_divination import DIVINE_CARD, _divine_card
+
+    async def go():
+        _divine_card(db, count=4)
+        room, ws0 = await _battle_timeout_room(db)
+        game = room.game
+        player = game.state.players[0]
+        player.orb = 3
+        original = list(player.deck)
+        card = F.give(game, 0, DIVINE_CARD)
+        game.apply({"op": "play_card", "uid": card.uid})
+        if mirror:
+            game.apply({"op": "choose", "player": 0, "confirm": False, "placements": [
+                {"uid": original[2].uid, "zone": "top"},
+                {"uid": original[0].uid, "zone": "top"},
+                {"uid": original[1].uid, "zone": "bottom"},
+                {"uid": original[3].uid, "zone": "bottom"},
+            ]})
+        await room._on_timeout(("turn", game.state.turn))
+        room._cancel_timer()
+        expected = ([original[2], original[0], *original[4:], original[1], original[3]]
+                    if mirror else original)
+        assert player.deck == expected
+        assert game.state.pending_choice is None and game.state.active == 1
+        notices = [m.get("text", "") for m in ws0.messages if m.get("type") == "notice"]
+        assert any("占卜超时" in text for text in notices)
+        assert not any("随机选择" in text for text in notices)
+    run(go())
+
+
+def test_turn_timeout_battle_mulligan_preserves_current_hand(db):
+    async def go():
+        room, _ = await _battle_timeout_room(db)
+        game = room.game
+        player = game.state.players[0]
+        player.orb = 3
+        cid = 10010195
+        db.cards[cid] = F.card(cid, token=True, steps=[
+            F.Step(op="mulligan_hand", times=3, shuffle=False)])
+        card = F.give(game, 0, cid)
+        game.apply({"op": "play_card", "uid": card.uid})
+        assert game.state.pending_choice["kind"] == "mulligan_pick"
+        current_hand = list(player.hand)
+        await room._on_timeout(("turn", game.state.turn))
+        room._cancel_timer()
+        assert player.hand == current_hand
+        assert game.state.pending_choice is None and game.state.active == 1
+    run(go())
+
+
+def test_non_divine_confirm_false_still_broadcasts_state(db):
+    async def go():
+        room, ws0 = await _battle_timeout_room(db)
+        game = room.game
+        assert game._open_deck_top_pick(0, 2, 1)
+        uid = game.state.pending_choice["options"][0]
+        ws0.messages.clear()
+        await room.handle_cmd(0, {"op": "choose", "player": 0,
+                                  "uid": uid, "confirm": False})
+        room._cancel_timer()
+        assert any(message.get("type") == "state" for message in ws0.messages)
+    run(go())
+
+
 def test_discard_pick_sanitized_and_timeout_random_choose(db):
     """交互弃牌限类型候选：联机仅作答方可见合法 uid；超时随机作答也只弃
     合法幻境牌，随后续跑抽牌并走常规回合超时收尾。"""

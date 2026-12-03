@@ -1405,7 +1405,8 @@ class Game:
           手牌 → 该实例 mods["quest_done"] 置位，续跑挂起块。
         - kind="invocation_pick"（鬼切"选择一张鬼斩结附"）：choice 给出灵咒名
           → 对 pending 目标结附，续跑挂起块。
-        - kind="divine"：uid+zone(top/bottom) 逐张决定占卜牌位置，选择次序即同侧顺序。
+        - kind="divine"：uid+zone(top/bottom) 逐张决定位置；或 placements 给出完整排列，
+          confirm=false 仅镜像当前排列，confirm=true 一次性结算；选择次序即同侧顺序。
         - kind="effect_pick"：choice 给出尚未选过的效果 id，执行其参数化 steps。
         - kind="hand_deck_pick"：uid 给出手牌，按 pending.position 置于牌顶/底。
         """
@@ -1542,6 +1543,36 @@ class Game:
         pi = cmd.get("player", self.state.active)
         if pi != pending["player"]:
             raise IllegalAction("不是你的选择（等待来源玩家作答）")
+        placements = cmd.get("placements")
+        if placements is not None:
+            confirm = cmd.get("confirm", False)
+            if type(confirm) is not bool or not isinstance(placements, list):
+                raise IllegalAction("占卜排列格式非法")
+            if any(not isinstance(item, dict) for item in placements):
+                raise IllegalAction("占卜排列格式非法")
+            uids = [item.get("uid") for item in placements]
+            zones = [item.get("zone") for item in placements]
+            if any(type(uid) is not int for uid in uids):
+                raise IllegalAction("占卜排列格式非法")
+            if any(zone not in ("top", "bottom") for zone in zones):
+                raise IllegalAction("占卜须指定置于牌顶或牌底")
+            if (len(placements) != len(pending["options"])
+                    or len(set(uids)) != len(uids)
+                    or set(uids) != set(pending["options"])):
+                raise IllegalAction("每张待选牌恰好出现一次")
+            placements = [{"uid": item["uid"], "zone": item["zone"]}
+                          for item in placements]
+            if not confirm:
+                pending["placements"] = placements
+                return
+            p = self.state.players[pending["target_player"]]
+            for item in placements:
+                card = next(c for c in p.deck if c.uid == item["uid"])
+                self._log(
+                    f"【{self.db.cards[card.id].name}】置于牌"
+                    f"{'顶' if item['zone'] == 'top' else '底'}", owner=pi)
+            self._apply_divine_placements(pending, placements)
+            return
         uid = cmd.get("uid")
         if uid not in pending["options"]:
             raise IllegalAction("不在本次占卜的牌之列")
@@ -1555,10 +1586,14 @@ class Game:
         card = next(c for c in p.deck if c.uid == uid)
         self._log(f"【{self.db.cards[card.id].name}】置于牌{'顶' if zone == 'top' else '底'}",
                   owner=pi)
-        if pending["options"]:
-            return
-        top = [x["uid"] for x in pending["placements"] if x["zone"] == "top"]
-        bottom = [x["uid"] for x in pending["placements"] if x["zone"] == "bottom"]
+        if not pending["options"]:
+            self._apply_divine_placements(pending, pending["placements"])
+
+    def _apply_divine_placements(self, pending: dict, placements: list[dict]) -> None:
+        """按完整排列一次性重排占卜牌，并续跑来源效果。"""
+        top = [item["uid"] for item in placements if item["zone"] == "top"]
+        bottom = [item["uid"] for item in placements if item["zone"] == "bottom"]
+        p = self.state.players[pending["target_player"]]
         chosen_uids = set(top + bottom)
         selected = {c.uid: c for c in p.deck if c.uid in chosen_uids}
         rest = [c for c in p.deck if c.uid not in chosen_uids]

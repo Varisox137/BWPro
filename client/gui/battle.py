@@ -21,6 +21,7 @@ from client.gui.cardart import seat_level_color
 from client.gui.card_options import resolve_card_option, runtime_art_options, usage_card_option
 from client.gui.details import ShikigamiDetailDialog, player_ability_mechanisms
 from client.gui.deck_info import DeckInfoDialog
+from client.gui.divination import DivineDialog
 from client.gui.player_details import PlayerDetailDialog
 from client.gui.ui_assets import end_turn_button_pixmap, ui_pixmap
 from client.gui.widgets import CardChoiceView, CardDetailDialog, ask_confirmation, polish_dialog_buttons
@@ -64,6 +65,30 @@ class DeckSelectDialog(QDialog):
         return self.entries[self.list.currentRow()]
 
 
+def _choice_options(view: "HotseatView", pending: dict, option_viewer: int,
+                    custom_options=None) -> list:
+    """为通用选择和占卜共用同一套真实/虚拟卡图选项解析。"""
+    if custom_options is not None:
+        return list(custom_options)
+    previews = pending.get("previews") or []
+    options = []
+    runtime_info = None
+    for index, answer in enumerate(pending.get("options", [])):
+        preview = previews[index] if index < len(previews) else None
+        option = resolve_card_option(view.game, option_viewer, pending, answer, preview)
+        if option.instance is not None and any(
+                owned.uid == option.instance.uid
+                for owned in view.game.state.players[option_viewer].hand):
+            if runtime_info is None:
+                runtime_info = view.hand_info()
+            option.art_options = {
+                **runtime_art_options(runtime_info.get(option.instance.uid)),
+                **option.art_options,
+            }
+        options.append(option)
+    return options
+
+
 class ChoiceDialog(QDialog):
     """结算与主动使用共用 CardChoiceView，作答值始终独立于展示。"""
 
@@ -86,16 +111,8 @@ class ChoiceDialog(QDialog):
         self.option_view = None
         self.done_button = None
         self.cancel_button = None
-        self.divine_zone = None
         self.update_pending(pending)
         kind = pending.get("kind")
-        if kind == "divine":
-            zone_row = QHBoxLayout()
-            zone_row.addWidget(QLabel("本次放置位置（按选择先后排序）"))
-            self.divine_zone = QComboBox()
-            self.divine_zone.addItems(["置于牌顶", "置于牌底"])
-            zone_row.addWidget(self.divine_zone)
-            self._layout.addLayout(zone_row)
         if kind in ("mulligan", "mulligan_pick") or on_cancel is not None:
             footer = QHBoxLayout()
             footer.addStretch(1)
@@ -135,32 +152,13 @@ class ChoiceDialog(QDialog):
             "field_summon_pick": "选择要召唤的幻境",
             "pick_generate": "选择一张牌置入手牌",
             "invocation_pick": "选择一张灵咒牌结附",
-            "divine": "占卜：逐张选择置于牌顶或牌底",
             "effect_pick": "选择一项尚未生效过的效果",
             "hand_deck_pick": "选择一张手牌置于牌库",
         }
         title = self._title or ("最终起手" if self._review else titles.get(kind, "请选择一项"))
         self.title_label.setText(f"{player.name}：{title}")
         option_viewer = pending["player"] if self._review else view.viewer
-        if self._custom_options is not None:
-            options = list(self._custom_options)
-        else:
-            previews = pending.get("previews") or []
-            options = []
-            runtime_info = None
-            for index, answer in enumerate(pending.get("options", [])):
-                preview = previews[index] if index < len(previews) else None
-                option = resolve_card_option(view.game, option_viewer, pending, answer, preview)
-                if option.instance is not None and any(
-                        owned.uid == option.instance.uid
-                        for owned in view.game.state.players[option_viewer].hand):
-                    if runtime_info is None:
-                        runtime_info = view.hand_info()
-                    option.art_options = {
-                        **runtime_art_options(runtime_info.get(option.instance.uid)),
-                        **option.art_options,
-                    }
-                options.append(option)
+        options = _choice_options(view, pending, option_viewer, self._custom_options)
         previous = self.option_view
         self.option_view = CardChoiceView(options, db=view.db, art_context=self._art_context)
         self.option_view.widget().layout().setSpacing(4)
@@ -223,10 +221,7 @@ class ChoiceDialog(QDialog):
                     answered = (view.ready_with_review(self) if value is None
                                 else view.mulligan_with_review(self, value))
             else:
-                answer_value = value
-                if kind == "divine" and self.divine_zone is not None:
-                    answer_value = (value, "top" if self.divine_zone.currentIndex() == 0 else "bottom")
-                answered = view.answer_pending(answer_value)
+                answered = view.answer_pending(value)
             if not answered and context_open():
                 self.setEnabled(True)
                 if self._on_answer is None:
@@ -1135,9 +1130,36 @@ class HotseatView(QWidget):
             self.choice_dialog.update_pending(pending)
         else:
             self._close_choice_dialog()
-            self.choice_dialog = ChoiceDialog(self, pending)
+            if pending.get("kind") == "divine":
+                options = _choice_options(self, pending, pending["player"])
+                player = self.game.state.players[pending["player"]]
+                dialog = DivineDialog(options, self.db, player_name=player.name,
+                                      parent=self, art_context={})
+                dialog.order_changed.connect(
+                    lambda placements: self.answer_divination(placements, confirm=False))
+                dialog.confirmed.connect(
+                    lambda placements, current=dialog: self._confirm_divination(
+                        current, placements))
+                dialog.detail_clicked.connect(self.show_card_option_detail)
+                self.choice_dialog = dialog
+            else:
+                self.choice_dialog = ChoiceDialog(self, pending)
         self._choice_key = key
         self.choice_dialog.show()
+
+    def _confirm_divination(self, dialog: DivineDialog, placements: list[dict]) -> None:
+        if self.choice_dialog is not dialog:
+            return
+        if not self.answer_divination(placements, confirm=True) and self.choice_dialog is dialog:
+            dialog.setEnabled(True)
+
+    def answer_divination(self, placements: list[dict], confirm: bool = True) -> bool:
+        pending = self.game.state.pending_choice if self.game is not None else None
+        if pending is None or pending.get("kind") != "divine":
+            return False
+        return self.apply_command({
+            "op": "choose", "player": pending["player"],
+            "placements": placements, "confirm": confirm})
 
     def answer_pending(self, value) -> bool:
         pending = self.game.state.pending_choice

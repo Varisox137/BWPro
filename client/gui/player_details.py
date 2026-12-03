@@ -3,18 +3,19 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget,
+    QDialog, QDialogButtonBox, QHBoxLayout, QVBoxLayout, QWidget,
 )
 
 from client.gui.details import player_ability_mechanisms
 from client.gui.mechanisms import mechanism_panel
+from client.gui.panning import PanScrollArea
 from client.gui.widgets import (
     DETAIL_COLUMN_SPACING, CardDetailDialog, CardWidget, polish_dialog_buttons,
 )
 
 
 class PlayerDetailDialog(QDialog):
-    """以整体横向滚动展示有序幻境及全部可见牌手能力。"""
+    """以整体空白拖动平移展示有序幻境及全部可见牌手能力。"""
 
     def __init__(self, game, player: int, viewer: int, parent=None):
         super().__init__(parent)
@@ -24,9 +25,8 @@ class PlayerDetailDialog(QDialog):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
 
-        self.scroll_area = QScrollArea()
+        self.scroll_area = PanScrollArea()
         self.scroll_area.setWidgetResizable(True)
-        self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         content = QWidget()
         self.content_layout = QHBoxLayout(content)

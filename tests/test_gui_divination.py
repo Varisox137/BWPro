@@ -59,9 +59,9 @@ def hotseat(qapp, db, tmp_path):
     qapp.processEvents()
 
 
-def test_hotseat_divine_dialog_places_selected_card_at_bottom(qapp, hotseat):
+def test_hotseat_divine_dialog_confirm_preserves_order_and_allows_actions(qapp, hotseat):
     db = hotseat.db
-    _divine_card(db, count=1, side="self")
+    _divine_card(db, count=2, side="self")
     players = [("玩家A", list(factories.TEAM), factories.deck_of(*factories.TEAM)),
                ("玩家B", list(factories.TEAM), factories.deck_of(*factories.TEAM))]
     hotseat.start_game(*players, seed=7, first=0, shuffle_team=False, mulligan=False,
@@ -69,18 +69,144 @@ def test_hotseat_divine_dialog_places_selected_card_at_bottom(qapp, hotseat):
     game = hotseat.game
     p = game.state.players[0]
     p.orb = 3
-    first, second = p.deck[:2]
+    original = list(p.deck)
+    first, second = original[:2]
     card = factories.give(game, 0, DIVINE_CARD)
     game.apply({"op": "play_card", "uid": card.uid})
     hotseat.refresh()
     dialog = hotseat.choice_dialog
 
     assert dialog is not None
-    assert dialog.divine_zone is not None
-    dialog.divine_zone.setCurrentIndex(1)
-    dialog._answer(first.uid)
+    card = dialog.top_cards[0]
+    dialog.begin_drag(card)
+    dialog.update_drag(card, dialog.bottom_center_global())
+    dialog.finish_drag(card, dialog.bottom_center_global())
+    assert p.deck == original
+    assert game.state.pending_choice["placements"] == dialog.placements()
+    dialog.done_button.click()
     qapp.processEvents()
 
     assert game.state.pending_choice is None
     assert p.deck[0] is second
     assert p.deck[-1] is first
+    assert hotseat.apply_command({"op": "end_turn", "player": 0})
+    assert game.state.active == 1
+
+
+def test_online_divine_mirrors_without_blocking_then_confirms_once(qapp, db, make_game):
+    from client.gui.online import OnlineBattleView
+
+    _divine_card(db, count=2)
+    game = make_game()
+    game.state.players[0].orb = 3
+    card = factories.give(game, 0, DIVINE_CARD)
+    game.apply({"op": "play_card", "uid": card.uid})
+    payload = game.state.model_dump(mode="json")
+    sent = []
+    view = OnlineBattleView(db, send_command=sent.append)
+    try:
+        view.me = 0
+        view.set_state(payload, log=[], timeline=[])
+        dialog = view.choice_dialog
+        card = dialog.top_cards[0]
+        dialog.begin_drag(card)
+        dialog.update_drag(card, dialog.bottom_center_global())
+        dialog.finish_drag(card, dialog.bottom_center_global())
+        assert sent[-1]["confirm"] is False
+        assert sent[-1]["placements"] == dialog.placements()
+        assert not view._awaiting_state
+        dialog.done_button.click()
+        dialog.done_button.click()
+        assert [command.get("confirm") for command in sent] == [False, True]
+        assert sent[-1]["placements"] == dialog.placements()
+        assert view._awaiting_state
+    finally:
+        view.close()
+        view.deleteLater()
+
+
+def _divine_options(db, count):
+    from client.gui.card_options import CardOption
+
+    return [CardOption(1000 + index, db.cards[10010101])
+            for index in range(count)]
+
+
+def test_divine_dialog_drag_and_bottom_submission_order(qapp, db):
+    from PySide6.QtCore import QPoint
+    from client.gui.divination import DivineDialog
+
+    dialog = DivineDialog(_divine_options(db, 4), db, player_name="玩家A")
+    try:
+        dialog.show()
+        qapp.processEvents()
+        assert [card.option.answer for card in dialog.top_cards] == [1000, 1001, 1002, 1003]
+        assert not dialog.bottom_cards
+        assert dialog.top_row.viewport().width() == dialog.bottom_row.viewport().width()
+        assert len({card.y() for card in dialog.top_cards}) == 1
+        assert len({card.x() for card in dialog.top_cards}) == len(dialog.top_cards)
+        assert all(card.art_label.pixmap().height() == 256 for card in dialog.top_cards)
+
+        card = dialog.top_cards[0]
+        dialog.begin_drag(card)
+        assert [item.option.answer for item in dialog.top_cards] == [1001, 1002, 1003]
+        dialog.update_drag(card, dialog.bottom_center_global())
+        assert dialog.insertion_line.isVisible()
+        dialog.finish_drag(card, dialog.bottom_center_global())
+        assert [item.option.answer for item in dialog.bottom_cards] == [1000]
+
+        card = dialog.top_cards[0]
+        anchor = dialog.bottom_cards[-1]
+        append = anchor.mapToGlobal(anchor.rect().bottomRight())
+        dialog.begin_drag(card)
+        dialog.update_drag(card, append)
+        dialog.finish_drag(card, append)
+        assert [item.option.answer for item in dialog.top_cards] == [1002, 1003]
+        assert [item.option.answer for item in dialog.bottom_cards] == [1000, 1001]
+        assert dialog.placements() == [
+            {"uid": 1002, "zone": "top"}, {"uid": 1003, "zone": "top"},
+            {"uid": 1001, "zone": "bottom"}, {"uid": 1000, "zone": "bottom"},
+        ]
+
+        before = dialog.placements()
+        card = dialog.top_cards[0]
+        outside = dialog.mapToGlobal(QPoint(-100, -100))
+        dialog.begin_drag(card)
+        dialog.update_drag(card, outside)
+        dialog.finish_drag(card, outside)
+        assert dialog.placements() == before
+
+        confirmed = []
+        dialog.confirmed.connect(confirmed.append)
+        dialog.done_button.click()
+        assert confirmed == [dialog.placements()]
+        assert not dialog.isEnabled()
+    finally:
+        dialog.close()
+        dialog.deleteLater()
+
+
+def test_pan_scroll_area_uses_blank_drag_instead_of_horizontal_bar(qapp):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtWidgets import QWidget
+    from client.gui.panning import PanScrollArea
+
+    area = PanScrollArea()
+    content = QWidget()
+    content.setFixedSize(1000, 250)
+    area.setWidget(content)
+    area.resize(500, 300)
+    area.show()
+    qapp.processEvents()
+    try:
+        assert area.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
+        assert area.horizontalScrollBar().maximum() > 0
+        area.begin_pan(QPoint(400, 100))
+        area.update_pan(QPoint(200, 100))
+        assert area.horizontalScrollBar().value() == 200
+        area.end_pan()
+        area.update_pan(QPoint(100, 100))
+        assert area.horizontalScrollBar().value() == 200
+    finally:
+        area.close()
+        area.deleteLater()

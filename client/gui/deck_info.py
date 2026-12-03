@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel, QScrollArea,
+    QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
     QVBoxLayout, QWidget,
 )
 
 from client.gui.cardart import card_pixmap
+from client.gui.panning import PanScrollArea
 from client.gui.ui_assets import cardback_pixmap
 from client.gui.widgets import polish_dialog_buttons
 
@@ -62,7 +63,11 @@ class DeckInfoDialog(QDialog):
         self.invocation_labels = []
         self.setWindowTitle(f"{player_name}的牌库详情" if player_name else "牌库详情")
         layout = QVBoxLayout(self)
-        self.scroll_area = QScrollArea()
+        self.title_label = QLabel(f"正在查看{player_name}的牌库" if player_name
+                                  else "正在查看牌库")
+        self.title_label.setAlignment(Qt.AlignCenter)
+        layout.addWidget(self.title_label)
+        self.scroll_area = PanScrollArea()
         self.scroll_area.setWidgetResizable(True)
         self.scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         content = QWidget()
@@ -92,6 +97,7 @@ class DeckInfoDialog(QDialog):
         footer.addStretch(1)
         buttons = QDialogButtonBox(QDialogButtonBox.Close)
         polish_dialog_buttons(buttons)
+        buttons.button(QDialogButtonBox.Close).setText("确认")
         buttons.rejected.connect(self.reject)
         footer.addWidget(buttons, alignment=Qt.AlignBottom | Qt.AlignRight)
         layout.addLayout(footer)
