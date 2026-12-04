@@ -12,9 +12,12 @@ class PanScrollArea(QScrollArea):
         super().__init__(parent)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setFrameShape(QFrame.StyledPanel)
+        self.setLineWidth(1)  # 与样式表边框一致，确保右/下边框不被漏绘
         self.setStyleSheet(
-            "QScrollArea { border: 1px solid palette(mid); border-radius: 8px; }"
+            "QScrollArea { background: transparent; border: 1px solid #8c8578;"
+            " border-radius: 8px; }"
             "QScrollArea > QWidget#qt_scrollarea_viewport { background: transparent; }")
+        self.viewport().setAutoFillBackground(False)
         self._pan_origin: QPoint | None = None
         self._pan_value = 0
         self.viewport().installEventFilter(self)
@@ -74,7 +77,18 @@ class PanScrollArea(QScrollArea):
                 max(0, int((point.x() - rect.x()) * image.width() / pixmap.width())))
         y = min(image.height() - 1,
                 max(0, int((point.y() - rect.y()) * image.height() / pixmap.height())))
-        return image.pixelColor(x, y).alpha() == 0
+        left, top, right, bottom = image.width(), image.height(), -1, -1
+        for scan_y in range(image.height()):
+            for scan_x in range(image.width()):
+                if image.pixelColor(scan_x, scan_y).alpha() > 0:
+                    left = min(left, scan_x)
+                    top = min(top, scan_y)
+                    right = max(right, scan_x)
+                    bottom = max(bottom, scan_y)
+        if right < 0:
+            return True
+        # 只排除非透明紧边界之外；透明插画孔洞仍保留卡牌点击交互。
+        return not QRect(left, top, right - left + 1, bottom - top + 1).contains(x, y)
 
     def begin_pan(self, global_pos: QPoint) -> None:
         self._pan_origin = QPoint(global_pos)

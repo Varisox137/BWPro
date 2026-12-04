@@ -162,6 +162,7 @@ def _divine_options(db, count):
 
 def test_divine_dialog_drag_and_bottom_submission_order(qapp, db):
     from PySide6.QtCore import QPoint
+    from PySide6.QtWidgets import QLabel, QWidget
     from client.gui.divination import DivineDialog
 
     dialog = DivineDialog(_divine_options(db, 4), db, player_name="玩家A")
@@ -171,6 +172,9 @@ def test_divine_dialog_drag_and_bottom_submission_order(qapp, db):
         assert [card.option.answer for card in dialog.top_cards] == [1000, 1001, 1002, 1003]
         assert not dialog.bottom_cards
         assert dialog.top_row.viewport().width() == dialog.bottom_row.viewport().width()
+        bottom_label = next(label for label in dialog.findChildren(QLabel)
+                            if label.text().startswith("牌库底"))
+        assert bottom_label.y() > dialog.bottom_row.y()
         assert len({card.y() for card in dialog.top_cards}) == 1
         assert len({card.x() for card in dialog.top_cards}) == len(dialog.top_cards)
         assert all(card.art_label.pixmap().height() == 256 for card in dialog.top_cards)
@@ -178,6 +182,7 @@ def test_divine_dialog_drag_and_bottom_submission_order(qapp, db):
 
         card = dialog.top_cards[0]
         dialog.begin_drag(card)
+        assert QWidget.mouseGrabber() is card
         assert [item.option.answer for item in dialog.top_cards] == [1001, 1002, 1003]
         dialog.update_drag(card, dialog.bottom_center_global())
         assert dialog.insertion_line.isVisible()
@@ -260,6 +265,8 @@ def test_pan_scroll_area_transparent_art_and_padding_are_draggable(qapp):
     pixmap.fill(QColor(0, 0, 0, 0))
     painter = QPainter(pixmap)
     painter.fillRect(50, 0, 50, 100, QColor(20, 40, 60, 255))
+    painter.setCompositionMode(QPainter.CompositionMode_Clear)
+    painter.fillRect(60, 40, 10, 10, Qt.transparent)
     painter.end()
     art.setPixmap(pixmap)
     layout.addWidget(art)
@@ -270,9 +277,11 @@ def test_pan_scroll_area_transparent_art_and_padding_are_draggable(qapp):
     try:
         transparent = art.mapToGlobal(QPoint(10, 50))
         opaque = art.mapToGlobal(QPoint(90, 50))
+        inner_transparent = art.mapToGlobal(QPoint(65, 45))
         padding = art.mapToGlobal(QPoint(50, -10))
         assert area._blank_at(transparent)
         assert not area._blank_at(opaque)
+        assert not area._blank_at(inner_transparent)
         assert area._blank_at(padding)
     finally:
         area.close()

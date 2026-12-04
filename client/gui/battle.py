@@ -165,6 +165,7 @@ class ChoiceDialog(QDialog):
         self.option_view.chosen.connect(self._answer)
         self.option_view.detail_clicked.connect(view.show_card_option_detail)
         self._layout.insertWidget(1, self.option_view, 1)
+        self.option_view.show()  # 弹窗已显示时，替换进来的视图也需显式显示
         if previous is not None:
             self._layout.removeWidget(previous)
             previous.hide()
@@ -488,10 +489,17 @@ class HotseatView(QWidget):
         if not counts and not any(group["kind"] == "card" for group in groups):
             return
         player = self.game.state.players[pi]
-        DeckInfoDialog(
+        dialog = DeckInfoDialog(
             groups, counts, db=self.db, player_name=player.name,
             cardback_side="own" if pi == self.viewer else "enemy",
-            cardback_name=self.battle_scene._cardback_name(pi), parent=self).exec()
+            cardback_name=self.battle_scene._cardback_name(pi), parent=self)
+        dialog.detail_requested.connect(self.show_deck_status_detail)
+        dialog.exec()
+
+    def show_deck_status_detail(self, payload: dict) -> None:
+        """牌库已知卡详情：使用弹窗内脱敏状态条目，不反查隐藏实例。"""
+        CardDetailDialog(payload["cdef"], self.db, self,
+                         status_entries=payload["status_entries"]).exec()
 
     def _scene_action(self, command: dict) -> bool:
         op = command.get("op")

@@ -381,7 +381,8 @@ class CardDetailDialog(QDialog):
     """左侧大卡图、右侧独立滚动机制栏的单卡详情。"""
 
     def __init__(self, cdef, db=None, parent=None, runtime: dict | None = None,
-                 level_color=None, art_options: dict | None = None):
+                 level_color=None, art_options: dict | None = None,
+                 status_entries=None):
         super().__init__(parent)
         self.setWindowTitle(cdef.name)
         layout = QVBoxLayout(self)
@@ -404,6 +405,18 @@ class CardDetailDialog(QDialog):
         self.card_widget.setFixedWidth(panel_width)
         self.card_widget.setMinimumHeight(560)
         self.detail_top.addWidget(self.card_widget)
+        self.status_mechanisms = list(status_entries or [])
+        invocation_names = getattr(db, "invocations", {})
+        status_render = [dict(entry, frame=entry.get("frame") or (
+            "invocation" if entry.get("name") in invocation_names else "skill"))
+                         for entry in self.status_mechanisms]
+        self.status_panel, self.status_labels = mechanism_panel(
+            status_render, self, chars_per_line=12, font_scale=1.0,
+            max_height=512, width=panel_width)
+        if self.status_panel is not None:
+            self.status_panel.setMinimumHeight(self.card_widget.minimumHeight())
+            self.status_panel.setMaximumHeight(16777215)
+            self.detail_top.addWidget(self.status_panel)
         self.mechanism_panel, self.mechanism_labels = mechanism_panel(
             card_mechanisms(cdef, runtime), self, chars_per_line=12, font_scale=1.0,
             max_height=512, width=panel_width)

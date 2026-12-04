@@ -412,6 +412,12 @@ class MainWindow(QMainWindow):
             if answer != QMessageBox.Yes:
                 event.ignore()
                 return
+        else:
+            # 页面可单独保护未保存内容；不复用对局的返回主菜单确认框。
+            close_hook = getattr(page, "close_requested", None)
+            if callable(close_hook) and close_hook() is False:
+                event.ignore()
+                return
         self._finish_prewarm()
         self._update_closed = True
         self._update_generation += 1

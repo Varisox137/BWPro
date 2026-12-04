@@ -87,8 +87,8 @@ class DivineDialog(QDialog):
         self.divider.setFrameShape(QFrame.HLine)
         self.divider.setFrameShadow(QFrame.Plain)
         layout.addWidget(self.divider)
-        layout.addWidget(QLabel("牌库底（从左到右：从底向上）"), alignment=Qt.AlignCenter)
         layout.addWidget(self.bottom_row)
+        layout.addWidget(QLabel("牌库底（从左到右：从底向上）"), alignment=Qt.AlignCenter)
 
         self.insertion_line = QFrame(self)
         self.insertion_line.setFixedSize(3, _CARD_HEIGHT)
@@ -153,6 +153,7 @@ class DivineDialog(QDialog):
         card.setParent(self)
         card.show()
         card.raise_()
+        card.grabMouse()  # setParent 会丢弃 press 时的抓取，显式接管后续移动/释放
         self._drag_card = card
         self._drag_zone = None
         self._drag_index = None
@@ -207,6 +208,8 @@ class DivineDialog(QDialog):
         self._row_layout(zone).insertWidget(index, card)
         cards.insert(index, card)
         card.show()
+        if QWidget.mouseGrabber() is card:
+            card.releaseMouse()
         self._drag_card = None
         self._drag_origin = None
         self._drag_zone = self._drag_index = None

@@ -19,7 +19,7 @@ import time
 from core.engine import Game, IllegalAction
 from core.model import GameConfig
 from core.setup import new_game
-from client.presentation import deck_invocation_counts, hand_cards_info
+from client.presentation import card_status_entries, deck_invocation_counts, hand_cards_info
 from db import deckcode
 from db.deck import STANDARD_RULES
 from server import protocol
@@ -92,10 +92,12 @@ def sanitize_state(payload: dict, viewer: int) -> dict:
 
 
 def _online_deck_info(game: Game, viewer: int, target: int) -> list[dict]:
-    """联机已知卡只下发展示所需身份；实例修饰与灵咒明细留在服务端。"""
+    """已知卡仅下发身份与脱敏状态文本；原始实例修饰/灵咒明细留在服务端。"""
     return [
-        {**group, "card": {key: group["card"].get(key) for key in ("uid", "id")}}
-        if group["kind"] == "card" else group
+        {**group, "card": {
+            "uid": group["card"].get("uid"), "id": group["card"].get("id"),
+            "status_entries": card_status_entries(group["card"], game.db),
+        }} if group["kind"] == "card" else group
         for group in game.deck_info(viewer, target)
     ]
 

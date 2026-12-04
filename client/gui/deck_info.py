@@ -1,7 +1,7 @@
 """热坐与联机共用的牌库详情弹窗。"""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
     QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
     QVBoxLayout, QWidget,
@@ -9,19 +9,26 @@ from PySide6.QtWidgets import (
 
 from client.gui.cardart import card_pixmap
 from client.gui.panning import PanScrollArea
-from client.gui.ui_assets import cardback_pixmap
+from client.gui.ui_assets import cardback_pixmap, ui_pixmap
 from client.gui.widgets import polish_dialog_buttons
+from client.presentation import card_status_entries
 
 
 class _DeckGroupWidget(QFrame):
+    clicked = Signal()
+
     def __init__(self, group: dict, db, cardback_side: str, cardback_name, parent=None):
         super().__init__(parent)
         self.group = group
         self.cdef = None
+        self.status_entries = []
+        card = None
         if group["kind"] == "card":
             card = group["card"]
             card_id = card["id"] if isinstance(card, dict) else card.id
             self.cdef = db.cards[card_id]
+            self.status_entries = (card.get("status_entries") if isinstance(card, dict)
+                                   else None) or card_status_entries(card, db)
             pixmap = card_pixmap(self.cdef, db, height=330)
             position = str(group["position"])
             fallback = self.cdef.name
@@ -44,14 +51,40 @@ class _DeckGroupWidget(QFrame):
             self.art_label.setText(fallback)
             self.art_label.setWordWrap(True)
         layout.addWidget(self.art_label)
+        self.badge_label = None
+        names = list(dict.fromkeys(entry["name"] for entry in self.status_entries))
+        if names:
+            asset = names[0] if len(names) == 1 else "多状态"
+            badge = ui_pixmap(f"badges/{asset}.png").scaled(
+                28, 28, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            self.badge_label = QLabel(self.art_label)
+            self.badge_label.setPixmap(badge)
+            self.badge_label.setFixedSize(28, 28)
+            self.badge_label.move(4, 4)
+            self.badge_label.setStyleSheet("background: transparent;")
+            self.badge_label.setAttribute(Qt.WA_TransparentForMouseEvents)
+            self.badge_label.show()
+        if self.cdef is not None:
+            self.art_label.installEventFilter(self)
+            self.art_label.setCursor(Qt.PointingHandCursor)
         self.position_label = QLabel(position)
         self.position_label.setAlignment(Qt.AlignCenter)
         self.position_label.setObjectName("deckPosition")
         layout.addWidget(self.position_label)
 
+    def eventFilter(self, watched, event) -> bool:
+        if (watched is self.art_label and self.cdef is not None
+                and event.type() == QEvent.Type.MouseButtonRelease
+                and event.button() == Qt.LeftButton):
+            self.clicked.emit()
+            return True
+        return super().eventFilter(watched, event)
+
 
 class DeckInfoDialog(QDialog):
     """已知卡显示卡面与序号，连续未知牌显示一张卡背与序号区间。"""
+
+    detail_requested = Signal(object)
 
     def __init__(self, groups, invocation_counts, *, db, player_name="",
                  cardback_side="own", cardback_name=None, parent=None):
@@ -76,6 +109,8 @@ class DeckInfoDialog(QDialog):
         row.addStretch(1)
         for group in self.groups:
             item = _DeckGroupWidget(group, db, cardback_side, cardback_name)
+            item.clicked.connect(lambda item=item: self.detail_requested.emit({
+                "cdef": item.cdef, "status_entries": item.status_entries}))
             self.group_widgets.append(item)
             if item.cdef is not None:
                 self.known_cards.append(item)

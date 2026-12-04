@@ -3214,6 +3214,10 @@ class Game:
             card.id = int(transformed)
         removed = self._remove_from_zone(p, card)
         src_zone = from_zone if from_zone is not None else removed
+        if src_zone == "hand" and to_zone != "hand":
+            # 加护/蚀印仅在手牌中有效；离手即移除，之后回手也不恢复。
+            for key in ("shelter", "etch"):
+                card.mods.pop(key, None)
         if (src_zone == "deck" and to_zone not in ("deck", "hand")
                 and card.invocations):
             # 牌级灵咒离库清除（梦魇）：移出牌库且非入手（入手走 _proc_invocations_on_move

@@ -11,8 +11,8 @@ from PySide6.QtCore import (
     QVariantAnimation, Signal,
 )
 from PySide6.QtGui import (
-    QBrush, QColor, QFont, QFontDatabase, QImage, QLinearGradient, QPainter, QPainterPath,
-    QPen, QPixmap, QRegion, QTransform,
+    QBrush, QColor, QFont, QFontDatabase, QIcon, QImage, QLinearGradient, QPainter,
+    QPainterPath, QPen, QPixmap, QRegion, QTransform,
 )
 from PySide6.QtWidgets import (
     QApplication, QGraphicsObject, QGraphicsPathItem, QGraphicsPixmapItem,
@@ -260,6 +260,7 @@ class BattleCardItem(QGraphicsObject):
         self.orb_display_count = 2
         self.orb_overflow = 0
         self.inspire_power = self.inspire_shield = 0
+        self.assault_keyword = None
         self.player = self.index = self.uid = None
         self.payload = key
         self.keywords: list[str] = []
@@ -400,21 +401,49 @@ class BattleCardItem(QGraphicsObject):
             painter.setBrush(QColor("#d9b96a") if index < self.orb
                              else QColor(35, 40, 45, 180))
             painter.drawEllipse(orb)
-        attack = QRectF(side_x, avatar.top() + 30, 28, 28)
-        painter.setBrush(QColor(35, 40, 55, 230))
-        painter.drawEllipse(attack)
-        painter.drawText(attack, Qt.AlignCenter, f"出{self.assaults_left}")
-        inspire = QRectF(side_x, avatar.top() + 64, 112, 28)
-        font.setPointSize(10)
-        font.setBold(True)
-        painter.setFont(font)
-        text = f"鼓舞 +{self.inspire_power}/+{self.inspire_shield}"
-        outline = QColor("#141121") if self.text_color.lightness() >= 128 else QColor("#f3efe8")
-        painter.setPen(outline)
-        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            painter.drawText(inspire.translated(dx, dy), Qt.AlignLeft | Qt.AlignVCenter, text)
-        painter.setPen(self.text_color)
-        painter.drawText(inspire, Qt.AlignLeft | Qt.AlignVCenter, text)
+        # 出击次数与鼓舞/压制合并：力量在左、次数/特殊加成居中、护甲在右。
+        component = QRectF(avatar.right() - 12, avatar.top() + 38, 116, 30)
+        boost_font = QFont(_stat_font_family(), 12)
+        boost_font.setBold(True)
+        painter.setFont(boost_font)
+
+        def draw_boost_stat(x, icon_name, value):
+            icon = ui_pixmap(f"stats/{icon_name}.png").scaled(
+                18, 18, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            painter.drawPixmap(QRectF(x, component.top() + 4, 18, 18),
+                               icon, QRectF(icon.rect()))
+            text = f"{value:+d}"
+            text_box = QRectF(x + 18, component.top(), 26, 26)
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                painter.setPen(QColor("#141121"))
+                painter.drawText(text_box.translated(dx, dy), Qt.AlignCenter, text)
+            painter.setPen(QColor("#fff4e0"))
+            painter.drawText(text_box, Qt.AlignCenter, text)
+
+        if self.inspire_power:
+            draw_boost_stat(component.left(), "power", self.inspire_power)
+        if self.inspire_shield:
+            draw_boost_stat(component.left() + 72,
+                            "weak" if self.inspire_shield < 0 else "shield",
+                            self.inspire_shield)
+        special_assets = {
+            "combo": "连击", "remote": "远程", "lifesteal": "吸血",
+            "lethal": "必杀", "unyielding": "不屈", "piercing": "贯通",
+        }
+        asset = special_assets.get(self.assault_keyword, "出击次数")
+        attack_icon = ui_pixmap(f"assault/{asset}.png").scaled(
+            26, 26, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        if self.assaults_left <= 0:
+            attack_icon = QIcon(attack_icon).pixmap(attack_icon.size(), QIcon.Disabled)
+        attack = QRectF(component.left() + 44, component.top(), 26, 26)
+        painter.setBrush(Qt.NoBrush)
+        if self.assaults_left > 0:
+            gradient = QLinearGradient(attack.topLeft(), attack.bottomRight())
+            gradient.setColorAt(0, QColor("#f3d56b"))
+            gradient.setColorAt(1, QColor("#b48c32"))
+            painter.setPen(QPen(QBrush(gradient), 2))
+            painter.drawEllipse(attack.adjusted(-3, -3, 3, 3))
+        painter.drawPixmap(attack, attack_icon, QRectF(attack_icon.rect()))
         name = QRectF(rect.left(), rect.top() + 104, rect.width(), 22)
         painter.setPen(self.text_color)
         painter.drawText(name, Qt.AlignLeft | Qt.AlignVCenter, self.player_name)
@@ -1693,6 +1722,7 @@ class BattleScene(QGraphicsScene):
                     boost.get("power", 0) for boost in player.assault_boosts)
                 player_item.inspire_shield = sum(
                     boost.get("shield", 0) for boost in player.assault_boosts)
+                player_item.assault_keyword = player.ext.get("boost_keyword")
                 player_item.health_color = self._player_health_color(player)
                 player_item.update()
             for index, shiki in enumerate(player.shikigami):
@@ -1867,6 +1897,7 @@ class BattleScene(QGraphicsScene):
                                          for boost in player.assault_boosts)
                 item.inspire_shield = sum(boost.get("shield", 0)
                                           for boost in player.assault_boosts)
+                item.assault_keyword = player.ext.get("boost_keyword")
                 item.health_color = self._player_health_color(player)
             item.shiki_text = ""
             item.targetable = ref in self.legal_targets

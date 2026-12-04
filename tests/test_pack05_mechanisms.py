@@ -77,7 +77,7 @@ def test_battle_power_cleanup_does_not_touch_replacement(real_game):
     spirit = player.shikigami[0]
     assert spirit.id == 10050199
     assert spirit.temp_power == 0
-    assert spirit.eff_power == 2
+    assert spirit.eff_power == 1  # 20210107：幽魂形态基础力量 1
 
 
 def test_combat_reuse_requires_new_defeat_and_reapplies_card(real_game):
@@ -100,9 +100,9 @@ def test_combat_reuse_requires_new_defeat_and_reapplies_card(real_game):
 
     assert game.history.count("on_before_battle_prep") == battles_before + 2
     assert game.history.count("on_card_played") == plays_before + 2
-    assert old_health - enemy.health == 4
+    assert old_health - enemy.health == 2  # 20210107：不甘之怒两次各 1 力量
     assert player.shikigami[0].id == 10050199
-    assert player.shikigami[0].eff_power == 2
+    assert player.shikigami[0].eff_power == 1
     assert card in player.graveyard
 
 

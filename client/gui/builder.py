@@ -381,6 +381,10 @@ class DeckBuilderView(QWidget):
         self.reload_decks()
         return True
 
+    def close_requested(self) -> bool:
+        """主窗口关闭时仍保护未保存卡组，不进入对局退出流程。"""
+        return self.leave_to_menu()
+
     def _render_decks(self) -> None:
         _clear_layout(self.deck_layout)
         self.deck_frames = []

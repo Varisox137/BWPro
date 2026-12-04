@@ -79,6 +79,22 @@ def test_enemy_divination_knowledge_belongs_to_source_and_shuffle_clears_all_vie
     assert game.deck_info(1, 1)[0]["kind"] == "backs"
 
 
+def test_card_status_entries_are_ordered_and_remove_hand_only_effects(db, make_game):
+    """状态条目固定排序、每种灵咒去重；加护/蚀印离开手牌即移除且回手不恢复。"""
+    from client.presentation import card_status_entries
+
+    game = make_game()
+    card = game.current.deck[0]
+    card.mods.update({"revealed": True, "shelter": ["加护效果"], "etch": ["蚀印效果"]})
+    card.invocations.extend([{"name": "梦魇"}, {"name": "梦魇"}])
+    assert [entry["name"] for entry in card_status_entries(card, game.db)] == [
+        "已展示", "加护", "蚀印", "梦魇"]
+    game.move_card(game.current, card, "hand")
+    game.move_card(game.current, card, "graveyard")
+    assert "shelter" not in card.mods and "etch" not in card.mods
+    assert card.mods["revealed"] is True
+
+
 def test_online_deck_info_is_per_viewer_and_never_serializes_unknown_ids(db):
     async def go():
         _divine_card(db, count=2, side="enemy")
@@ -91,7 +107,10 @@ def test_online_deck_info_is_per_viewer_and_never_serializes_unknown_ids(db):
         game.state.phase = "battle"
         game.state.players[viewer].upgrades = 0
         first, second, *_ = game.state.players[target].deck
+        from db.schema import InvocationDef
+        db.invocations["梦魇"] = InvocationDef(name="梦魇", text="梦魇文本")
         first.mods["internal"] = "must-not-leak"
+        first.mods["shelter"] = ["加护效果"]
         first.invocations.append({"name": "梦魇", "player": viewer, "source": None})
         _open_divine(game, player=viewer, side="enemy")
         _answer_all(game, [(first.uid, "top"), (second.uid, "bottom")])
@@ -101,7 +120,12 @@ def test_online_deck_info_is_per_viewer_and_never_serializes_unknown_ids(db):
         other_payload = [m for m in ws1.messages if m["type"] == "state"][-1]["payload"]
         source_groups = source_payload["deck_info"][target]
         assert [group["kind"] for group in source_groups] == ["card", "backs", "card"]
-        assert source_groups[0]["card"] == {"uid": first.uid, "id": first.id}
+        assert source_groups[0]["card"] == {
+            "uid": first.uid, "id": first.id,
+            "status_entries": [{"name": "加护", "text": "加护效果"},
+                               {"name": "梦魇", "text": "梦魇文本"}],
+        }
+        assert "status_entries" not in source_groups[1]
         assert "mods" not in source_groups[0]["card"]
         assert "invocations" not in source_groups[0]["card"]
         assert source_groups[1] == {

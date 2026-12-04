@@ -1693,14 +1693,14 @@ def test_awaken_enemy_effect_immunity(real_game):
     g, pa, pb = _game(real_game, ST_TEAM, {IDX: 2, 1: 1})
     play(g, 0, ST_AWAKEN)
     s = pa.shikigami[IDX]
-    assert s.health == 4                      # 觉醒 +1/+0
+    assert s.health == 5                      # 20210330：觉醒 +1/+1
     g.deal_to_shikigami(Ref(player=0, shikigami=IDX), 2, Ref(player=1, shikigami=0))
-    assert s.health == 4                      # 敌方非战斗伤害：免疫
+    assert s.health == 5                      # 敌方非战斗伤害：免疫
     g.deal_to_shikigami(Ref(player=0, shikigami=IDX), 2, Ref(player=0, shikigami=1))
-    assert s.health == 2                      # 己方来源：不免疫
+    assert s.health == 3                      # 己方来源：不免疫
     g.deal_to_shikigami(Ref(player=0, shikigami=IDX), 1, Ref(player=1, shikigami=0),
                         kind="combat")
-    assert s.health == 1                      # 战斗伤害：不免疫
+    assert s.health == 2                      # 战斗伤害：不免疫
 
 
 def test_counter_piercing_response(real_game):
@@ -1905,17 +1905,17 @@ def test_only_when_defeated_gate(real_game):
 
 
 def test_awaken_trigger_only_when_defeated(real_game):
-    """觉醒·犬神：+0/+0；己方回合结束时仅气绝才触发——复活并永久 +1/+1；存活不触发。"""
+    """觉醒·犬神 20210204：觉醒 +1/+1；回合结束仅气绝才复活并再永久 +1/+1。"""
     g, pa, pb = _game(real_game, QS_TEAM, {IDX: 3})
     play(g, 0, QS_AWAKEN)
     s = pa.shikigami[IDX]
-    assert (s.perm_power, s.perm_health) == (0, 0)    # 觉醒 +0/+0
+    assert (s.perm_power, s.perm_health) == (1, 1)
     g.deal_to_shikigami(Ref(player=0, shikigami=IDX), 99, None)
-    pass_turns(g, 1)                          # A 回合结束：复活 +1/+1
+    pass_turns(g, 1)
     assert not s.defeated
-    assert (s.perm_power, s.perm_health) == (1, 1)
+    assert (s.perm_power, s.perm_health) == (2, 2)
     pass_turns(g, 2)                          # 再过一轮 A 回合结束：存活不触发
-    assert (s.perm_power, s.perm_health) == (1, 1)
+    assert (s.perm_power, s.perm_health) == (2, 2)
 
 
 # ==========================================================================

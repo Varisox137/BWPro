@@ -242,7 +242,7 @@ def test_perspective_reuses_slots_and_continuous_ellipse(qapp, view):
     assert [scene.cards[("shiki", 1, index)].y() for index in range(4)] == [
         120, 86, 86, 120]
     assert [scene.cards[("shiki", 0, index)].y() for index in range(4)] == [
-        570, 604, 604, 570]
+        520, 554, 554, 520]  # 半高露出的手牌与准备区同步上移
     assert [scene.cards[("shiki", 0, index)].x() for index in range(4)] == [
         196, 421, 871, 1096]
     view.apply_theme("light", THEMES["light"])
@@ -750,10 +750,13 @@ def test_initial_mulligan_choice_dialog_reuses_window_for_each_player(qapp, view
         replacements = 3 if replace_all else 1
         for replacement in range(replacements):
             replaced = player.hand[0].uid
-            QTest.mouseClick(dialog.option_view.option_widgets[0], Qt.LeftButton)
+            target = dialog.option_view.option_widgets[0]
+            QTest.mouseClick(target, Qt.LeftButton)
             QTest.mouseClick(dialog.option_view.option_buttons[replaced], Qt.LeftButton)
             qapp.processEvents()
-            assert replaced not in {card.uid for card in player.hand}
+            assert replaced not in {card.uid for card in player.hand}, (
+                pi, replacement, dialog.option_view.selected,
+                dialog.option_view._pan_origin)
             if replacement < replacements - 1:
                 settle(view)
                 assert view.choice_dialog is dialog
@@ -902,6 +905,47 @@ def test_player_item_has_original_avatar_orbs_and_badges(qapp, view):
     assert item.health == player.health and item.max_health == player.max_health
     assert item.orb == player.orb and item.assaults_left == player.assaults_left
     assert item.inspire_power == 2 and item.inspire_shield == 3
+
+
+def test_player_item_paints_combined_assault_component(qapp, view, monkeypatch):
+    """出击组件：力量/护甲分居两侧，特殊关键字替换中央图标并同步剩余次数。"""
+    from client.gui import battle_scene
+
+    start(view, mulligan=False)
+    player = view.game.current
+    player.assault_boosts.append({"power": 2, "shield": -1})
+    player.ext["boost_keyword"] = "combo"
+    player.assaults_left = 0
+    view.refresh()
+    item = view.battle_scene.cards[("player", view.viewer)]
+    assert item.assault_keyword == "combo"
+    assert item.assaults_left == 0
+    used = []
+    original = battle_scene.ui_pixmap
+
+    def recording_pixmap(relative, **kwargs):
+        used.append(relative)
+        return original(relative, **kwargs)
+
+    monkeypatch.setattr(battle_scene, "ui_pixmap", recording_pixmap)
+    image = QImage(240, 150, QImage.Format_ARGB32)
+    image.fill(Qt.transparent)
+    painter = QPainter(image)
+    item.paint(painter, None)
+    painter.end()
+    assert "stats/power.png" in used
+    assert "stats/weak.png" in used
+    assert "assault/连击.png" in used
+    assert "assault/出击次数.png" not in used
+
+    used.clear()
+    item.assault_keyword = None
+    item.assaults_left = 1
+    image.fill(Qt.transparent)
+    painter = QPainter(image)
+    item.paint(painter, None)
+    painter.end()
+    assert "assault/出击次数.png" in used
 
 
 def test_player_item_paints_health_and_signed_shield_icons(qapp, view, monkeypatch):
@@ -3274,7 +3318,7 @@ def test_field_summon_choice_dialog_horizontal_cards_click_closes(qapp, db, view
     content_layout = choice.widget().layout()
     content_margins = content_layout.contentsMargins()
     column_layout = choice._wrappers[option_ids[0]].layout()
-    assert content_margins.top() <= 4
+    assert content_margins.top() == 10  # 可拖动区域保留上下留白
     assert column_layout.spacing() == 0
     scrollbar = choice.horizontalScrollBar()
     assert scrollbar.maximum() > 0
@@ -5270,7 +5314,7 @@ def test_form_art_waits_for_card_use_and_preserves_pre_form_stat(
     assert scene.cards[("shiki", 0, 0)].cdef.id == form_id
 
 
-def test_choice_view_has_no_background_and_compact_layout(qapp, db, view):
+def test_choice_view_transparent_background_and_compact_layout(qapp, db, view):
     field_id = 10010161
     db.cards[field_id] = F.card(field_id, shikigami=100101, card_type="field", intensity=3)
     start(view, mulligan=False)
@@ -5278,7 +5322,7 @@ def test_choice_view_has_no_background_and_compact_layout(qapp, db, view):
     view.game._open_discard_pick(0, 1, card_type="field")
     view.refresh()
     dialog = view.choice_dialog
-    assert not dialog.option_view.styleSheet()
+    assert "background: transparent" in dialog.option_view.styleSheet()
     assert dialog.option_view._wrappers[first.uid].layout().spacing() == 0
     assert dialog.width() <= 720
 
@@ -5343,7 +5387,7 @@ def test_move_visual_uses_event_zone_instead_of_final_state(qapp, view):
     view.game.state.players[0].combat_index = None
     scene.play_visual_event({"v": "move", "p": 0, "s": 0, "zone": "ready"})
     animation = scene._move_animations[item]
-    assert animation.endValue() == QPointF(196, 570)
+    assert animation.endValue() == QPointF(196, 520)
 
 
 def test_combat_damage_defeat_and_return_are_parallel_phases(qapp, view):

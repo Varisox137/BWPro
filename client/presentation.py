@@ -4,6 +4,35 @@ from __future__ import annotations
 from core.engine import Game
 
 
+_STATUS_ORDER = ("已展示", "加护", "蚀印", "缘结", "梦魇", "诅咒")
+
+
+def _card_value(card, key, default):
+    return card.get(key, default) if isinstance(card, dict) else getattr(card, key, default)
+
+
+def card_status_entries(card, db) -> list[dict[str, str]]:
+    """生成供牌库与详情共用的脱敏状态条目；类型与同类效果顺序稳定。"""
+    mods = _card_value(card, "mods", {}) or {}
+    entries = []
+    if mods.get("revealed"):
+        entries.append({"name": "已展示", "text": "此牌已展示。"})
+    for key, name in (("shelter", "加护"), ("etch", "蚀印")):
+        for text in mods.get(key, []) or []:
+            entries.append({"name": name, "text": str(text)})
+    invocation_names = [str(entry.get("name", ""))
+                        for entry in (_card_value(card, "invocations", []) or [])]
+    ordered = [name for name in _STATUS_ORDER[3:] if name in invocation_names]
+    ordered += list(dict.fromkeys(name for name in invocation_names if name not in ordered))
+    for name in ordered:
+        if not name:
+            continue
+        definition = db.invocations.get(name)
+        text = getattr(definition, "text", "") if definition is not None else ""
+        entries.append({"name": name, "text": text or "（无灵咒文本）"})
+    return entries
+
+
 def _seat_map(p) -> dict[int, int]:
     """式神数据 id → 座次下标（召唤物坑位 ≥4，无座次色）。"""
     return {s.id: i for i, s in enumerate(p.shikigami)}
