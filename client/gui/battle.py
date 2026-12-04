@@ -696,6 +696,12 @@ class HotseatView(QWidget):
         if self._handoff_pending:
             self._enqueue_timeline()
             return
+        if (self.game.state.phase == "mulligan" and self.mulligan_review_enabled
+                and self.battle_scene.game is self.game and previous_viewer == self.viewer):
+            # 调度只更新弹窗；背景手牌保持静止，避免右侧整片移除/重建造成闪烁。
+            self._enqueue_timeline()
+            self._sync_pending_choice()
+            return
         if previous_viewer != self.viewer:
             self._render_log()
         self._render_state()

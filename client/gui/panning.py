@@ -31,6 +31,12 @@ class PanScrollArea(QScrollArea):
     def setWidget(self, widget) -> None:
         super().setWidget(widget)
         if widget is not None:
+            # 全局 QWidget 底色会以矩形盖住 QScrollArea 的圆角；只透明化内容面板，
+            # 不波及内部按钮、卡图等交互控件。
+            name = widget.objectName() or "panScrollContent"
+            widget.setObjectName(name)
+            widget.setStyleSheet(
+                f"{widget.styleSheet()}\nQWidget#{name} {{ background: transparent; }}")
             layout = widget.layout()
             if layout is not None:
                 margins = layout.contentsMargins()

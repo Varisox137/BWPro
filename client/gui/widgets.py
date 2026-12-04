@@ -237,6 +237,29 @@ class CardWidget(QFrame):
 _NO_SELECTION = object()
 
 
+def _wrap_button_text(button: QPushButton, text: str, width: int) -> str:
+    """按实际字体宽度换行，避免长效果选项被 QPushButton 单边裁切。"""
+    metrics = button.fontMetrics()
+    lines = []
+    for paragraph in text.split("\n"):
+        current = ""
+        for char in paragraph:
+            candidate = current + char
+            if current and metrics.horizontalAdvance(candidate) > width:
+                lines.append(current)
+                current = char
+            else:
+                current = candidate
+        lines.append(current)
+    return "\n".join(lines)
+
+
+def _retain_size_when_hidden(widget: QWidget) -> None:
+    policy = widget.sizePolicy()
+    policy.setRetainSizeWhenHidden(True)
+    widget.setSizePolicy(policy)
+
+
 class CardChoiceView(PanScrollArea):
     """统一消费 CardOption；超宽内容用空白拖动平移。"""
 
@@ -275,8 +298,15 @@ class CardChoiceView(PanScrollArea):
             self.options.append(option)
             self._option_by_answer[option.answer] = option
             if option.cdef is None:
-                card = QPushButton(option.label if option.label is not None else str(option.answer))
-                card.setMinimumSize(180, 60)
+                card = QPushButton()
+                card.setObjectName("choiceText")
+                card.setStyleSheet(
+                    "QPushButton { padding: 8px; font-size: 16px; text-align: center; }")
+                card.setFixedSize(180, 88)
+                card.ensurePolished()
+                label = option.label if option.label is not None else str(option.answer)
+                card.setText(_wrap_button_text(card, label, 156))
+                card.setToolTip(label)
                 card.setEnabled(option.enabled)
             else:
                 card = CardWidget(option.cdef, db=db, art_options=option.art_options,
@@ -293,6 +323,7 @@ class CardChoiceView(PanScrollArea):
             button = QPushButton(button_text)
             button.setObjectName("dialogButton")
             button.setFixedSize(96, 28)
+            _retain_size_when_hidden(button)
             button.hide()
             reason = QLabel("" if option.enabled else f"不可用：{option.reason or '当前不可用'}")
             reason.setObjectName("choiceReason")
@@ -318,7 +349,7 @@ class CardChoiceView(PanScrollArea):
             self.option_buttons[option.answer] = button
             self.reason_labels[option.answer] = reason
             self._wrappers[option.answer] = wrapper
-            row.addWidget(wrapper)
+            row.addWidget(wrapper, 0, Qt.AlignVCenter)
         row.addStretch(1)
         self.setWidget(content)
         if equal_height_art:

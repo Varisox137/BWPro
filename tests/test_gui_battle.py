@@ -825,6 +825,26 @@ def test_initial_mulligan_has_no_hand_or_deck_visual_events(qapp, view):
                    for entry in entries)
 
 
+def test_initial_mulligan_keeps_background_scene_stable(qapp, view, monkeypatch):
+    start(view)
+    scene = view.battle_scene
+    hand_keys = {key for key in scene.cards if key[0] == "hand"}
+    calls = []
+    original = scene.sync_state
+
+    def record(*args, **kwargs):
+        calls.append((args, kwargs))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(scene, "sync_state", record)
+    assert view.mulligan(view.game.current.hand[0].uid)
+    qapp.processEvents()
+
+    assert not calls
+    assert {key for key in scene.cards if key[0] == "hand"} == hand_keys
+    assert view.choice_dialog is not None
+
+
 def test_mulligan_log_counts_follow_hotseat_viewer(qapp, view):
     start(view)
     for pi in (0, 1):
@@ -3895,13 +3915,32 @@ def test_card_widget_text_fallback_applies_art_description_suffix(qapp):
     widget.deleteLater()
 
 
-def test_card_choice_view_keeps_text_options(qapp):
+def test_card_choice_view_text_options_wrap_without_layout_jump(qapp):
     from client.gui.widgets import CardChoiceView
 
-    choice = CardChoiceView([("灵咒", None, "灵咒\n效果文本")])
+    long_label = "随机两个己方未气绝式神气绝"
+    choice = CardChoiceView([
+        ("灵咒", None, "灵咒\n效果文本"),
+        ("defeat_two", None, long_label),
+    ])
+    choice.show()
+    qapp.processEvents()
     assert choice.options[0].answer == "灵咒"
     assert choice.options[0].cdef is None
     assert choice.option_widgets[0].text() == "灵咒\n效果文本"
+
+    card = choice.option_widgets[1]
+    assert card.text().replace("\n", "") == long_label
+    assert all(card.fontMetrics().horizontalAdvance(line) <= 156
+               for line in card.text().split("\n"))
+    before = card.mapTo(choice.widget(), card.rect().topLeft())
+    choice.select("defeat_two")
+    qapp.processEvents()
+    after = card.mapTo(choice.widget(), card.rect().topLeft())
+
+    assert before == after
+    assert choice.option_buttons["defeat_two"].isVisible()
+    choice.close()
     choice.deleteLater()
 
 

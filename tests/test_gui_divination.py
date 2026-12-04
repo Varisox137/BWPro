@@ -298,6 +298,8 @@ def test_pan_scroll_area_uses_blank_drag_instead_of_horizontal_bar(qapp):
         assert area.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
         assert area.frameShape() == QFrame.NoFrame
         assert "border-radius: 8px" in area.styleSheet()
+        assert "QWidget#panScrollContent" in content.styleSheet()
+        assert "background: transparent" in content.styleSheet()
         assert area.horizontalScrollBar().maximum() > 0
         area.begin_pan(QPoint(400, 100))
         area.update_pan(QPoint(200, 100))
