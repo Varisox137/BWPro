@@ -107,3 +107,22 @@ def test_field_deck_play_clears_invocation_without_move_events(
     assert original.invocations == []
     assert "on_card_move" not in game.history
     assert "on_card_moved" not in game.history
+
+
+def test_field_level_aura_covers_other_shikigami(gdb, real_game):
+    """火照之路授予所有己方式神的 1 级牌瞬发，而非仅来源式神的牌。"""
+    game = real_game([100305, 100107, 100118, 100112])
+    player = game.current
+    for shikigami in player.shikigami:
+        shikigami.level = 3
+    player.orb = 9
+    F.play(game, 0, 10030502)
+    game._drain_queue()
+    other_card = F.give(game, 0, 10010702)
+    player.orb = 0
+
+    definition = gdb.cards[other_card.id]
+    assert "fast" in game._card_keywords(player, definition, other_card)
+    assert game.usage_options(0, other_card)[0]["ok"]
+    game.apply({"op": "play_card", "uid": other_card.uid})
+    assert player.health == 29

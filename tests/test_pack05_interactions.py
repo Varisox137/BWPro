@@ -253,3 +253,19 @@ def test_stacked_retarget_rolls_immediately_and_applies_in_order(real_game):
     assert rng.retarget_depths == [0, 1]
     assert defender.health == 20
     assert enemy.health == old_enemy_health - player.shikigami[0].eff_power
+
+
+def test_invocation_clear_visual_follows_trigger_at_full_health(real_game):
+    game = real_game([100508, 100112, 100118, 100107])
+    marked = game.current.deck[0]
+    game.attach_invocation("缘结", player=1, card=marked)
+
+    game.draw_cards(0, 1)
+    game._drain_queue()
+
+    assert marked.invocations == []
+    hand = next(index for index, entry in enumerate(game.state.timeline)
+                if entry.get("v") == "hand" and entry.get("u") == marked.uid)
+    clear = next(index for index, entry in enumerate(game.state.timeline)
+                 if entry.get("v") == "invocation_clear" and entry.get("u") == marked.uid)
+    assert clear > hand

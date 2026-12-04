@@ -268,9 +268,11 @@ def test_divine_dialog_bottom_card_mouse_redrag(qapp, db):
         dialog.update_drag(card, dialog.bottom_center_global())
         dialog.finish_drag(card, dialog.bottom_center_global())
         moved = dialog.bottom_cards[0]
+        before = moved.mapToGlobal(moved.rect().topLeft())
 
         QTest.mousePress(moved, Qt.LeftButton)
         assert dialog._drag_card is moved
+        assert moved.mapToGlobal(moved.rect().topLeft()) == before
         target = dialog.top_row.viewport().mapToGlobal(
             dialog.top_row.viewport().rect().center())
         dialog.update_drag(moved, target)

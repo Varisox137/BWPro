@@ -160,7 +160,9 @@ class DivineDialog(QDialog):
         self._drag_origin = (zone, index)
         cards.remove(card)
         self._row_layout(zone).removeWidget(card)
+        global_pos = card.mapToGlobal(card.rect().topLeft())
         card.setParent(self)
+        card.move(self.mapFromGlobal(global_pos))  # 重挂载不改变屏幕位置，避免下半区跳到上半区
         card.show()
         card.raise_()
         card.grabMouse()  # setParent 会丢弃 press 时的抓取，显式接管后续移动/释放

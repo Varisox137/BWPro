@@ -29,6 +29,15 @@ from client.gui.renderlog import (
 __all__ = ["library_root", "card_pixmap", "shikigami_pixmap", "entity_pixmap",
            "seat_level_color", "clear_cardart_caches"]
 
+
+class CardArtPixmap(QPixmap):
+    """附带无状态标框高的卡图；外扩标记不改变牌框的显示尺寸。"""
+
+    def __init__(self, source, base_height: int):
+        super().__init__(source)
+        self.base_height = int(base_height)
+
+
 _TYPE_NAMES = {"combat": "战斗", "spell": "法术", "form": "形态",
                "field": "幻境", "reinforce": "协战"}
 _ICON_NAMES = {"力量": "ll", "生命": "sm", "护甲": "hj", "破甲": "pj",
@@ -888,9 +897,9 @@ def card_pixmap(cdef, db, *, library_dir: Path | None = None,
                 description_suffix: str | None = None,
                 image_only: bool = False,
                 appearance_source: int | None = None) -> QPixmap | QImage | None:
-    """按原生高度合成；静态卡面使用磁盘缓存，后台任务可取 QImage。"""
+    """按无状态标框高合成；静态卡面使用磁盘缓存，后台任务可取 QImage。"""
     # BWPDIY 的原生卡图高度即 512，显式请求该尺寸时复用同一份缓存。
-    height = None if height == 512 else height
+    target_height = None if height == 512 else height
     overrides = {"level_color": level_color} if level_color is not None else {}
     if burst is not None:
         overrides["burst"] = burst
@@ -898,10 +907,30 @@ def card_pixmap(cdef, db, *, library_dir: Path | None = None,
         overrides["status"] = status
     if frame_variant is not None:
         overrides["frame_variant"] = frame_variant
+    if status is not None and target_height is not None:
+        common = (cdef, db, library_dir or library_root(),
+                  cache_dir or Path.home() / ".bwpro" / "cardart", display)
+        plain_overrides = {key: value for key, value in overrides.items() if key != "status"}
+        plain = _card_pixmap_impl(
+            *common, plain_overrides, cache_context=cache_context, height=None,
+            description_suffix=description_suffix, appearance_source=appearance_source)
+        marked = _card_pixmap_impl(
+            *common, overrides, cache_context=cache_context, height=None,
+            description_suffix=description_suffix, image_only=image_only,
+            appearance_source=appearance_source)
+        if marked is None or marked.isNull():
+            return marked
+        base_height = plain.height() if plain is not None and not plain.isNull() else 512
+        scale = target_height / base_height
+        marked = marked.scaled(
+            max(1, round(marked.width() * scale)),
+            max(1, round(marked.height() * scale)),
+            Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        return marked if image_only else CardArtPixmap(marked, target_height)
     return _card_pixmap_impl(
         cdef, db, library_dir or library_root(),
         cache_dir or Path.home() / ".bwpro" / "cardart", display, overrides,
-        cache_context=cache_context, height=height, description_suffix=description_suffix,
+        cache_context=cache_context, height=target_height, description_suffix=description_suffix,
         image_only=image_only, appearance_source=appearance_source)
 
 

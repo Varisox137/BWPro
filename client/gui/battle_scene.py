@@ -120,6 +120,15 @@ def combat_position(scene_width: int, top: bool) -> QPointF:
     return QPointF(646 + (scene_width - SCENE_WIDTH) / 2, 220 if top else 460)
 
 
+def center_hand_position(scene_width: int) -> QPointF:
+    """中央展示的框顶左点：对齐双方战斗区式神卡中心的连线中点。"""
+    top = combat_position(scene_width, True)
+    bottom = combat_position(scene_width, False)
+    return QPointF(
+        top.x() + (SHIKI_SIZE.width() - CENTER_HAND_SIZE.width()) / 2,
+        (top.y() + bottom.y() + SHIKI_SIZE.height() - CENTER_HAND_SIZE.height()) / 2)
+
+
 def _end_turn_center(scene_width: float) -> QPointF:
     return QPointF(scene_width - 168 + END_TURN_SIZE / 2,
                    348 + END_TURN_SIZE / 2)
@@ -282,8 +291,9 @@ class BattleCardItem(QGraphicsObject):
         self.pixmap = pixmap
         self.size = QSizeF(self.default_size)
         if pixmap is not None and not pixmap.isNull() and pixmap.width() and pixmap.height():
+            base_height = getattr(pixmap, "base_height", pixmap.height())
             scale = min(self.default_size.width() / pixmap.width(),
-                        self.default_size.height() / pixmap.height())
+                        self.default_size.height() / base_height)
             self.size = QSizeF(pixmap.width() * scale, pixmap.height() * scale)
 
     def boundingRect(self):
@@ -894,20 +904,20 @@ class BattleScene(QGraphicsScene):
             inputs_open and pi == self.viewer == self.game.state.active
             and self.game.state.phase == "battle" and legal_usage)
         item.targetable = False
-        if not defer_art or item.pixmap is None:
-            pixmap = card_pixmap(
-                cdef, self.db, level_color=seat_level_color(
-                    card_owner_seat(self.game, player, cdef)),
-                status=hand_card_status(card), cache_context=art_context,
-                height=max(1, int(round(DECK_BACK_SIZE.height()))),
-                appearance_source=card.appearance_source or card.origin_id)
-            item.set_art(pixmap)
+        # 顶牌身份、灵咒与可用状态随每次牌库变更即时刷新，不等动画队列清空。
+        pixmap = card_pixmap(
+            cdef, self.db, level_color=seat_level_color(
+                card_owner_seat(self.game, player, cdef)),
+            status=hand_card_status(card), cache_context=art_context,
+            height=max(1, int(round(DECK_BACK_SIZE.height()))),
+            appearance_source=card.appearance_source or card.origin_id)
+        item.set_art(pixmap)
         item.setPos(positions[key])
         top_index = max(0, min(3, len(player.deck)) - 1)
-        _position, rotation, z_value = deck_back_layout(
+        _position, _rotation, z_value = deck_back_layout(
             pi, top_index, self.viewer, self.layout_width)
         item.setTransformOriginPoint(item.boundingRect().center())
-        item.setRotation(rotation)
+        item.setRotation(0)  # 顶牌与手牌同向，便于读取卡面与灵咒标记
         item.setZValue(z_value + 5)
         item.update()
 
@@ -1226,8 +1236,11 @@ class BattleScene(QGraphicsScene):
             self.upgrade_badges[index] = badge
 
     def focus_for_drag(self, source: BattleCardItem) -> None:
-        # 只高亮需要选择的合法目标；默认战斗区/牌手不是玩家选择目标，不进入遮罩孔洞。
+        # 只高亮需要选择的合法目标；牌库顶无目标拖拽不显示牌库区域遮罩。
         refs = list(source.legal_targets)
+        if not refs and source.key[0] == "deck_top":
+            self.clear_focus()
+            return
         items = [source]
         for ref in refs:
             key = (("player", ref.player) if ref.shikigami is None
@@ -1504,7 +1517,7 @@ class BattleScene(QGraphicsScene):
         if kind not in ("defeated", "luck", "luck_dice", "luck_reroll", "luck_result",
                         "heal", "damage", "immune", "response", "upgrade", "move",
                         "assault", "stat", "countdown", "countdown_proc", "revive", "hand",
-                        "deck"):
+                        "deck", "invocation_clear"):
             return
         if kind == "response" and int(event.get("p", -1)) == self.viewer:
             return  # 仅提示对方响应
@@ -1596,8 +1609,7 @@ class BattleScene(QGraphicsScene):
             self._start_queued_visuals()
             return
 
-        center = QPointF((self.layout_width - CENTER_HAND_SIZE.width()) / 2,
-                         (SCENE_HEIGHT - CENTER_HAND_SIZE.height()) / 2)
+        center = center_hand_position(self.layout_width)
         if reason == "draw":
             backs = [back for key, back in self.deck_backs.items() if key[1] == player]
             if backs:
@@ -1700,8 +1712,7 @@ class BattleScene(QGraphicsScene):
             if card is not None else None) if cdef is not None
                   else self._cardback_pixmap(player))
         item.set_art(pixmap)
-        center = QPointF((self.layout_width - CENTER_HAND_SIZE.width()) / 2,
-                         (SCENE_HEIGHT - CENTER_HAND_SIZE.height()) / 2)
+        center = center_hand_position(self.layout_width)
         backs = [back for key, back in self.deck_backs.items() if key[1] == player]
         if backs:
             target = max(backs, key=lambda back: back.zValue()).pos()
@@ -1757,6 +1768,12 @@ class BattleScene(QGraphicsScene):
             return
         if kind == "deck":
             self._start_deck_event(event)
+            return
+        if kind == "invocation_clear":
+            hand = self.cards.get(("hand", event.get("u")))
+            refresh = getattr(hand, "_hand_refresh", None)
+            if hand is not None and refresh is not None:
+                self._sync_hand_art(hand, *refresh, {})
             return
         if kind in ("stat", "countdown", "countdown_proc", "revive"):
             player = int(event.get("p", self.viewer))
@@ -2165,7 +2182,7 @@ class BattleScene(QGraphicsScene):
             visible_indexes = (set(range(3 - count, 3)) if pi == viewer
                                else set(range(count)))
             if not player.deck:
-                visible_indexes = {0}
+                visible_indexes = {2 if pi == viewer else 0}  # 空库占位仍保留牌库顶位置
             for index in range(3):
                 deck_key = ("deck_back", pi, index)
                 back = self.deck_backs.get(deck_key)

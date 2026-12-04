@@ -719,7 +719,8 @@ class HotseatView(QWidget):
         self._handoff_waiting = False
         self._handoff_boundary_seen = False
         self._handoff_pending = True
-        self._handoff_stage = "transfer"
+        self._handoff_stage = ("mulligan" if self.game.state.phase == "mulligan"
+                               or self._mulligan_review is not None else "transfer")
         self._clear_hand()
         self.pending_command = None
         self.target_specs = []
@@ -749,7 +750,6 @@ class HotseatView(QWidget):
         if not self._handoff_pending:
             return
         self._handoff_pending = False
-        self._handoff_stage = None
         self.battle_scene.handoff_item.hide()
         self._clear_hand()
         self._render_log()
@@ -759,6 +759,7 @@ class HotseatView(QWidget):
         self._deferred_visuals = []
         for entry in deferred:
             self._dispatch_timeline_entry(entry)
+        self._handoff_stage = None
         self._update_input_widgets()
         self._sync_pending_choice()
 
@@ -811,6 +812,10 @@ class HotseatView(QWidget):
             return
         game = self.game
         state = game.state
+        if (state.phase == "mulligan" and self.mulligan_review_enabled
+                and self.battle_scene.game is game and self.battle_scene.viewer == self.viewer):
+            # 日志播放、动画收尾等间接刷新也不得重建调度背景。
+            return
         self.timeline_queue[:] = [entry for entry in self.timeline_queue if entry[1]]
         if not preserve_phase:
             self._update_phase_label()
@@ -827,6 +832,10 @@ class HotseatView(QWidget):
         info = {} if state.pending_choice else self.hand_info()
         pending_entries = (list(self._deferred_visuals)
                            + state.timeline[self._timeline_seen:])
+        if self._handoff_stage == "mulligan":
+            # 初始调度交接不播放换牌/开局补抽的移动，也不要让手牌等待动画而隐藏。
+            pending_entries = [entry for entry in pending_entries
+                               if entry.get("v") not in ("hand", "deck")]
         self.battle_scene.sync_state(
             game, self.viewer, info, inputs, pending_entries=pending_entries or None,
             play_pending=play_pending)
@@ -883,6 +892,8 @@ class HotseatView(QWidget):
             self.error_label.setText(f"无效操作：{error}")
             self._render_state()
             return False
+        if command.get("op") in ("mulligan", "ready"):
+            self._handoff_stage = "mulligan"
         self.error_label.clear()
         self.pending_command = None
         self.target_specs = []
@@ -1228,6 +1239,8 @@ class HotseatView(QWidget):
             for index, entry in enumerate(self.game.state.timeline[start:])])
         self._timeline_seen = len(self.game.state.timeline)
         for entry in entries:
+            if self._handoff_stage == "mulligan" and entry.get("v") in ("hand", "deck"):
+                continue
             if self._handoff_waiting and entry.get("v") == "turn_start":
                 self._handoff_boundary_seen = True
             deferred = (self._handoff_pending

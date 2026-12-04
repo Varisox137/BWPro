@@ -7056,6 +7056,10 @@ class Game:
         """结算一个待触发项；一次性临时触发结算后 uses-1，归零移除（按对象身份比较）。"""
         pend.ctx.block = pend.block  # 触发块自指（field_rebound"失去此能力"定位用）
         self._resolve_block(pend.block, pend.ctx)
+        if pend.ctx.card is not None and str(pend.ctx.ability_uid or "").startswith("inv:"):
+            # 抽牌灵咒的效果块已结束；即使满血没有治疗动画，也按序移除卡面标记。
+            self.state.timeline.append({
+                "k": "v", "v": "invocation_clear", "u": pend.ctx.card.uid})
         grant = pend.temp_grant
         if grant is None:
             return

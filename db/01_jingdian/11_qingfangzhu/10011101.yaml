@@ -10,6 +10,5 @@ versions:
       keywords: [fast]
       effects:
         steps:
-          - {op: heal, amount: 4, target: {kind: all, pool: self_player}}
-          - {op: heal, amount: 4, target: {kind: all, pool: enemy_player}}
+          - {op: heal, amount: 4, parallel: true, target: {kind: all, pool: any_player}}
       text: "[瞬发]。为双方牌手恢复4点生命。"

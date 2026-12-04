@@ -1646,6 +1646,37 @@ def test_damage_parallel_deparallelize_on_fragile_conversion(db, make_game):
         < seg2.index("on_shikigami_defeated")
 
 
+def test_player_heals_are_parallel(real_game):
+    """佛印对双方牌手同批恢复，两个治疗前时点均先于任何治疗时。"""
+    game = real_game([100111, 100107, 100118, 100112])
+    game.state.players[0].health = 25
+    game.state.players[1].health = 25
+    before = len(game.state.timeline)
+    history = len(game.history)
+    F.play(game, 0, 10011101)
+
+    heals = [entry for entry in game.state.timeline[before:]
+             if entry.get("v") == "heal"]
+    assert len(heals) == 2
+    assert heals[0]["g"] is not None and heals[0]["g"] == heals[1]["g"]
+    segment = game.history[history:]
+    assert max(index for index, name in enumerate(segment)
+               if name == "on_before_heal") < segment.index("on_heal")
+
+
+def test_card_heal_triggers_after_whole_effect(real_game):
+    """佛光全部治疗完成后，青坊主再按己方牌手实际恢复次数逐个触发。"""
+    game = real_game([100111, 100107, 100118, 100112])
+    game.current.shikigami[0].level = 2
+    game.current.health = 25
+    before = len(game.state.timeline)
+    F.play(game, 0, 10011103, target=Ref(player=0))
+
+    kinds = [entry["v"] for entry in game.state.timeline[before:]
+             if entry.get("v") in ("heal", "damage")]
+    assert kinds == ["heal", "heal", "damage", "damage", "damage", "damage"]
+
+
 def test_heal_parallel_queue(db, make_game):
     """并行治疗通道（裁决 2(1)，佛光第二段"为其操控者的所有角色"）：parallel
     治疗全部目标同批结算——治疗前批次（on_before_heal）全部发出后才统一应用

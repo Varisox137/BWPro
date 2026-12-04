@@ -9,6 +9,7 @@ versions:
       level: 2
       target: {kind: choose, pool: any_character}
       effects:
+        mode: atomic
         steps:
           # heal 记录块内暂存 last_heal_targets；side_of_last_heal 池 = 该目标所属方的
           # 所有角色（在场式神 + 牌手）——"为其操控者的所有角色恢复3点生命"

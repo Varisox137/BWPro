@@ -277,6 +277,21 @@ def test_hand_status_badges():
     assert hand_card_status(card) == "curse"
 
 
+def test_status_card_art_keeps_unmarked_frame_height(qapp, view):
+    from client.gui.cardart import card_pixmap
+    from client.gui.battle_scene import BattleCardItem, HAND_SIZE
+
+    definition = view.db.cards[10010101]
+    plain = card_pixmap(definition, view.db, height=256)
+    marked = card_pixmap(definition, view.db, height=256, status="nightmare")
+    assert marked.height() > plain.height()
+    assert marked.base_height == plain.height()
+
+    item = BattleCardItem(("hand", 1), size=HAND_SIZE)
+    item.set_art(marked)
+    assert item.size.height() == marked.height()
+
+
 def test_hand_hit_shape_uses_alpha_instead_of_rectangle(qapp, view):
     from client.gui.battle_scene import BattleCardItem, BattleScene
 
@@ -347,6 +362,23 @@ def test_nightmare_snapshot_cleared_after_damage(qapp, view):
     scene._visual_events[animation] = {"v": "damage", "u": card.uid}
     scene._visual_animations.append(animation)
     scene._finish_visual(animation)
+    assert item._render_signature[2] is None
+
+
+def test_invocation_clear_event_refreshes_hand_art(qapp, view):
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    card = view.game.current.hand[0]
+    scene.sync_state(
+        view.game, 0, view.hand_info(), True,
+        pending_entries=[{"k": "v", "v": "hand", "p": 0, "u": card.uid,
+                          "from": "deck", "inv": ["缘结"]}])
+    item = scene.cards[("hand", card.uid)]
+    assert item._render_signature[2] == "bond"
+
+    scene.play_visual_event({"v": "invocation_clear", "u": card.uid})
+    settle_visuals(view)
+
     assert item._render_signature[2] is None
 
 
@@ -825,6 +857,45 @@ def test_initial_mulligan_has_no_hand_or_deck_visual_events(qapp, view):
                    for entry in entries)
 
 
+def test_initial_mulligan_completion_has_no_hand_motion(qapp, view, monkeypatch):
+    start(view)
+    scene = view.battle_scene
+    calls = []
+    original = scene._animate_position
+
+    def record(item, target, *args, **kwargs):
+        if item.key[0] in ("hand", "deck_back", "deck_top", "deck_move"):
+            calls.append((item.key, item.pos(), target))
+        return original(item, target, *args, **kwargs)
+
+    monkeypatch.setattr(scene, "_animate_position", record)
+    events = []
+    original_event = scene._start_hand_event
+
+    def record_event(event):
+        events.append((event.get("u"), event.get("reason"), event.get("from"),
+                       event.get("_t"), event.get("_central")))
+        return original_event(event)
+
+    monkeypatch.setattr(scene, "_start_hand_event", record_event)
+    initial = [(index, entry.get("u"), entry.get("reason"))
+               for index, entry in enumerate(view.game.state.timeline)
+               if entry.get("v") == "hand"]
+    deferred = []
+    for pi in (0, 1):
+        assert view.mulligan(view.game.state.players[pi].hand[0].uid)
+        settle(view)
+        assert view.ready()
+        settle_visuals(view)
+        assert view._handoff_pending
+        deferred.append([(entry.get("u"), entry.get("reason"), entry.get("_t"))
+                         for entry in view._deferred_visuals if entry.get("v") == "hand"])
+        view.confirm_handoff()
+        settle(view)
+
+    assert not calls, (events, initial, deferred)
+
+
 def test_initial_mulligan_keeps_background_scene_stable(qapp, view, monkeypatch):
     start(view)
     scene = view.battle_scene
@@ -838,6 +909,8 @@ def test_initial_mulligan_keeps_background_scene_stable(qapp, view, monkeypatch)
 
     monkeypatch.setattr(scene, "sync_state", record)
     assert view.mulligan(view.game.current.hand[0].uid)
+    while view.timeline_queue:
+        view.play_next_timeline()
     qapp.processEvents()
 
     assert not calls
@@ -2551,6 +2624,41 @@ def test_deck_top_overlay_drag_plays_level_one_without_orb(qapp, view):
     assert ("deck_top", 0) not in scene.cards or scene.cards[("deck_top", 0)].payload is not top
 
 
+def test_deck_top_overlay_refreshes_during_deck_changes(qapp, view):
+    from core.model import FieldState
+
+    start(view, mulligan=False)
+    game = view.game
+    player = game.current
+    for cid in (10010151, 10010154):
+        view.db.cards[cid] = F.card(cid, shikigami=100101, token=True, steps=[])
+    first = CardInstance(uid=990001, id=10010151)
+    second = CardInstance(uid=990003, id=10010154)
+    player.deck.insert(0, first)
+    view.db.cards[10010152] = F.card(
+        10010152, shikigami=100101, card_type="field", intensity=10, token=True)
+    player.fields.append(FieldState(
+        card=CardInstance(uid=990002, id=10010152), intensity=10,
+        keywords=["deck_top_play"]))
+    player.shikigami[0].level = 3
+    view.refresh()
+    settle(view)
+    scene = view.battle_scene
+    item = scene.cards[("deck_top", 0)]
+    old_art = item.pixmap.cacheKey()
+
+    player.deck.insert(0, second)
+    scene.sync_state(game, view.viewer, {}, True,
+                     pending_entries=[{"v": "stat", "p": 0, "s": 0, "r": {}}],
+                     play_pending=False)
+
+    assert item.payload is second
+    assert item.pixmap.cacheKey() != old_art
+    assert item.rotation() == 0
+    scene.focus_for_drag(item)
+    assert not scene.focus_overlay.isVisible()
+
+
 def assert_deck_count_layout(scene, own_count, enemy_count):
     from client.gui.battle_scene import layout_positions
     from client.gui.ui_assets import cardback_pixmap
@@ -2559,7 +2667,7 @@ def assert_deck_count_layout(scene, own_count, enemy_count):
                  for index in range(3 - min(3, own_count), 3)] if own_count else [])
     enemy_keys = [("deck_back", 1, index) for index in range(min(3, enemy_count))]
     if own_count == 0:
-        own_keys = [("deck_back", 0, 0)]
+        own_keys = [("deck_back", 0, 2)]
     if enemy_count == 0:
         enemy_keys = [("deck_back", 1, 0)]
     assert sorted(key for key in scene.deck_backs if key[1] == 0) == own_keys
@@ -4167,10 +4275,10 @@ def test_card_use_animation_uses_integer_height_and_keeps_fallback_art(
     assert not item.pixmap.isNull()
 
 
-@pytest.mark.parametrize("player,top_index", ((0, 0), (1, 0)))
+@pytest.mark.parametrize("player,top_index", ((0, 2), (1, 0)))
 def test_hand_animation_draw_moves_deck_to_center_then_hand(qapp, view,
                                                             player, top_index):
-    from client.gui.battle_scene import CENTER_HAND_SIZE
+    from client.gui.battle_scene import CENTER_HAND_SIZE, SHIKI_SIZE, combat_position
 
     start(view, mulligan=False)
     scene = view.battle_scene
@@ -4197,6 +4305,12 @@ def test_hand_animation_draw_moves_deck_to_center_then_hand(qapp, view,
     assert animation.duration() == 2000
     visual = scene._visual_events[animation]
     assert visual["_target"] == target
+    top = combat_position(scene.layout_width, True)
+    bottom = combat_position(scene.layout_width, False)
+    expected = QPointF(
+        top.x() + (SHIKI_SIZE.width() - CENTER_HAND_SIZE.width()) / 2,
+        (top.y() + bottom.y() + SHIKI_SIZE.height() - CENTER_HAND_SIZE.height()) / 2)
+    assert visual["_center"] == expected
 
     animation.setCurrentTime(500)
     qapp.processEvents()
@@ -4364,7 +4478,7 @@ def test_deck_animation_public_generate_holds_front(qapp, view):
     assert item.scene() is None
 
 
-def test_turn_start_divine_blocks_enemy_generation_and_closes(qapp, gdb, tmp_path):
+def test_turn_start_divine_bottom_confirm_closes_and_allows_actions(qapp, gdb, tmp_path):
     from client.gui.battle import HotseatView
 
     view = HotseatView(gdb, store_path=tmp_path / "decks.json")
@@ -4384,6 +4498,12 @@ def test_turn_start_divine_blocks_enemy_generation_and_closes(qapp, gdb, tmp_pat
     assert game.state.pending_choice["kind"] == "divine"
     dialog = view.choice_dialog
     assert dialog is not None and dialog.isVisible()
+    card = dialog.top_cards[0]
+    dialog.begin_drag(card)
+    dialog.update_drag(card, dialog.bottom_center_global())
+    dialog.finish_drag(card, dialog.bottom_center_global())
+    assert game.state.pending_choice["placements"] == [
+        {"uid": card.option.answer, "zone": "bottom"}]
     dialog.done_button.click()
     qapp.processEvents()
 
@@ -5214,6 +5334,54 @@ def test_handoff_visual_queue_preserves_old_player_turn_end(qapp, view):
     assert scene.handoff_item.isVisible()
     assert view._deferred_visuals[0]["v"] == "turn_start"
     assert any(entry.get("v") == "move" for entry in view._deferred_visuals)
+
+
+def test_turn_start_enemy_generation_finishes_before_normal_draw(qapp, gdb, tmp_path):
+    from client.gui.battle import HotseatView
+
+    own = [100508, 100107, 100118, 100112]
+    enemy = [100112, 100107, 100118, 100508]
+    players = [("玩家A", own, F.deck_of(*own)), ("玩家B", enemy, F.deck_of(*enemy))]
+    view = HotseatView(gdb, store_path=tmp_path / "decks.json")
+    try:
+        view.start_game(*players, seed=7, first=0, shuffle_team=False, mulligan=False,
+                        check_deck=False, config=GameConfig(auto_skip_upgrade=True))
+        settle(view)
+        view.game.state.players[1].shikigami[0].level = 1
+        assert view.end_turn()
+        settle(view)
+        before = len(view.game.state.timeline)
+        assert view.end_turn()
+        assert view._handoff_pending
+        scene = view.battle_scene
+        starts = []
+        original_start = scene._start_traced_visual
+
+        def record_start(event):
+            if event.get("v") == "hand":
+                starts.append((event["p"], event["reason"]))
+            return original_start(event)
+
+        scene._start_traced_visual = record_start
+        view.confirm_handoff()
+        view.timeline_timer.stop()
+        events = [entry for entry in view.game.state.timeline[before:]
+                  if entry.get("v") == "hand"]
+        assert [(entry["p"], entry["reason"]) for entry in events] == [
+            (1, "generate"), (0, "draw")]
+        active = [event for event in scene._visual_events.values()
+                  if event.get("v") == "hand"]
+        assert [(event["p"], event["reason"]) for event in active] == [(1, "generate")]
+        assert [(event["p"], event["reason"]) for event in scene._visual_queue
+                if event.get("v") == "hand"] == [(0, "draw")]
+
+        settle_visuals(view)
+        assert starts == [(1, "generate"), (0, "draw")]
+    finally:
+        view.timeline_timer.stop()
+        view.close()
+        view.deleteLater()
+        qapp.processEvents()
 
 
 def test_handoff_old_viewer_builds_and_plays_turn_end_draw(qapp, view):
