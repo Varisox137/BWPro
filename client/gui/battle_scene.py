@@ -38,7 +38,7 @@ SCENE_HEIGHT = 900
 HAND_SIZE = QSizeF(180, 256)  # 原始卡图高 512 的 50%
 CENTER_HAND_SIZE = QSizeF(220, 312)
 HAND_FADE_DURATION = 500
-HAND_HOLD_DURATION = 1500
+HAND_HOLD_DURATION = 1000
 END_TURN_SIZE = 208
 # 参考点仅保存相对回合按钮中心的偏移；水平偏移可整体调整牌库位置。
 _DECK_REFERENCE_OFFSETS = ((127, -203), (60, -351), (-25, -399), (-71, -423))
@@ -1937,6 +1937,10 @@ class BattleScene(QGraphicsScene):
         form_id = (snapshot["form"] if snapshot is not None and "form" in snapshot
                    else shiki.form.id if shiki.form is not None else None)
         form = self.db.cards[form_id] if form_id is not None else None
+        item.keywords = list((snapshot or {}).get("keywords", item.keywords))
+        item.border_color = (
+            "blue" if self.game.state.phase == "battle" and "haste" in item.keywords
+            else "yellow")
         appearance_source = (
             snapshot.get("appearance_source")
             if snapshot is not None and "appearance_source" in snapshot
@@ -1996,6 +2000,11 @@ class BattleScene(QGraphicsScene):
                 if item is None:
                     continue
                 form = self.db.cards[shiki.form.id] if shiki.form is not None else None
+                item.keywords = list(shiki.keywords + shiki.one_shot_keywords
+                                     + shiki.perm_keywords)
+                item.border_color = (
+                    "blue" if self.game.state.phase == "battle" and "haste" in item.keywords
+                    else "yellow")
                 self._sync_entity_art(item, shiki, index, form, art_context)
                 item.update()
         self._sync_focus()
@@ -2081,6 +2090,11 @@ class BattleScene(QGraphicsScene):
         online_entries = self.order_visual_entries(online_entries)
         structured_moves = {(entry["p"], entry["s"]): entry.get("zone")
                             for entry in online_entries if entry.get("v") == "move"}
+        pending_stat_snapshots = {}
+        for entry in online_entries:
+            if entry.get("v") == "stat":
+                pending_stat_snapshots.setdefault(
+                    (entry.get("p"), entry.get("s")), entry.get("r") or {})
         pending_hand = {entry["u"]: entry for entry in online_entries
                         if entry.get("k") == "v" and entry.get("v") == "hand"}
         defer_art = bool(online_entries or self.visual_busy or preserve_drag)
@@ -2211,8 +2225,11 @@ class BattleScene(QGraphicsScene):
                 item.index = index
                 item.uid = None
                 item.payload = Ref(player=pi, shikigami=index)
-                item.keywords = list(shiki.keywords + shiki.one_shot_keywords
-                                     + shiki.perm_keywords)
+                current_keywords = list(shiki.keywords + shiki.one_shot_keywords
+                                        + shiki.perm_keywords)
+                stat_snapshot = pending_stat_snapshots.get((pi, index))
+                item.keywords = (list(stat_snapshot.get("keywords", current_keywords))
+                                 if stat_snapshot is not None else current_keywords)
                 item.border_color = (
                     "blue" if game.state.phase == "battle" and "haste" in item.keywords
                     else "yellow")

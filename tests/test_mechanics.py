@@ -3306,6 +3306,25 @@ def test_draw_until_empty_deck_still_enters_draw_pipeline(db, make_game):
     assert game.state.winner == 1
 
 
+def test_hand_count_half_damage_rounds_up(db, make_game):
+    """墨染：奇数手牌的一半向上取整，三张手牌造成 2 点伤害。"""
+    cid = 10010151
+    db.cards[cid] = F.card(
+        cid, token=True, target=F.T(kind="choose", pool="enemy_shikigami"),
+        steps=[F.Step(op="damage", amount={"hand_count_half": "controller"})])
+    game = make_game()
+    player = game.state.players[0]
+    player.hand[:] = player.hand[:3]
+    card = F.give(game, 0, cid)
+    assert len(player.hand) == 4
+    target = game.state.players[1].shikigami[0]
+    target.health = 4
+
+    game.apply({"op": "play_card", "uid": card.uid, "target": Ref(player=1, shikigami=0)})
+
+    assert target.health == 2
+
+
 def test_draw_until_per_draw_effects(db, make_game):
     """20201126 版血华散（draw_until 新参数）：每抽一张牌对己方牌手造成1点伤害
     （damage_per_draw，紧随该次抽牌、来源=出牌式神——己方伤害口径）；抽牌对应

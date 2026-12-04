@@ -1122,6 +1122,7 @@ def grant_keyword(game, ctx, *, targets: list[Ref], keyword: str,
                 {"ref": ref, "keyword": keyword, "cls": actual_cls, "turn": game.state.turn})
         if scope == "form":
             s.form.mods.setdefault("granted_keywords", []).append([keyword, actual_cls])
+        game._visual_stat(ref)  # 关键字/边框更新跟随本次效果，而非提前合并到上一帧
 
 
 @action("trigger_form_countdown")

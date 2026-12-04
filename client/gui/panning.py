@@ -11,8 +11,8 @@ class PanScrollArea(QScrollArea):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.setFrameShape(QFrame.StyledPanel)
-        self.setLineWidth(1)  # 与样式表边框一致，确保右/下边框不被漏绘
+        self.setFrameShape(QFrame.NoFrame)
+        self.setLineWidth(1)  # 仅由样式表绘制连续圆角边框，避免原生尖角面板遮挡
         self.setStyleSheet(
             "QScrollArea { background: transparent; border: 1px solid #8c8578;"
             " border-radius: 8px; }"

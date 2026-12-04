@@ -256,7 +256,7 @@ def test_divine_dialog_empty_zone_line_center_and_bottom_card_redrag(qapp, db):
 
 def test_pan_scroll_area_uses_blank_drag_instead_of_horizontal_bar(qapp):
     from PySide6.QtCore import QPoint, Qt
-    from PySide6.QtWidgets import QWidget
+    from PySide6.QtWidgets import QFrame, QWidget
     from client.gui.panning import PanScrollArea
 
     area = PanScrollArea()
@@ -268,6 +268,8 @@ def test_pan_scroll_area_uses_blank_drag_instead_of_horizontal_bar(qapp):
     qapp.processEvents()
     try:
         assert area.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
+        assert area.frameShape() == QFrame.NoFrame
+        assert "border-radius: 8px" in area.styleSheet()
         assert area.horizontalScrollBar().maximum() > 0
         area.begin_pan(QPoint(400, 100))
         area.update_pan(QPoint(200, 100))

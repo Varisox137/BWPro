@@ -788,6 +788,17 @@ def test_initial_mulligan_choice_dialog_reuses_window_for_each_player(qapp, view
     assert game.state.phase == "battle"
 
 
+def test_initial_mulligan_has_no_hand_or_deck_visual_events(qapp, view):
+    start(view)
+    before = len(view.game.state.timeline)
+    assert view.mulligan(view.game.current.hand[0].uid)
+    assert view.ready()
+    entries = view.game.state.timeline[before:]
+    assert not any(entry.get("v") in ("hand", "deck") for entry in entries)
+    assert not any(entry.get("v") == "hand" and entry.get("burst")
+                   for entry in entries)
+
+
 def test_mulligan_log_counts_follow_hotseat_viewer(qapp, view):
     start(view)
     for pi in (0, 1):
@@ -4093,17 +4104,17 @@ def test_hand_animation_draw_moves_deck_to_center_then_hand(qapp, view,
     assert item.isVisible()
     assert item.pos() == source
     assert item.default_size == CENTER_HAND_SIZE
-    assert animation.duration() == 2500
+    assert animation.duration() == 2000
     visual = scene._visual_events[animation]
     assert visual["_target"] == target
 
     animation.setCurrentTime(500)
     qapp.processEvents()
     assert item.pos() == visual["_center"]
-    animation.setCurrentTime(2000)
+    animation.setCurrentTime(1000)
     qapp.processEvents()
     assert item.pos() == visual["_center"]
-    animation.setCurrentTime(2500)
+    animation.setCurrentTime(2000)
     qapp.processEvents()
     assert item.pos() == target
     assert item.default_size.width() == 180
@@ -4160,15 +4171,15 @@ def test_hand_animation_public_generate_holds_front_then_returns_to_back(qapp, v
     animation = scene._move_animations[item]
     visual = scene._visual_events[animation]
 
-    assert animation.duration() == 2500
+    assert animation.duration() == 2000
     assert item.pixmap.cacheKey() != scene._cardback_pixmap(player).cacheKey()
     animation.setCurrentTime(500)
     qapp.processEvents()
     assert item.opacity() == 1
-    animation.setCurrentTime(2000)
+    animation.setCurrentTime(1000)
     qapp.processEvents()
     assert item.pos() == visual["_center"]
-    animation.setCurrentTime(2500)
+    animation.setCurrentTime(2000)
     qapp.processEvents()
     assert item.pos() == visual["_target"]
     assert not item.revealed
@@ -4200,11 +4211,11 @@ def test_hand_animation_burst_fades_without_joining_hand(qapp, view):
     item = scene.cards[("hand", burst.uid)]
     animation = scene._move_animations[item]
     visual = scene._visual_events[animation]
-    assert animation.duration() == 2500
-    animation.setCurrentTime(2000)
+    assert animation.duration() == 2000
+    animation.setCurrentTime(1000)
     qapp.processEvents()
     assert item.pos() == visual["_center"]
-    animation.setCurrentTime(2500)
+    animation.setCurrentTime(2000)
     qapp.processEvents()
     assert item.scene() is None
     assert ("hand", burst.uid) not in scene.cards
@@ -4250,15 +4261,15 @@ def test_deck_animation_public_generate_holds_front(qapp, view):
     scene.play_visual_event(event)
     item, animation = next(iter(scene._move_animations.items()))
     visual = scene._visual_events[animation]
-    assert animation.duration() == 2500
+    assert animation.duration() == 2000
     assert item.revealed
     animation.setCurrentTime(500)
     qapp.processEvents()
     assert item.opacity() == 1
-    animation.setCurrentTime(2000)
+    animation.setCurrentTime(1000)
     qapp.processEvents()
     assert item.pos() == visual["_center"]
-    animation.setCurrentTime(2500)
+    animation.setCurrentTime(2000)
     qapp.processEvents()
     assert item.scene() is None
 
@@ -4313,7 +4324,7 @@ def test_hand_animation_multiple_draws_are_fifo_and_leave_single_items(qapp, vie
     assert first.isVisible() and not second.isVisible()
     assert [event["u"] for event in scene._visual_queue] == [second.uid]
 
-    next(iter(scene._move_animations.values())).setCurrentTime(2500)
+    next(iter(scene._move_animations.values())).setCurrentTime(2000)
     qapp.processEvents()
     assert second in scene._move_animations  # 第二张仅在第一张完成后开始
     assert second.isVisible()
@@ -4351,7 +4362,7 @@ def test_hand_move_animation_defers_next_draw_layout(qapp, view):
     scene.sync_state(view.game, view.viewer, {}, True,
                      pending_entries=entries, play_pending=False)
     assert scene._visual_events[animation]["_target"] == expected
-    animation.setCurrentTime(2500)
+    animation.setCurrentTime(2000)
     qapp.processEvents()
     assert item.pos() == expected
 
@@ -5528,6 +5539,30 @@ def test_form_attach_refresh_precedes_on_play_effect(qapp, db, view):
     damage_index = next(index for index, entry in enumerate(entries)
                         if entry.get("v") == "damage")
     assert stat_index < damage_index
+
+
+def test_form_effect_keyword_refresh_uses_later_snapshot(qapp, db, view):
+    form_id = 10010155
+    db.cards[form_id] = F.card(
+        form_id, token=True, card_type="form", form_power=2, form_health=6,
+        steps=[F.Step(op="grant_keyword", keyword="haste", target={"kind": "self"})])
+    start(view, mulligan=False)
+    view.game.current.shikigami[0].level = 3
+    view.game.current.orb = 3
+    card = F.give(view.game, 0, form_id)
+    assert view.play_card(card.uid, usage_id=None)
+    scene = view.battle_scene
+    item = scene.cards[("shiki", 0, 0)]
+    assert item.border_color == "yellow"  # 形态帧尚不应显示效果授予的迅捷蓝框
+    stats = [entry for entry in view.game.state.timeline
+             if entry.get("v") == "stat" and (entry.get("r") or {}).get("form") == form_id]
+    assert len(stats) == 2
+    assert "haste" not in stats[0]["r"]["keywords"]
+    assert "haste" in stats[1]["r"]["keywords"]
+    scene._refresh_defeated_entity(0, 0, snapshot=stats[0]["r"])
+    assert item.border_color == "yellow"
+    scene._refresh_defeated_entity(0, 0, snapshot=stats[1]["r"])
+    assert item.border_color == "blue"
 
 
 def test_choice_view_transparent_background_and_compact_layout(qapp, db, view):

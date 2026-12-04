@@ -3265,7 +3265,7 @@ class Game:
             self._log(f"{p.name} 的手牌已达上限（{cap}），"
                       f"【{self.db.cards[card.id].name}】置入墓地（爆牌）")
             self.move_card(p, card, "graveyard", reason="hand_cap")
-        if to_zone == "hand":
+        if to_zone == "hand" and self.state.phase != "mulligan":
             event = {"k": "v", "v": "hand", "p": pi, "u": card.uid,
                      "c": card.id, "from": src_zone, "reason": reason,
                      "pub": bool(public or card.mods.get("revealed")), "burst": burst}
@@ -3273,7 +3273,7 @@ class Game:
                 # 入手时快照供抽牌动画使用；实际结算仍在抽到触发前移除灵咒
                 event["inv"] = hand_invocations
             self.state.timeline.append(event)
-        elif to_zone == "deck" and src_zone != "deck":
+        elif to_zone == "deck" and src_zone != "deck" and self.state.phase != "mulligan":
             # 置库：公开区域原牌与公开生成正面展示；手牌/随机结果默认卡背。
             public_face = bool(public or card.mods.get("revealed")
                                or (reason != "generate" and src_zone != "hand"))
@@ -3617,6 +3617,7 @@ class Game:
                                       if s.form is not None else None),
                 "defeated": s.defeated, "revive_countdown": s.revive_countdown,
                 "countdown": s.countdown, "revive_pending": False,
+                "keywords": list(s.keywords + s.one_shot_keywords + s.perm_keywords),
             }
         return {"k": "v", "v": "stat", "p": ref.player, "s": ref.shikigami,
                 "g": group, "r": snapshot}
@@ -4820,6 +4821,7 @@ class Game:
                      f"（身材 {s.base_power}/{s.max_health}，生命回满）")
         pi = self.state.players.index(p)
         self._visual_stat(Ref(player=pi, shikigami=i))  # 小卡先换形态，再播进场能力/效果
+        self._visual_stat_epoch += 1  # 后续关键字/效果刷新不得合并进形态进场帧
         # form_changed：无当前形态或新旧形态不同（萤草"使用与当前形态不同的形态牌时"）
         self.emit("on_form_attached", player=pi, shikigami=i, uid=card.uid,
                   target=Ref(player=pi, shikigami=i), card=card, card_id=card.id,

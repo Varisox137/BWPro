@@ -1047,6 +1047,7 @@ def test_hand_privacy_visual_event_has_no_card_identity_for_opponent(db):
         room, ws0, ws1 = await _started_room(db)
         player = room.seat_to_player[0]
         card = room.game.state.players[player].deck[0]
+        room.game.state.phase = "battle"
         room.game.draw_cards(player, 1)
         await room.broadcast_state()
         for viewer, ws in enumerate((ws0, ws1)):
