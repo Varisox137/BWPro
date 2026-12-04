@@ -254,6 +254,34 @@ def test_divine_dialog_empty_zone_line_center_and_bottom_card_redrag(qapp, db):
         dialog.deleteLater()
 
 
+def test_divine_dialog_bottom_card_mouse_redrag(qapp, db):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from client.gui.divination import DivineDialog
+
+    dialog = DivineDialog(_divine_options(db, 2), db, player_name="玩家A")
+    try:
+        dialog.show()
+        qapp.processEvents()
+        card = dialog.top_cards[0]
+        dialog.begin_drag(card)
+        dialog.update_drag(card, dialog.bottom_center_global())
+        dialog.finish_drag(card, dialog.bottom_center_global())
+        moved = dialog.bottom_cards[0]
+
+        QTest.mousePress(moved, Qt.LeftButton)
+        assert dialog._drag_card is moved
+        target = dialog.top_row.viewport().mapToGlobal(
+            dialog.top_row.viewport().rect().center())
+        dialog.update_drag(moved, target)
+        QTest.mouseRelease(moved, Qt.LeftButton)
+        assert not dialog.bottom_cards
+        assert [item.option.answer for item in dialog.top_cards] == [1000, 1001]
+    finally:
+        dialog.close()
+        dialog.deleteLater()
+
+
 def test_pan_scroll_area_uses_blank_drag_instead_of_horizontal_bar(qapp):
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtWidgets import QFrame, QWidget

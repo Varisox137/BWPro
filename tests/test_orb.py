@@ -538,6 +538,32 @@ def test_burst_all_snapshot_and_zero_gate(make_game, db):
     assert "burst_x" not in inst.mods      # 快照结算后清除
 
 
+@pytest.mark.parametrize("cid,pool,expected", [
+    (10020401, "enemy_shikigami", 6),
+    (10020405, "enemy_combat", 7),
+    (10020408, "projectile", 8),
+])
+def test_burst_x_merges_into_single_damage(real_game, cid, pool, expected):
+    """烟烟罗爆能 X 只增加同一段伤害值，不额外产生伤害事件。"""
+    game = real_game([100204, 100112, 100118, 100121])
+    player, enemy = game.state.players
+    player.shikigami[0].energy = 4
+    player.shikigami[0].level = 3
+    enemy.shikigami[0].health = 20
+    enemy.shield = 0
+    enemy.combat_index = 0 if pool == "enemy_combat" else None
+    card = F.give(game, 0, cid)
+    before = len(game.state.timeline)
+    command = {"op": "play_card", "uid": card.uid, "play_method": "burst"}
+    if pool == "enemy_shikigami":
+        command["target"] = Ref(player=1, shikigami=0)
+    game.apply(command)
+    damages = [entry for entry in game.state.timeline[before:]
+               if entry.get("v") == "damage"]
+    assert len(damages) == 1
+    assert damages[0]["amount"] == expected
+
+
 # ---------- 日和坊（觉醒免单 / 基础能力生命代偿） ----------
 
 def _rihefang_game(make_game, db, awakened=False):

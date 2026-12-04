@@ -292,6 +292,25 @@ class BattleCardItem(QGraphicsObject):
             return rect.adjusted(-4, -4, 4, 4)
         return rect
 
+    def shape(self):
+        """手牌按卡面 alpha 轮廓命中，透明重叠区让位给下方卡牌。"""
+        if self.key[0] not in ("hand", "deck_top") or self.pixmap is None \
+                or self.pixmap.isNull():
+            return super().shape()
+        image = self.pixmap.toImage().scaled(
+            self.size.toSize(), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        path = QPainterPath()
+        for y in range(image.height()):
+            run_start = -1
+            for x in range(image.width() + 1):
+                opaque = x < image.width() and image.pixelColor(x, y).alpha() > 0
+                if opaque and run_start < 0:
+                    run_start = x
+                elif not opaque and run_start >= 0:
+                    path.addRect(run_start, y, x - run_start, 1)
+                    run_start = -1
+        return path
+
     def update(self, *args) -> None:
         self.prepareGeometryChange()
         super().update(*args)
@@ -1257,6 +1276,7 @@ class BattleScene(QGraphicsScene):
 
     def _start_move_event(self, event: dict) -> None:
         item = event["item"]
+        item.show()
         animation = QPropertyAnimation(item, b"pos", self)
         animation.setDuration(180)
         animation.setEasingCurve(QEasingCurve.Linear)
@@ -1749,6 +1769,9 @@ class BattleScene(QGraphicsScene):
                     target.health = snapshot.get("health", current.health)
                     target.max_health = snapshot.get("max_health", current.max_health)
                     target.shield = snapshot.get("shield", current.shield)
+                    target.orb = snapshot.get("orb", current.orb)
+                    target.orb_display_count = snapshot.get(
+                        "orb_display_count", min(4, max(2, target.orb)))
                     target.health_color = (
                         "red" if target.health < target.max_health
                         else "green" if target.max_health > 30 else "white")
@@ -2088,16 +2111,17 @@ class BattleScene(QGraphicsScene):
         online_entries = [dict(entry, _t=timeline_indexes.get(id(entry), entry.get("_t")))
                           for entry in online_entries]
         online_entries = self.order_visual_entries(online_entries)
+        animation_entries = pending_entries if pending_entries is not None else online_entries
         structured_moves = {(entry["p"], entry["s"]): entry.get("zone")
-                            for entry in online_entries if entry.get("v") == "move"}
+                            for entry in animation_entries if entry.get("v") == "move"}
         pending_stat_snapshots = {}
-        for entry in online_entries:
+        for entry in animation_entries:
             if entry.get("v") == "stat":
                 pending_stat_snapshots.setdefault(
                     (entry.get("p"), entry.get("s")), entry.get("r") or {})
-        pending_hand = {entry["u"]: entry for entry in online_entries
+        pending_hand = {entry["u"]: entry for entry in animation_entries
                         if entry.get("k") == "v" and entry.get("v") == "hand"}
-        defer_art = bool(online_entries or self.visual_busy or preserve_drag)
+        defer_art = bool(animation_entries or self.visual_busy or preserve_drag)
         self._animation_timeline = list(timeline)
         self.game = game
         self.phase = game.state.phase
@@ -2244,7 +2268,16 @@ class BattleScene(QGraphicsScene):
                          or (game.state.phase == "upgrade"
                              and index in game.legal_upgrade_indices(pi))))
                 if created:
-                    item.setPos(positions[key])
+                    move_zone = structured_moves.get((pi, index))
+                    if move_zone == "combat":
+                        # 新进场/召唤物先藏在原驻留者准备区，待回位完成后才移入战斗区。
+                        retreat = next((seat for (player, seat), zone in structured_moves.items()
+                                        if player == pi and zone == "ready" and seat != index),
+                                       None)
+                        item.setPos(positions.get(("shiki", pi, retreat), positions[key]))
+                        item.hide()
+                    else:
+                        item.setPos(positions[key])
                 elif previous_game is None:
                     if structured_moves.get((pi, index)) == "ready":
                         item.setPos(combat_position(self.layout_width, pi != viewer))

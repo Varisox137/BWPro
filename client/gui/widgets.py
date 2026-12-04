@@ -78,7 +78,7 @@ class CardWidget(QFrame):
                  display=None, level_color=None, art_context: dict | None = None,
                  art_height: int | None = None, frame_variant: str | None = None,
                  description_suffix: str | None = None, burst: int | None = None,
-                 art_options: dict | None = None):
+                 art_options: dict | None = None, art_fit: str = "both"):
         super().__init__(parent)
         self.cdef = cdef
         self.copies = copies
@@ -121,6 +121,7 @@ class CardWidget(QFrame):
         layout.addWidget(self.text_label, 1)
         self._art_db = db
         self._art_height = art_height
+        self._art_fit = art_fit
         self._art_options = dict(art_options or {})
         if display is not None:
             self._art_options["display"] = display
@@ -206,8 +207,15 @@ class CardWidget(QFrame):
         source = self._display_art
         if source is None or self.art_label.width() <= 0 or self.art_label.height() <= 0:
             return
-        self.art_label.setPixmap(source.scaled(
-            self.art_label.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        if self._art_fit == "height":
+            height = self.art_label.height()
+            width = max(1, round(source.width() * height / source.height()))
+            scaled = source.scaled(width, height, Qt.IgnoreAspectRatio,
+                                   Qt.SmoothTransformation)
+        else:
+            scaled = source.scaled(
+                self.art_label.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        self.art_label.setPixmap(scaled)
 
     def eventFilter(self, watched, event) -> bool:
         if watched is self.art_label and event.type() == QEvent.Resize:
@@ -237,9 +245,11 @@ class CardChoiceView(PanScrollArea):
 
     def __init__(self, options, db=None, parent=None, *,
                  frame_variant: str | None = None, frame_variants: dict | None = None,
-                 button_text: str = "选择", art_context: dict | None = None):
+                 button_text: str = "选择", art_context: dict | None = None,
+                 equal_height_art: bool = False):
         super().__init__(parent)
         self._syncing_height = False
+        self.column_width = 194
         self.setWidgetResizable(True)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         content = QWidget()
@@ -270,7 +280,8 @@ class CardChoiceView(PanScrollArea):
                 card.setEnabled(option.enabled)
             else:
                 card = CardWidget(option.cdef, db=db, art_options=option.art_options,
-                                  art_context=art_context)
+                                  art_context=art_context,
+                                  art_fit="height" if equal_height_art else "both")
                 card.count_label.hide()
                 card.setFixedSize(180, 390)
                 card.setFrameShape(QFrame.NoFrame)
@@ -310,7 +321,26 @@ class CardChoiceView(PanScrollArea):
             row.addWidget(wrapper)
         row.addStretch(1)
         self.setWidget(content)
+        if equal_height_art:
+            self._align_equal_height_art()
         self._sync_minimum_height()
+
+    def _align_equal_height_art(self) -> None:
+        """爆能等外扩角标只改变宽度；各卡按框体中线对齐同一列宽。"""
+        cards = [card for card in self.option_widgets if isinstance(card, CardWidget)]
+        if not cards:
+            return
+        self.column_width = max(
+            194, max((card.art_width or 180) + 24 for card in cards))
+        for card in cards:
+            art_width = card.art_width or 180
+            axis = card.frame_axis_ratio
+            left = round(self.column_width / 2 - art_width * axis)
+            right = self.column_width - art_width - left
+            card.layout().setContentsMargins(left, 12, right, 10)
+            card.setFixedWidth(self.column_width)
+        for wrapper in self._wrappers.values():
+            wrapper.setFixedWidth(self.column_width)
 
     def _sync_minimum_height(self) -> None:
         if self._syncing_height or self.widget() is None:

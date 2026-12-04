@@ -18,6 +18,7 @@ class PanScrollArea(QScrollArea):
             " border-radius: 8px; }"
             "QScrollArea > QWidget#qt_scrollarea_viewport { background: transparent; }")
         self.viewport().setAutoFillBackground(False)
+        self.card_press_handler = None
         self._pan_origin: QPoint | None = None
         self._pan_value = 0
         self.viewport().installEventFilter(self)
@@ -110,6 +111,9 @@ class PanScrollArea(QScrollArea):
                 self._watch_widget(child)
         elif event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.LeftButton:
             pos = event.globalPosition().toPoint()
+            if self.card_press_handler is not None and self.card_press_handler(watched, pos):
+                event.accept()
+                return True
             if self._blank_at(pos):
                 self.begin_pan(pos)
                 event.accept()
@@ -122,4 +126,4 @@ class PanScrollArea(QScrollArea):
             self.end_pan()
             event.accept()
             return True
-        return super().eventFilter(watched, event)
+        return False  # 未命中空白平移区时一律放行给卡片/按钮，避免容器吞掉二次拖拽

@@ -66,6 +66,40 @@ def test_playable_when_defeated(db, make_game):
     assert g.state.players[1].shikigami[0].health == 1
 
 
+def test_play_card_orb_refresh_precedes_card_use_and_effect(db, make_game):
+    cid = 10010151
+    db.cards[cid] = F.card(cid, token=True, steps=[
+        F.Step(op="damage", amount=1, target={"kind": "all", "pool": "enemy_player"})])
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 3
+    card = F.give(game, 0, cid)
+    before = len(game.state.timeline)
+
+    game.apply({"op": "play_card", "uid": card.uid})
+
+    entries = game.state.timeline[before:]
+    orb_stat = next(entry for entry in entries if entry.get("v") == "stat")
+    card_use = next(entry for entry in entries if entry.get("k") == "a")
+    damage = next(entry for entry in entries if entry.get("v") == "damage")
+    assert orb_stat["r"]["orb"] == 2
+    assert entries.index(orb_stat) < entries.index(card_use) < entries.index(damage)
+
+
+def test_energy_gain_and_spend_emit_timely_stat_snapshots(db, make_game):
+    game = make_game()
+    player = game.state.players[0]
+
+    game._gain_energy(player, 0, 2)
+    gain_stat = next(entry for entry in reversed(game.state.timeline)
+                     if entry.get("v") == "stat")
+    assert gain_stat["r"]["energy"] == 2
+    game._spend_energy(player, 0, 1)
+    spend_stat = next(entry for entry in reversed(game.state.timeline)
+                      if entry.get("v") == "stat")
+    assert spend_stat["r"]["energy"] == 1
+
+
 def test_burst_method_and_level_override(db, make_game):
     """爆能{2}：加价换强化效果（核心方式 burst + 参数 2）；使用方式可覆盖等级要求。"""
     db.cards[10010151] = F.card(
@@ -4376,8 +4410,10 @@ def test_stat_merge_shield_final_snapshot(real_game):
     """森之佑：力量、生命、护甲连续刷新只保留含全部最终数值的快照。"""
     g = real_game([100203, 100101, 100102, 100104], check_deck=False)
     F.battle_setup(g)
+    before = len(g.state.timeline)
     play(g, 0, 10020302, target=Ref(player=0, shikigami=0))
-    stats = [e for e in g.state.timeline if e.get("v") == "stat"]
+    stats = [e for e in g.state.timeline[before:]
+             if e.get("v") == "stat" and (e.get("r") or {}).get("reason") != "orb_spend"]
     assert len(stats) == 1
     assert (stats[0]["r"]["power"], stats[0]["r"]["health"],
             stats[0]["r"]["shield"]) == (3, 7, 1)
@@ -4396,7 +4432,8 @@ def test_stat_merge_multi_target_refresh_stays_parallel(db, make_game):
     for s in pa.shikigami:
         s.level = 1
     play(g, 0, 10010151)
-    stats = [e for e in g.state.timeline if e.get("v") == "stat"]
+    stats = [e for e in g.state.timeline
+             if e.get("v") == "stat" and (e.get("r") or {}).get("reason") != "orb_spend"]
     assert len(stats) == 4
     assert len({e.get("g") for e in stats}) == 1 and stats[0]["g"] is not None
 

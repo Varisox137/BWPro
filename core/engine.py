@@ -1985,6 +1985,7 @@ class Game:
         if gained > 0:
             self._settle(f"【能量】{self.db.shikigami[s.id].name} 能量 {old}→{s.energy}")
             self._refresh_stat_auras()  # 能量变化点：动态能量光环缓存重算
+            self._visual_stat(Ref(player=self.state.players.index(p), shikigami=i))
         return gained
 
     def _energy_free_available(self, pi: int) -> bool:
@@ -2037,6 +2038,7 @@ class Game:
             self._settle(f"【能量】{self.db.shikigami[s.id].name} 消耗 {n} 点能量"
                          f"（剩余 {s.energy}）")
             self._refresh_stat_auras()  # 能量变化点：动态能量光环缓存重算
+            self._visual_stat(Ref(player=pi, shikigami=i))
             return True
         lack = n - s.energy
         if self._energy_life_substitute(s) and s.health - lack >= 1:
@@ -2045,6 +2047,7 @@ class Game:
             self._settle(f"【能量】{self.db.shikigami[s.id].name} 以 {lack} 点生命代偿能量"
                          f"（剩余生命 {s.health}）")
             self._refresh_stat_auras()  # 能量变化点：动态能量光环缓存重算
+            self._visual_stat(Ref(player=pi, shikigami=i))
             return True
         return False
 
@@ -2540,6 +2543,9 @@ class Game:
         if self._fast_applies(p, cdef, card):
             p.fast_used = True
         self._pay_orb(p, self.state.active, cost, reason="使用卡牌")
+        if cost > 0:
+            self._visual_stat(Ref(player=self.state.active), reason="orb_spend")
+        self._emit_card_animation(self.state.active, uid, cdef)
         self._consume_card_invocations(p, cdef)
         if burst_all:
             # 爆能 X：快照当前能量为 X（{"burst_x": true} 读取点），随后全部支付
@@ -2709,6 +2715,24 @@ class Game:
                          if key != "quest_count_ge"}
         return self._match(condition, {}, self.state.players.index(p))
 
+    def _merge_damage_steps(self, card: CardInstance,
+                            base_steps: list[Step], extra_steps: list[Step]) -> list[Step]:
+        """爆能 X 合并为同一段伤害：只增加伤害值，不新增伤害事件。"""
+        merged = list(base_steps)
+        for step in extra_steps:
+            if step.op != "damage":
+                merged.append(step)
+                continue
+            index = next((i for i, base in enumerate(merged) if base.op == "damage"), None)
+            if index is None:
+                merged.append(step)
+                continue
+            base = merged[index]
+            amount = (self._step_amount(base, card, game=self, controller=self.state.active)
+                      + self._step_amount(step, card, game=self, controller=self.state.active))
+            merged[index] = base.model_copy(update={"amount": amount})
+        return merged
+
     def _played_block(self, p: PlayerState, cdef: CardDef, card: CardInstance,
                       method: PlayMethod | None) -> EffectBlock:
         """打出时实际结算的效果块：使用方式覆盖优先；"变为"置位后改用 alt_effects。"""
@@ -2718,9 +2742,12 @@ class Game:
                 when=cdef.effects.when, steps=[])
         if method is not None and method.effects is not None:
             if method.energy_cost is not None:
+                steps = list(cdef.effects.steps) + list(method.effects.steps)
+                if (method.model_extra or {}).get("merge_damage"):
+                    steps = self._merge_damage_steps(card, steps[:len(cdef.effects.steps)],
+                                                     steps[len(cdef.effects.steps):])
                 # 爆能方式（不夜之火批次）：方式 effects 追加到基础 effects 之后，非覆盖
-                return EffectBlock(when=cdef.effects.when, mode=cdef.effects.mode,
-                                   steps=list(cdef.effects.steps) + list(method.effects.steps))
+                return EffectBlock(when=cdef.effects.when, mode=cdef.effects.mode, steps=steps)
             return method.effects
         if cdef.alt_effects is not None and self._is_transformed(p, cdef, card):
             return cdef.alt_effects
@@ -3595,7 +3622,8 @@ class Game:
         p = self.state.players[ref.player]
         if ref.shikigami is None:
             snapshot = {"health": p.health, "max_health": p.max_health,
-                        "shield": p.shield}
+                        "shield": p.shield, "orb": p.orb,
+                        "orb_display_count": min(4, max(2, p.orb))}
         else:
             s = p.shikigami[ref.shikigami]
             definition = self.db.shikigami[s.id]
@@ -3617,22 +3645,25 @@ class Game:
                                       if s.form is not None else None),
                 "defeated": s.defeated, "revive_countdown": s.revive_countdown,
                 "countdown": s.countdown, "revive_pending": False,
+                "energy": s.energy,
                 "keywords": list(s.keywords + s.one_shot_keywords + s.perm_keywords),
             }
         return {"k": "v", "v": "stat", "p": ref.player, "s": ref.shikigami,
                 "g": group, "r": snapshot}
 
-    def _visual_stat(self, ref: Ref, group=None) -> None:
+    def _visual_stat(self, ref: Ref, group=None, reason: str | None = None) -> None:
         """同效果单元内同目标刷新合并；不同目标共用效果单元动画组。
 
         允许隔着其他目标的同组刷新合并，因此 AoE 力量、生命两步只产生一轮小卡刷新；
-        伤害/嵌套效果会推进 epoch，不会跨结算边界合并。
+        伤害/嵌套效果会推进 epoch，不会跨结算边界合并。reason 仅作展示区分。
         """
         horizon = self._horizon_stack[-1] if self._horizon_stack else None
         epoch = self._visual_stat_epoch
         if group is None and horizon is not None:
             group = horizon
         event = self._stat_event(ref, group)
+        if reason is not None:
+            event["r"]["reason"] = reason
         if self._ctx_stack:
             block, ctx = self._ctx_stack[-1]
             if block.model_extra.get("visual") == "awaken" and ctx.card is not None:
@@ -7266,6 +7297,9 @@ class Game:
             self._log(f"{p.name} 鬼火不足，响应牌【{cdef.name}】未能触发")
             return True
         self._pay_orb(p, ctx.controller, cost, reason="响应使用")
+        if cost > 0:
+            self._visual_stat(Ref(player=ctx.controller), reason="orb_spend")
+        self._emit_card_animation(ctx.controller, ctx.card.uid, cdef, triggered="response")
         self._consume_card_invocations(p, cdef)
         if self._fast_applies(p, cdef, ctx.card):
             p.fast_used = True

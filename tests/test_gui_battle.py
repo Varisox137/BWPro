@@ -277,6 +277,32 @@ def test_hand_status_badges():
     assert hand_card_status(card) == "curse"
 
 
+def test_hand_hit_shape_uses_alpha_instead_of_rectangle(qapp, view):
+    from client.gui.battle_scene import BattleCardItem, BattleScene
+
+    scene = BattleScene(view.db)
+    left = BattleCardItem(("hand", 1))
+    left_pixmap = QPixmap(180, 256)
+    left_pixmap.fill(Qt.white)
+    left.set_art(left_pixmap)
+    left.setPos(100, 100)
+    image = QImage(180, 256, QImage.Format_ARGB32)
+    image.fill(Qt.transparent)
+    painter = QPainter(image)
+    painter.fillRect(90, 0, 90, 256, Qt.white)
+    painter.end()
+    right = BattleCardItem(("hand", 2))
+    right.set_art(QPixmap.fromImage(image))
+    right.setPos(150, 100)
+    right.setZValue(left.zValue() + 1)
+    scene.addItem(left)
+    scene.addItem(right)
+
+    hits = scene.items(QPointF(155, 110))
+    assert left in hits and right not in hits
+    assert right in scene.items(QPointF(250, 110))
+
+
 def test_scene_hand_order_reveal_and_overlay(qapp, view):
     start(view, mulligan=False)
     scene = view.battle_scene
@@ -3786,7 +3812,32 @@ def test_subcard_choices_use_derived_cards_and_actual_burst(qapp, db, view, monk
     assert [option.answer for option in dialog.option_view.options] == ["choice:0", "choice:1"]
     assert [option.cdef.id for option in dialog.option_view.options] == [normal_id, burst_id]
     assert all(option.instance is None for option in dialog.option_view.options)
-    assert seen == [(normal_id, None), (burst_id, 3)]
+    assert seen == [(normal_id, None), (burst_id, -3)]
+
+
+def test_burst_choice_aligns_card_axes_and_cancel_has_no_animation(qapp, db, view):
+    main_id, _normal_id, _burst_id = _subcard_choice_definitions(db)
+    start(view, mulligan=False)
+    view.game.current.shikigami[0].energy = 3
+    card = F.give(view.game, 0, main_id)
+    instance = card
+    assert view.play_card(card.uid)
+    dialog = view.usage_dialog
+    qapp.processEvents()
+    view_option = dialog.option_view
+    assert view_option.column_width >= 194
+    for card in view_option.option_widgets:
+        margins = card.layout().contentsMargins()
+        axis_x = margins.left() + (card.art_width or 180) * card.frame_axis_ratio
+        assert axis_x == pytest.approx(view_option.column_width / 2, abs=1)
+    assert len({card.art_label.height() for card in view_option.option_widgets}) == 1
+    assert dialog.cancel_button is not None
+    before = len(view.game.state.timeline)
+    dialog.cancel_button.click()
+    qapp.processEvents()
+    assert view.usage_dialog is None
+    assert instance in view.game.current.hand
+    assert not any(entry.get("k") == "a" for entry in view.game.state.timeline[before:])
 
 
 def test_usage_option_keeps_main_instance_and_live_burst(qapp, view):
@@ -3804,7 +3855,7 @@ def test_usage_option_keeps_main_instance_and_live_burst(qapp, view):
         {"render": {"power+": 5}, "description_suffix": "（动态）"})
     assert option.instance is card
     assert option.cdef is view.db.cards[card.id]
-    assert option.art_options["burst"] == 4
+    assert option.art_options["burst"] == -4
     assert option.art_options["display"] == {"power+": 5}
 
     usage.update(energy=0)
@@ -3829,7 +3880,7 @@ def test_usage_option_burst_x_uses_replacement_owner_energy(qapp, db, view):
                  if option["id"] == "burst")
 
     option = usage_card_option(game, 0, card, usage)
-    assert option.art_options["burst"] == 4
+    assert option.art_options["burst"] == -4
     assert option.enabled
     assert view.play_card(card.uid, usage_id="burst")
     settle(view)
@@ -4274,6 +4325,81 @@ def test_deck_animation_public_generate_holds_front(qapp, view):
     assert item.scene() is None
 
 
+def test_turn_start_divine_blocks_enemy_generation_and_closes(qapp, gdb, tmp_path):
+    from client.gui.battle import HotseatView
+
+    view = HotseatView(gdb, store_path=tmp_path / "decks.json")
+    teams = [100508, 100112, 100118, 100107]
+    players = [("玩家A", teams, F.deck_of(*teams)), ("玩家B", teams, F.deck_of(*teams))]
+    view.start_game(*players, seed=7, first=0, shuffle_team=False, mulligan=False,
+                    check_deck=False, config=GameConfig(auto_skip_upgrade=True))
+    game = view.game
+    game.state.players[0].shikigami[0].form = CardInstance(uid=9001, id=10050805)
+    game.state.players[0].shikigami[0].level = 2
+    game.state.players[1].shikigami[0].level = 1
+    game.state.active = 0
+    game.emit("on_turn_start", player=0)
+    game._drain_queue()
+    view.refresh()
+
+    assert game.state.pending_choice["kind"] == "divine"
+    dialog = view.choice_dialog
+    assert dialog is not None and dialog.isVisible()
+    dialog.done_button.click()
+    qapp.processEvents()
+
+    assert game.state.pending_choice is None
+    assert view.choice_dialog is None
+    assert view._inputs_open()
+    view.close()
+    view.deleteLater()
+    qapp.processEvents()
+
+
+def test_nested_draw_animations_keep_center_and_spacing(qapp, gdb, tmp_path):
+    from client.gui.battle import HotseatView
+
+    view = HotseatView(gdb, store_path=tmp_path / "decks.json")
+    teams = [100508, 100107, 100118, 100112]
+    players = [("玩家A", teams, F.deck_of(*teams)), ("玩家B", teams, F.deck_of(*teams))]
+    view.start_game(*players, seed=7, first=0, shuffle_team=False, mulligan=False,
+                    check_deck=False, config=GameConfig(auto_skip_upgrade=True))
+    view.game.current.shikigami[0].level = 2
+    view.game.current.orb = 3
+    card = F.give(view.game, 0, 10050803)
+    before = len(view.game.state.timeline)
+    assert view.play_card(card.uid)
+    view.timeline_timer.stop()
+    scene = view.battle_scene
+    event = next(entry for entry in view.game.state.timeline[before:]
+                 if entry.get("v") == "hand" and entry.get("reason") == "draw")
+    scene.play_visual_event(event)
+    item = scene.cards[("hand", event["u"])]
+    for _ in range(20):
+        if item in scene._move_animations:
+            break
+        for current in list(scene._visual_animations):
+            current.setCurrentTime(current.duration())
+        qapp.processEvents()
+    animation = scene._move_animations[item]
+    center = scene._visual_events[animation]["_center"]
+    animation.setCurrentTime(500)
+    qapp.processEvents()
+    assert item.pos() == center
+    for _ in range(30):
+        if not scene.visual_busy:
+            break
+        for current in list(scene._visual_animations):
+            current.setCurrentTime(current.duration())
+        qapp.processEvents()
+    positions = sorted(item.x() for item in scene.cards.values()
+                       if item.key[0] == "hand" and item.player == 0 and item.isVisible())
+    assert len(positions) == len(set(positions))
+    view.close()
+    view.deleteLater()
+    qapp.processEvents()
+
+
 def test_hand_animation_hides_existing_item_on_return(qapp, view):
     start(view, mulligan=False)
     scene = view.battle_scene
@@ -4647,7 +4773,9 @@ def test_right_click_opens_public_details_without_actions(qapp, view, monkeypatc
         QTest.mouseClick(view.battle_view.viewport(), Qt.RightButton, pos=pos)
 
     hand = scene.cards[("hand", view.game.current.hand[0].uid)]
-    right_click(hand, QPointF(55, 78))
+    point = next(QPointF(x, y) for y in range(256) for x in range(180)
+                 if hand.shape().contains(QPointF(x, y)))
+    right_click(hand, point)
     shiki = scene.cards[("shiki", 0, 0)]
     right_click(shiki, QPointF(74, 105))
     player = scene.cards[("player", 0)]
@@ -5393,7 +5521,8 @@ def test_combat_card_stats_refresh_between_card_and_move(qapp, db, view, monkeyp
     view.play_card(card.uid)
     assert seen == [(2, 0)]
     entries = [entry for entry in view.game.state.timeline
-               if entry.get("k") == "a" or entry.get("k") == "v"]
+               if entry.get("k") == "a" or (entry.get("k") == "v"
+               and (entry.get("r") or {}).get("reason") != "orb_spend")]
     kinds = [entry.get("v", "card_use") for entry in entries]
     assert kinds.index("card_use") < kinds.index("stat")
     assert kinds.index("stat") < kinds.index("damage") < kinds.index("move")
@@ -5563,6 +5692,59 @@ def test_form_effect_keyword_refresh_uses_later_snapshot(qapp, db, view):
     assert item.border_color == "yellow"
     scene._refresh_defeated_entity(0, 0, snapshot=stats[1]["r"])
     assert item.border_color == "blue"
+
+
+def test_form_summon_waits_for_retreat_before_appearing(qapp, db, view):
+    from client.gui.battle_scene import combat_position
+
+    form_id = 10010155
+    db.cards[form_id] = F.card(
+        form_id, token=True, card_type="form", form_power=2, form_health=6,
+        steps=[F.Step(op="summon", shikigami=10020499, inherit_stats=True, energy_ratio=0.5)])
+    db.shikigami[10020499] = F.shiki(10020499, kind="summon")
+    start(view, mulligan=False)
+    game = view.game
+    game.current.shikigami[0].level = 3
+    game.current.orb = 3
+    game.current.combat_index = 0
+    card = F.give(game, 0, form_id)
+    assert view.play_card(card.uid, usage_id=None)
+    view.timeline_timer.stop()
+    scene = view.battle_scene
+    entries = game.state.timeline
+    stat = next(entry for entry in entries if entry.get("v") == "stat"
+                and (entry.get("r") or {}).get("form") == form_id)
+    retreat = next(entry for entry in entries if entry.get("v") == "move"
+                   and entry.get("zone") == "ready")
+    combat = next(entry for entry in entries if entry.get("v") == "move"
+                  and entry.get("zone") == "combat")
+    assert entries.index(stat) < entries.index(retreat) < entries.index(combat)
+    summoned = scene.cards[("shiki", 0, 4)]
+    assert not summoned.isVisible()
+
+    scene.play_visual_event(stat)
+    for animation in list(scene._visual_animations):
+        animation.setCurrentTime(animation.duration())
+    qapp.processEvents()
+    assert not summoned.isVisible()
+    scene.play_visual_event(retreat)
+    for animation in list(scene._visual_animations):
+        animation.setCurrentTime(animation.duration())
+    qapp.processEvents()
+    assert not summoned.isVisible()
+    scene.play_visual_event(combat)
+    for _ in range(20):
+        if any(event.get("v") == "move" and event.get("zone") == "combat"
+               for event in scene._visual_events.values()):
+            break
+        for animation in list(scene._visual_animations):
+            animation.setCurrentTime(animation.duration())
+        qapp.processEvents()
+    assert summoned.isVisible()
+    for animation in list(scene._visual_animations):
+        animation.setCurrentTime(animation.duration())
+    qapp.processEvents()
+    assert summoned.pos() == combat_position(scene.layout_width, False)
 
 
 def test_choice_view_transparent_background_and_compact_layout(qapp, db, view):
@@ -5838,7 +6020,8 @@ def test_parallel_heal_has_following_parallel_refresh_phase(qapp, db, view):
     card = F.give(view.game, 0, cid)
     view.play_card(card.uid)
     entries = [entry for entry in view.game.state.timeline
-               if entry.get("v") in ("heal", "stat")]
+               if entry.get("v") in ("heal", "stat")
+               and (entry.get("r") or {}).get("reason") != "orb_spend"]
     heals = [entry for entry in entries if entry["v"] == "heal"]
     stats = [entry for entry in entries if entry["v"] == "stat"]
     assert len(heals) == len(stats) == 3
@@ -5860,7 +6043,8 @@ def test_parallel_damage_shield_refresh_is_a_preceding_phase(qapp, db, view):
     card = F.give(view.game, 0, cid)
     view.play_card(card.uid)
     entries = [entry for entry in view.game.state.timeline
-               if entry.get("v") in ("damage", "stat")]
+               if entry.get("v") in ("damage", "stat")
+               and (entry.get("r") or {}).get("reason") != "orb_spend"]
     assert [entry["v"] for entry in entries] == ["stat"] * 2 + ["damage"] * 2 + ["stat"] * 2
     for wave in (entries[:2], entries[2:4], entries[4:]):
         assert len({entry["g"] for entry in wave}) == 1 and wave[0]["g"] is not None
@@ -5880,7 +6064,8 @@ def test_piercing_overflow_damage_and_stat_waves_play_in_parallel(qapp, view):
     view.game.deal_to_shikigami(
         Ref(player=1, shikigami=0), 5, Ref(player=0, shikigami=0), piercing=True)
     entries = [entry for entry in view.game.state.timeline
-               if entry.get("v") in ("damage", "stat")]
+               if entry.get("v") in ("damage", "stat")
+               and (entry.get("r") or {}).get("reason") != "orb_spend"]
     for entry in entries:
         if entry["v"] == "damage":
             scene.play_visual_event(entry)

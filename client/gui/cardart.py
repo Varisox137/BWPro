@@ -986,7 +986,8 @@ def entity_pixmap(shiki, db, *, seat: int | None = None, form=None,
             health if defeated else getattr(shiki, "max_health", health))
         health_color = ("red" if health < current_max_health else
                         None if current_max_health <= base_health else "green")
-        energy = int(getattr(shiki, "energy", 0))
+        energy = int(snapshot.get("energy", getattr(shiki, "energy", 0))
+                     if snapshot else getattr(shiki, "energy", 0))
         has_energy = "charge" in definition.keywords or any(
             "charge" in getattr(shiki, field, [])
             for field in ("keywords", "one_shot_keywords", "perm_keywords"))

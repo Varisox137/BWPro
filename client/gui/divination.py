@@ -108,6 +108,7 @@ class DivineDialog(QDialog):
 
     def _make_row(self):
         row = PanScrollArea(self)
+        row.card_press_handler = self._card_at_press
         row.setWidgetResizable(True)
         row.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         content = QWidget(self)
@@ -122,6 +123,15 @@ class DivineDialog(QDialog):
 
     def _cards(self, zone: str) -> list[_DivineCard]:
         return self.top_cards if zone == "top" else self.bottom_cards
+
+    def _card_at_press(self, watched, global_pos: QPoint) -> bool:
+        current = watched
+        while current is not None and current is not self:
+            if isinstance(current, _DivineCard):
+                self.begin_drag(current)
+                return True
+            current = current.parentWidget()
+        return False
 
     def _content(self, zone: str):
         return self._top_content if zone == "top" else self._bottom_content

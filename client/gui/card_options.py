@@ -125,7 +125,7 @@ def usage_card_option(game, player: int, card: CardInstance, usage: dict,
     else:
         burst = energy if type(energy) is int and (energy > 0 or is_burst) else None
     if burst is not None:
-        art_options["burst"] = burst
+        art_options["burst"] = -burst
     return CardOption(
         answer=usage["id"], cdef=cdef, instance=card if is_main_card else None,
         art_options=art_options, enabled=usage.get("ok", True),

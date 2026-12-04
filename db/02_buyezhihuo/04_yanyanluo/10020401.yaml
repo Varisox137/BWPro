@@ -16,6 +16,7 @@ versions:
         # 带 energy_cost 的方式 effects 语义=追加到基础 effects 后（同一选择目标再吃 X 点）
         - id: burst
           energy_cost: "all"
+          merge_damage: true
           effects:
             steps:
               - {op: damage, amount: {burst_x: true}}

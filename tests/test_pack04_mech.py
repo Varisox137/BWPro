@@ -3562,7 +3562,7 @@ def test_parallel_aoe_stat_changes_share_visual_group(real_game):
     F.play(g, 0, 10040407)
     stats = [entry for entry in g.state.timeline
              if entry.get("k") == "v" and entry.get("v") == "stat"
-             and entry.get("p") == 0]
+             and entry.get("p") == 0 and (entry.get("r") or {}).get("reason") != "orb_spend"]
     assert len(stats) == 4
     assert len({entry.get("g") for entry in stats}) == 1
     assert stats[0].get("g") is not None

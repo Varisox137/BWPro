@@ -93,13 +93,15 @@ class ChoiceDialog(QDialog):
     """结算与主动使用共用 CardChoiceView，作答值始终独立于展示。"""
 
     def __init__(self, view: "HotseatView", pending: dict, *, options=None,
-                 title: str | None = None, on_answer=None, on_cancel=None):
+                 title: str | None = None, on_answer=None, on_cancel=None,
+                 equal_height_art: bool = False):
         super().__init__(view)
         self._game = view.game
         self._pending = pending
         self._on_answer = on_answer
         self._on_cancel = on_cancel
         self._custom_options = options
+        self._equal_height_art = equal_height_art
         self._title = title
         self._review = False
         self._art_context = {}
@@ -165,14 +167,17 @@ class ChoiceDialog(QDialog):
             self._layout.removeWidget(previous)
             previous.hide()
             previous.deleteLater()
-        self.option_view = CardChoiceView(options, db=view.db, art_context=self._art_context)
+        self.option_view = CardChoiceView(
+            options, db=view.db, art_context=self._art_context,
+            equal_height_art=self._equal_height_art)
         self.option_view.widget().layout().setSpacing(4)
         self.option_view.chosen.connect(self._answer)
         self.option_view.detail_clicked.connect(view.show_card_option_detail)
         self._layout.insertWidget(1, self.option_view, 1)
         self.option_view.show()  # 弹窗已显示时，替换进来的视图也需显式显示
         visible = max(1, min(len(options), 5))
-        width = 24 + visible * 194 + max(0, visible - 1) * 4 + 2 * self.option_view.frameWidth()
+        width = (24 + visible * self.option_view.column_width
+                 + max(0, visible - 1) * 4 + 2 * self.option_view.frameWidth())
         self.option_view.setFixedWidth(width)
         self.resize(self.sizeHint())
 
@@ -1001,7 +1006,9 @@ class HotseatView(QWidget):
                 self.usage_dialog = ChoiceDialog(
                     self, {"kind": "usage_options", "player": self.game.state.active},
                     options=card_options, title=f"选择【{definition.name}】的使用方式",
-                    on_answer=self._select_usage, on_cancel=self.cancel_targeting)
+                    on_answer=self._select_usage, on_cancel=self.cancel_targeting,
+                    equal_height_art=any("burst" in option.art_options
+                                         for option in card_options))
                 self.usage_dialog.show()
                 return True
         option = next((item for item in options if item["id"] == usage_id), None)
