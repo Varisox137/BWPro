@@ -1483,7 +1483,8 @@ class BattleScene(QGraphicsScene):
         kind = event.get("v")
         if kind not in ("defeated", "luck", "luck_dice", "luck_reroll", "luck_result",
                         "heal", "damage", "immune", "response", "upgrade", "move",
-                        "assault", "stat", "countdown", "countdown_proc", "revive", "hand"):
+                        "assault", "stat", "countdown", "countdown_proc", "revive", "hand",
+                        "deck"):
             return
         if kind == "response" and int(event.get("p", -1)) == self.viewer:
             return  # 仅提示对方响应
@@ -1662,7 +1663,60 @@ class BattleScene(QGraphicsScene):
             item.setOpacity(1)
             item.setPos(center + (target - center) * ratio)
 
+    def _start_deck_event(self, event: dict) -> None:
+        """置库统一从中央渐现，公开结果停留后移入牌库，非公开敌方结果不停留。"""
+        player = int(event.get("p", self.viewer))
+        card = self.game._card_by_uid(event["u"])
+        cdef = (self.db.cards.get(event.get("c"))
+                if player == self.viewer or event.get("pub") else None)
+        item = BattleCardItem(("deck_move", event["u"]), size=CENTER_HAND_SIZE)
+        item.player = player
+        item.uid = event["u"]
+        item.cdef = cdef
+        item.revealed = cdef is not None
+        pixmap = (card_pixmap(
+            cdef, self.db, height=int(CENTER_HAND_SIZE.height()),
+            appearance_source=(card.appearance_source or card.origin_id)
+            if card is not None else None) if cdef is not None
+                  else self._cardback_pixmap(player))
+        item.set_art(pixmap)
+        center = QPointF((self.layout_width - CENTER_HAND_SIZE.width()) / 2,
+                         (SCENE_HEIGHT - CENTER_HAND_SIZE.height()) / 2)
+        backs = [back for key, back in self.deck_backs.items() if key[1] == player]
+        if backs:
+            target = max(backs, key=lambda back: back.zValue()).pos()
+        else:
+            index = 0 if player == self.viewer else 2
+            target = layout_positions(scene_width=self.layout_width)[
+                ("deck_back", player, index)]
+        item.setPos(center)
+        item.setOpacity(0)
+        self.addItem(item)
+        hold = HAND_HOLD_DURATION if player == self.viewer or event.get("pub") else 0
+        duration = HAND_FADE_DURATION + hold + HAND_FADE_DURATION
+        animation = QVariantAnimation(self)
+        animation.setDuration(duration)
+        animation.setStartValue(0.0)
+        animation.setEndValue(1.0)
+        visual = dict(
+            event, _central=True, _source=center, _center=center, _target=target,
+            _duration=duration, _hold=hold, _final_size=QSizeF(CENTER_HAND_SIZE),
+            _final_pixmap=pixmap, _final_cdef=cdef, _final_revealed=item.revealed)
+        self._move_animations[item] = animation
+        self._visual_animations.append(animation)
+        self._visual_events[animation] = visual
+        animation.valueChanged.connect(
+            lambda progress, item=item, animation=animation:
+            self._update_hand_event(item, animation, progress))
+        animation.finished.connect(
+            lambda item=item, animation=animation: self._finish_move_animation(item, animation))
+        animation.start()
+
     def _finish_hand_event(self, item: BattleCardItem, event: dict) -> None:
+        if event.get("v") == "deck":
+            if item.scene() is self:
+                self.removeItem(item)
+            return
         if event.get("burst"):
             self.cards.pop(("hand", event["u"]), None)
             if item.scene() is self:
@@ -1680,6 +1734,9 @@ class BattleScene(QGraphicsScene):
         kind = event.get("v")
         if kind == "hand":
             self._start_hand_event(event)
+            return
+        if kind == "deck":
+            self._start_deck_event(event)
             return
         if kind in ("stat", "countdown", "countdown_proc", "revive"):
             player = int(event.get("p", self.viewer))

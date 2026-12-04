@@ -3273,6 +3273,13 @@ class Game:
                 # 入手时快照供抽牌动画使用；实际结算仍在抽到触发前移除灵咒
                 event["inv"] = hand_invocations
             self.state.timeline.append(event)
+        elif to_zone == "deck" and src_zone != "deck":
+            # 置库：公开区域原牌与公开生成正面展示；手牌/随机结果默认卡背。
+            public_face = bool(public or card.mods.get("revealed")
+                               or (reason != "generate" and src_zone != "hand"))
+            self.state.timeline.append({
+                "k": "v", "v": "deck", "p": pi, "u": card.uid, "c": card.id,
+                "from": src_zone, "reason": reason, "pub": public_face})
 
     def _proc_invocations_on_move(self, p: PlayerState, card: CardInstance,
                                   reason: str | None, payload: dict,

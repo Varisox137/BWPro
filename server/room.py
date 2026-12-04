@@ -129,12 +129,12 @@ def sanitize_trace(entry, viewer):
 
 
 def _visible_entries(entries: list[dict], viewer: int) -> list[dict]:
-    """非公开信息过滤：owner 行仅所属方可见；敌方非公开入手事件不携带卡面 id。"""
+    """非公开信息过滤：owner 行仅所属方可见；敌方非公开入手/置库事件不携带卡面 id。"""
     visible = []
     for entry in entries:
         if entry.get("o") is not None and entry.get("o") != viewer:
             continue
-        if (entry.get("v") == "hand" and entry.get("p") != viewer
+        if (entry.get("v") in ("hand", "deck") and entry.get("p") != viewer
                 and not entry.get("pub") and "c" in entry):
             entry = dict(entry)
             entry.pop("c", None)

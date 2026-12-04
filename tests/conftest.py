@@ -1,8 +1,15 @@
 from pathlib import Path
+import sys
 
 import pytest
 
+from client.gui.portrait import bwpdiy_code_root, bwpdiy_root
 from tests import factories
+
+# 测试可直接导入 BWPDIY；运行时也允许经适配层懒加载同一源码根。
+_BWPDIY_CODE_ROOT = bwpdiy_code_root(bwpdiy_root())
+if str(_BWPDIY_CODE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_BWPDIY_CODE_ROOT))
 
 
 @pytest.fixture(autouse=True)

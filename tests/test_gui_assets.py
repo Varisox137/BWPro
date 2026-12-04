@@ -296,6 +296,33 @@ def test_generate_public_metadata_and_online_sanitization(db, make_game):
     assert _visible_entries([private], 1)[0]["c"] == private["c"]
 
 
+def test_deck_visual_events_distinguish_source_privacy(db, make_game):
+    from server.room import _visible_entries
+
+    game = make_game()
+    player = game.state.players[0]
+    private = player.hand[0]
+    game.move_card(player, private, "deck")
+    private_event = game.state.timeline[-1]
+    public = player.hand[0]
+    game.move_card(player, public, "graveyard")
+    game.move_card(player, public, "deck")
+    public_event = game.state.timeline[-1]
+    generated_id = player.hand[0].id
+    from core.model import ExecContext
+    from db.schema import EffectBlock, Step
+    game._resolve_block(EffectBlock(steps=[
+        Step(op="generate", card_id=generated_id, zone="deck")]), ExecContext(controller=0))
+    generated_event = next(entry for entry in reversed(game.state.timeline)
+                           if entry.get("v") == "deck")
+
+    assert not private_event["pub"]
+    assert public_event["pub"] and generated_event["pub"]
+    assert "c" not in _visible_entries([private_event], 1)[0]
+    assert _visible_entries([public_event], 1)[0]["c"] == public.id
+    assert _visible_entries([generated_event], 1)[0]["c"] == generated_id
+
+
 def test_combat_movement_and_card_animation_precede_effects(db, make_game):
     game = make_game()
     pa, pb = F.battle_setup(game)

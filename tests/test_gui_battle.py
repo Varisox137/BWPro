@@ -4210,6 +4210,59 @@ def test_hand_animation_burst_fades_without_joining_hand(qapp, view):
     assert ("hand", burst.uid) not in scene.cards
 
 
+def test_deck_animation_private_move_uses_back_without_hold(qapp, view):
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    player = 1 - view.viewer
+    owner = view.game.state.players[player]
+    card = owner.hand[0]
+    view.game.move_card(owner, card, "deck")
+    event = next(entry for entry in reversed(view.game.state.timeline)
+                 if entry.get("v") == "deck")
+    assert not event["pub"]
+
+    scene.play_visual_event(event)
+    item, animation = next(iter(scene._move_animations.items()))
+    visual = scene._visual_events[animation]
+    assert animation.duration() == 1000
+    assert not item.revealed
+    assert item.pos() == visual["_center"]
+    animation.setCurrentTime(500)
+    qapp.processEvents()
+    assert item.opacity() == 1
+    animation.setCurrentTime(1000)
+    qapp.processEvents()
+    assert item.scene() is None
+
+
+def test_deck_animation_public_generate_holds_front(qapp, view):
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    player = 1 - view.viewer
+    owner = view.game.state.players[player]
+    card = CardInstance(uid=view.game.state.next_uid, id=owner.hand[0].id)
+    view.game.state.next_uid += 1
+    view.game.move_card(owner, card, "deck", reason="generate", public=True)
+    event = next(entry for entry in reversed(view.game.state.timeline)
+                 if entry.get("v") == "deck")
+    assert event["pub"]
+
+    scene.play_visual_event(event)
+    item, animation = next(iter(scene._move_animations.items()))
+    visual = scene._visual_events[animation]
+    assert animation.duration() == 2500
+    assert item.revealed
+    animation.setCurrentTime(500)
+    qapp.processEvents()
+    assert item.opacity() == 1
+    animation.setCurrentTime(2000)
+    qapp.processEvents()
+    assert item.pos() == visual["_center"]
+    animation.setCurrentTime(2500)
+    qapp.processEvents()
+    assert item.scene() is None
+
+
 def test_hand_animation_hides_existing_item_on_return(qapp, view):
     start(view, mulligan=False)
     scene = view.battle_scene
