@@ -4067,8 +4067,10 @@ def test_card_use_animation_uses_integer_height_and_keeps_fallback_art(
 
 
 @pytest.mark.parametrize("player,top_index", ((0, 0), (1, 0)))
-def test_hand_animation_hides_pending_draw_and_uses_deck_origin(qapp, view,
-                                                                player, top_index):
+def test_hand_animation_draw_moves_deck_to_center_then_hand(qapp, view,
+                                                            player, top_index):
+    from client.gui.battle_scene import CENTER_HAND_SIZE
+
     start(view, mulligan=False)
     scene = view.battle_scene
     owner = view.game.state.players[player]
@@ -4087,12 +4089,28 @@ def test_hand_animation_hides_pending_draw_and_uses_deck_origin(qapp, view,
     assert not item.isVisible()
     event = next(entry for entry in entries if entry.get("v") == "hand")
     scene.play_visual_event(event)
+    animation = scene._move_animations[item]
     assert item.isVisible()
     assert item.pos() == source
-    assert scene._move_animations[item].endValue() == target
+    assert item.default_size == CENTER_HAND_SIZE
+    assert animation.duration() == 2500
+    visual = scene._visual_events[animation]
+    assert visual["_target"] == target
+
+    animation.setCurrentTime(500)
+    qapp.processEvents()
+    assert item.pos() == visual["_center"]
+    animation.setCurrentTime(2000)
+    qapp.processEvents()
+    assert item.pos() == visual["_center"]
+    animation.setCurrentTime(2500)
+    qapp.processEvents()
+    assert item.pos() == target
+    assert item.default_size.width() == 180
+    assert item not in scene._move_animations
 
 
-def test_hand_animation_generate_uses_player_origin_and_enemy_cardback(qapp, view):
+def test_hand_animation_generate_uses_center_and_enemy_cardback(qapp, view):
     from client.gui.ui_assets import cardback_pixmap
 
     start(view, mulligan=False)
@@ -4111,8 +4129,85 @@ def test_hand_animation_generate_uses_player_origin_and_enemy_cardback(qapp, vie
     assert not item.revealed
     assert item.pixmap.cacheKey() == cardback_pixmap("enemy").cacheKey()
     scene.play_visual_event(event)
-    assert item.pos() == scene.cards[("player", player)].pos()
-    assert scene._move_animations[item].endValue() != item.pos()
+    animation = scene._move_animations[item]
+    visual = scene._visual_events[animation]
+    assert item.pos() == visual["_center"]
+    assert animation.duration() == 1000  # 非公开生成：渐现后直接进入手牌，不停留
+    animation.setCurrentTime(500)
+    qapp.processEvents()
+    assert item.opacity() == 1
+    animation.setCurrentTime(1000)
+    qapp.processEvents()
+    assert item.pos() == visual["_target"]
+    assert not item.revealed
+
+
+def test_hand_animation_public_generate_holds_front_then_returns_to_back(qapp, view):
+    from client.gui.battle_scene import layout_positions
+
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    player = 1 - view.viewer
+    owner = view.game.state.players[player]
+    card = CardInstance(uid=view.game.state.next_uid, id=owner.hand[0].id)
+    view.game.state.next_uid += 1
+    view.game.move_card(owner, card, "hand", reason="generate", public=True)
+    event = view.game.state.timeline[-1]
+    scene.sync_state(view.game, view.viewer, {}, True,
+                     pending_entries=[event], play_pending=False)
+    item = scene.cards[("hand", card.uid)]
+    scene.play_visual_event(event)
+    animation = scene._move_animations[item]
+    visual = scene._visual_events[animation]
+
+    assert animation.duration() == 2500
+    assert item.pixmap.cacheKey() != scene._cardback_pixmap(player).cacheKey()
+    animation.setCurrentTime(500)
+    qapp.processEvents()
+    assert item.opacity() == 1
+    animation.setCurrentTime(2000)
+    qapp.processEvents()
+    assert item.pos() == visual["_center"]
+    animation.setCurrentTime(2500)
+    qapp.processEvents()
+    assert item.pos() == visual["_target"]
+    assert not item.revealed
+    positions = layout_positions(view.game, view.viewer, scene_width=scene.layout_width)
+    enemy_last_x = max(position.x() for key, position in positions.items()
+                       if key[0] == "hand" and any(
+                           owned.uid == key[1] for owned in owner.hand))
+    expected_last_x = enemy_last_x + item.default_size.width() - item.size.width()
+    assert visual["_target"].x() == expected_last_x
+
+
+def test_hand_animation_burst_fades_without_joining_hand(qapp, view):
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    owner = view.game.current
+    owner.hand[:] = [owner.hand[0].model_copy(
+        update={"uid": 9000 + index, "hand_seq": index + 1}) for index in range(12)]
+    burst = owner.deck[0]
+    before = len(view.game.state.timeline)
+    view.game.draw_cards(view.viewer, 1)
+    event = next(entry for entry in view.game.state.timeline[before:]
+                 if entry.get("v") == "hand")
+    assert event["burst"] and burst in owner.graveyard
+    scene.sync_state(view.game, view.viewer, {}, True,
+                     pending_entries=[event], play_pending=False)
+    assert ("hand", burst.uid) not in scene.cards
+
+    scene.play_visual_event(event)
+    item = scene.cards[("hand", burst.uid)]
+    animation = scene._move_animations[item]
+    visual = scene._visual_events[animation]
+    assert animation.duration() == 2500
+    animation.setCurrentTime(2000)
+    qapp.processEvents()
+    assert item.pos() == visual["_center"]
+    animation.setCurrentTime(2500)
+    qapp.processEvents()
+    assert item.scene() is None
+    assert ("hand", burst.uid) not in scene.cards
 
 
 def test_hand_animation_hides_existing_item_on_return(qapp, view):
@@ -4165,13 +4260,16 @@ def test_hand_animation_multiple_draws_are_fifo_and_leave_single_items(qapp, vie
     assert first.isVisible() and not second.isVisible()
     assert [event["u"] for event in scene._visual_queue] == [second.uid]
 
-    next(iter(scene._move_animations.values())).setCurrentTime(180)
+    next(iter(scene._move_animations.values())).setCurrentTime(2500)
     qapp.processEvents()
     assert second in scene._move_animations  # 第二张仅在第一张完成后开始
     assert second.isVisible()
-    for animation in list(scene._move_animations.values()):
-        animation.setCurrentTime(180)
-    qapp.processEvents()
+    for _ in range(10):
+        if not scene.visual_busy:
+            break
+        for animation in list(scene._visual_animations):
+            animation.setCurrentTime(animation.duration())
+        qapp.processEvents()
     assert not scene.visual_busy
     for item in (first, second):
         assert item.isVisible()
@@ -4192,15 +4290,15 @@ def test_hand_move_animation_defers_next_draw_layout(qapp, view):
     item = scene.cards[("hand", event["u"])]
     scene.play_visual_event(event)
     animation = scene._move_animations[item]
-    expected = QPointF(animation.endValue())
+    expected = QPointF(scene._visual_events[animation]["_target"])
 
     before = len(view.game.state.timeline)
     view.game.draw_cards(view.viewer, 1)
     entries = view.game.state.timeline[before:]
     scene.sync_state(view.game, view.viewer, {}, True,
                      pending_entries=entries, play_pending=False)
-    assert animation.endValue() == expected
-    animation.setCurrentTime(180)
+    assert scene._visual_events[animation]["_target"] == expected
+    animation.setCurrentTime(2500)
     qapp.processEvents()
     assert item.pos() == expected
 

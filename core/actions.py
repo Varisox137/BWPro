@@ -1311,10 +1311,12 @@ def generate(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
              card_id: int | None = None, card_ids: list[int] | None = None,
              subtype: str | None = None,
              level: int | str | None = None, position: str = "bottom",
-             copy_instance: bool = False, damage_boost: int = 0) -> None:
+             copy_instance: bool = False, damage_boost: int = 0,
+             public: bool | None = None) -> None:
     """随机生成符合谓词的卡牌并置入区域（targets 忽略；可重复，杀念/觉醒·一目连）。
 
     card_id 指定时直接生成该 id 的牌（可生成 token；黄金羽/金风流羽），绕开随机池。
+    public=None 时明确 id 的生成结果对敌方公开，随机池结果不公开；可显式覆盖。
     card_ids 指定时从该 id 列表随机一张生成（可生成 token；三目基础能力"随机一张
     今日委托"——每日替换钩子在 _spawn 内单点生效）。
     subtype：限定子类型（"随机获得一张妖琴师觉醒牌"= spell + awaken）。
@@ -1345,6 +1347,7 @@ def generate(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
         n = int(count)
 
     def _spawn(cid: int) -> None:
+        replaced = False
         if not copy_instance:
             # 今日委托每日替换钩子（tags gen_weekday_quest；db/schema.WEEKDAY_GEN_REPLACE）：
             # 生成的牌是"日常委托"本体时按当日星期替换为对应今日委托牌（周一=55…周日=61）
@@ -1362,6 +1365,7 @@ def generate(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
                            and c.card_type == hook["to_type"]]
                     if rep:
                         cid = game.rng.choice(rep)  # 生成替换：非战斗牌改为随机战斗牌
+                        replaced = True
         if copy_instance:
             inst = ctx.card.model_copy(deep=True, update={
                 "uid": game.state.next_uid, "generated": True, "hand_seq": 0})
@@ -1373,7 +1377,8 @@ def generate(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
         if damage_boost:
             inst.mods["damage_boost"] = (int(inst.mods.get("damage_boost", 0))
                                          + int(damage_boost))
-        game.move_card(p, inst, zone, reason="generate")
+        revealed = (card_id is not None and not replaced) if public is None else public
+        game.move_card(p, inst, zone, reason="generate", public=bool(revealed))
         if zone == "deck" and position == "random":
             # 置入牌库 = 随机插入（同心协力 20200423 维护者定案：随机位置，不洗牌）
             p.deck.remove(inst)
@@ -4834,7 +4839,7 @@ def transform_hand_card(game, ctx, *, targets: list[Ref], from_id: int,
         inst = CardInstance(uid=game.state.next_uid, id=int(into_id),
                                   appearance_source=c.appearance_source or c.id)
         game.state.next_uid += 1
-        game.move_card(p, inst, "hand")
+        game.move_card(p, inst, "hand", reason="generate", public=True)
         game._materialize(p, inst, game.db.cards[inst.id])  # 生成点统一快照
         inst.mods.update(mods)
         game._log(f"{p.name} 的【{game.db.cards[from_id].name}】转化为"

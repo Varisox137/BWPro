@@ -88,8 +88,7 @@ def sanitize_state(payload: dict, viewer: int) -> dict:
                       if v is None or v == viewer]
     payload["settle_log"] = [l for l, v in zip(payload.get("settle_log", []), settle_vis)
                              if v is None or v == viewer]
-    payload["timeline"] = [e for e in payload.get("timeline", [])
-                           if e.get("o") is None or e.get("o") == viewer]
+    payload["timeline"] = _visible_entries(payload.get("timeline", []), viewer)
     return payload
 
 
@@ -130,10 +129,17 @@ def sanitize_trace(entry, viewer):
 
 
 def _visible_entries(entries: list[dict], viewer: int) -> list[dict]:
-    """非公开信息过滤（2026-08 维护者改进②）：带 "o"（所属方下标）标记的时间线
-    条目只发给所属方——仅改变己方手牌/牌库的效果行（增强置位/灵咒结附对象/
-    检索生成得手牌名等）对敌方隐藏；公开事件行（无 "o"）双方可见。"""
-    return [e for e in entries if e.get("o") is None or e.get("o") == viewer]
+    """非公开信息过滤：owner 行仅所属方可见；敌方非公开入手事件不携带卡面 id。"""
+    visible = []
+    for entry in entries:
+        if entry.get("o") is not None and entry.get("o") != viewer:
+            continue
+        if (entry.get("v") == "hand" and entry.get("p") != viewer
+                and not entry.get("pub") and "c" in entry):
+            entry = dict(entry)
+            entry.pop("c", None)
+        visible.append(entry)
+    return visible
 
 
 def _visible_lines(lines: list[str], vis: list[int | None], viewer: int) -> list[str]:

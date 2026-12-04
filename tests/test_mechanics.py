@@ -2822,6 +2822,9 @@ def test_transform_hand_card(db, make_game):
     assert inst2 in pa.zones.get("exiled", [])
     new = [c for c in pa.hand if c.id == zhiquan]
     assert len(new) == 2
+    assert all(next(entry for entry in reversed(g.state.timeline)
+                    if entry.get("v") == "hand" and entry.get("u") == c.uid)["pub"]
+               for c in new)
     assert sum(c.mods.get("shield_boost", 0) for c in new) == 3  # 增强随牌转移
     assert "_mat" not in new[0].mods
     play(g, 0, cid)                                 # 手牌无灵力：hand_has 门控空过

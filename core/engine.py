@@ -3200,7 +3200,7 @@ class Game:
 
     def move_card(self, p: PlayerState, card: CardInstance, to_zone: str,
                   *, from_zone: str | None = None, reason: str | None = None,
-                  invocation_horizon: int = 0) -> None:
+                  invocation_horizon: int = 0, public: bool = False) -> None:
         """把卡牌移动到指定区域；区域不存在则创建（区域系统保留扩展空间）。
 
         牌移动事件流程（docs/rules.md「牌移动事件流程」）：
@@ -3215,6 +3215,7 @@ class Game:
         card 不在任何已知区域——如测试直接注入——则为 None）。
         reason 入手路径约定：draw（抽牌）/ generate（生成）/ search（检索）/
         pick（检视入手）/ hand_cap（爆牌转墓地）；None = 其余（回手/弹回等）。
+        public 表示生成结果是否对敌方公开；timeline 另始终携带爆牌 burst 标记供渐隐。
         """
         transformed = p.ext.get("card_transforms", {}).get(card.id)
         if transformed is not None:
@@ -3264,9 +3265,10 @@ class Game:
             self._log(f"{p.name} 的手牌已达上限（{cap}），"
                       f"【{self.db.cards[card.id].name}】置入墓地（爆牌）")
             self.move_card(p, card, "graveyard", reason="hand_cap")
-        if to_zone == "hand" and not burst:
+        if to_zone == "hand":
             event = {"k": "v", "v": "hand", "p": pi, "u": card.uid,
-                     "from": src_zone, "reason": reason}
+                     "c": card.id, "from": src_zone, "reason": reason,
+                     "pub": bool(public or card.mods.get("revealed")), "burst": burst}
             if hand_invocations:
                 # 入手时快照供抽牌动画使用；实际结算仍在抽到触发前移除灵咒
                 event["inv"] = hand_invocations

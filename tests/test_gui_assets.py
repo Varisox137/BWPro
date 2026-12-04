@@ -235,8 +235,8 @@ def test_engine_emits_damage_visuals_for_shikigami_and_player(db, make_game):
     ]
 
 
-def test_hand_visual_events_cover_draw_generate_return_and_skip_burst(db, make_game):
-    """入手动画只携带公开移动信息；爆牌未进入手牌，不发事件。"""
+def test_hand_visual_events_cover_draw_generate_return_and_burst(db, make_game):
+    """入手事件携带卡面/公开性；爆牌以 burst 标记进入渐隐动画。"""
     from core.model import CardInstance
 
     game = make_game()
@@ -258,16 +258,42 @@ def test_hand_visual_events_cover_draw_generate_return_and_skip_burst(db, make_g
         (generated.uid, None, "generate"),
         (returned.uid, "graveyard", None),
     ]
-    assert all(set(entry) == {"k", "v", "p", "u", "from", "reason"}
-               for entry in events)
+    assert all(entry["c"] == expected and not entry["pub"] and not entry["burst"]
+               for entry, expected in zip(events, (drawn.id, generated.id, returned.id)))
 
     while len(player.hand) < 12:
         game.move_card(player, player.deck[0], "hand", reason="generate")
     burst = player.deck[0]
     game.draw_cards(0, 1)
     assert burst in player.zones["graveyard"]
-    assert not any(entry.get("v") == "hand" and entry.get("u") == burst.uid
-                   for entry in game.state.timeline)
+    burst_event = next(entry for entry in game.state.timeline
+                       if entry.get("v") == "hand" and entry.get("u") == burst.uid)
+    assert burst_event["burst"] is True
+
+
+def test_generate_public_metadata_and_online_sanitization(db, make_game):
+    """明确 id 的生成默认公开，随机池默认非公开；联机仅隐藏非公开卡面 id。"""
+    from core.model import ExecContext, Ref
+    from db.schema import EffectBlock, Step
+    from server.room import _visible_entries
+
+    game = make_game()
+    public_id = game.state.players[1].hand[0].id
+    game._resolve_block(EffectBlock(steps=[
+        Step(op="generate", card_id=public_id)]), ExecContext(controller=1))
+    public = next(entry for entry in reversed(game.state.timeline)
+                  if entry.get("v") == "hand")
+    game._resolve_block(EffectBlock(steps=[
+        Step(op="generate", shikigami="self")]),
+        ExecContext(controller=1, source=Ref(player=1, shikigami=0)))
+    private = next(entry for entry in reversed(game.state.timeline)
+                   if entry.get("v") == "hand")
+
+    assert public["pub"] and public["c"] == public_id
+    assert not private["pub"]
+    assert _visible_entries([public], 0)[0]["c"] == public_id
+    assert "c" not in _visible_entries([private], 0)[0]
+    assert _visible_entries([private], 1)[0]["c"] == private["c"]
 
 
 def test_combat_movement_and_card_animation_precede_effects(db, make_game):

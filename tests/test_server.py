@@ -1042,16 +1042,19 @@ def test_private_log_visible_only_to_owner(db):
 
 
 def test_hand_privacy_visual_event_has_no_card_identity_for_opponent(db):
-    """入手动画按 uid 关联公开图元，增量与完整状态都不得泄露卡牌 id。"""
+    """本人保留卡面 id；敌方的增量与完整状态均脱敏，但保留公开动画元数据。"""
     async def go():
         room, ws0, ws1 = await _started_room(db)
         player = room.seat_to_player[0]
         card = room.game.state.players[player].deck[0]
         room.game.draw_cards(player, 1)
         await room.broadcast_state()
-        expected = {"k": "v", "v": "hand", "p": player, "u": card.uid,
-                    "from": "deck", "reason": "draw"}
-        for ws in (ws0, ws1):
+        for viewer, ws in enumerate((ws0, ws1)):
+            own = viewer == player
+            expected = {"k": "v", "v": "hand", "p": player, "u": card.uid,
+                        "from": "deck", "reason": "draw", "pub": False, "burst": False}
+            if own:
+                expected["c"] = card.id
             message = ws.messages[-1]
             incremental = [entry for entry in message["timeline"]
                            if entry.get("v") == "hand"]
@@ -1059,8 +1062,9 @@ def test_hand_privacy_visual_event_has_no_card_identity_for_opponent(db):
                         if entry.get("v") == "hand"]
             assert incremental[-1] == expected
             assert complete[-1] == expected
-            assert not ({"c", "card", "id"} & incremental[-1].keys())
-            assert not ({"c", "card", "id"} & complete[-1].keys())
+            if not own:
+                assert not ({"c", "card", "id"} & incremental[-1].keys())
+                assert not ({"c", "card", "id"} & complete[-1].keys())
     run(go())
 
 

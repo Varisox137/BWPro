@@ -36,6 +36,9 @@ _LOGGER = logging.getLogger("bwpro.animation")
 SCENE_WIDTH = 1600
 SCENE_HEIGHT = 900
 HAND_SIZE = QSizeF(180, 256)  # 原始卡图高 512 的 50%
+CENTER_HAND_SIZE = QSizeF(220, 312)
+HAND_FADE_DURATION = 500
+HAND_HOLD_DURATION = 1500
 END_TURN_SIZE = 208
 # 参考点仅保存相对回合按钮中心的偏移；水平偏移可整体调整牌库位置。
 _DECK_REFERENCE_OFFSETS = ((127, -203), (60, -351), (-25, -399), (-71, -423))
@@ -1228,6 +1231,8 @@ class BattleScene(QGraphicsScene):
             if animation in self._visual_animations:
                 self._visual_animations.remove(animation)
             event = self._visual_events.pop(animation, {})
+            if event.get("_central"):
+                self._finish_hand_event(item, event)
             self._trace_visual("cancel", event)
             animation.deleteLater()
             self._start_queued_visuals()
@@ -1270,6 +1275,8 @@ class BattleScene(QGraphicsScene):
             if animation in self._visual_animations:
                 self._visual_animations.remove(animation)
             event = self._visual_events.pop(animation, {})
+            if event.get("_central"):
+                self._finish_hand_event(item, event)
             self._trace_visual("finish", event)
             animation.deleteLater()
             self._start_queued_visuals()
@@ -1487,26 +1494,59 @@ class BattleScene(QGraphicsScene):
         for current in events:
             self._queue_or_start_visual(current)
 
-    def _start_visual_event(self, event: dict) -> None:
-        kind = event.get("v")
-        if kind == "hand":
-            player = int(event.get("p", self.viewer))
-            uid = event["u"]
-            item = self.cards.get(("hand", uid))
-            if (item is None or self.game is None
-                    or uid not in {card.uid for card in self.game.state.players[player].hand}):
-                self._trace_visual("skip", event)
-                return
-            card_positions = self._hand_animation_layouts.get(uid)
-            if card_positions is None:
-                card_positions = layout_positions(
-                    self.game, self.viewer, scene_width=self.layout_width)
+    def _hand_event_target(self, event: dict, item: BattleCardItem,
+                           card_positions: dict) -> QPointF:
+        """敌方的入手落点固定为末张，避免暴露实际手牌排列信息。"""
+        player = int(event.get("p", self.viewer))
+        key = ("hand", event["u"])
+        position = card_positions.get(key, QPointF())
+        if player != self.viewer:
+            candidates = [candidate for candidate in card_positions
+                          if candidate[0] == "hand"
+                          and any(card.uid == candidate[1]
+                                  for card in self.game.state.players[player].hand)]
+            if candidates:
+                position = card_positions[max(candidates, key=lambda candidate:
+                                               card_positions[candidate].x())]
+        return position + QPointF(item.default_size.width() - item.size.width(), 0)
 
-            def hand_target(current):
-                position = card_positions[current.key]
-                return position + QPointF(current.default_size.width() - current.size.width(), 0)
-
-            target = hand_target(item)
+    def _start_hand_event(self, event: dict) -> None:
+        player = int(event.get("p", self.viewer))
+        uid = event["u"]
+        burst = bool(event.get("burst"))
+        item = self.cards.get(("hand", uid))
+        if item is None and burst:
+            card = self.game._card_by_uid(uid)
+            cdef = (self.db.cards.get(event.get("c"))
+                    if player == self.viewer or event.get("pub") else None)
+            item = BattleCardItem(("hand", uid))
+            item.player = player
+            item.uid = uid
+            item.payload = card
+            item.cdef = cdef
+            item.revealed = cdef is not None
+            item.default_size = QSizeF(HAND_SIZE)
+            pixmap = (card_pixmap(cdef, self.db, height=int(HAND_SIZE.height()))
+                      if cdef is not None else self._cardback_pixmap(player))
+            item.set_art(pixmap)
+            self.cards[("hand", uid)] = item
+            self.addItem(item)
+        if (item is None or self.game is None
+                or (not burst and uid not in {
+                    card.uid for card in self.game.state.players[player].hand})):
+            self._trace_visual("skip", event)
+            return
+        card_positions = self._hand_animation_layouts.get(uid)
+        if card_positions is None:
+            card_positions = layout_positions(
+                self.game, self.viewer, scene_width=self.layout_width)
+        target = self._hand_event_target(event, item, card_positions)
+        final_size = QSizeF(item.default_size)
+        final_pixmap = item.pixmap
+        final_cdef = item.cdef
+        final_revealed = item.revealed
+        reason = event.get("reason")
+        if reason not in ("draw", "generate"):
             if event.get("from") == "deck":
                 backs = [back for key, back in self.deck_backs.items() if key[1] == player]
                 if backs:
@@ -1515,12 +1555,7 @@ class BattleScene(QGraphicsScene):
                     index = 0 if player == self.viewer else 2
                     source = layout_positions(scene_width=self.layout_width)[
                         ("deck_back", player, index)]
-                    pixmap = self._cardback_pixmap(player)
-                    scale = min(DECK_BACK_SIZE.width() / pixmap.width(),
-                                DECK_BACK_SIZE.height() / pixmap.height())
-                    item.setPos(source + QPointF(
-                        (DECK_BACK_SIZE.width() - pixmap.width() * scale) / 2,
-                        (DECK_BACK_SIZE.height() - pixmap.height() * scale) / 2))
+                    item.setPos(source)
             else:
                 source = self.cards.get(("player", player))
                 if source is not None:
@@ -1534,8 +1569,117 @@ class BattleScene(QGraphicsScene):
                 if (key[0] != "hand" or other is item or not other.isVisible()
                         or key not in card_positions):
                     continue
-                self._animate_position(other, hand_target(other), group=group)
+                other_target = card_positions[key] + QPointF(
+                    other.default_size.width() - other.size.width(), 0)
+                self._animate_position(other, other_target, group=group)
             self._start_queued_visuals()
+            return
+
+        center = QPointF((self.layout_width - CENTER_HAND_SIZE.width()) / 2,
+                         (SCENE_HEIGHT - CENTER_HAND_SIZE.height()) / 2)
+        if reason == "draw":
+            backs = [back for key, back in self.deck_backs.items() if key[1] == player]
+            if backs:
+                source = max(backs, key=lambda back: back.zValue()).pos()
+            else:
+                index = 0 if player == self.viewer else 2
+                source = layout_positions(scene_width=self.layout_width)[
+                    ("deck_back", player, index)]
+            item.setPos(source)
+            item.setOpacity(1)
+        else:
+            source = QPointF(center)
+            item.setPos(center)
+            item.setOpacity(0)
+        if player == self.viewer:
+            center_pixmap = final_pixmap
+        elif event.get("pub") and event.get("c") is not None:
+            card = self.game._card_by_uid(uid)
+            center_pixmap = card_pixmap(
+                self.db.cards[event["c"]], self.db,
+                height=int(CENTER_HAND_SIZE.height()),
+                appearance_source=(card.appearance_source or card.origin_id)
+                if card is not None else None)
+        else:
+            center_pixmap = self._cardback_pixmap(player)
+        item.default_size = QSizeF(CENTER_HAND_SIZE)
+        item.set_art(center_pixmap)
+        item.show()
+        hold = (0 if reason == "generate" and player != self.viewer
+                and not event.get("pub") else HAND_HOLD_DURATION)
+        duration = HAND_FADE_DURATION + hold + HAND_FADE_DURATION
+        animation = QVariantAnimation(self)
+        animation.setDuration(duration)
+        animation.setStartValue(0.0)
+        animation.setEndValue(1.0)
+        visual = dict(
+            event, _central=True, _source=source, _center=center, _target=target,
+            _duration=duration, _hold=hold, _final_size=final_size,
+            _final_pixmap=final_pixmap, _final_cdef=final_cdef,
+            _final_revealed=final_revealed)
+        self._move_animations[item] = animation
+        self._visual_animations.append(animation)
+        self._visual_events[animation] = visual
+        animation.valueChanged.connect(
+            lambda progress, item=item, animation=animation:
+            self._update_hand_event(item, animation, progress))
+        animation.finished.connect(
+            lambda item=item, animation=animation: self._finish_move_animation(item, animation))
+        animation.start()
+        for key, other in self.cards.items():
+            if (key[0] != "hand" or other is item or not other.isVisible()
+                    or key not in card_positions):
+                continue
+            other_target = card_positions[key] + QPointF(
+                other.default_size.width() - other.size.width(), 0)
+            self._animate_position(other, other_target, group=("hand_reflow", uid))
+
+    def _update_hand_event(self, item: BattleCardItem, animation, progress: float) -> None:
+        event = self._visual_events.get(animation, {})
+        if not event or progress is None:
+            return
+        elapsed = progress * event["_duration"]
+        source, center, target = event["_source"], event["_center"], event["_target"]
+        hold = event["_hold"]
+        if elapsed < HAND_FADE_DURATION:
+            ratio = elapsed / HAND_FADE_DURATION
+            if event.get("reason") == "draw":
+                item.setPos(source + (center - source) * ratio)
+            else:
+                item.setPos(center)
+                item.setOpacity(ratio)
+            return
+        if elapsed < HAND_FADE_DURATION + hold:
+            item.setPos(center)
+            item.setOpacity(1)
+            return
+        remaining = event["_duration"] - HAND_FADE_DURATION - hold
+        ratio = 1 if remaining <= 0 else (elapsed - HAND_FADE_DURATION - hold) / remaining
+        if event.get("burst"):
+            item.setPos(center)
+            item.setOpacity(max(0, 1 - ratio))
+        else:
+            item.setOpacity(1)
+            item.setPos(center + (target - center) * ratio)
+
+    def _finish_hand_event(self, item: BattleCardItem, event: dict) -> None:
+        if event.get("burst"):
+            self.cards.pop(("hand", event["u"]), None)
+            if item.scene() is self:
+                self.removeItem(item)
+            return
+        item.default_size = QSizeF(event["_final_size"])
+        item.set_art(event["_final_pixmap"])
+        item.cdef = event["_final_cdef"]
+        item.revealed = event["_final_revealed"]
+        item.setOpacity(1)
+        item.setPos(event["_target"])
+        item.update()
+
+    def _start_visual_event(self, event: dict) -> None:
+        kind = event.get("v")
+        if kind == "hand":
+            self._start_hand_event(event)
             return
         if kind in ("stat", "countdown", "countdown_proc", "revive"):
             player = int(event.get("p", self.viewer))
@@ -1804,6 +1948,10 @@ class BattleScene(QGraphicsScene):
         for event in (*self._visual_events.values(), *self._visual_queue):
             self._trace_visual("cancel", event)
         self.hide_opening()
+        for item, animation in list(self._move_animations.items()):
+            event = self._visual_events.get(animation, {})
+            if event.get("_central"):
+                self._finish_hand_event(item, event)
         for animation in self._move_animations.values():
             animation.stop()
             animation.deleteLater()
