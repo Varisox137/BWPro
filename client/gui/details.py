@@ -46,9 +46,14 @@ def _stat_mod_mechanisms(shiki) -> list[dict]:
             parts.append(f"生命上限 {amounts['health']:+d}")
         duration = ("永久" if permanent else
                     {"turn": "本回合", "battle": "本次战斗"}.get(scope, "临时"))
+        text = f"{duration}　{'　'.join(parts)}"
+        if source_text:
+            text += f"\n{source_text}"
+        elif source_text is None:
+            text += "\n（无来源文本）"
         entries.append({
             "name": source_name or "身材修正", "frame": "skill",
-            "text": f"{duration}　{'　'.join(parts)}\n{source_text or '（无来源文本）'}",
+            "text": text,
         })
     for buff in shiki.attack_buffs:
         if not buff.get("power") and not buff.get("keywords"):

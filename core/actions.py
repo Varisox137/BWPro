@@ -394,9 +394,20 @@ def _effect_source(game, ctx) -> dict[str, str]:
     """详情显示用的效果来源名称与原文（不泄露额外运行时信息）。"""
     if ctx.card is not None:
         cdef = game.db.cards[ctx.card.id]
-        return {"source_name": cdef.name, "text": cdef.text or "（无效果文本）"}
+        awaken_stats = (cdef.subtype == "awaken"
+                        and (getattr(ctx.block, "visual", None) == "awaken"))
+        return {"source_name": cdef.name,
+                "text": "" if awaken_stats else cdef.text or "（无效果文本）"}
     if ctx.source is not None and ctx.source.shikigami is not None:
         shiki = game.state.players[ctx.source.player].shikigami[ctx.source.shikigami]
+        block = getattr(ctx, "block", None)
+        if shiki.form is not None:
+            form = game.db.cards[shiki.form.id]
+            if any(block is ability for ability in form.abilities):
+                return {"source_name": form.name, "text": form.text or "（无能力文本）"}
+        if shiki.awakened is not None:
+            awaken = game.db.cards[shiki.awakened]
+            return {"source_name": awaken.name, "text": awaken.text or "（无能力文本）"}
         definition = game.db.shikigami[shiki.id]
         return {"source_name": definition.name, "text": definition.text or "（无能力文本）"}
     return {"source_name": "效果", "text": "（无来源文本）"}
@@ -2127,10 +2138,10 @@ def draw_until(game, ctx, *, targets: list[Ref], level_sum_ge: int = 1,
                 or game.state.winner is not None):
             break
         p = game.state.players[ctx.controller]
-        if not p.deck:
-            break
-        top = p.deck[0]
+        top = p.deck[0] if p.deck else None
         game.draw_cards(ctx.controller, 1)
+        if top is None:
+            continue  # 空库也须进入抽牌管线：判负/书翁烧牌，随后按对局状态终止
         total += game.db.cards[top.id].level
         if damage_per_draw:
             game.deal_to_player(ctx.controller, int(damage_per_draw), ctx.source,

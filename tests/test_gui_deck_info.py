@@ -63,32 +63,27 @@ def test_deck_info_dialog_shows_single_unknown_position_without_range(qapp, db):
 
 
 def test_deck_info_status_badges_and_card_click(qapp, db, monkeypatch):
-    """单状态用同名标记，多状态用统一图标；已知卡可点击，未知卡不产生详情。"""
+    """状态标交给 BWPDIY 原生合成；已知卡可点击，未知卡不产生详情。"""
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
 
     entries = [{"name": "缘结", "text": "缘结文本"}, {"name": "梦魇", "text": "梦魇文本"}]
     groups = [{"kind": "card", "position": 1,
                "card": {"uid": 1, "id": 10010101, "status_entries": entries}}]
-    monkeypatch.setattr("client.gui.deck_info.card_pixmap",
-                        lambda *_args, **_kwargs: _color_pixmap(180, 360))
-    original = __import__("client.gui.ui_assets", fromlist=["ui_pixmap"]).ui_pixmap
-    used = []
+    statuses = []
 
-    def recording_pixmap(relative, **kwargs):
-        used.append(relative)
-        return original(relative, **kwargs)
+    def fake_card_pixmap(*_args, **kwargs):
+        statuses.append(kwargs.get("status"))
+        return _color_pixmap(180, 360)
 
-    monkeypatch.setattr("client.gui.deck_info.ui_pixmap", recording_pixmap, raising=False)
+    monkeypatch.setattr("client.gui.deck_info.card_pixmap", fake_card_pixmap)
     dialog = DeckInfoDialog(groups, {}, db=db)
     opened = []
     dialog.detail_requested.connect(opened.append)
     widget = dialog.known_cards[0]
     try:
         assert widget.status_entries == entries
-        assert used.count("badges/多状态.png") == 1
-        assert "badges/梦魇.png" not in used
-        assert widget.badge_label.width() == widget.badge_label.height() == 28
+        assert statuses[-1] == "multi_status"
         QTest.mouseClick(widget.art_label, Qt.LeftButton)
         assert opened == [{"cdef": widget.cdef, "status_entries": entries}]
     finally:
@@ -97,8 +92,7 @@ def test_deck_info_status_badges_and_card_click(qapp, db, monkeypatch):
     groups[0]["card"]["status_entries"] = [entries[1]]
     dialog = DeckInfoDialog(groups, {}, db=db)
     try:
-        assert used[-1] == "badges/梦魇.png"
-        assert dialog.known_cards[0].badge_label.width() == 28
+        assert statuses[-1] == "nightmare"
     finally:
         dialog.close()
 

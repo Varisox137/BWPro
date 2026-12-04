@@ -97,6 +97,26 @@ def test_once_effect_random_defeat_and_loss(db, make_game):
     assert game.state.pending_loser == 1
 
 
+def test_once_effect_multiple_curses_in_one_draw_resolve_sequentially(db, make_game):
+    _curse_db(db)
+    game = make_game()
+    game.state.active = 1
+    player = game.state.players[1]
+    for card in player.deck[:2]:
+        game.attach_invocation("测试诅咒", player=0, card=card)
+
+    game.draw_cards(1, 2)
+    assert game.state.pending_choice["kind"] == "effect_pick"
+    _choose(game, "health_cap")
+    assert game.state.pending_choice is not None
+    assert game.state.pending_choice["kind"] == "effect_pick"
+    assert "health_cap" not in game.state.pending_choice["options"]
+    _choose(game, "discard_half")
+
+    assert game.state.pending_choice is None
+    assert player.ext["curse_used"] == ["health_cap", "discard_half"]
+
+
 def test_once_effect_skips_off_turn_and_when_all_used(db, make_game):
     _curse_db(db)
     game = make_game()

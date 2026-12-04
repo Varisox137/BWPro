@@ -9,9 +9,9 @@ from PySide6.QtWidgets import (
 
 from client.gui.cardart import card_pixmap
 from client.gui.panning import PanScrollArea
-from client.gui.ui_assets import cardback_pixmap, ui_pixmap
+from client.gui.ui_assets import cardback_pixmap
 from client.gui.widgets import polish_dialog_buttons
-from client.presentation import card_status_entries
+from client.presentation import card_status_badge, card_status_entries
 
 
 class _DeckGroupWidget(QFrame):
@@ -29,7 +29,8 @@ class _DeckGroupWidget(QFrame):
             self.cdef = db.cards[card_id]
             self.status_entries = (card.get("status_entries") if isinstance(card, dict)
                                    else None) or card_status_entries(card, db)
-            pixmap = card_pixmap(self.cdef, db, height=330)
+            status = card_status_badge(self.status_entries)
+            pixmap = card_pixmap(self.cdef, db, height=330, status=status)
             position = str(group["position"])
             fallback = self.cdef.name
         else:
@@ -51,19 +52,6 @@ class _DeckGroupWidget(QFrame):
             self.art_label.setText(fallback)
             self.art_label.setWordWrap(True)
         layout.addWidget(self.art_label)
-        self.badge_label = None
-        names = list(dict.fromkeys(entry["name"] for entry in self.status_entries))
-        if names:
-            asset = names[0] if len(names) == 1 else "多状态"
-            badge = ui_pixmap(f"badges/{asset}.png").scaled(
-                28, 28, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-            self.badge_label = QLabel(self.art_label)
-            self.badge_label.setPixmap(badge)
-            self.badge_label.setFixedSize(28, 28)
-            self.badge_label.move(4, 4)
-            self.badge_label.setStyleSheet("background: transparent;")
-            self.badge_label.setAttribute(Qt.WA_TransparentForMouseEvents)
-            self.badge_label.show()
         if self.cdef is not None:
             self.art_label.installEventFilter(self)
             self.art_label.setCursor(Qt.PointingHandCursor)

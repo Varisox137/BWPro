@@ -5,13 +5,17 @@ from core.engine import Game
 
 
 _STATUS_ORDER = ("已展示", "加护", "蚀印", "缘结", "梦魇", "诅咒")
+_STATUS_BADGES = {
+    "已展示": "shown", "加护": "bless", "蚀印": "eclipse",
+    "缘结": "bond", "梦魇": "nightmare", "诅咒": "curse",
+}
 
 
 def _card_value(card, key, default):
     return card.get(key, default) if isinstance(card, dict) else getattr(card, key, default)
 
 
-def card_status_entries(card, db) -> list[dict[str, str]]:
+def card_status_entries(card, db=None, *, invocation_names=None) -> list[dict[str, str]]:
     """生成供牌库与详情共用的脱敏状态条目；类型与同类效果顺序稳定。"""
     mods = _card_value(card, "mods", {}) or {}
     entries = []
@@ -20,17 +24,28 @@ def card_status_entries(card, db) -> list[dict[str, str]]:
     for key, name in (("shelter", "加护"), ("etch", "蚀印")):
         for text in mods.get(key, []) or []:
             entries.append({"name": name, "text": str(text)})
-    invocation_names = [str(entry.get("name", ""))
-                        for entry in (_card_value(card, "invocations", []) or [])]
-    ordered = [name for name in _STATUS_ORDER[3:] if name in invocation_names]
-    ordered += list(dict.fromkeys(name for name in invocation_names if name not in ordered))
+    names = ([str(entry.get("name", ""))
+              for entry in (_card_value(card, "invocations", []) or [])]
+             if invocation_names is None else [str(name) for name in invocation_names])
+    ordered = [name for name in _STATUS_ORDER[3:] if name in names]
+    ordered += list(dict.fromkeys(name for name in names if name not in ordered))
     for name in ordered:
         if not name:
             continue
-        definition = db.invocations.get(name)
+        definition = db.invocations.get(name) if db is not None else None
         text = getattr(definition, "text", "") if definition is not None else ""
         entries.append({"name": name, "text": text or "（无灵咒文本）"})
     return entries
+
+
+def card_status_badge(entries) -> str | None:
+    """把有序状态条目转换为 BWPDIY 原生大卡状态标。"""
+    names = list(dict.fromkeys(entry["name"] for entry in entries))
+    if not names:
+        return None
+    if len(names) > 1:
+        return "multi_status"
+    return _STATUS_BADGES.get(names[0])
 
 
 def _seat_map(p) -> dict[int, int]:
@@ -68,7 +83,7 @@ def _card_render_stats(game: Game, p, c) -> dict[str, int]:
         return {"power": cd.form_power + bonus,
                 "health": cd.form_health + bonus}
     if cd.subtype == "awaken":
-        power = health = 0
+        power, health = cd.awaken_power, cd.awaken_health
         for step in cd.effects.steps:
             extra = step.model_extra or {}
             if not extra.get("perm") or not isinstance(extra.get("amount"), int):

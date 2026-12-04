@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core.model import CardInstance
+from client.presentation import card_status_badge, card_status_entries
 
 
 _ART_OPTION_KEYS = (
@@ -88,6 +89,11 @@ def resolve_card_option(game, viewer: int, pending: dict, value,
         else:
             label = str(value)
     art_options = _preview_art_options(preview)
+    if kind == "divine" and "status" not in art_options:
+        inspected = _find_instance(game, pending, value)
+        if inspected is not None:
+            art_options["status"] = card_status_badge(
+                card_status_entries(inspected, game.db))
     source_id = ((instance.appearance_source or instance.origin_id)
                  if instance is not None else pending.get("appearance_source"))
     if source_id is not None:

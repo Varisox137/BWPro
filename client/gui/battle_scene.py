@@ -92,15 +92,10 @@ def card_owner_seat(game, player, cdef) -> int | None:
 
 def hand_card_status(card, *, invocation_names=None) -> str | None:
     """手牌大卡临时状态；入手动画可用快照覆盖已经移除的牌库灵咒。"""
-    names = ([entry.get("name") for entry in card.invocations]
-             if invocation_names is None else invocation_names)
-    shown = bool(card.mods.get("revealed"))
-    nightmare = "梦魇" in names
-    if shown and nightmare:
-        return "multi_status"
-    if shown:
-        return "shown"
-    return "nightmare" if nightmare else None
+    from client.presentation import card_status_badge, card_status_entries
+
+    entries = card_status_entries(card, invocation_names=invocation_names)
+    return card_status_badge(entries)
 
 
 def display_hand(game, pi: int, viewer: int):
@@ -203,6 +198,11 @@ def layout_positions(game=None, viewer: int = 0,
     ready_positions = list(zip(ready_x, arc))
     for pi, player in enumerate(game.state.players):
         top = pi != viewer
+        if (pi == viewer and player.deck
+                and any("deck_top_play" in field.keywords for field in player.fields)):
+            top_index = max(0, min(3, len(player.deck)) - 1)
+            positions[("deck_top", pi)] = deck_back_layout(
+                pi, top_index, viewer, scene_width)[0]
         for index, shiki in enumerate(player.shikigami):
             if shiki.despawned:
                 continue  # 召唤物离场后不保留图元；坑位仅供引擎下标稳定
@@ -409,11 +409,13 @@ class BattleCardItem(QGraphicsObject):
 
         def draw_boost_stat(x, icon_name, value):
             icon = ui_pixmap(f"stats/{icon_name}.png").scaled(
-                18, 18, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-            painter.drawPixmap(QRectF(x, component.top() + 4, 18, 18),
-                               icon, QRectF(icon.rect()))
+                32, 32, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            icon_rect = QRectF(x + (32 - icon.width()) / 2,
+                               component.top() + (32 - icon.height()) / 2,
+                               icon.width(), icon.height())
+            painter.drawPixmap(icon_rect, icon, QRectF(icon.rect()))
             text = f"{value:+d}"
-            text_box = QRectF(x + 18, component.top(), 26, 26)
+            text_box = QRectF(x, component.top() + 1, 32, 32)
             for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                 painter.setPen(QColor("#141121"))
                 painter.drawText(text_box.translated(dx, dy), Qt.AlignCenter, text)
@@ -551,7 +553,7 @@ class BattleDragController:
             return
         kind = item.key[0]
         can_drag = item.playable and self.scene.phase == "battle" \
-            and kind in ("shiki", "hand")
+            and kind in ("shiki", "hand", "deck_top")
         if not can_drag:
             return
         if not self.dragged:
@@ -593,12 +595,15 @@ class BattleDragController:
             elif target_ref in item.legal_targets:
                 scene.action_requested.emit({"op": "assault", "index": item.index,
                                              "target": target_ref})
-        elif kind == "hand":
+        elif kind in ("hand", "deck_top"):
+            command = {"op": "play_card", "uid": item.uid}
+            if kind == "deck_top":
+                command["play_from"] = "deck"
             if target_ref in item.legal_targets:
-                scene.action_requested.emit({"op": "play_card", "uid": item.uid,
-                                             "target": target_ref})
+                command["target"] = target_ref
+                scene.action_requested.emit(command)
             elif not item.target_required and (target_ref is None or not item.legal_targets):
-                scene.action_requested.emit({"op": "play_card", "uid": item.uid})
+                scene.action_requested.emit(command)
 
     def cancel(self) -> None:
         was_dragged = self.dragged
@@ -618,8 +623,9 @@ class BattleDragController:
     def _start_drag(self) -> None:
         item = self.item
         self.scene._stop_move_animation(item, refresh=False)
-        # 手牌为原始高度 50%，出牌拖动残影固定为原始高度 25%。
-        ghost_size = QSizeF(item.size) * 0.5 if item.key[0] == "hand" else QSizeF(item.size)
+        # 手牌/牌库顶出牌拖动残影固定为原始高度 25%。
+        ghost_size = (QSizeF(item.size) * 0.5 if item.key[0] in ("hand", "deck_top")
+                      else QSizeF(item.size))
         if item.pixmap is not None and not item.pixmap.isNull():
             pixmap = item.pixmap.scaled(ghost_size.toSize(), Qt.KeepAspectRatio,
                                         Qt.SmoothTransformation)
@@ -825,6 +831,63 @@ class BattleScene(QGraphicsScene):
         back.setRotation(rotation)
         back.setZValue(z_value)
         back.update()
+
+    def _sync_deck_top_item(self, key: tuple, item: BattleCardItem, positions: dict,
+                            art_context: dict, inputs_open: bool, defer_art: bool) -> None:
+        """彼岸归航：仅控制者视角在牌库最上层叠加可使用的顶牌。"""
+        pi = key[1]
+        player = self.game.state.players[pi]
+        card = player.deck[0]
+        cdef = self.db.cards[card.id]
+        item.cdef = cdef
+        item.revealed = True
+        item.player = pi
+        item.index = None
+        item.uid = card.uid
+        item.payload = card
+        item.default_size = QSizeF(DECK_BACK_SIZE)
+        usage = self.game.usage_options(pi, card, play_from="deck")
+        legal_usage = [option for option in usage if option["ok"]]
+        item.border_color = (
+            "green" if len(legal_usage) > 1 else
+            "blue" if len(legal_usage) == 1 and legal_usage[0]["cost"] == 0 else "yellow")
+        target_specs = []
+        allows_blank = False
+        if pi == self.viewer == self.game.state.active and self.game.state.phase == "battle":
+            for option in usage:
+                if not option["ok"]:
+                    continue
+                spec = usage_target(self.game, pi, cdef, option["id"])
+                if spec.kind == "choose":
+                    target_specs.append(spec)
+                else:
+                    allows_blank = True
+        item.target_required = bool(target_specs) and not allows_blank
+        item.legal_targets = []
+        for spec in target_specs:
+            for ref in targets.spec_pool_refs(self.game, spec, pi, targeted=True):
+                if ref not in item.legal_targets:
+                    item.legal_targets.append(ref)
+        item.playable = bool(
+            inputs_open and pi == self.viewer == self.game.state.active
+            and self.game.state.phase == "battle" and legal_usage)
+        item.targetable = False
+        if not defer_art or item.pixmap is None:
+            pixmap = card_pixmap(
+                cdef, self.db, level_color=seat_level_color(
+                    card_owner_seat(self.game, player, cdef)),
+                status=hand_card_status(card), cache_context=art_context,
+                height=max(1, int(round(DECK_BACK_SIZE.height()))),
+                appearance_source=card.appearance_source or card.origin_id)
+            item.set_art(pixmap)
+        item.setPos(positions[key])
+        top_index = max(0, min(3, len(player.deck)) - 1)
+        _position, rotation, z_value = deck_back_layout(
+            pi, top_index, self.viewer, self.layout_width)
+        item.setTransformOriginPoint(item.boundingRect().center())
+        item.setRotation(rotation)
+        item.setZValue(z_value + 5)
+        item.update()
 
     def set_viewport_size(self, width: int, height: int) -> None:
         """宽窗口扩展场景横向布局，避免等比缩放留下两侧信箱边。"""
@@ -1837,7 +1900,7 @@ class BattleScene(QGraphicsScene):
                 game, viewer, scene_width=self.layout_width, excluded_hand=excluded)
         self._hand_animation_cache = {
             key[1]: (QPointF(item.pos()), item.pixmap, QSizeF(item.size), item.revealed)
-            for key, item in self.cards.items() if key[0] == "hand"
+            for key, item in self.cards.items() if key[0] in ("hand", "deck_top")
         }
         art_context = {}
         self._loading_done = 0
@@ -1845,7 +1908,8 @@ class BattleScene(QGraphicsScene):
             sum(not shiki.despawned for shiki in player.shikigami) + len(player.hand)
             for player in game.state.players)
         self.loading.set_progress(0, self._loading_total)
-        expected = {key for key in positions if key[0] in ("hand", "shiki", "player")}
+        expected = {key for key in positions
+                    if key[0] in ("hand", "shiki", "player", "deck_top")}
         expected |= {("hand", uid) for uid in self._hand_animation_layouts}
         for key in set(self.cards) - expected:
             item = self.cards.pop(key)
@@ -1855,7 +1919,8 @@ class BattleScene(QGraphicsScene):
 
         for pi, player in enumerate(game.state.players):
             count = min(3, len(player.deck))
-            visible_indexes = set(range(count))
+            visible_indexes = (set(range(3 - count, 3)) if pi == viewer
+                               else set(range(count)))
             if not player.deck:
                 visible_indexes = {0}
             for index in range(3):
@@ -1874,6 +1939,15 @@ class BattleScene(QGraphicsScene):
                     self.addItem(back)
                     self.deck_backs[deck_key] = back
                 self._sync_deck_back(deck_key, back)
+            top_key = ("deck_top", pi)
+            if top_key in positions:
+                item = self.cards.get(top_key)
+                if item is None:
+                    item = BattleCardItem(top_key, size=DECK_BACK_SIZE)
+                    self.addItem(item)
+                    self.cards[top_key] = item
+                self._sync_deck_top_item(
+                    top_key, item, positions, art_context, inputs_open, defer_art)
             ref = Ref(player=pi)
             key = ("player", pi)
             item = self.cards.get(key)

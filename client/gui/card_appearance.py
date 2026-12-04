@@ -66,12 +66,8 @@ def instance_appearance(card, db, path: Path | None = None) -> dict:
 
 
 def entity_appearance(shiki, db, path: Path | None = None) -> dict:
-    """小卡继承当前形态/觉醒的外观；基础式神读取独立设置。"""
-    if shiki.form is not None:
-        return instance_appearance(shiki.form, db, path)
-    source = (db.cards[shiki.awakened] if shiki.awakened is not None
-              else db.shikigami[shiki.id])
-    return definition_appearance(source, path)
+    """式神小卡框色始终读取基础式神的式神录设置，不被形态/觉醒覆盖。"""
+    return shikigami_appearance(shiki.id, path)
 
 
 def _save_appearance(section: str, definition_id, frame_variant: str, art_index: int,

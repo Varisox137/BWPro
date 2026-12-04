@@ -19,7 +19,9 @@ import time
 from core.engine import Game, IllegalAction
 from core.model import GameConfig
 from core.setup import new_game
-from client.presentation import card_status_entries, deck_invocation_counts, hand_cards_info
+from client.presentation import (
+    card_status_badge, card_status_entries, deck_invocation_counts, hand_cards_info,
+)
 from db import deckcode
 from db.deck import STANDARD_RULES
 from server import protocol
@@ -100,6 +102,21 @@ def _online_deck_info(game: Game, viewer: int, target: int) -> list[dict]:
         }} if group["kind"] == "card" else group
         for group in game.deck_info(viewer, target)
     ]
+
+
+def _online_pending_status(game: Game, viewer: int, payload: dict) -> dict:
+    """占卜作答方只额外获得 BWPDIY 状态标代码，不下发原始卡牌修饰。"""
+    pending = game.state.pending_choice
+    visible = payload.get("pending_choice")
+    if (pending is None or visible is None or pending.get("kind") != "divine"
+            or pending.get("player") != viewer):
+        return payload
+    cards = {card.uid: card for card in game.state.players[pending["target_player"]].deck}
+    for preview in visible.get("previews", []):
+        card = cards.get(preview.get("uid"))
+        if card is not None:
+            preview["status"] = card_status_badge(card_status_entries(card, game.db))
+    return payload
 
 
 def sanitize_trace(entry, viewer):
@@ -820,7 +837,7 @@ class Room:
             vtimeline = _visible_entries(timeline, viewer)
             vtrace = [v for entry in trace
                       if (v := sanitize_trace(entry, viewer)) is not None]
-            payload = sanitize_state(base, viewer)
+            payload = _online_pending_status(self.game, viewer, sanitize_state(base, viewer))
             # 己方手牌实时信息（使用方式枚举/数值段等，引擎求值结果随状态下发，
             # 远程客户端不重复实现规则计算；仅含己方手牌，键为 uid）
             payload["hand_info"] = hand_cards_info(self.game, viewer)
@@ -848,7 +865,7 @@ class Room:
         st = self.game.state
         base = st.model_dump(mode="json")
         viewer = self.seat_to_player[conn.seat]
-        payload = sanitize_state(base, viewer)
+        payload = _online_pending_status(self.game, viewer, sanitize_state(base, viewer))
         payload["hand_info"] = hand_cards_info(self.game, viewer)  # 同 broadcast_state
         payload["deck_invocations"] = [deck_invocation_counts(self.game, pi)
                                        for pi in (0, 1)]

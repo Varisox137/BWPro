@@ -2010,8 +2010,13 @@ def test_awaken_heal_revive_buff_perm(real_game):
     s1 = pa.shikigami[1]
     play(g, 0, THY_AWAKEN)                            # 无使用效果（仅能力替换）
     assert pa.shikigami[IDX].awakened == THY_AWAKEN
+    own_mod = pa.shikigami[IDX].stat_mods[-1]
+    assert own_mod["source_name"] == "觉醒·桃花妖" and own_mod["text"] == ""
     play(g, 0, XINXI, target=Ref(player=0, shikigami=1))   # 桃之馨息治疗（满血）触发赋益
     assert (s1.perm_power, s1.perm_health) == (2, 2)
+    healed_mod = s1.stat_mods[-1]
+    assert healed_mod["source_name"] == "觉醒·桃花妖"
+    assert healed_mod["text"] == g.db.cards[THY_AWAKEN].text
     g.deal_to_shikigami(Ref(player=0, shikigami=1), 99, None)
     play(g, 0, CHUNFENG, target=Ref(player=0, shikigami=1))     # 复活再赋益
     assert (s1.perm_power, s1.perm_health) == (4, 4)

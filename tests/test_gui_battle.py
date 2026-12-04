@@ -268,6 +268,13 @@ def test_hand_status_badges():
     card.mods.clear()
     assert hand_card_status(card) == "nightmare"
     assert hand_card_status(card, invocation_names=[]) is None
+    card.invocations = []
+    card.mods["shelter"] = ["测试加护"]
+    assert hand_card_status(card) == "bless"
+    card.invocations = [{"name": "诅咒"}]
+    assert hand_card_status(card) == "multi_status"
+    card.mods.clear()
+    assert hand_card_status(card) == "curse"
 
 
 def test_scene_hand_order_reveal_and_overlay(qapp, view):
@@ -748,6 +755,7 @@ def test_initial_mulligan_choice_dialog_reuses_window_for_each_player(qapp, view
         assert dialog is not None and dialog._pending["kind"] == "mulligan"
         assert set(dialog.option_view.option_buttons) == {card.uid for card in player.hand}
         replacements = 3 if replace_all else 1
+        initial_height = dialog.height()
         for replacement in range(replacements):
             replaced = player.hand[0].uid
             target = dialog.option_view.option_widgets[0]
@@ -763,6 +771,7 @@ def test_initial_mulligan_choice_dialog_reuses_window_for_each_player(qapp, view
                 assert dialog.isEnabled()
                 assert set(dialog.option_view.option_buttons) == {
                     card.uid for card in player.hand}
+                assert dialog.height() == initial_height
         if not replace_all:
             dialog.done_button.click()
             qapp.processEvents()
@@ -2448,11 +2457,49 @@ def test_hotseat_new_games_use_random_seeds(qapp, view, monkeypatch):
     assert openings[0] != openings[1]
 
 
+def test_deck_top_overlay_drag_plays_level_one_without_orb(qapp, view):
+    from core.model import FieldState
+
+    start(view, mulligan=False)
+    game = view.game
+    player = game.current
+    cid = 10010151
+    view.db.cards[cid] = F.card(cid, shikigami=100101, token=True, steps=[])
+    top = CardInstance(uid=990001, id=cid)
+    player.deck.insert(0, top)
+    view.db.cards[10010152] = F.card(
+        10010152, shikigami=100101, card_type="field", intensity=10, token=True)
+    player.fields.append(FieldState(
+        card=CardInstance(uid=990002, id=10010152), intensity=10,
+        keywords=["deck_top_play"]))
+    player.orb = 0
+    player.shield = 0
+    player.shikigami[0].level = 3
+    health = player.health
+    view.refresh()
+    settle(view)
+
+    scene = view.battle_scene
+    item = scene.cards[("deck_top", 0)]
+    assert item.payload is top and item.playable
+    assert item.border_color == "blue"
+    assert ("deck_top", 1) not in scene.cards
+    scene.drag_controller.item = item
+    scene.drag_controller.dragged = True
+    scene.drag_controller.release(QPointF(0, 0))
+
+    assert top in player.graveyard
+    assert player.orb == 0
+    assert player.health == health - 2
+    assert ("deck_top", 0) not in scene.cards or scene.cards[("deck_top", 0)].payload is not top
+
+
 def assert_deck_count_layout(scene, own_count, enemy_count):
     from client.gui.battle_scene import layout_positions
     from client.gui.ui_assets import cardback_pixmap
 
-    own_keys = [("deck_back", 0, index) for index in range(min(3, own_count))]
+    own_keys = ([("deck_back", 0, index)
+                 for index in range(3 - min(3, own_count), 3)] if own_count else [])
     enemy_keys = [("deck_back", 1, index) for index in range(min(3, enemy_count))]
     if own_count == 0:
         own_keys = [("deck_back", 0, 0)]
@@ -5312,6 +5359,24 @@ def test_form_art_waits_for_card_use_and_preserves_pre_form_stat(
     assert target_renders[-1] == form_id, (target_renders, scene._visual_animations,
                                            scene._visual_queue, scene._move_animations)
     assert scene.cards[("shiki", 0, 0)].cdef.id == form_id
+
+
+def test_form_attach_refresh_precedes_on_play_effect(qapp, db, view):
+    form_id = 10010155
+    db.cards[form_id] = F.card(
+        form_id, token=True, card_type="form", form_power=2, form_health=6,
+        steps=[F.Step(op="damage", amount=1, target={"kind": "all", "pool": "enemy_player"})])
+    start(view, mulligan=False)
+    view.game.current.shikigami[0].level = 3
+    view.game.current.orb = 3
+    card = F.give(view.game, 0, form_id)
+    assert view.play_card(card.uid, usage_id=None)
+    entries = view.game.state.timeline
+    stat_index = next(index for index, entry in enumerate(entries)
+                      if entry.get("v") == "stat" and (entry.get("r") or {}).get("form") == form_id)
+    damage_index = next(index for index, entry in enumerate(entries)
+                        if entry.get("v") == "damage")
+    assert stat_index < damage_index
 
 
 def test_choice_view_transparent_background_and_compact_layout(qapp, db, view):

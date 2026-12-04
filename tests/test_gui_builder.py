@@ -997,6 +997,18 @@ def test_card_config_requires_matching_id_and_name(
     assert cardart._card_config_snapshot(library_dir, cdef) == (None, None, None)
 
 
+def test_card_config_reuses_other_version_artwork(tmp_path):
+    from client.gui import cardart
+
+    library_dir = tmp_path / "library"
+    _cardart_config(library_dir, 10030508, 20200624, "#336699", name="彼岸归航")
+    cdef = factories.card(10030508, name="彼岸归航").model_copy(
+        update={"version": 20210330})
+    config, path, _sha256 = cardart._card_config_snapshot(library_dir, cdef)
+    assert config["version_date"] == "20200624"
+    assert path is not None and path.exists()
+
+
 def test_luck_form_hand_border_stays_paid(qapp, gdb, monkeypatch):
     from client import presentation as cli
     from client.gui.battle_scene import BattleScene
@@ -1559,6 +1571,9 @@ def test_entity_frame_variant_enters_payload(qapp, tmp_path, monkeypatch):
                             "art_index": 0})
     cardart.entity_pixmap(shiki, database, library_dir=library_dir, cache_dir=cache_dir)
     assert seen["state"]["frame_variant"] == "red"
+    cardart.entity_pixmap(shiki, database, form=form,
+                          library_dir=library_dir, cache_dir=cache_dir)
+    assert seen["state"]["frame_variant"] == "red"  # 形态配置不得覆盖式神录框色
 
 
 def test_cardart_runtime_failure_retry_card(qapp, monkeypatch):

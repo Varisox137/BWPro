@@ -372,13 +372,21 @@ def _card_config_snapshot(library_dir: Path, cdef, fingerprint: tuple | None = N
     if fingerprint is None:
         fingerprint = _card_config_fingerprint(library_dir)
     entries = _card_config_index(str(library_dir), fingerprint)
+    candidates = []
     for config, path, config_sha256 in entries:
         if str(config.get("id", "")) != str(cdef.id) or config.get("name") != cdef.name:
             continue
-        if cdef.version is not None and str(config["version_date"]) != str(cdef.version):
-            continue
-        return config, path, config_sha256
-    return None, None, None
+        if cdef.version is not None and str(config["version_date"]) == str(cdef.version):
+            return config, path, config_sha256
+        candidates.append((config, path, config_sha256))
+    if not candidates:
+        return None, None, None
+    # 卡图/牌框跨平衡性版本共用；无精确版本时回退最近旧配置，文本仍由当前 cdef 提供。
+    if cdef.version is not None:
+        older = [entry for entry in candidates
+                 if int(entry[0]["version_date"]) <= int(cdef.version)]
+        candidates = older or candidates
+    return max(candidates, key=lambda entry: int(entry[0]["version_date"]))
 
 
 def _scale_layout_compat(scale_layout, layout: dict, factor: float) -> dict:
@@ -801,7 +809,8 @@ def _card_pixmap_impl(cdef, db, library_dir: Path, cache_dir: Path,
         selected = {"artwork": {"images": [art]}}
         if config:
             selected["frame_variant"] = config.get("frame_variant", "norm")
-            selected["description"] = config.get("description")
+            if cdef.version is None or str(config["version_date"]) == str(cdef.version):
+                selected["description"] = config.get("description")
         appearance_def = cdef
         if appearance_source is not None:
             appearance_def = (db.cards.get(appearance_source)
@@ -937,12 +946,9 @@ def entity_pixmap(shiki, db, *, seat: int | None = None, form=None,
         selected = {"artwork": {"images": [art]}}
         if config:
             selected["frame_variant"] = config.get("frame_variant", "norm")
-        appearance_def = source
-        if appearance_source is not None:
-            appearance_def = (db.cards.get(appearance_source)
-                              or db.shikigami.get(appearance_source) or source)
+        appearance_def = db.shikigami.get(shiki.id) or source
         preference = definition_appearance(appearance_def)
-        if appearance_source is not None or preference["frame_variant"] != "norm":
+        if preference["frame_variant"] != "norm":
             selected["frame_variant"] = preference["frame_variant"]
         if faction_style is not None:
             selected["faction_style"] = faction_style

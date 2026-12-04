@@ -2162,8 +2162,8 @@ class Game:
         return None
 
     def _usage_method_error(self, p: PlayerState, card: CardInstance, cdef: CardDef,
-                            method: PlayMethod | None) -> str | None:
-        """单个使用方式合法性预检（usage_options 手牌展示用，裁决(2)）：与
+                            method: PlayMethod | None, play_from: str = "hand") -> str | None:
+        """单个使用方式合法性预检（usage_options 手牌/牌库顶展示用，裁决(2)）：与
         _cmd_play_card 的出牌校验同口径（目标合法性除外——出牌时另行校验），
         返回不合法原因文本，None = 可用。不变异任何状态（方式授予关键字瞬时
         装配求值后即还原）。"""
@@ -2216,6 +2216,8 @@ class Game:
                     card.mods["keywords_add"] = old
         else:
             cost = self._effective_cost(p, cdef, card=card, method=method)
+        if play_from == "deck" and cdef.level == 1:
+            cost = 0  # 彼岸归航：牌库顶等级为 1 的牌不消耗鬼火
         if p.orb < cost:
             return f"鬼火不足（需要 {cost}，现有 {p.orb}）"
         if method is not None and method.energy_cost is not None:
@@ -2255,10 +2257,15 @@ class Game:
         holder = Ref(player=pi, shikigami=si) if si is not None else None
         return self._match(condition, {}, pi, holder=holder)
 
-    def usage_options(self, pi: int, card: CardInstance) -> list[dict]:
-        """枚举一张手牌的使用方式；真实子牌选项带有子牌预览与主牌归并元数据。"""
+    def usage_options(self, pi: int, card: CardInstance, play_from: str = "hand") -> list[dict]:
+        """枚举手牌/牌库顶牌的使用方式；真实子牌选项带有子牌预览与主牌归并元数据。"""
         p = self.state.players[pi]
         cdef = self.db.cards[card.id]
+
+        def option_cost(definition, instance, method) -> int:
+            cost = self._effective_cost(p, definition, card=instance, method=method)
+            return 0 if play_from == "deck" and definition.level == 1 else cost
+
         out: list[dict] = []
         if cdef.card_type == "reinforce" or cdef.options:
             expanded = self._options_expanded(p, cdef)
@@ -2272,9 +2279,9 @@ class Game:
                 if cdef.card_type == "reinforce":
                     err = self.reinforce_sub_option_error(pi, cdef, i)
                 else:
-                    err = self._usage_method_error(p, inst, sub, method)
+                    err = self._usage_method_error(p, inst, sub, method, play_from=play_from)
                 out.append({"id": f"choice:{i}", "label": sub.name,
-                            "cost": self._effective_cost(p, sub, card=inst, method=method),
+                            "cost": option_cost(sub, inst, method),
                             "energy": self._method_energy(p, method),
                             "ok": err is None, "reason": err,
                             "effect": (method.text if method is not None else "") or sub.text,
@@ -2284,16 +2291,16 @@ class Game:
             return out
         methods = self._card_methods(p, cdef)
         if self._required_method(methods) is None:
-            err = self._usage_method_error(p, card, cdef, None)
+            err = self._usage_method_error(p, card, cdef, None, play_from=play_from)
             out.append({"id": None, "label": "常规",
-                        "cost": self._effective_cost(p, cdef, card=card),
+                        "cost": option_cost(cdef, card, None),
                         "energy": 0, "ok": err is None, "reason": err, "effect": "",
                         "card_id": cdef.id, "is_burst": False,
                         "origin_id": card.origin_id})
         for m in methods:
-            err = self._usage_method_error(p, card, cdef, m)
+            err = self._usage_method_error(p, card, cdef, m, play_from=play_from)
             out.append({"id": m.id, "label": m.text or m.id,
-                        "cost": self._effective_cost(p, cdef, card=card, method=m),
+                        "cost": option_cost(cdef, card, m),
                         "energy": self._method_energy(p, m), "ok": err is None,
                         "reason": err, "effect": m.text or "",
                         "card_id": cdef.id, "is_burst": m.energy_cost is not None,
@@ -4803,6 +4810,7 @@ class Game:
         self._settle(f"【形态】{self.db.shikigami[s.id].name} 结附【{cdef.name}】"
                      f"（身材 {s.base_power}/{s.max_health}，生命回满）")
         pi = self.state.players.index(p)
+        self._visual_stat(Ref(player=pi, shikigami=i))  # 小卡先换形态，再播进场能力/效果
         # form_changed：无当前形态或新旧形态不同（萤草"使用与当前形态不同的形态牌时"）
         self.emit("on_form_attached", player=pi, shikigami=i, uid=card.uid,
                   target=Ref(player=pi, shikigami=i), card=card, card_id=card.id,
@@ -7665,7 +7673,9 @@ class Game:
                 f"结算次序不变式违反：结算单元 {horizon} 尚未完成（仍在单元栈"
                 f" {list(self._horizon_stack)} 中），不应按单元冲刷其延时项")
         guard = 0
-        while not self.state.pending_end:
+        while not self.state.pending_end and (
+                self.state.pending_choice is None
+                or self.state.pending_choice.get("kind") != "effect_pick"):
             pend = next((p for p in self.queue if p.horizon == horizon), None)
             if pend is None:
                 return
@@ -7697,6 +7707,9 @@ class Game:
     def _drain_queue_inner(self) -> None:
         guard = 0
         while True:
+            if (self.state.pending_choice is not None
+                    and self.state.pending_choice.get("kind") == "effect_pick"):
+                break  # 连续诅咒等效果选择期间保留后续队列，续答后按原顺序结算
             if not self._horizon_stack:
                 pend = self.queue[0] if self.queue else None  # 顶层：全量按序
             else:
@@ -7728,8 +7741,10 @@ class Game:
         # （horizon != 0）的延时项——属尚未完成的结算单元，留待 _drain_horizon
         # 或最外层清尾；最外层排水（无进行中单元）必须完全清空。pending_end
         # 分支已整队清空，不在此列。
-        if any(p.horizon == 0 for p in self.queue) \
-                or (self.queue and not self._horizon_stack):
+        if (self.state.pending_choice is None
+                or self.state.pending_choice.get("kind") != "effect_pick") and (
+                any(p.horizon == 0 for p in self.queue)
+                or (self.queue and not self._horizon_stack)):
             raise RuntimeError(
                 "结算次序不变式违反：排水结束后队列残留不该剩余的延时项 "
                 f"{[f'{p.block.when}(horizon={p.horizon})' for p in self.queue]}"

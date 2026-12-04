@@ -158,7 +158,9 @@ class OnlineBattleView(HotseatView):
         summaries = (self.payload or {}).get("deck_info", [])
         return list(summaries[pi]) if pi < len(summaries) else []
 
-    def _usage_options(self, card, runtime: dict):
+    def _usage_options(self, card, runtime: dict, play_from: str = "hand"):
+        if play_from != "hand":
+            return self.game.usage_options(self.game.state.active, card, play_from=play_from)
         return runtime.get("usage", [])
 
     def refresh(self) -> None:

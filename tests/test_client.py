@@ -97,6 +97,16 @@ def test_hand_awaken_render_stats_share_label(db, make_game):
     assert info["stats"] == "觉醒+1/-2"
 
 
+def test_hand_awaken_schema_stats_render(db, make_game):
+    db.cards[10010164] = F.card(
+        10010164, subtype="awaken", token=True, awaken_power=3, awaken_health=2)
+    game = make_game(mulligan=False)
+    card = give(game, 0, 10010164)
+    info = presentation.hand_cards_info(game, 0)[card.uid]
+    assert info["render"] == {"power+": 3, "health+": 2}
+    assert info["stats"] == "觉醒+3/+2"
+
+
 def test_hand_aura_display_live(db, make_game):
     """手牌光环实时反映数值与授予关键字。"""
     db.cards[10010167] = F.card(

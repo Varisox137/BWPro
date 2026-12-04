@@ -8,7 +8,7 @@ from pathlib import Path
 from PySide6.QtCore import QPointF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLayout,
     QListWidget, QListWidgetItem, QMessageBox, QPushButton, QStackedWidget,
     QVBoxLayout, QWidget,
 )
@@ -105,6 +105,7 @@ class ChoiceDialog(QDialog):
         self._art_context = {}
         self.setModal(False)
         self._layout = QVBoxLayout(self)
+        self._layout.setSizeConstraint(QLayout.SetFixedSize)
         self._layout.setContentsMargins(12, 8, 12, 12)
         self.title_label = QLabel()
         self._layout.addWidget(self.title_label)
@@ -160,16 +161,16 @@ class ChoiceDialog(QDialog):
         option_viewer = pending["player"] if self._review else view.viewer
         options = _choice_options(view, pending, option_viewer, self._custom_options)
         previous = self.option_view
+        if previous is not None:
+            self._layout.removeWidget(previous)
+            previous.hide()
+            previous.deleteLater()
         self.option_view = CardChoiceView(options, db=view.db, art_context=self._art_context)
         self.option_view.widget().layout().setSpacing(4)
         self.option_view.chosen.connect(self._answer)
         self.option_view.detail_clicked.connect(view.show_card_option_detail)
         self._layout.insertWidget(1, self.option_view, 1)
         self.option_view.show()  # 弹窗已显示时，替换进来的视图也需显式显示
-        if previous is not None:
-            self._layout.removeWidget(previous)
-            previous.hide()
-            previous.deleteLater()
         visible = max(1, min(len(options), 5))
         width = 24 + visible * 194 + max(0, visible - 1) * 4 + 2 * self.option_view.frameWidth()
         self.option_view.setFixedWidth(width)
@@ -472,7 +473,7 @@ class HotseatView(QWidget):
             self.show_shiki_detail(payload)
         elif kind == "player":
             self.show_player_detail(payload.player)
-        elif kind == "hand":
+        elif kind in ("hand", "deck_top"):
             self.show_card_detail(payload)
         elif kind == "deck_back":
             self.show_deck_invocations(payload[1])
@@ -508,8 +509,10 @@ class HotseatView(QWidget):
         if op == "assault":
             return self.assault(command["index"], target=command.get("target"))
         if op == "play_card":
+            play_from = command.get("play_from", "hand")
+            extra = {"play_from": play_from} if play_from != "hand" else {}
             return self.play_card(command["uid"], target=command.get("target"),
-                                  from_drag=True)
+                                  from_drag=True, **extra)
         return False
 
     def _scene_target(self, _kind: str, payload) -> None:
@@ -963,32 +966,34 @@ class HotseatView(QWidget):
     def _select_usage(self, usage_id) -> bool:
         if self._usage_pending is None:
             return False
-        uid, target = self._usage_pending
+        uid, target, play_from = self._usage_pending
         self._clear_usage()
-        return self.play_card(uid, usage_id=usage_id, target=target)
+        return self.play_card(uid, usage_id=usage_id, target=target, play_from=play_from)
 
-    def _usage_options(self, card, runtime: dict):
+    def _usage_options(self, card, runtime: dict, play_from: str = "hand"):
         options = runtime.get("usage")
         if options is not None:
             return options
-        return self.game.usage_options(self.game.state.active, card)
+        return self.game.usage_options(self.game.state.active, card, play_from=play_from)
 
-    def play_card(self, uid: int, usage_id=..., target=None, from_drag=False) -> bool:
+    def play_card(self, uid: int, usage_id=..., target=None, from_drag=False,
+                  play_from: str = "hand") -> bool:
         if not self._inputs_open() or self.game.state.phase != "battle":
             return False
-        card = next((card for card in self.game.current.hand if card.uid == uid), None)
-        if card is None:
+        card = next((card for card in self.game.current.zones.get(play_from, [])
+                     if card.uid == uid), None)
+        if card is None or (play_from == "deck" and self.game.current.deck[0] is not card):
             return False
         definition = self.db.cards[card.id]
-        runtime = self.hand_info().get(uid, {})
-        options = self._usage_options(card, runtime)
+        runtime = self.hand_info().get(uid, {}) if play_from == "hand" else {}
+        options = self._usage_options(card, runtime, play_from=play_from)
         if not options:
             return False
         if usage_id is ...:
             if len(options) == 1:
                 usage_id = options[0]["id"]
             else:
-                self._usage_pending = (uid, target)
+                self._usage_pending = (uid, target, play_from)
                 self._render_state()
                 card_options = [usage_card_option(
                     self.game, self.game.state.active, card, option, runtime)
@@ -1004,6 +1009,8 @@ class HotseatView(QWidget):
             self.error_label.setText("该使用方式当前不可用")
             return False
         command = {"op": "play_card", "uid": uid}
+        if play_from != "hand":
+            command["play_from"] = play_from
         if isinstance(usage_id, str) and usage_id.startswith("choice:"):
             choice = int(usage_id.split(":", 1)[1])
             command["choice"] = choice

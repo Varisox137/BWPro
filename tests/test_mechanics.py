@@ -3190,14 +3190,15 @@ def test_field_redirect_within_parallel_aoe(real_game):
     pa.fields.append(FieldState(card=CardInstance(uid=10030301, id=10030301), intensity=20, shikigami=100303))
     pb.fields.append(FieldState(card=CardInstance(uid=10030407, id=10030407), intensity=30, shikigami=100304))
     g.state.active = 1
+    timeline_start = len(g.state.timeline)
     g.emit("on_turn_start", player=1)
     g._drain_queue()
     assert any("代为承受 5 点伤害" in line for line in g.state.log)
     assert pa.fields[0].intensity == 5  # 20 - 代受 5 - 牌手受伤 10
     assert pa.shikigami[0].defeated     # 竹取物语 5 生命仍承受剩余 5 点
-    damage = [e for e in g.state.timeline if e.get("v") == "damage"]
-    stats = [e for e in g.state.timeline if e.get("v") == "stat"]
-    defeats = [e for e in g.state.timeline if e.get("v") == "defeated"]
+    damage = [e for e in g.state.timeline[timeline_start:] if e.get("v") == "damage"]
+    stats = [e for e in g.state.timeline[timeline_start:] if e.get("v") == "stat"]
+    defeats = [e for e in g.state.timeline[timeline_start:] if e.get("v") == "defeated"]
     assert len({e.get("g") for e in damage}) == 1 and damage[0].get("g") is not None
     assert len(stats) == len(damage)
     assert len({e.get("g") for e in stats}) == 1 and stats[0].get("g") is not None
@@ -3285,6 +3286,21 @@ def test_draw_until_level_sum(db, make_game):
     before = len(pa.hand)
     play(g, 0, cid)
     assert len(pa.hand) == before + want
+
+
+def test_draw_until_empty_deck_still_enters_draw_pipeline(db, make_game):
+    """等级和未达标且牌库已空时仍再抽一次，由空库规则判负而非静默停止。"""
+    cid = 10010151
+    db.cards[cid] = F.card(cid, token=True, steps=[
+        F.Step(op="draw_until", level_sum_ge=5)])
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    player.deck.clear()
+
+    play(game, 0, cid)
+
+    assert game.state.winner == 1
 
 
 def test_draw_until_per_draw_effects(db, make_game):

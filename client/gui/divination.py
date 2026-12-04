@@ -185,7 +185,9 @@ class DivineDialog(QDialog):
             line_x = anchor_pos.x() + (-_CARD_SPACING // 2 if index < len(cards)
                                        else _CARD_SPACING // 2)
         else:
-            line_x = self._content(zone).mapToGlobal(self._content(zone).rect().topLeft()).x()
+            row = self.top_row if zone == "top" else self.bottom_row
+            line_x = (row.viewport().mapToGlobal(row.viewport().rect().center()).x()
+                      - self.insertion_line.width() // 2)
         row = self.top_row if zone == "top" else self.bottom_row
         row_top = row.viewport().mapToGlobal(row.viewport().rect().topLeft()).y()
         self.insertion_line.move(self.mapFromGlobal(QPoint(line_x, row_top)).x(),

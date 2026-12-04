@@ -38,10 +38,14 @@ def test_divine_answer_sends_zone_and_uses_pending_preview(db, make_game):
     assert view.commands == [{"op": "choose", "player": 0,
                               "uid": pending["options"][0], "zone": "bottom"}]
 
+    inspected = next(card for card in game.state.players[1].deck
+                     if card.uid == pending["options"][0])
+    inspected.invocations.append({"name": "梦魇"})
     option = resolve_card_option(game, 0, pending, pending["options"][0],
                                  pending["previews"][0])
     assert option.cdef.id == pending["previews"][0]["card_id"]
     assert option.instance is None
+    assert option.art_options["status"] == "nightmare"
 
 
 @pytest.fixture
@@ -215,6 +219,36 @@ def test_divine_dialog_drag_and_bottom_submission_order(qapp, db):
         dialog.done_button.click()
         assert confirmed == [dialog.placements()]
         assert not dialog.isEnabled()
+    finally:
+        dialog.close()
+        dialog.deleteLater()
+
+
+def test_divine_dialog_empty_zone_line_center_and_bottom_card_redrag(qapp, db):
+    from client.gui.divination import DivineDialog
+
+    dialog = DivineDialog(_divine_options(db, 2), db, player_name="玩家A")
+    try:
+        dialog.show()
+        qapp.processEvents()
+        card = dialog.top_cards[0]
+        dialog.begin_drag(card)
+        dialog.update_drag(card, dialog.bottom_center_global())
+        line_center = dialog.insertion_line.mapToGlobal(
+            dialog.insertion_line.rect().center()).x()
+        row_center = dialog.bottom_row.viewport().mapToGlobal(
+            dialog.bottom_row.viewport().rect().center()).x()
+        assert line_center == row_center
+        dialog.finish_drag(card, dialog.bottom_center_global())
+
+        moved = dialog.bottom_cards[0]
+        target = dialog.top_row.viewport().mapToGlobal(
+            dialog.top_row.viewport().rect().center())
+        dialog.begin_drag(moved)
+        dialog.update_drag(moved, target)
+        dialog.finish_drag(moved, target)
+        assert not dialog.bottom_cards
+        assert [item.option.answer for item in dialog.top_cards] == [1000, 1001]
     finally:
         dialog.close()
         dialog.deleteLater()

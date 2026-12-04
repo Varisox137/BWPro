@@ -157,10 +157,16 @@ def test_divine_pending_choice_sanitizes_target_deck_for_non_operator(db, make_g
     card = factories.give(game, 0, DIVINE_CARD)
     game.apply({"op": "play_card", "uid": card.uid})
 
-    source_view = sanitize_state(game.state.model_dump(mode="json"), 0)
+    from server.room import _online_pending_status
+
+    game.state.players[1].deck[0].invocations.append({"name": "梦魇"})
+    source_view = _online_pending_status(
+        game, 0, sanitize_state(game.state.model_dump(mode="json"), 0))
     target_view = sanitize_state(game.state.model_dump(mode="json"), 1)
 
     assert source_view["pending_choice"]["previews"]
+    assert source_view["pending_choice"]["previews"][0]["status"] == "nightmare"
+    assert "mods" not in source_view["pending_choice"]["previews"][0]
     assert "previews" not in target_view["pending_choice"]
     assert target_view["pending_choice"]["options"] == [0, 0]
     assert all(c["id"] == 0 for c in source_view["players"][1]["zones"]["deck"])
