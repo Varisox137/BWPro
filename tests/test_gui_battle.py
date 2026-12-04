@@ -3644,12 +3644,13 @@ def test_discard_pick_choice_dialog_click_maps_uid_and_renews_dialog(qapp, db, v
     destroyed = []
     first_dialog.destroyed.connect(lambda: destroyed.append(True))
 
+    before_size = first_cards[0].size()
     QTest.mouseClick(first_cards[0], Qt.LeftButton)
     choice = first_dialog.option_view
     assert choice.selected == first.uid
     assert choice.option_buttons[first.uid].isVisible()
     assert choice.option_buttons[first.uid].width() == 96
-    assert first_cards[0].width() == 194
+    assert first_cards[0].size() == before_size
     assert first_cards[0].geometry().center().x() == choice._wrappers[first.uid].rect().center().x()
     assert choice._wrappers[first.uid].graphicsEffect() is None
     assert first.uid not in [card.uid for card in game.current.graveyard]
@@ -3959,6 +3960,21 @@ def test_burst_choice_aligns_card_axes_and_cancel_has_no_animation(qapp, db, vie
         axis_x = margins.left() + (card.art_width or 180) * card.frame_axis_ratio
         assert axis_x == pytest.approx(view_option.column_width / 2, abs=1)
     assert len({card.art_label.height() for card in view_option.option_widgets}) == 1
+
+    def card_axes():
+        return [
+            card.mapTo(view_option.widget(), card.rect().topLeft()).x()
+            + card.layout().contentsMargins().left()
+            + (card.art_width or 180) * card.frame_axis_ratio
+            for card in view_option.option_widgets
+        ]
+
+    before_axes = card_axes()
+    before_sizes = [card.size() for card in view_option.option_widgets]
+    view_option.select("choice:1")
+    qapp.processEvents()
+    assert [card.size() for card in view_option.option_widgets] == before_sizes
+    assert card_axes() == pytest.approx(before_axes, abs=1)
     assert dialog.cancel_button is not None
     before = len(view.game.state.timeline)
     dialog.cancel_button.click()

@@ -284,6 +284,28 @@ def test_divine_dialog_bottom_card_mouse_redrag(qapp, db):
         dialog.deleteLater()
 
 
+@pytest.mark.parametrize("close_method", ["reject", "close"])
+def test_divine_dialog_cancel_during_drag_releases_mouse(qapp, db, close_method):
+    from PySide6.QtWidgets import QWidget
+    from client.gui.divination import DivineDialog
+
+    dialog = DivineDialog(_divine_options(db, 2), db, player_name="玩家A")
+    card = dialog.top_cards[0]
+    try:
+        dialog.show()
+        qapp.processEvents()
+        dialog.begin_drag(card)
+        assert QWidget.mouseGrabber() is card
+        getattr(dialog, close_method)()
+        qapp.processEvents()
+        assert QWidget.mouseGrabber() is None
+    finally:
+        if QWidget.mouseGrabber() is card:
+            card.releaseMouse()
+        dialog.close()
+        dialog.deleteLater()
+
+
 def test_pan_scroll_area_uses_blank_drag_instead_of_horizontal_bar(qapp):
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtWidgets import QFrame, QWidget

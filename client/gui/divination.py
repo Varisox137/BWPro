@@ -230,6 +230,16 @@ class DivineDialog(QDialog):
         self.insertion_line.hide()
         self.order_changed.emit(self.placements())
 
+    def reject(self) -> None:
+        if self._drag_card is not None and QWidget.mouseGrabber() is self._drag_card:
+            self._drag_card.releaseMouse()
+        super().reject()
+
+    def closeEvent(self, event) -> None:
+        if self._drag_card is not None and QWidget.mouseGrabber() is self._drag_card:
+            self._drag_card.releaseMouse()
+        super().closeEvent(event)
+
     def _confirm(self) -> None:
         if self._drag_card is not None:
             return

@@ -420,9 +420,6 @@ class CardChoiceView(PanScrollArea):
                 dim = QGraphicsOpacityEffect(wrapper)
                 dim.setOpacity(0.45)
                 wrapper.setGraphicsEffect(dim)
-            card = self.option_widgets[self.options.index(current)]
-            if isinstance(card, CardWidget):
-                card.setFixedSize(194 if selected else 180, 421 if selected else 390)
             self.option_buttons[answer].setVisible(selected)
         self._sync_minimum_height()
 

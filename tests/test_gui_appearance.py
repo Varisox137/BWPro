@@ -249,10 +249,10 @@ def test_codex_left_click_detail_and_right_click_appearance(qapp, db, monkeypatc
     view.close()
 
 
-def test_choice_selection_layout_has_no_yellow_glow(qapp, db, monkeypatch):
+def test_choice_selection_preserves_size_without_yellow_glow(qapp, db, monkeypatch):
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QPixmap
-    from PySide6.QtWidgets import QGraphicsDropShadowEffect
+    from PySide6.QtWidgets import QGraphicsDropShadowEffect, QGraphicsOpacityEffect
     from client.gui.widgets import CardChoiceView
 
     monkeypatch.setattr("client.gui.widgets.card_pixmap",
@@ -260,11 +260,13 @@ def test_choice_selection_layout_has_no_yellow_glow(qapp, db, monkeypatch):
     view = CardChoiceView([
         (0, db.cards[10010101], "一"), (1, db.cards[10010102], "二"),
     ], db=db)
+    before_sizes = [card.size() for card in view.option_widgets]
     view.select(0)
-    assert view.option_widgets[0].height() > view.option_widgets[1].height()
+    assert [card.size() for card in view.option_widgets] == before_sizes
     assert not view.option_buttons[0].isHidden()
     assert view.option_buttons[1].isHidden()
     assert not isinstance(view._wrappers[0].graphicsEffect(), QGraphicsDropShadowEffect)
+    assert isinstance(view._wrappers[1].graphicsEffect(), QGraphicsOpacityEffect)
     assert view._wrappers[0].layout().spacing() <= 4
     assert view.minimumHeight() >= 475
     assert view.verticalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
