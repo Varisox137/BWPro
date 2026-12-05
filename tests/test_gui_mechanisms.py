@@ -38,6 +38,63 @@ def test_card_detail_renders_keyword_mechanisms(qapp):
     dialog.close()
 
 
+def test_card_detail_renders_quoted_references_in_source_order(qapp):
+    from types import SimpleNamespace
+    from client.gui.mechanisms import card_mechanisms
+
+    source = F.card(
+        10010101, text="[瞬发]，获得‘黄金羽’并结附‘梦魇’，再次获得‘黄金羽’。")
+    golden = F.card(10010151, name="黄金羽", token=True, text="黄金羽原文")
+    db = F.db_of([F.shiki(100101)], [source, golden])
+    db.invocations["梦魇"] = SimpleNamespace(text="梦魇原文")
+
+    mechanisms = card_mechanisms(source, db=db)
+    assert [item["name"] for item in mechanisms] == ["瞬发", "黄金羽", "梦魇"]
+    assert [item["frame"] for item in mechanisms] == ["skill", "skill", "invocation"]
+    assert mechanisms[1]["text"] == "黄金羽原文"
+    assert mechanisms[2]["text"] == "梦魇原文"
+
+    dialog = CardDetailDialog(source, db)
+    assert dialog.mechanism_panel is not None
+    assert len(dialog.mechanism_labels) == 3
+    dialog.close()
+
+
+def test_card_references_expand_only_token_families_without_recursion(qapp):
+    from client.gui.mechanisms import card_mechanisms
+
+    source = F.card(10010101, text="完成‘委托’，忽略‘未知’。")
+    first = F.card(10010151, name="委托·壹", token=True, text="[迅捷]。委托一")
+    second = F.card(10010152, name="委托·贰", token=True, text="委托二")
+    normal = F.card(10010102, name="委托·普通", text="普通牌不参与族名展开")
+    db = F.db_of([F.shiki(100101)], [source, normal, second, first])
+
+    mechanisms = card_mechanisms(source, db=db)
+    assert [item["name"] for item in mechanisms] == ["委托·壹", "委托·贰"]
+    assert [item["text"] for item in mechanisms] == ["[迅捷]。委托一", "委托二"]
+
+
+def test_shikigami_mechanisms_include_main_and_form_quoted_invocations(qapp):
+    from types import SimpleNamespace
+    from client.gui.mechanisms import shikigami_mechanisms
+    from core.model import CardInstance
+
+    db = F.base_db()
+    game = F.mk_game(db)
+    db.shikigami[100101].text = "结附‘主卡灵咒’。"
+    for name in ("主卡灵咒", "形态灵咒"):
+        db.invocations[name] = SimpleNamespace(text=f"{name}原文")
+    form = F.card(10010151, card_type="form", token=True, form_power=1, form_health=1,
+                  text="结附‘形态灵咒’。")
+    db.cards[form.id] = form
+    game.current.shikigami[0].form = CardInstance(uid=999, id=form.id)
+
+    mechanisms = shikigami_mechanisms(game, Ref(player=0, shikigami=0))
+    by_name = {item["name"]: item for item in mechanisms}
+    assert by_name["主卡灵咒"]["frame"] == "invocation"
+    assert by_name["形态灵咒"]["frame"] == "invocation"
+
+
 def test_card_mechanisms_use_yaml_text_and_first_occurrence_order(qapp, monkeypatch):
     from client.gui.mechanisms import card_mechanisms
 

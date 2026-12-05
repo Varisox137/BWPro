@@ -15,7 +15,7 @@ from io import BytesIO
 from pathlib import Path
 
 import yaml
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication
@@ -52,8 +52,10 @@ _SEAT_LEVEL_COLORS = ("yellow", "cyan", "purple", "red")
 
 
 def _placeholder_color() -> str:
+    from client.gui.app import THEMES
     app = QApplication.instance()
-    return "#e8e4f0" if app is not None and app.property("bwpro_theme") == "dark" else "#26221c"
+    theme = app.property("bwpro_theme") if app is not None else "light"
+    return THEMES[theme if theme in THEMES else "light"]["text"]
 
 
 def _grayscale_artwork(image: Image.Image) -> Image.Image:
@@ -85,14 +87,41 @@ def _overlay_unyielding(image: Image.Image, root: Path) -> Image.Image:
     return result
 
 
-def _paint_placeholder_name(pixmap: QPixmap, name: str, color: str, *, entity: bool) -> None:
-    """缺卡图配置时，在透明插画窗中央补上名称。"""
+def _bottom_frame_center(pixmap) -> float:
+    """底部牌框主非透明段的水平中心；忽略上方等级等角标。"""
+    image = pixmap.toImage() if isinstance(pixmap, QPixmap) else pixmap
+    min_width = max(2, round(image.width() * 0.20))
+    for y in range(image.height() - 1, -1, -1):
+        runs = []
+        start = -1
+        for x in range(image.width() + 1):
+            opaque = x < image.width() and image.pixelColor(x, y).alpha() > 0
+            if opaque and start < 0:
+                start = x
+            elif not opaque and start >= 0:
+                runs.append((start, x))
+                start = -1
+        if runs:
+            left, right = max(runs, key=lambda run: run[1] - run[0])
+            if right - left >= min_width:
+                return (left + right - 1) / 2
+    return image.width() / 2
+
+
+def _paint_placeholder_name(pixmap: QPixmap, name: str, color: str, *, entity: bool,
+                            width_ratio: float | None = None) -> None:
+    """缺卡图配置时，在透明插画内按底部牌框中线补上名称。"""
+    pixmap.placeholder = True
+    ratio = width_ratio if width_ratio is not None else (0.80 if entity else 0.70)
+    width = pixmap.width() * ratio
+    left = min(max(0.0, _bottom_frame_center(pixmap) - width / 2),
+               pixmap.width() - width)
+    rect = (QRectF(left, pixmap.height() * 0.12,
+                   width, pixmap.height() * 0.58) if entity else
+            QRectF(left, pixmap.height() * 0.18,
+                   width, pixmap.height() * 0.40))
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.Antialiasing, True)
-    rect = (QRectF(pixmap.width() * 0.10, pixmap.height() * 0.12,
-                   pixmap.width() * 0.80, pixmap.height() * 0.58) if entity else
-            QRectF(pixmap.width() * 0.17, pixmap.height() * 0.18,
-                   pixmap.width() * 0.70, pixmap.height() * 0.40))
     font = QFont("Microsoft YaHei", max(12, round(rect.height() / 5)), QFont.Normal)
     painter.setFont(font)
     metrics = painter.fontMetrics()
@@ -103,6 +132,29 @@ def _paint_placeholder_name(pixmap: QPixmap, name: str, color: str, *, entity: b
     painter.setPen(QColor(color))
     painter.drawText(rect, Qt.AlignCenter | Qt.TextWordWrap, name)
     painter.end()
+
+
+def _placeholder_artwork(card: dict, *, entity: bool) -> Image.Image:
+    """先生成透明卡名插画，再由 BWPDIY 把牌框与组件绘制在其上层。"""
+    image = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    left, top = 128, 62 if entity else 92
+    width, height = 256, 296 if entity else 205
+    font_path = (portrait.bwpdiy_root() / "assets" / "fonts" / "方正北魏楷书.ttf")
+    font_size = max(12, round(height / 5))
+    name = card["name"]
+    while True:
+        font = ImageFont.truetype(str(font_path), font_size)
+        bounds = draw.textbbox((0, 0), name, font=font)
+        text_width = bounds[2] - bounds[0]
+        if text_width <= width or font_size <= 8:
+            break
+        font_size -= 1
+    text_height = bounds[3] - bounds[1]
+    position = (left + (width - text_width) / 2 - bounds[0],
+                top + (height - text_height) / 2 - bounds[1])
+    draw.text(position, name, font=font, fill=card.get("_placeholder_color", "#26221c"))
+    return image
 
 
 def seat_level_color(seat: int | None) -> str:
@@ -431,14 +483,15 @@ def _transparent_artwork(card: dict) -> bool:
 
 def _load_card_artwork_compat(original, card: dict, library):
     if _transparent_artwork(card):
-        return (1, 1), Image.new("RGBA", (1, 1), (0, 0, 0, 0))
+        return (512, 512), _placeholder_artwork(card, entity=False)
     return original(card, library)
 
 
 def _load_entity_artwork_compat(original, card: dict, library):
     if _transparent_artwork(card):
-        return (1, 1), Image.new("RGBA", (1, 1), (0, 0, 0, 0))
-    original_size, image = original(card, library)
+        original_size, image = (512, 512), _placeholder_artwork(card, entity=True)
+    else:
+        original_size, image = original(card, library)
     if card.get("_defeated"):
         image = _grayscale_artwork(image)
     return original_size, image
@@ -503,8 +556,7 @@ def _render_card_pixmap(payload_json: str, layout_json: str, root_text: str,
         if not output.loadFromData(buffer.getvalue(), "PNG"):
             raise ValueError("卡面 PNG 解码失败")
         if transparent:
-            _paint_placeholder_name(output, payload["name"],
-                                    payload.get("_placeholder_color", "#26221c"), entity=False)
+            output.placeholder = True
         return output
     except Exception as error:
         log_render_failure("card", payload.get("name") or "unknown", root_text, error)
@@ -562,8 +614,7 @@ def _render_entity_pixmap(payload_json: str, state_json: str, layout_json: str,
         if not output.loadFromData(buffer.getvalue(), "PNG"):
             raise ValueError("式神小卡 PNG 解码失败")
         if transparent:
-            _paint_placeholder_name(output, payload["name"],
-                                    payload.get("_placeholder_color", "#26221c"), entity=True)
+            output.placeholder = True
         return output
     except Exception as error:
         log_render_failure("entity", payload.get("name") or "unknown", root_text, error)
@@ -576,7 +627,8 @@ def _card_cache_key(payload_json: str, layout_json: str, config_sha256: str,
                     height: int | None = None) -> str:
     del root_text
     if art_path == _TRANSPARENT_ART:
-        image_sha256 = "transparent"
+        # 占位绘制算法变更时提升版本，避免继续读取旧的覆盖式/底衬缓存。
+        image_sha256 = "placeholder-name-art-v1"
     else:
         key = ("art_sha256", art_path)
         if cache_context is not None and key in cache_context:
@@ -767,7 +819,7 @@ def _validate_layout(layout: dict) -> None:
 
 
 def _transparent_art() -> dict:
-    """内存占位：无配置/缺图时仍渲染完整牌框，仅插画区域透明。"""
+    """内存占位标记：加载时生成透明卡名插画，作为 BWPDIY 的最底层输入。"""
     return {"path": _TRANSPARENT_ART, "offset_x": 0, "offset_y": 0,
             "scale": 1.0, "rotate": 0}
 
@@ -780,7 +832,11 @@ def _image_to_pixmap(image: QImage) -> QPixmap:
     if key not in _image_pixmap_cache:
         if len(_image_pixmap_cache) >= 256:
             _image_pixmap_cache.pop(next(iter(_image_pixmap_cache)))
-        _image_pixmap_cache[key] = QPixmap.fromImage(image)
+        pixmap = QPixmap.fromImage(image)
+        for attr in ("base_height", "placeholder"):
+            if hasattr(image, attr):
+                setattr(pixmap, attr, getattr(image, attr))
+        _image_pixmap_cache[key] = pixmap
     return _image_pixmap_cache[key]
 
 
@@ -921,12 +977,18 @@ def card_pixmap(cdef, db, *, library_dir: Path | None = None,
         if marked is None or marked.isNull():
             return marked
         base_height = plain.height() if plain is not None and not plain.isNull() else 512
+        placeholder = getattr(marked, "placeholder", False)
         scale = target_height / base_height
         marked = marked.scaled(
             max(1, round(marked.width() * scale)),
             max(1, round(marked.height() * scale)),
             Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
-        return marked if image_only else CardArtPixmap(marked, target_height)
+        marked.placeholder = placeholder
+        if image_only:
+            return marked
+        result = CardArtPixmap(marked, target_height)
+        result.placeholder = placeholder
+        return result
     return _card_pixmap_impl(
         cdef, db, library_dir or library_root(),
         cache_dir or Path.home() / ".bwpro" / "cardart", display, overrides,

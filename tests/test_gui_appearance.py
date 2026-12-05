@@ -249,6 +249,27 @@ def test_codex_left_click_detail_and_right_click_appearance(qapp, db, monkeypatc
     view.close()
 
 
+def test_codex_overview_has_no_right_click_appearance(qapp, db, monkeypatch):
+    from client.gui.codex import ShikigamiCodexView
+
+    view = ShikigamiCodexView(db)
+    opened = []
+
+    class Appearance:
+        def __init__(self, *_args):
+            opened.append("appearance")
+
+        def exec(self):
+            return 0
+
+    monkeypatch.setattr("client.gui.codex.CardAppearanceDialog", Appearance)
+    view.overview_card.detail_clicked.emit(view.overview_card.cdef)
+    assert opened == []
+    view.overview_card.clicked.emit(view.overview_card.cdef)
+    assert view.stack.currentWidget() is view.home_page
+    view.close()
+
+
 def test_choice_selection_preserves_size_without_yellow_glow(qapp, db, monkeypatch):
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QPixmap

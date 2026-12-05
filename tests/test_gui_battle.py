@@ -180,6 +180,18 @@ def test_hotseat_setup_environment_controls_game_database(qapp, db, tmp_path):
     widget.deleteLater()
 
 
+def test_hotseat_standard_rules_follow_data_environment(qapp, db, tmp_path):
+    widget = HotseatView(db, store_path=tmp_path / "decks.json")
+    widget.env_combo.addItem("20210329", 20210329)
+    widget.env_combo.addItem("20210330", 20210330)
+    widget.env_combo.setCurrentIndex(widget.env_combo.findData(20210329))
+    assert widget.current_rules().max_factions is None
+    widget.env_combo.setCurrentIndex(widget.env_combo.findData(20210330))
+    assert widget.current_rules().max_factions == 2
+    widget.close()
+    widget.deleteLater()
+
+
 def test_hotseat_diy_toggle_refreshes_available_decks(qapp, db, tmp_path):
     sid = 110101
     diy_db = F.db_of(
@@ -286,6 +298,7 @@ def test_status_card_art_keeps_unmarked_frame_height(qapp, view):
     marked = card_pixmap(definition, view.db, height=256, status="nightmare")
     assert marked.height() > plain.height()
     assert marked.base_height == plain.height()
+    assert getattr(marked, "placeholder", False)
 
     item = BattleCardItem(("hand", 1), size=HAND_SIZE)
     item.set_art(marked)
@@ -316,6 +329,20 @@ def test_hand_hit_shape_uses_alpha_instead_of_rectangle(qapp, view):
     hits = scene.items(QPointF(155, 110))
     assert left in hits and right not in hits
     assert right in scene.items(QPointF(250, 110))
+
+
+def test_placeholder_hand_art_is_transparent_and_keeps_top_hit(qapp):
+    """占位插画不加底衬，且其透明外延不把点击让给下层手牌。"""
+    from client.gui.cardart import _paint_placeholder_name
+    from client.gui.battle_scene import BattleCardItem
+
+    pixmap = QPixmap(180, 256)
+    pixmap.fill(Qt.transparent)
+    _paint_placeholder_name(pixmap, "占位卡名", "#26221c", entity=False)
+    item = BattleCardItem(("hand", 1))
+    item.set_art(pixmap)
+    assert pixmap.toImage().pixelColor(45, 60).alpha() == 0
+    assert item.shape().contains(QPointF(10, 10))
 
 
 def test_scene_hand_order_reveal_and_overlay(qapp, view):

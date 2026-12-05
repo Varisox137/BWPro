@@ -76,6 +76,7 @@ class CardbackPreviewDialog(QDialog):
         while self.cards_layout.count():
             item = self.cards_layout.takeAt(0)
             if item.widget() is not None:
+                item.widget().hide()
                 item.widget().deleteLater()
         self.card_buttons = []
         start = self.page * self.page_size
@@ -203,16 +204,19 @@ class SettingsView(QWidget):
         layout.addWidget(self.status_label)
         self.rebuild_button = QPushButton("重新合成全部卡图资源")
         self.rebuild_button.setObjectName("small")
+        self.rebuild_button.setMaximumWidth(360)
         self.rebuild_button.clicked.connect(self.rebuild)
-        layout.addWidget(self.rebuild_button)
+        layout.addWidget(self.rebuild_button, 0, Qt.AlignLeft)
         self.import_diy_button = QPushButton("导入 DIY 内容包（.json / .zip）")
         self.import_diy_button.setObjectName("small")
+        self.import_diy_button.setMaximumWidth(360)
         self.import_diy_button.clicked.connect(self.import_diy_package)
-        layout.addWidget(self.import_diy_button)
+        layout.addWidget(self.import_diy_button, 0, Qt.AlignLeft)
         self.clear_diy_button = QPushButton("清除获取的 DIY 内容")
         self.clear_diy_button.setObjectName("small")
+        self.clear_diy_button.setMaximumWidth(360)
         self.clear_diy_button.clicked.connect(self.clear_diy_downloads)
-        layout.addWidget(self.clear_diy_button)
+        layout.addWidget(self.clear_diy_button, 0, Qt.AlignLeft)
         layout.addStretch(1)
         self.refresh_status()
 

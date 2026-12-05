@@ -21,7 +21,7 @@ def _draw_shikigami(painter: QPainter, shiki, db, x: float, y: float, seat: int)
         painter.drawPixmap(rect, pixmap, QRectF(pixmap.rect()))
     else:
         painter.setPen(QColor("#d9b96a"))
-        painter.setBrush(QColor("#231e3a"))
+        painter.setBrush(QColor("#332f28"))
         painter.drawRect(rect)
         painter.drawText(rect, Qt.AlignCenter, str(shiki.id))
 

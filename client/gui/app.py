@@ -24,13 +24,13 @@ from core.logging_config import configure_logging
 # 与 docs/gui-mock/generate.py 两套配色一致
 THEMES = {
     "light": dict(
-        bg="#f3efe8", panel="#fffbe9", panel2="#f0ead8", line="#c9c2b2",
-        gold="#b48c32", gold2="#d9b96a", text="#26221c", dim="#777777",
+        bg="#f3efe8", panel="#fffdf8", panel2="#eadfcb", line="#c9c2b2",
+        gold="#9d7d35", gold2="#d9b96a", text="#332f28", dim="#6a614f",
         blue="#3c82c8", seat=["#b8860b", "#20848c", "#7e57c2", "#be3c3c"],
     ),
     "dark": dict(
-        bg="#141121", panel="#231e3a", panel2="#2c2648", line="#564c80",
-        gold="#c9a86a", gold2="#c9a86a", text="#e8e4f0", dim="#9690ac",
+        bg="#26221c", panel="#332f28", panel2="#61563f", line="#6a614f",
+        gold="#d9b96a", gold2="#d9b96a", text="#f3efe8", dim="#c9c2b2",
         blue="#5aa0dc", seat=["#d8c26a", "#6ac0c8", "#a98ad8", "#d87a7a"],
     ),
 }
@@ -542,8 +542,9 @@ class MainWindow(QMainWindow):
         for key, name, desc in MENU_ENTRIES:
             btn = QPushButton(f"{name}\n{desc}")
             btn.setMinimumHeight(100)
+            btn.setFixedWidth(520)
             btn.clicked.connect(lambda _=False, k=key: self.go(k))
-            lay.addWidget(btn)
+            lay.addWidget(btn, 0, Qt.AlignHCenter)
         lay.addStretch(1)
         return page
 

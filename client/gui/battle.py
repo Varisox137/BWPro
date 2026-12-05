@@ -30,7 +30,7 @@ from core.engine import IllegalAction
 from core.model import Ref
 from core.setup import new_game
 from db import deckstore
-from db.deck import STANDARD_RULES
+from db.deck import STANDARD_RULES, standard_rules_for
 from db.envs import available_env_dates, env_label
 
 
@@ -355,7 +355,8 @@ class HotseatView(QWidget):
         return self.base_db.at_date(self.env_combo.currentData())
 
     def current_rules(self):
-        return STANDARD_RULES if self.rules_combo.currentData() == "standard" else None
+        return standard_rules_for(self.env_combo.currentData()) \
+            if self.rules_combo.currentData() == "standard" else None
 
     def set_databases(self, diy_db, official_db) -> None:
         self.diy_db = diy_db
@@ -611,6 +612,7 @@ class HotseatView(QWidget):
 
     def start_game(self, p1: tuple, p2: tuple, seed: int | None = None, **kwargs) -> None:
         kwargs.setdefault("check_deck", self.current_rules() is not None)
+        kwargs.setdefault("deck_rules", self.current_rules())
         self._choice_generation += 1
         if seed is None:
             seed = secrets.randbits(32)

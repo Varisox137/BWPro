@@ -41,16 +41,40 @@ def _add_data(source: Path, destination: str) -> list[str]:
     return ["--add-data", f"{source}{os.pathsep}{destination}"]
 
 
+# BWPDIY 渲染目录 + GUI 直接读取的目录；packs/ref、PSD 等开发素材不入包。
+_ASSET_DIRS = (
+    "animations", "assault", "badges", "cardbacks", "dice", "duo", "factions",
+    "fonts", "frames", "icons", "levels", "mech", "misc", "numbers", "rarity",
+    "signs", "stats", "turn_buttons",
+)
+
+
+def _runtime_assets():
+    yield ROOT / "assets" / "app_icon.ico"
+    for directory in _ASSET_DIRS:
+        for path in sorted((ROOT / "assets" / directory).rglob("*")):
+            if not path.is_file():
+                continue
+            # 无名卡背不参与选择；骰子与 misc 仅保留当前实际使用的命名资源。
+            if directory == "cardbacks" and re.fullmatch(r"[0-9a-fA-F]{6,}", path.stem):
+                continue
+            if directory == "dice" and not path.stem.startswith("black_"):
+                continue
+            if directory == "misc" and path.name != "unyielding.png":
+                continue
+            yield path
+
+
 def _datas_args() -> list[str]:
-    """内嵌通用素材、正式规则数据、标准卡图库与默认布局；不含任何 DIY 内容。"""
+    """内嵌运行素材、正式 yaml、标准卡图与默认布局；不含开发素材或 DIY 内容。"""
     args: list[str] = []
-    for directory in (ROOT / "assets", ROOT / "db", ROOT / "library"):
+    for path in _runtime_assets():
+        args += _add_data(path, str(path.relative_to(ROOT).parent))
+    for directory, suffixes in ((ROOT / "db", {".yaml"}),
+                                (ROOT / "library", {".png", ".yaml"})):
         for path in sorted(directory.rglob("*")):
-            if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".pyc":
-                continue
-            if path == ROOT / "assets" / "layout.json":
-                continue
-            args += _add_data(path, str(path.relative_to(ROOT).parent))
+            if path.is_file() and path.suffix.lower() in suffixes:
+                args += _add_data(path, str(path.relative_to(ROOT).parent))
     code_root = bwpdiy_code_root(ROOT)
     default_layout = code_root / "bwpdiy" / "render" / "default_layout.json"
     args += _add_data(default_layout, "bwpdiy/render")

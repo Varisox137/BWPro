@@ -9,6 +9,7 @@ resolve_latest）。自由环境以 8 位日期（YYYYMMDD）或 6 位日期（Y
     月夜幻响 = 20200624           # 月夜幻响版本（平衡性调整 + 新包预留）
     沧海刀鸣 = 20200928           # 沧海刀鸣版本（平衡性调整 + 新包）
     吉运缘结 = 20201224           # 吉运缘结初始环境（新包已落地；别名保留 20201224）
+    四相琉璃 = 20210330           # 四相琉璃版本（派系显示与两派构筑限制起点）
 
 联机房间（server/room.py）与卡组构筑（client/deckbuilder.py）的环境输入
 统一经 parse_env_input 解析、显示统一经 env_label。
@@ -26,12 +27,13 @@ ENV_ALIASES: dict[str, int] = {
     "月夜幻响": 20200624,
     "沧海刀鸣": 20200928,
     "吉运缘结": 20201224,
+    "四相琉璃": 20210330,
 }
 
-# 派系显示分界：原版游戏"式神派系"概念自四相琉璃版本（20210330）才引入——
-# 该日期之前的环境中，卡组构筑与对局内显示均不显示派系（数据层 faction 字段
-# 与引擎实体属性保留不动）。四相琉璃包未落地，不登记环境别名。
-FACTION_DISPLAY_MIN_DATE = 20210330
+# 派系分界：原版游戏"式神派系"概念与标准卡组两派限制均自四相琉璃版本
+# （20210330）引入；此前环境不显示派系，也不限制卡组派系数量。
+# 数据层 faction 字段与引擎实体属性始终保留。
+FACTION_MIN_DATE = 20210330
 
 
 def available_env_dates(db) -> list[int]:
@@ -47,7 +49,7 @@ def available_env_dates(db) -> list[int]:
 
 def show_faction(date: int | None) -> bool:
     """该环境日期下是否显示式神派系：None（最新数据）或 >= 分界日期显示。"""
-    return date is None or date >= FACTION_DISPLAY_MIN_DATE
+    return date is None or date >= FACTION_MIN_DATE
 
 
 def parse_env_input(text: str) -> int | None:

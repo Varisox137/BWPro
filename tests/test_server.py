@@ -1745,6 +1745,33 @@ def test_room_env_date_restricts_decks(db):
     run(go())
 
 
+def test_room_standard_faction_rules_follow_environment():
+    """旧环境允许四派系入座；切到 20210330 后同一卡组复核失败且不改变环境。"""
+    async def go():
+        version = 20191212
+        shikigami = [F.shiki(100101, faction="红莲").model_copy(update={"version": version}),
+                     F.shiki(100102, faction="紫岩").model_copy(update={"version": version}),
+                     F.shiki(100103, faction="青岚").model_copy(update={"version": version}),
+                     F.shiki(100104, faction="苍叶").model_copy(update={"version": version})]
+        cards = [F.card(sid * 100 + n, shikigami=sid).model_copy(update={"version": version})
+                 for sid in F.TEAM for n in range(1, 9)]
+        db2 = F.db_of(shikigami, cards)
+        code = _deck_code(db2)
+        room = mk_room(db2, mode="free", env_date=20210329)
+        assert room.deck_rules.max_factions is None
+        ws0, ws1 = FakeWS(), FakeWS()
+        await room.join(0, "甲", ws0, code)
+        await room.join(1, "乙", ws1, code)
+        await room.set_env(0, 20210330)
+        assert room.env_date == 20210329
+        assert room.deck_rules.max_factions is None
+        assert any(m["type"] == "error" and "派系" in m["reason"] for m in ws0.messages)
+        modern = mk_room(db2, mode="free", env_date=20210330)
+        with pytest.raises(ValueError, match="派系"):
+            await modern.join(0, "甲", FakeWS(), code)
+    run(go())
+
+
 def test_room_set_env(db):
     """自由模式房间：房主在双方均未准备时可更改环境（广播 lobby 携带 env_date）；
     非房主/已准备/使已入座卡组失效均拒绝。"""

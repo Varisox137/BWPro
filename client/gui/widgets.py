@@ -476,7 +476,7 @@ class CardDetailDialog(QDialog):
             self.status_panel.setMaximumHeight(16777215)
             self.detail_top.addWidget(self.status_panel)
         self.mechanism_panel, self.mechanism_labels = mechanism_panel(
-            card_mechanisms(cdef, runtime), self, chars_per_line=12, font_scale=1.0,
+            card_mechanisms(cdef, runtime, db), self, chars_per_line=12, font_scale=1.0,
             max_height=512, width=panel_width)
         if self.mechanism_panel is not None:
             self.mechanism_panel.setMinimumHeight(self.card_widget.minimumHeight())

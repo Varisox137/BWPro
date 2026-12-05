@@ -82,6 +82,18 @@ def test_codex_loading_covers_only_card_area(qapp, view, monkeypatch):
     assert any("（1/" in text for text in texts)
 
 
+def test_replaced_codex_cards_hide_before_deferred_deletion(qapp, view):
+    view.select_shikigami(100101)
+    previous_overview = view.overview_card
+    view.show_shikigami_cards()
+    previous_cards = list(view._all_card_widgets)
+    view.select_shikigami(100102)
+    view.show_shikigami_cards()
+    assert previous_overview.isHidden()
+    assert previous_cards
+    assert all(widget.isHidden() for widget in previous_cards)
+
+
 def test_environment_dates_include_all_snapshots_in_order(qapp, db):
     from db.envs import available_env_dates
 

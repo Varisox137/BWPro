@@ -283,12 +283,12 @@ class ShikigamiCodexView(QWidget):
             item = self.overview_card_layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
+                widget.hide()
                 widget.deleteLater()
         self.overview_card = CardWidget(definition, editable=False, db=self.edb)
         self.overview_card.setMinimumSize(420, 560)
         self.overview_card.count_label.hide()
         self.overview_card.clicked.connect(lambda _cdef: self.show_shikigami_cards())
-        self.overview_card.detail_clicked.connect(self.show_card_appearance)
         self.overview_card_layout.addWidget(self.overview_card, 1, Qt.AlignCenter)
 
     def _current_card_groups(self) -> tuple[list, list]:
@@ -310,6 +310,7 @@ class ShikigamiCodexView(QWidget):
 
     def _clear_cards(self) -> None:
         for widget in self._all_card_widgets:
+            widget.hide()
             widget.deleteLater()
         self._all_card_widgets = []
         self._card_pages = []

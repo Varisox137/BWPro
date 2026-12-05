@@ -126,6 +126,15 @@ def test_editor_preloads_shikigami_cards_for_page_turns(qapp, view):
     assert view.card_widgets == first_page
 
 
+def test_replaced_editor_cards_hide_before_deferred_deletion(qapp, view):
+    view.new_deck()
+    view.add_shikigami(factories.TEAM[0])
+    previous = list(view._all_card_widgets)
+    view.select_shikigami(factories.TEAM[1])
+    assert previous
+    assert all(widget.isHidden() for widget in previous)
+
+
 def test_deck_code_import_export(qapp, db, view):
     code = deckcode.encode_deck(legal_groups(db))
     view.import_code(code, name="导入")
@@ -208,6 +217,18 @@ def test_deck_rules_are_independent_of_data_environment(qapp, view):
     view.add_shikigami(100101)
     assert view.current_rules() is None
     assert view.standard_label.text().startswith("✓")
+
+
+def test_editor_standard_rules_follow_data_environment(qapp, view):
+    view.new_deck()
+    view._set_env(20210329)
+    assert view.current_rules().max_factions is None
+    view._change_rules()
+    assert "派系" not in view.rules_hint.text()
+    view._set_env(20210330)
+    assert view.current_rules().max_factions == 2
+    view._change_rules()
+    assert "派系至多 2 个" in view.rules_hint.text()
 
 
 def test_invalid_environment_restores_last_valid_value(qapp, view, monkeypatch):
@@ -376,7 +397,11 @@ def test_editor_card_batch_checks_art_resources_once(qapp, view, monkeypatch):
     fingerprint_calls = []
 
     def counted_digest(*args):
-        digest_calls.append(args)
+        import traceback
+        # 只统计大卡批量合成；上一场对局延迟结束的小卡刷新不属于本用例。
+        if any(frame.name == "_card_renderer_resources"
+               for frame in traceback.extract_stack()):
+            digest_calls.append(args)
         return original_digest(*args)
 
     def counted_fingerprint(*args):
@@ -1418,16 +1443,57 @@ def test_cardart_fallback_draws_name_with_theme_color(qapp):
                for x in range(image.width()) for y in range(image.height()))
 
 
-def test_card_placeholder_name_is_offset_right_within_frame(qapp):
+def test_card_placeholder_name_centers_on_bottom_frame(qapp):
+    """占位卡名对齐底部牌框的非透明宽度，不对齐含角标的整张卡。"""
+    from PySide6.QtGui import QPainter
     from client.gui import cardart
 
     pixmap = QPixmap(500, 700)
     pixmap.fill(Qt.transparent)
-    cardart._paint_placeholder_name(pixmap, "占位卡名", "#26221c", entity=False)
+    painter = QPainter(pixmap)
+    painter.fillRect(80, 690, 300, 10, Qt.white)
+    painter.end()
+    cardart._paint_placeholder_name(pixmap, "占位卡名", "#ff0000", entity=False)
     image = pixmap.toImage()
     xs = [x for x in range(image.width()) for y in range(image.height())
-          if image.pixelColor(x, y).alpha()]
-    assert (min(xs) + max(xs)) / 2 > pixmap.width() * 0.51
+          if image.pixelColor(x, y).red() > 200
+          and image.pixelColor(x, y).green() < 50
+          and image.pixelColor(x, y).blue() < 50]
+    assert xs
+    assert abs((min(xs) + max(xs)) / 2 - 229.5) <= 4  # 字体光栅化可有少量左右边距
+
+
+def test_placeholder_name_is_artwork_below_components_without_background(
+        qapp, tmp_path, monkeypatch):
+    """占位卡名属于最底层插画，后绘制的派系等组件不得被其覆盖。"""
+    from PIL import Image
+    from client.gui import cardart
+
+    def render(payload, _assets, layout, **_options):
+        assert layout == {}
+        _size, artwork = cardart._load_card_artwork_compat(None, payload, None)
+        canvas = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+        canvas.alpha_composite(artwork.resize((512, 512)))
+        canvas.alpha_composite(Image.new("RGBA", (96, 96), (255, 0, 0, 255)),
+                               (208, 96))
+        return canvas
+
+    monkeypatch.setattr(cardart, "_renderer", lambda _root: (tmp_path, None, render))
+    monkeypatch.setattr(cardart, "_asset_library", lambda _assets: None)
+    monkeypatch.setattr(cardart, "_install_render_compat", lambda: None)
+    payload = {
+        "name": "占位卡名", "_placeholder_color": "#26221c",
+        "artwork": {"images": [{"path": cardart._TRANSPARENT_ART}]},
+    }
+    import json
+    output = cardart._render_card_pixmap(json.dumps(payload), "{}", str(tmp_path))
+
+    assert output is not None
+    component = output.pixelColor(256, 128)
+    assert (component.red(), component.green(), component.blue(), component.alpha()) \
+        == (255, 0, 0, 255)
+    assert output.pixelColor(0, 0).alpha() == 0
+    assert getattr(output, "placeholder", False)
 
 
 def test_card_widget_passes_level_color_and_requests_native_art(qapp, db, monkeypatch):

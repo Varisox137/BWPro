@@ -303,9 +303,9 @@ class BattleCardItem(QGraphicsObject):
         return rect
 
     def shape(self):
-        """手牌按卡面 alpha 轮廓命中，透明重叠区让位给下方卡牌。"""
+        """正常手牌按 alpha 轮廓命中；占位卡图整块命中，避免透明区穿透。"""
         if self.key[0] not in ("hand", "deck_top") or self.pixmap is None \
-                or self.pixmap.isNull():
+                or self.pixmap.isNull() or getattr(self.pixmap, "placeholder", False):
             return super().shape()
         image = self.pixmap.toImage().scaled(
             self.size.toSize(), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
@@ -474,7 +474,7 @@ class BattleCardItem(QGraphicsObject):
         if self.assaults_left > 0:
             gradient = QLinearGradient(attack.topLeft(), attack.bottomRight())
             gradient.setColorAt(0, QColor("#f3d56b"))
-            gradient.setColorAt(1, QColor("#b48c32"))
+            gradient.setColorAt(1, QColor("#9d7d35"))
             painter.setPen(QPen(QBrush(gradient), 2))
             painter.drawEllipse(attack.adjusted(-3, -3, 3, 3))
         painter.drawPixmap(attack, attack_icon, QRectF(attack_icon.rect()))
@@ -1001,8 +1001,8 @@ class BattleScene(QGraphicsScene):
             "order_badge": 500, "order_badge_hold": 1000, "order_out": 500,
         }
         self.opening_background.setRect(self.sceneRect())
-        self.opening_background.setBrush(
-            QColor("#f3efe8" if self.theme == "light" else "#141121"))
+        from client.gui.app import THEMES
+        self.opening_background.setBrush(QColor(THEMES[self.theme]["bg"]))
         self.opening_background.show()
         self.opening_item.set_layers([(
             opening.opening_preview_pixmap(

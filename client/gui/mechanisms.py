@@ -62,7 +62,7 @@ _KEYWORD_IDS = {
     "lethal": "必杀", "veil": "帷幕", "blessing": "庇佑", "rebound": "弹回",
     "charge": "充能", "stun": "眩晕", "inspire": "鼓舞", "move": "移动",
 }
-_BRACKET_TERM = re.compile(r"\[([^\[\]\n]{1,16})\]")
+_TEXT_TERM = re.compile(r"\[([^\[\]\n]{1,16})\]|‘([^’]*)’|「([^」]*)」|『([^』]*)』")
 
 
 def _canonical_name(token: str) -> str:
@@ -111,15 +111,45 @@ def _add_mechanism(mechanisms: list[dict], name: str, *, frame: str = "skill",
         mechanisms.append(item)
 
 
-def _add_text(mechanisms: list[dict], text: str | None) -> None:
-    for token in _BRACKET_TERM.findall(text or ""):
-        _add_mechanism(mechanisms, _canonical_name(token))
+def _add_reference(mechanisms: list[dict], name: str, db) -> None:
+    """把原描述引用的公开定义加入机制列；族名只展开 token，不递归。"""
+    if db is None:
+        return
+    invocation = db.invocations.get(name)
+    if invocation is not None:
+        _add_mechanism(mechanisms, name, frame="invocation",
+                       text=invocation.text or "（无灵咒文本）")
+        return
+    card = next((item for item in db.cards.values() if item.name == name), None)
+    if card is not None:
+        _add_mechanism(mechanisms, card.name, text=card.text or "（无效果文本）")
+        return
+    entity = next((item for item in db.shikigami.values()
+                   if item.kind != "shikigami" and item.name == name), None)
+    if entity is not None:
+        _add_mechanism(mechanisms, entity.name, text=entity.text or "（无能力文本）")
+        return
+    family = sorted((item for item in db.cards.values()
+                     if item.token and item.name.startswith(f"{name}·")),
+                    key=lambda item: item.id)
+    for item in family:
+        _add_mechanism(mechanisms, item.name, text=item.text or "（无效果文本）")
 
 
-def card_mechanisms(cdef, runtime: dict | None = None) -> list[dict]:
-    """按卡面出现顺序提取机制，再补运行时关键字与卡牌类型机制。"""
+def _add_text(mechanisms: list[dict], text: str | None, db=None) -> None:
+    for match in _TEXT_TERM.finditer(text or ""):
+        bracket = match.group(1)
+        if bracket is not None:
+            _add_mechanism(mechanisms, _canonical_name(bracket))
+            continue
+        name = next(value for value in match.groups()[1:] if value is not None)
+        _add_reference(mechanisms, name, db)
+
+
+def card_mechanisms(cdef, runtime: dict | None = None, db=None) -> list[dict]:
+    """按卡面出现顺序提取机制与引用，再补运行时关键字和卡牌类型机制。"""
     mechanisms: list[dict] = []
-    _add_text(mechanisms, getattr(cdef, "text", None))
+    _add_text(mechanisms, getattr(cdef, "text", None), db)
     for keyword in getattr(cdef, "keywords", ()):
         _add_mechanism(mechanisms, _canonical_name(keyword))
     for keyword in (runtime or {}).get("keywords", ()):
@@ -149,9 +179,9 @@ def shikigami_mechanisms(game, ref, status_texts=()) -> list[dict]:
     shiki = game.state.players[ref.player].shikigami[ref.shikigami]
     main_def = (game.db.cards[shiki.awakened] if shiki.awakened is not None
                 else game.db.shikigami[shiki.id])
-    mechanisms = card_mechanisms(main_def)
+    mechanisms = card_mechanisms(main_def, db=game.db)
     if shiki.form is not None:
-        for item in card_mechanisms(game.db.cards[shiki.form.id]):
+        for item in card_mechanisms(game.db.cards[shiki.form.id], db=game.db):
             _add_mechanism(mechanisms, item["name"], frame=item["frame"], text=item["text"])
     for text in status_texts:
         _add_text(mechanisms, text)

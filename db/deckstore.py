@@ -23,7 +23,7 @@ import shutil
 from pathlib import Path
 
 from db import deckcode
-from db.deck import STANDARD_RULES, DeckRules, validate_deck
+from db.deck import STANDARD_RULES, DeckRules, standard_rules_for, validate_deck
 from db.schema import check_version_date
 
 DATA_DIR = Path.home() / ".bwpro"
@@ -60,10 +60,13 @@ def _valid_groups(g) -> bool:
 
 def check_deck(db, groups: list, rules: DeckRules = STANDARD_RULES,
                env: int | None = None) -> bool:
-    """该分组卡组是否满足给定组卡规则（按其环境 env 解析数据，None = 最新）。"""
+    """按条目 env 解析数据并校验；默认 STANDARD_RULES 表示按各条目环境生成标准规则，
+    显式传入规则对象则原样使用（调用方可据此强制当前对局环境的规则）。"""
     ids = [sid for sid, _ in groups]
     cards = [cid for _, cs in groups for cid in cs]
     edb = db.at_date(env) if env else db
+    if rules is STANDARD_RULES:
+        rules = standard_rules_for(env)
     if rules is None:
         try:
             deckcode.available_deck_from_code(edb, deckcode.encode_deck(groups))

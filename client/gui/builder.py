@@ -20,7 +20,7 @@ from client.gui.widgets import (
     polish_dialog_buttons, show_warning,
 )
 from db import deckcode, deckstore
-from db.deck import STANDARD_RULES, rules_summary, validate_deck
+from db.deck import rules_summary, standard_rules_for, validate_deck
 from db.envs import available_env_dates, env_label, parse_env_input
 from db.packs import pack_names_for
 
@@ -510,13 +510,15 @@ class DeckBuilderView(QWidget):
         return None if text == "标准" else parse_env_input(text)
 
     def current_rules(self):
-        return STANDARD_RULES if self.rules_combo.currentData() == "standard" else None
+        return standard_rules_for(self.current_env()) \
+            if self.rules_combo.currentData() == "standard" else None
 
     def _change_rules(self, *_args) -> None:
-        if self.current_rules() is None:
+        rules = self.current_rules()
+        if rules is None:
             text = "自由规则：仅校验当前数据环境可用性与卡牌归属"
         else:
-            text = "标准规则：" + "；".join(rules_summary(STANDARD_RULES))
+            text = "标准规则：" + "；".join(rules_summary(rules))
         self.rules_hint.setText(text + "（仅提示，不阻止保存）")
         self._update_validation()
 
@@ -536,7 +538,7 @@ class DeckBuilderView(QWidget):
         self._set_env(env)
         self._render_shiki_list()
         self._render_cards()
-        self._update_validation()
+        self._change_rules()
         self._mark_dirty()
 
     def add_shikigami(self, sid: int) -> bool:
@@ -679,6 +681,7 @@ class DeckBuilderView(QWidget):
 
     def _clear_cards(self) -> None:
         for widget in getattr(self, "_all_card_widgets", []):
+            widget.hide()
             widget.deleteLater()
         self._all_card_widgets = []
         self._card_pages = []

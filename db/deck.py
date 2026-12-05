@@ -2,7 +2,7 @@
 
 天梯（标准）规则：
 - 恰好 4 名出战式神（kind=shikigami）
-- 至多 2 个不同派系（无相不计入）
+- 20210330 起至多 2 个不同派系（无相不计入）；此前环境不限制派系数量
 - 同源式神（原形/SP 等，origin 相同）不能同时出战
 - 每名式神恰好 8 张牌（含挂载的协战牌）；同名卡在同一式神中最多 2 张、
   在全卡组中最多 2 张；不同名卡牌不超过 8 种（构筑序号仅 01-08，结构性保证）
@@ -37,7 +37,7 @@ class DeckRules:
     cards_per_shikigami: list[int] = field(default_factory=lambda: [8, 8, 8, 8])
     max_copies_per_name: int = 2
     max_copies_deck: int = 2
-    max_factions: int = 2  # 无相不计入
+    max_factions: int | None = 2  # 无相不计入；None = 不限制（20210330 前标准环境）
     max_kinds_per_shikigami: int = 8
     # 可构筑的卡牌序号（id 末两位）：专属牌 01-08；协战牌暂只开放 21
     buildable_suffixes: frozenset = field(default_factory=lambda: frozenset(range(1, 9)))
@@ -57,14 +57,29 @@ class DeckRules:
 STANDARD_RULES = DeckRules()
 
 
+def standard_rules_for(env_date: int | None) -> DeckRules:
+    """指定环境的标准卡组规则；四相琉璃前的标准环境不限制派系数量。
+
+    始终返回独立规则对象：STANDARD_RULES 仅作为 deckstore 默认参数的
+    “按卡组自身环境解析”哨兵，避免显式现代规则被旧卡组环境覆盖。
+    """
+    from db.envs import FACTION_MIN_DATE
+    if env_date is None or env_date >= FACTION_MIN_DATE:
+        return DeckRules()
+    return DeckRules(max_factions=None)
+
+
 def rules_summary(rules: DeckRules = STANDARD_RULES) -> list[str]:
     """对局模式卡组约束的可读描述（构筑界面的规则提示）；取值与 validate_deck
     检查项一一对应，规则调整时只需改 DeckRules。"""
     cps = rules.cards_per_shikigami
     per = str(cps[0]) if len(set(cps)) == 1 else "/".join(str(n) for n in cps)
+    team = f"出战式神 {rules.required_shikigami} 名（不重复）；"
+    if rules.max_factions is not None:
+        team += f"派系至多 {rules.max_factions} 个（无相不计入）；"
+    team += "同源式神不能同时出战"
     return [
-        f"出战式神 {rules.required_shikigami} 名（不重复）；派系至多 "
-        f"{rules.max_factions} 个（无相不计入）；同源式神不能同时出战",
+        team,
         f"每名式神恰好 {per} 张牌；不同名卡不超过 {rules.max_kinds_per_shikigami} 种",
         f"同名卡在同一式神限 {rules.max_copies_per_name}、"
         f"在全卡组限 {rules.max_copies_deck}",
@@ -101,7 +116,7 @@ def validate_deck(db, shikigami_ids: list[int], card_ids: list[int],
             factions.add(d.faction)
         # origin 为空时回退到式神名；两个无 origin 的不同式神若同名才会误判，数据侧应避免
         origins[d.origin or d.name] += 1
-    if len(factions) > rules.max_factions:
+    if rules.max_factions is not None and len(factions) > rules.max_factions:
         errors.append(f"派系 {sorted(factions)} 超过 {rules.max_factions} 个（无相不计入）")
     for o, n in origins.items():
         if n >= 2:

@@ -1,5 +1,5 @@
-"""卡组主题测试：组卡规则校验（4 式神、派系 ≤2（不计无相）、同源互斥、中立/衍生/
-召唤物禁入、8 种 ×2）+ 卡组码（编码/解码往返、结构校验）（原 test_deckcode.py）
+"""卡组主题测试：组卡规则校验（4 式神、20210330 起派系 ≤2（不计无相）、同源互斥、
+中立/衍生/召唤物禁入、8 种 ×2）+ 卡组码（编码/解码往返、结构校验）（原 test_deckcode.py）
 + 本地卡组存储与 GUI 可构筑数据池（原 test_deckstore.py）。
 """
 import pytest
@@ -20,17 +20,70 @@ def test_requires_four_shikigami(db):
     assert any("4 名" in e for e in errors)
 
 
+def _four_faction_db(version=F.VER):
+    shikigami = [F.shiki(100101, faction="红莲").model_copy(update={"version": version}),
+                 F.shiki(100102, faction="紫岩").model_copy(update={"version": version}),
+                 F.shiki(100103, faction="青岚").model_copy(update={"version": version}),
+                 F.shiki(100104, faction="苍叶").model_copy(update={"version": version})]
+    cards = [F.card(sid * 100 + n, shikigami=sid).model_copy(update={"version": version})
+             for sid in F.TEAM for n in range(1, 9)]
+    return F.db_of(shikigami, cards)
+
+
 def test_faction_limit_excluding_wuxiang(db):
-    s = [F.shiki(100101, faction="红莲"), F.shiki(100102, faction="紫岩"),
-         F.shiki(100103, faction="青岚"), F.shiki(100104, faction="苍叶")]
-    cards = [F.card(sid * 100 + n, shikigami=sid) for sid in F.TEAM for n in range(1, 9)]
-    db2 = F.db_of(s, cards)
+    db2 = _four_faction_db()
     errors = validate_deck(db2, F.TEAM, F.deck_of(*F.TEAM))
     assert any("派系" in e for e in errors)
     # 把其中一个换成无相：派系数降为 3 仍超；再换一个为红莲：红莲/紫岩/无相 → 合法
     db2.shikigami[100103].faction = "无相"
     db2.shikigami[100104].faction = "红莲"
     assert validate_deck(db2, F.TEAM, F.deck_of(*F.TEAM)) == []
+
+
+def test_standard_faction_limit_starts_at_four_phase_date():
+    """20210330 起标准卡组限两派；此前仅取消派系项，其余结构约束不变。"""
+    from db.deck import rules_summary, standard_rules_for
+    db2 = _four_faction_db(version=20191212)
+    old_rules = standard_rules_for(20210329)
+    assert old_rules.max_factions is None
+    assert validate_deck(db2, F.TEAM, F.deck_of(*F.TEAM), old_rules) == []
+    assert "派系" not in "\n".join(rules_summary(old_rules))
+    for date in (20210330, 20210331, None):
+        errors = validate_deck(db2, F.TEAM, F.deck_of(*F.TEAM), standard_rules_for(date))
+        assert any("派系" in error for error in errors)
+    errors = validate_deck(db2, F.TEAM[:2], F.deck_of(*F.TEAM[:2]), old_rules)
+    assert any("4 名" in error for error in errors)
+    errors = validate_deck(db2, F.TEAM, [10010101] * 3, old_rules)
+    assert any("超过同式神限" in error for error in errors)
+
+
+def test_new_game_uses_supplied_environment_rules():
+    """旧环境四派系卡组通过开局复核；复核使用调用方给定的环境规则。"""
+    from core.setup import new_game
+    from db.deck import standard_rules_for
+    db2 = _four_faction_db(version=20191212)
+    game = new_game(db2, ("A", F.TEAM, F.deck_of(*F.TEAM)),
+                    ("B", F.TEAM, F.deck_of(*F.TEAM)),
+                    deck_rules=standard_rules_for(20210329),
+                    config=F.GameConfig(auto_skip_upgrade=True),
+                    mulligan=False, shuffle_team=False, first=0)
+    assert game.state.phase == "battle"
+
+
+def test_store_standard_flag_resolves_each_entry_environment(tmp_path):
+    """同一批本地卡组可各自使用不同环境；标准标记分别按条目环境计算。"""
+    db2 = _four_faction_db(version=20191212)
+    groups = deckcode.group_deck(db2, F.TEAM, F.deck_of(*F.TEAM))
+    path = tmp_path / "decks.json"
+    deckstore.save_decks(db2, [
+        {"name": "旧环境", "groups": groups, "env": 20210329},
+        {"name": "四相琉璃", "groups": groups, "env": 20210330},
+        {"name": "最新", "groups": groups, "env": None},
+    ], path)
+    assert [entry["standard"] for entry in deckstore.load_decks(db2, path)] == [True, False, False]
+    from db.deck import standard_rules_for
+    assert not deckstore.check_deck(
+        db2, groups, rules=standard_rules_for(20210330), env=20210329)
 
 
 def test_origin_conflict(db):

@@ -23,7 +23,7 @@ from client.presentation import (
     card_status_badge, card_status_entries, deck_invocation_counts, hand_cards_info,
 )
 from db import deckcode
-from db.deck import STANDARD_RULES
+from db.deck import standard_rules_for
 from server import protocol
 
 logger = logging.getLogger("bwpro.room")
@@ -188,7 +188,7 @@ class Room:
         self._trusted_db = db
         self.mode = mode  # standard=固定最新数据 / free=可选历史数据环境
         self.rules_mode = rules_mode
-        self.deck_rules = STANDARD_RULES if rules_mode == "standard" else None
+        self.deck_rules = standard_rules_for(env_date) if rules_mode == "standard" else None
         self.env_date = env_date  # 数据环境（平衡性版本日期；None = 最新数据）
         self.env_db = db.at_date(env_date)  # 环境下解析后的数据库（构筑校验/开局/渲染用）
         self.diy_packages: dict[int, dict] = {}
@@ -366,15 +366,17 @@ class Room:
                 protocol.error("双方均未准备时才能更改环境（请先取消准备）"))
             return
         new_db = self.db.at_date(date)
+        new_rules = standard_rules_for(date) if self.rules_mode == "standard" else None
         if not self.diy:  # DIY 未知 id 待同步形成房间库后统一校验
             for c in self.conns:
                 try:
-                    c.deck = deckcode.deck_from_code(new_db, c.deck_code, rules=self.deck_rules)
+                    c.deck = deckcode.deck_from_code(new_db, c.deck_code, rules=new_rules)
                 except ValueError as error:
                     await self.conns[seat].send(protocol.error(
                         f"{c.name} 的卡组在环境（{date}）下不可用：{error}"))
                     return
         self.env_date = date
+        self.deck_rules = new_rules
         self.env_db = new_db
         self._log(f"对局环境已更改为 {date or '最新'}")
         await self._broadcast(protocol.notice(

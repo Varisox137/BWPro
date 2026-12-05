@@ -102,6 +102,7 @@ def test_alt_art_uses_first_id_digit_for_shikigami_and_cards(db):
     db.cards[20010101] = F.card(20010101, shikigami=200101)
     assert not db.validate()
     assert pack_dir_name(200101) == "01_jingdian"
+    assert pack_dir_name(100601) == "06_sixiangliuli"
 
 
 def test_validate_token_suffix(db):
@@ -420,6 +421,7 @@ def test_env_alias_parse_and_label():
     assert parse_env_input("不夜之火") == 20200327
     assert parse_env_input("沧海刀鸣") == 20200928
     assert parse_env_input("吉运缘结") == 20201224
+    assert parse_env_input("四相琉璃") == 20210330
     assert parse_env_input("20191212") == 20191212
     assert parse_env_input("191212") == 20191212   # 6 位日期按 20YY 展开
     assert parse_env_input("200423") == 20200423
@@ -436,6 +438,7 @@ def test_env_alias_parse_and_label():
     assert env_label(20200327) == "不夜之火(20200327)"
     assert env_label(20200928) == "沧海刀鸣(20200928)"
     assert env_label(20201224) == "吉运缘结(20201224)"
+    assert env_label(20210330) == "四相琉璃(20210330)"
     assert env_label(20251212) == "20251212"
 
 

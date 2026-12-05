@@ -375,6 +375,26 @@ def test_settings_option_rows_are_compact(qapp, db):
     view.close()
 
 
+def test_settings_action_buttons_are_compact_and_left_aligned(qapp, db):
+    view = SettingsView(db)
+    view.show()
+    qapp.processEvents()
+    buttons = (view.rebuild_button, view.import_diy_button, view.clear_diy_button)
+    assert all(button.width() <= 360 for button in buttons)
+    assert len({button.x() for button in buttons}) == 1
+    view.close()
+
+
+def test_preview_page_change_hides_old_buttons_immediately(qapp):
+    from client.gui.settings import CardbackPreviewDialog
+    from client.gui.ui_assets import named_cardbacks
+    dialog = CardbackPreviewDialog(named_cardbacks()[:6], named_cardbacks()[0])
+    previous = list(dialog.card_buttons)
+    dialog.turn_page(1)
+    assert all(button.isHidden() for button in previous)
+    dialog.close()
+
+
 def test_settings_player_name_editor_normalizes_and_persists(qapp, db, tmp_path, monkeypatch):
     from client.gui import ui_assets
 

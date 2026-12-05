@@ -9,7 +9,7 @@ import random
 
 from core.engine import Game
 from core.model import CardInstance, GameConfig, GameState, PlayerState, ShikigamiState
-from db.deck import validate_deck
+from db.deck import STANDARD_RULES, validate_deck
 
 
 def build_player(
@@ -69,6 +69,7 @@ def new_game(
     seed: int = 0,
     config: GameConfig | None = None,
     check_deck: bool = True,
+    deck_rules=STANDARD_RULES,
     first: int | None = None,
     shuffle_team: bool = True,
     mulligan: bool = True,
@@ -76,6 +77,7 @@ def new_game(
 ) -> Game:
     """p1/p2 = (玩家名, 式神 id 列表, 牌组卡牌 id 列表)。
 
+    deck_rules 为当前数据环境对应的卡组规则；自由规则下传 None 并设 check_deck=False。
     first 指定先手（0/1）；None 时按 seed 随机（双方均等概率）。
     对局状态中 players[0] 恒为先手。
     shuffle_team：游戏开始阶段随机决定双方式神顺序（测试可关闭以固定下标）。
@@ -84,7 +86,7 @@ def new_game(
     config = config or GameConfig()
     if check_deck:
         for name, shiki_ids, card_ids in (p1, p2):
-            errors = validate_deck(db, shiki_ids, card_ids)
+            errors = validate_deck(db, shiki_ids, card_ids, rules=deck_rules)
             if errors:
                 raise ValueError(f"{name} 卡组不合法：\n" + "\n".join(errors))
     rng = random.Random(seed)

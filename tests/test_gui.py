@@ -52,7 +52,7 @@ def test_menu_navigation_and_theme(qapp, db, tmp_path):
     assert win.theme == "dark"
     assert f'color:{THEMES["dark"]["gold"]}' in title.text()
     assert win.pages["builder"].theme == "dark"
-    assert "#141121" in win.styleSheet()
+    assert THEMES["dark"]["bg"] in win.styleSheet()
     win.theme_button.click()
     assert win.theme == "light"
     assert "#f3efe8" in win.styleSheet()
@@ -75,6 +75,38 @@ def test_menu_footer_disclaimer_removed(qapp, db, tmp_path):
     for phrase in ("个人学习项目", "与官方无关", "素材版权"):
         assert phrase not in text
     win.close()
+
+
+def test_main_menu_buttons_stay_centered_and_readable(qapp, db, tmp_path):
+    from PySide6.QtWidgets import QPushButton
+    win = MainWindow(db=db, store_path=tmp_path / "decks.json")
+    win.show()
+    qapp.processEvents()
+    buttons = win.stack.currentWidget().findChildren(QPushButton)
+    assert len(buttons) == len(MENU_ENTRIES)
+    assert all(button.maximumWidth() <= 640 for button in buttons)
+    assert all(button.width() <= 640 for button in buttons)
+    assert len({button.width() for button in buttons}) == 1
+    win.close()
+
+
+def test_theme_palettes_follow_bwpdiy_colors(qapp):
+    expected = {
+        "light": dict(bg="#f3efe8", panel="#fffdf8", panel2="#eadfcb",
+                      line="#c9c2b2", gold="#9d7d35", gold2="#d9b96a",
+                      text="#332f28", dim="#6a614f"),
+        "dark": dict(bg="#26221c", panel="#332f28", panel2="#61563f",
+                     line="#6a614f", gold="#d9b96a", gold2="#d9b96a",
+                     text="#f3efe8", dim="#c9c2b2"),
+    }
+    for theme, colors in expected.items():
+        for key, value in colors.items():
+            assert THEMES[theme][key] == value
+    from client.gui.cardart import _placeholder_color
+    app = QApplication.instance()
+    for theme in ("light", "dark"):
+        app.setProperty("bwpro_theme", theme)
+        assert _placeholder_color() == expected[theme]["text"]
 
 
 def test_settings_show_shared_version_and_manual_update_entry(qapp, db, tmp_path):
