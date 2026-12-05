@@ -746,7 +746,8 @@ class HotseatView(QWidget):
             return
         self._mulligan_review = None
         self._close_choice_dialog(dialog)
-        self.confirm_handoff()
+        # 首次“切换玩家”只收起最终手牌；再点场景内按钮才揭示下一位玩家。
+        self.battle_scene.handoff_item.show()
 
     def confirm_handoff(self) -> None:
         if not self._handoff_pending:

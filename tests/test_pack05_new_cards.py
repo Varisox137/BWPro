@@ -322,9 +322,9 @@ def test_summer_form_lifesteal_on_either_battle_side(real_game, mode):
         F.pass_turns(game)
         game.apply({"op": "assault", "index": 0})
 
-    assert player.health == 24
     if game.state.pending_choice is not None:
         _complete_divine(game)
+    assert player.health == 24
 
 
 def test_awakened_luck_success_divines_and_draws(real_game):

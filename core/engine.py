@@ -3235,7 +3235,7 @@ class Game:
         → 动态身材光环刷新 → on_card_move（即时时机）→ on_card_moved（延时时机，
         灵咒挂点）→ 入手灵咒处理（_proc_invocations_on_move；灵咒触发位于移动事件
         内部的延时时机——invocation_horizon 非 0 时触发块记为该挂起单元、随单元
-        drain 在移动完成后结算，抽牌倒序用）→ 手牌上限检查：
+        drain 在移动完成后结算，多张抽牌按牌库顶向下逐单元执行）→ 手牌上限检查：
         超出则该牌转而置入墓地（爆牌——上限检查在"牌移动后"时机之后，定案；
         抽牌与生成置入手牌共用本条路径，爆牌不视为进入手牌）。
         from_zone 可显式指定原区域名（缺省取 _remove_from_zone 的实检结果；
@@ -3315,8 +3315,8 @@ class Game:
         在该牌入手时移除——抽牌动作入手（reason="draw"，deck→hand）时其"抽到触发"
         块先入队再移除；检索/生成/回手等其余入手路径静默移除（不触发）。
         灵咒触发位于**牌移动事件内部的延时时机**（移动完成后执行）：horizon 非 0
-        时触发块记为该挂起单元（抽牌事件单元——倒序定案：内层单元的移动+灵咒
-        先于外层结算），随单元 drain 结算；否则入普通队列（控制者 = 灵咒来源所属
+        时触发块记为该挂起单元（多张抽牌按牌库顶向下逐单元结算），随单元
+        drain 结算；否则入普通队列（控制者 = 灵咒来源所属
         牌手）。爆牌：先发 deck→hand（reason="draw"）移动事件故触发并移除，
         再经 hand_cap 递归转墓地。card_target 为所抽牌对应式神（含气绝者），供缘结
         恢复/复活目标使用；对应座次兼容变形、替换与气绝变形快照，无对应式神则为 None；
@@ -5026,6 +5026,13 @@ class Game:
         finally:
             self._suppress_responses = False
         self._drain_queue()  # 回合结束的队列效果结算完再换手
+        if self.state.pending_choice is not None:
+            self._append_suspended_after(lambda: self._finish_end_turn(p))
+            return
+        self._finish_end_turn(p)
+
+    def _finish_end_turn(self, p: PlayerState) -> None:
+        """回合结束交互作答后的续段；行动方在整段完成后才切换。"""
         if self.state.winner is not None:
             return
         self._remove_expired_stuns(p)  # 己方回合结束批次：解除非本回合施加的眩晕
@@ -5171,9 +5178,22 @@ class Game:
         self._turn_start_reset_assaults(p, pi)
         if pending_retreat is not None:
             self._retreat(p, pending_retreat)
+        self._finish_turn_start(p, pi)
+
+    def _finish_turn_start(self, p: PlayerState, pi: int) -> None:
+        """回合开始交互会阻塞后续能力与通常抽牌，作答后从原阶段续跑。"""
         self._drain_queue()
+        if self.state.pending_choice is not None:
+            self._append_suspended_after(lambda: self._finish_turn_start(p, pi))
+            return
         self._turn_start_draw(p, pi)
         self._drain_queue()  # 抽牌挂起的移动事件（draw_move 待结算项）结算完再进升级阶段
+        if self.state.pending_choice is not None:
+            self._append_suspended_after(lambda: self._finish_turn_start_upgrade(p))
+            return
+        self._finish_turn_start_upgrade(p)
+
+    def _finish_turn_start_upgrade(self, p: PlayerState) -> None:
         self._upgrade_phase(p)
         self.state.phase = "battle" if p.upgrades == 0 else "upgrade"
         self._log(f"—— {p.name} 的第 {p.turn_count} 回合（鬼火 {p.orb}）——")
@@ -6770,14 +6790,12 @@ class Game:
         3. 绑定牌库顶 1 张（即刻离库，移动结算前处悬置态），其"牌移动事件"
            （deck→hand, reason="draw"）按**延时通道**挂起到**本抽牌事件单元**
            （内部 op draw_move 待结算项，horizon=单元 id——山风 horizon 机制同族）；
-        4. 若 X>1，**立即插入结算**"抽X-1张牌"事件（直接递归——内层抽牌事件先
-           完成）；
-        5. **本抽牌事件完成时** drain 本单元：结算其挂起的移动事件（灵咒触发位于
-           移动事件内部的延时时机——移动完成后同单元随后结算）。
-        全局次序（答复(3) 倒序定案）：on_before_draw(X)…(1) 依次先发；内层单元先
-        完成——**移动事件与灵咒均倒序**（抽 2 张：第 2 张的移动+灵咒先，第 1 张后；
-        后果报备：第 2 张先入手、hand_seq 更小）。整次抽牌事件未被终止时最后发
-        on_draw（延时，整次一张）。
+        4. 若 X>1，立即递归绑定"抽X-1张牌"事件，记录各抽牌单元；
+        5. 最外层按单元绑定顺序 drain：结算其挂起的移动事件（灵咒触发位于移动事件
+           内部的延时时机——移动完成后同单元随后结算）。
+        全局次序：on_before_draw(X)…(1) 依次先发；随后**移动事件与灵咒均按牌库顶
+        向下结算**（抽 2 张：第 1 张的移动+灵咒先，第 2 张后；先抽的牌 hand_seq
+        更小）。整次抽牌事件未被终止时最后发 on_draw（延时，整次一张）。
         """
         # atomic 契约保护（test_interleaved_vs_atomic 回归）：抽牌前已挂起的外层
         # 无标记延时项（如 atomic 块前序步骤产生的 on_damage 等）暂存移出队列——
@@ -6794,16 +6812,18 @@ class Game:
         if ok:
             self.emit("on_draw", player=player_index, count=count)
 
-    def _draw_event(self, player_index: int, count: int, reason: str | None) -> bool:
-        """"抽X张牌"事件递归体；返回 False = 事件被终止（明心一次性能力终止通常抽牌
-        / 觉醒·书翁烧血 / 空库判负——上层不再发 on_draw；判负时已挂起的移动随
-        pending_end 丢弃，对局已结束、悬置离库牌不归位）。"""
+    def _draw_event(self, player_index: int, count: int, reason: str | None,
+                    units: list[int] | None = None, drain: bool = True) -> bool:
+        """"抽X张牌"事件递归体；先绑定各张，再按牌库顶向下结算移动与灵咒。"""
+        if units is None:
+            units = []
         p = self.state.players[player_index]
         self.emit("on_before_draw", player=player_index, count=count, reason=reason)
         if self._draw_terminate(player_index, reason):
             return False
         self._horizon_seq += 1
         unit = self._horizon_seq  # 本抽牌事件的挂起单元（移动事件延时到单元完成时结算）
+        units.append(unit)
         card = p.deck.pop(0)  # 绑定牌库顶牌（即刻离库；递归下层绑定下一张）
         self._quest_tick(player_index, "draw")  # 委托账本：抽牌张数（绑定即计一张）
         self.queue.append(_Pending(
@@ -6813,8 +6833,12 @@ class Game:
             horizon=unit))
         ok = True
         if count > 1:
-            ok = self._draw_event(player_index, count - 1, reason)  # 插入结算：内层先完成
-        self._drain_horizon(unit)  # 本抽牌事件完成：结算本单元的移动（含其灵咒）
+            ok = self._draw_event(player_index, count - 1, reason, units, drain=False)
+        if drain:
+            for current in units:
+                self._drain_horizon(current)
+                if self.state.pending_choice is not None:
+                    break
         return ok
 
     def _draw_terminate(self, player_index: int, reason: str | None) -> bool:
@@ -7722,9 +7746,7 @@ class Game:
                 f"结算次序不变式违反：结算单元 {horizon} 尚未完成（仍在单元栈"
                 f" {list(self._horizon_stack)} 中），不应按单元冲刷其延时项")
         guard = 0
-        while not self.state.pending_end and (
-                self.state.pending_choice is None
-                or self.state.pending_choice.get("kind") != "effect_pick"):
+        while not self.state.pending_end and self.state.pending_choice is None:
             pend = next((p for p in self.queue if p.horizon == horizon), None)
             if pend is None:
                 return
@@ -7756,9 +7778,8 @@ class Game:
     def _drain_queue_inner(self) -> None:
         guard = 0
         while True:
-            if (self.state.pending_choice is not None
-                    and self.state.pending_choice.get("kind") == "effect_pick"):
-                break  # 连续诅咒等效果选择期间保留后续队列，续答后按原顺序结算
+            if self.state.pending_choice is not None:
+                break  # 所有交互均保留后续队列，续答后按原顺序结算
             if not self._horizon_stack:
                 pend = self.queue[0] if self.queue else None  # 顶层：全量按序
             else:
@@ -7790,8 +7811,7 @@ class Game:
         # （horizon != 0）的延时项——属尚未完成的结算单元，留待 _drain_horizon
         # 或最外层清尾；最外层排水（无进行中单元）必须完全清空。pending_end
         # 分支已整队清空，不在此列。
-        if (self.state.pending_choice is None
-                or self.state.pending_choice.get("kind") != "effect_pick") and (
+        if self.state.pending_choice is None and (
                 any(p.horizon == 0 for p in self.queue)
                 or (self.queue and not self._horizon_stack)):
             raise RuntimeError(

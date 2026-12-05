@@ -72,7 +72,7 @@
   伤害管线 `on_after_shield` 批次幻境代受块的显式档位标注。
 - **horizon 单元绑定**：引擎三处——觉醒·山风复制（`on_countdown_reduced` 的
   queue 覆盖延时项绑定引起该次减少的结算单元）、灵咒"抽到触发"挂起（牌移动事件内部的延时
-  时机）、抽牌事件的移动挂起（`draw_move`，多张抽牌移动+灵咒倒序结算）。
+  时机）、抽牌事件的移动挂起（`draw_move`，多张抽牌移动+灵咒按牌库顶向下结算）。
 
 ## 二、响应牌规则
 
@@ -572,16 +572,15 @@
 1. **抽牌前**（时机）：书翁形态“明心”、书翁觉醒能力等“将抽牌改为……”的效果在此生效。  
    【部分实现】通用时机已落地为 `on_before_draw`（即时时机，每层抽牌事件一次，payload {player, count=当前层 X, reason}）；**"抽牌前"触发的终止语义已实现**（2026-08 答复(4) 定案，`_draw_terminate`，判定在绑定步骤之前）——满足条件则触发相应能力并**终止该抽牌事件**（不绑定移动、不再递归，无论剩余多少张没抽都只触发一次，整次 on_draw 不再发）：明心（全卡盘点(13)：在场形态于己方回合开始（on_turn_start、牌库≥1）先授予牌手一次性旗标 `ext["draw_cancel_once"]`，同回合的回合开始抽牌被该旗标终止并消费；随后执行检视牌库顶 3 张选 1 入手，choose 作答后洗牌库，不足 3 张全部检视）/ 觉醒·书翁（牌手级永久旗标 `ext["deck_out_burn"]`，全卡盘点(16)，条件=牌库无牌：改为对敌方牌手造成 10 点伤害）/ 空库判负（终止整个抽牌事件链，递归立即回卷）；其余"抽牌前"能力（觉醒·书翁对效果抽牌的替换等）未实现。
 2. 将牌库顶的一张牌移至手牌（延时触发此牌的移动事件）。然后若数量 X 大于 1，插入结算“（相同原因）抽 X-1 张牌”。
-   - 换言之，抽到多张结附了灵咒的卡牌时，会按后发先至顺序结算各牌上的灵咒效果。  
-   【已实现】严格递归结构 + **倒序**（2026-08 答复(3) 后发先至定案）：`draw_cards`
-→ `_draw_event(X)` 递归——① 发 `on_before_draw`（即时，count=X）；② 终止判定
-（`_draw_terminate`，见步骤 1/3）；③ 绑定牌库顶 1 张（即刻离库，移动结算前处
-悬置态），其牌移动事件按延时通道挂起到**本抽牌事件单元**（内部 op `draw_move`，
-horizon=单元 id）；④ 若 X>1 立即递归（内层先完成）；⑤ 本单元完成时
-`_drain_horizon` 结算其挂起的移动事件，灵咒"抽到触发"随后同单元结算。全局次序：
-on_before_draw(X)…(1) 依次先发 → **移动事件与灵咒均倒序**（抽 2 张：第 2 张的
-移动+灵咒先——与原文"后发先至"方向一致；可观察后果：第 2 张先入手、hand_seq
-更小，已报备）→ 未被终止时最后发单次 `on_draw`（延时，整次一张）。抽牌中新产生
+   - 多张抽牌按牌库顶向下依次入手，各牌灵咒也按该顺序结算。
+   【已实现】递归绑定 + **正序单元结算**：`draw_cards` → `_draw_event(X)` 递归——
+① 发 `on_before_draw`（即时，count=X）；② 终止判定（`_draw_terminate`，见步骤
+1/3）；③ 绑定牌库顶 1 张（即刻离库，移动结算前处悬置态），其牌移动事件按延时通道
+挂起到**本抽牌事件单元**（内部 op `draw_move`，horizon=单元 id）；④ 若 X>1 立即
+递归绑定；⑤ 最外层按绑定顺序逐单元 `_drain_horizon`，灵咒"抽到触发"随后同单元结算。
+全局次序：on_before_draw(X)…(1) 依次先发 → **移动事件与灵咒均按牌库顶向下**
+（抽 2 张：第 1 张的移动+灵咒先；先抽的牌 hand_seq 更小）→ 未被终止时最后发单次
+`on_draw`（延时，整次一张）。抽牌中新产生
 的延时项在各单元嵌套排水中内联结算；抽牌前已挂起的外层延时项暂存保护、抽牌后
 按原次序放回队首（atomic 块"队列留到块外统一结算"契约）。回合开始阶段的抽牌
 （`_turn_start_draw`，reason="turn_start"）在 `_start_turn` 内经 drain 结算完
@@ -977,10 +976,6 @@ on_before_draw(X)…(1) 依次先发 → **移动事件与灵咒均倒序**（�
 
 - 伤害事件批次 0 的灵咒"蜘蛛印记"挂点（第五章步骤 7）待实卡引入时补齐；
   庇佑的灵咒抵消半侧见 questions.md Phase 5+ 预留。
-- 多张抽牌触发多个"抽到触发"灵咒的结算顺序（2026-08 答复(3) 后发先至定案）：
-  严格递归结构 + 单元 drain 下，内层抽牌事件先完成——**第 2 张（后抽）的移动
-  与灵咒先结算**（倒序，与第十九章原文"后发先至"方向一致）；可观察后果：后抽
-  的牌先入手、hand_seq 更小（报备）。
 - 灵咒眩晕按名撤销：移除灵咒时撤掉该名全部眩晕条目；灵咒倒计时占用式神唯一
   倒计时槽（结附即替换持有者当前倒计时，与原版互动语义待确认——见 questions.md）。
   迟钝无唯一性：同源重复结附条目并存（光环层叠加），倒计时槽由后者替换，
@@ -1411,7 +1406,7 @@ payload 的 victim_invocations）/ `turn_count_eq` / `from_coffin_not` /
 
 ### 四、通用交互与扩展键
 
-- 新增 pending：`divine`（逐张 uid＋top/bottom 作答）、`effect_pick`（不重复效果 id）、`hand_deck_pick`（选择手牌回库顶）。热坐与联机共用作答管线；断线恢复保留原进程挂起块的既有限制不变。
+- 新增 pending：`divine`（逐张 uid＋top/bottom 作答）、`effect_pick`（不重复效果 id）、`hand_deck_pick`（选择手牌回库顶）。所有 pending 均暂停后续效果队列，作答后按原顺序续跑；回合开始占卜完成前不执行通常抽牌，回合结束交互完成前不切换行动方。热坐与联机共用作答管线；断线恢复保留原进程挂起块的既有限制不变。
 - 新增通用动作/字段包括 `return_to_deck`、`hand_to_deck`、`destroy_deck_top_owner`、`choose_once_effect`、`set_max_health`、`reconcile_defeated_snapshot`、`override_invocation`、`zero_orb_fast`、`consume_on_play`、`defeat_into`、`defeated_actionable`、`cannot_block`、`no_revive`、`permanent_haste`、`clear_orb_on_spend`。
 - 新 ext：`curse_used`（本局不重复选项账本）、`turn_start_defeated` / `prev_turn_start_defeated`（相邻半回合气绝快照）；均登记于 `core/registry.py` 与 terminology.md。
 

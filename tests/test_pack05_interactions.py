@@ -255,6 +255,22 @@ def test_stacked_retarget_rolls_immediately_and_applies_in_order(real_game):
     assert enemy.health == old_enemy_health - player.shikigami[0].eff_power
 
 
+def test_divine_then_multi_draw_enters_top_card_first(real_game):
+    """瞥视未来占卜置顶的牌必须是随后抽两张中的第一张。"""
+    game, player, _ = _game(real_game, BAIMUGUI)
+    top, second = player.deck[:2]
+    before = len(game.state.timeline)
+
+    _play(game, 10050204)
+    game.apply({"op": "choose", "player": 0, "uid": top.uid, "zone": "top"})
+
+    drawn = [entry["u"] for entry in game.state.timeline[before:]
+             if entry.get("v") == "hand" and entry.get("reason") == "draw"]
+    assert drawn == [top.uid, second.uid]
+    assert top.mods["draw_index_turn"] == 1
+    assert second.mods["draw_index_turn"] == 2
+
+
 def test_invocation_clear_visual_follows_trigger_at_full_health(real_game):
     game = real_game([100508, 100112, 100118, 100107])
     marked = game.current.deck[0]

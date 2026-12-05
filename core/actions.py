@@ -377,9 +377,9 @@ def draw_move(game, ctx, *, targets: list[Ref]) -> None:
 
     抽牌事件流程（严格递归结构，docs/rules.md 第十九章）按延时通道挂起到所属
     抽牌事件单元的"牌库顶 1 张移至手牌"移动事件：牌在抽牌事件生成时已离库绑定
-    （ctx.card，移动结算前处悬置态），该抽牌事件完成时（`_drain_horizon`）经
-    move_card 完整流程入手（from_zone="deck"、reason="draw"——爆牌上限检查与
-    结附灵咒"抽到触发"同路径；灵咒触发记同单元 draw_unit，移动完成后随后结算）。
+    （ctx.card，移动结算前处悬置态），全部绑定后按牌库顶向下逐单元
+    （`_drain_horizon`）经 move_card 完整流程入手（from_zone="deck"、reason="draw"
+    ——爆牌上限检查与结附灵咒"抽到触发"同路径；灵咒触发记同单元 draw_unit）。
     """
     if ctx.card is None:
         return

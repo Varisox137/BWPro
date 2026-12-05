@@ -262,6 +262,7 @@ class BattleCardItem(QGraphicsObject):
         self.revealed = True
         self.default_size = QSizeF(size)
         self.size = QSizeF(size)
+        self.art_size = QSizeF(size)
         self.shiki_text = ""
         self.avatar_shape = "circle"
         self.text_color = QColor("#26221c")
@@ -286,18 +287,19 @@ class BattleCardItem(QGraphicsObject):
         self.setZValue(SHIKI_Z if key[0] in ("shiki", "player") else HAND_Z)
 
     def set_art(self, pixmap) -> None:
-        """在最大槽位内等比缩放，禁止把合成卡面拉伸变形。"""
+        """牌框占布局槽位；外扩状态标记只增加绘制区，不改变牌框尺寸。"""
         self.prepareGeometryChange()
         self.pixmap = pixmap
-        self.size = QSizeF(self.default_size)
+        self.size = self.art_size = QSizeF(self.default_size)
         if pixmap is not None and not pixmap.isNull() and pixmap.width() and pixmap.height():
             base_height = getattr(pixmap, "base_height", pixmap.height())
             scale = min(self.default_size.width() / pixmap.width(),
                         self.default_size.height() / base_height)
-            self.size = QSizeF(pixmap.width() * scale, pixmap.height() * scale)
+            self.size = QSizeF(pixmap.width() * scale, base_height * scale)
+            self.art_size = QSizeF(pixmap.width() * scale, pixmap.height() * scale)
 
     def boundingRect(self):
-        rect = QRectF(QPointF(0, 0), self.size)
+        rect = QRectF(QPointF(0, 0), self.art_size)
         if self.dragging or self.targetable or self.playable:
             return rect.adjusted(-4, -4, 4, 4)
         return rect
@@ -308,7 +310,7 @@ class BattleCardItem(QGraphicsObject):
                 or self.pixmap.isNull() or getattr(self.pixmap, "placeholder", False):
             return super().shape()
         image = self.pixmap.toImage().scaled(
-            self.size.toSize(), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+            self.art_size.toSize(), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
         path = QPainterPath()
         for y in range(image.height()):
             run_start = -1
@@ -364,7 +366,8 @@ class BattleCardItem(QGraphicsObject):
         if self.dragging or self.targetable or self.playable:
             self._paint_operation_glow(painter, rect)
         if self.pixmap is not None and not self.pixmap.isNull():
-            painter.drawPixmap(rect, self.pixmap, QRectF(self.pixmap.rect()))
+            painter.drawPixmap(QRectF(QPointF(0, 0), self.art_size),
+                               self.pixmap, QRectF(self.pixmap.rect()))
         elif self.key[0] == "player":
             self._paint_player(painter, rect)
         elif self.key[0] == "shiki":
@@ -1774,6 +1777,7 @@ class BattleScene(QGraphicsScene):
             refresh = getattr(hand, "_hand_refresh", None)
             if hand is not None and refresh is not None:
                 self._sync_hand_art(hand, *refresh, {})
+                hand.update()
             return
         if kind in ("stat", "countdown", "countdown_proc", "revive"):
             player = int(event.get("p", self.viewer))

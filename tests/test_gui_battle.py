@@ -302,7 +302,8 @@ def test_status_card_art_keeps_unmarked_frame_height(qapp, view):
 
     item = BattleCardItem(("hand", 1), size=HAND_SIZE)
     item.set_art(marked)
-    assert item.size.height() == marked.height()
+    assert item.size.height() == plain.height()
+    assert item.art_size.height() == marked.height()
 
 
 def test_hand_hit_shape_uses_alpha_instead_of_rectangle(qapp, view):
@@ -392,7 +393,7 @@ def test_nightmare_snapshot_cleared_after_damage(qapp, view):
     assert item._render_signature[2] is None
 
 
-def test_invocation_clear_event_refreshes_hand_art(qapp, view):
+def test_invocation_clear_event_refreshes_hand_art(qapp, view, monkeypatch):
     start(view, mulligan=False)
     scene = view.battle_scene
     card = view.game.current.hand[0]
@@ -402,11 +403,20 @@ def test_invocation_clear_event_refreshes_hand_art(qapp, view):
                           "from": "deck", "inv": ["缘结"]}])
     item = scene.cards[("hand", card.uid)]
     assert item._render_signature[2] == "bond"
+    updates = []
+    original_update = item.update
 
-    scene.play_visual_event({"v": "invocation_clear", "u": card.uid})
-    settle_visuals(view)
+    def record_update(*args):
+        updates.append(args)
+        return original_update(*args)
+
+    monkeypatch.setattr(item, "update", record_update)
+    card.invocations = []
+    scene._start_visual_event({"v": "invocation_clear", "u": card.uid})
 
     assert item._render_signature[2] is None
+    assert updates
+    settle_visuals(view)
 
 
 def test_own_hand_display_sort_preserves_acquisition_sequence(qapp, db, view):
@@ -825,13 +835,19 @@ def test_initial_mulligan_waits_for_opening_and_reviews_final_hand(qapp, view):
     assert view._handoff_pending
     dialog.done_button.click()
     qapp.processEvents()
+    assert view.choice_dialog is None
+    assert view._handoff_pending
+    assert scene.handoff_item.isVisible()
+    assert not scene_items(view, "hand")
+    view.confirm_handoff()
+    qapp.processEvents()
     assert view.choice_dialog is not dialog
     assert view.choice_dialog._pending["player"] == 1
     assert view.viewer == 1
 
 
 @pytest.mark.parametrize("replace_all", [False, True], ids=["ready", "third-replacement"])
-def test_initial_mulligan_choice_dialog_reuses_window_for_each_player(qapp, view, replace_all):
+def test_initial_mulligan_dialog_closes_before_each_handoff(qapp, view, replace_all):
     start(view)
     game = view.game
     for pi in (0, 1):
@@ -868,6 +884,10 @@ def test_initial_mulligan_choice_dialog_reuses_window_for_each_player(qapp, view
         assert dialog.done_button.text() == "切换玩家"
         dialog.done_button.click()
         qapp.processEvents()
+        assert view.choice_dialog is None
+        assert view.battle_scene.handoff_item.isVisible()
+        assert not scene_items(view, "hand")
+        view.confirm_handoff()
         settle(view)
         assert view.viewer == (pi + 1) % 2
     assert game.state.phase == "battle"
@@ -4533,12 +4553,20 @@ def test_turn_start_divine_bottom_confirm_closes_and_allows_actions(qapp, gdb, t
     game.state.players[0].shikigami[0].form = CardInstance(uid=9001, id=10050805)
     game.state.players[0].shikigami[0].level = 2
     game.state.players[1].shikigami[0].level = 1
-    game.state.active = 0
-    game.emit("on_turn_start", player=0)
-    game._drain_queue()
-    view.refresh()
+    assert view.end_turn()
+    settle_visuals(view)
+    settle(view)
+    assert view.viewer == 1
+    hand_before = len(game.state.players[0].hand)
+    timeline_before = len(game.state.timeline)
+    assert view.end_turn()
 
     assert game.state.pending_choice["kind"] == "divine"
+    assert len(game.state.players[0].hand) == hand_before
+    assert not any(entry.get("v") == "hand" and entry.get("reason") == "draw"
+                   for entry in game.state.timeline[timeline_before:])
+    assert view.choice_dialog is None
+    view.confirm_handoff()
     dialog = view.choice_dialog
     assert dialog is not None and dialog.isVisible()
     card = dialog.top_cards[0]
@@ -4552,7 +4580,10 @@ def test_turn_start_divine_bottom_confirm_closes_and_allows_actions(qapp, gdb, t
 
     assert game.state.pending_choice is None
     assert view.choice_dialog is None
-    assert view._inputs_open()
+    assert view._inputs_open(), (game.state.phase, view._handoff_pending,
+                                 view._handoff_waiting, view.pending_command,
+                                 view._usage_pending, game.state.winner)
+    assert len(game.current.hand) == hand_before + 1
     view.close()
     view.deleteLater()
     qapp.processEvents()

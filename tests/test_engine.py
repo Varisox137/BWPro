@@ -504,11 +504,12 @@ def test_termination_sources_terminate_multi_draw(db, make_game):
     play(g, 0, cid)
     g.history.clear()
     hand_before = len(pa.hand)
-    pass_turns(g, 2)                          # B 回合正常抽 2；A 第 2 回合开始明心终止
+    g.apply({"op": "end_turn"})                  # B 回合正常抽 2
+    after_enemy_turn = len(g.history)
+    g.apply({"op": "end_turn"})                  # A 第 2 回合开始明心终止并挂起检视
     pend = g.state.pending_choice
     assert pend and pend["kind"] == "deck_top_pick" and len(pend["options"]) == 3
-    i_before = len(g.history) - 1 - g.history[::-1].index("on_before_draw")
-    assert "on_draw" not in g.history[i_before:]   # 终止：最后一次 on_before_draw 后无 on_draw
+    assert "on_draw" not in g.history[after_enemy_turn:]  # 交互作答前通常抽牌尚未开始
     assert g.history.count("on_draw") == 1         # 仅 B 回合的整次一张
     g.apply({"op": "choose", "uid": pend["options"][0], "player": 0})
     assert g.state.pending_choice is None
@@ -550,10 +551,9 @@ def test_termination_sources_terminate_multi_draw(db, make_game):
 
 
 def test_draw_pipeline_per_card_events(make_game):
-    """抽牌管线（严格递归 + 倒序定案）："抽X张"递归下降时全部 on_before_draw(X)…(1)
-    依次先发（即时）；每个抽牌事件挂起的移动延时到**它所属抽牌事件完成时**结算，
-    内层先完成——移动倒序（第 2 张的移动先于第 1 张），各带 on_card_enter_hand →
-    on_card_move（即时）→ on_card_moved（延时）；未被终止时最后发整次一张 on_draw。"""
+    """抽牌管线先递归发全部 on_before_draw(X)…(1)，再按牌库顶向下结算移动；
+    每张各带 on_card_enter_hand → on_card_move（即时）→ on_card_moved（延时）；
+    未被终止时最后发整次一张 on_draw。"""
     g = make_game()
     g.history.clear()
     g.draw_cards(0, 2)
@@ -654,10 +654,28 @@ def test_invocation_draw_trigger_on_hand_cap_burst(db, make_game):
     assert b.health == 28                  # 已触发
 
 
+def test_end_turn_choice_pauses_turn_transition(db, make_game):
+    """回合结束中的占卜作答前，不得提前切换行动方或执行下一回合。"""
+    db.shikigami[100101].abilities = [F.block(
+        F.Step(op="divine", count=1, side="self"), when="on_turn_end",
+        condition={"player": "self"})]
+    game = make_game()
+    before = len(game.state.timeline)
+
+    game.apply({"op": "end_turn"})
+
+    assert game.state.active == 0
+    assert game.state.pending_choice["kind"] == "divine"
+    assert not any(entry.get("v") == "turn_start"
+                   for entry in game.state.timeline[before:])
+    game.apply({"op": "choose", "player": 0,
+                "uid": game.state.pending_choice["options"][0], "zone": "top"})
+    assert game.state.active == 1
+    assert any(entry.get("v") == "turn_start" for entry in game.state.timeline)
+
+
 def test_invocation_draw_trigger_order_multi_draw(db, make_game):
-    """多张抽牌的移动与灵咒均为**倒序**（答复(3) 后发先至定案）：每个抽牌事件挂起的
-    移动延时到它所属抽牌事件完成时结算，内层先完成——第 2 张的移动+灵咒先于第 1 张；
-    可观察后果：第 2 张先入手（hand_seq 更小）。"""
+    """多张抽牌按牌库顶向下依次入手，各牌的移动与灵咒也保持该顺序。"""
     db.invocations["先"] = InvocationDef(
         name="先", draw_trigger=F.block(F.dmg(1, F.T(kind="all", pool="enemy_player"))))
     db.invocations["后"] = InvocationDef(
@@ -671,12 +689,10 @@ def test_invocation_draw_trigger_order_multi_draw(db, make_game):
     g._drain_queue()                                   # 结附事件（无监听）排空
     g.draw_cards(0, 2)
     assert b.health == 27                              # 1（顶牌灵咒）+ 2（第 2 张灵咒）
-    # 灵咒倒序：第 2 张的灵咒先结算
     trig = [m for m in g.state.log if "触发（抽到）" in m]
-    assert len(trig) == 2 and "【后】" in trig[0] and "【先】" in trig[1]
-    # 移动倒序的可观察后果：第 2 张先入手、hand_seq 更小
+    assert len(trig) == 2 and "【先】" in trig[0] and "【后】" in trig[1]
     assert top in a.hand and second in a.hand
-    assert second.hand_seq < top.hand_seq
+    assert top.hand_seq < second.hand_seq
     assert top.invocations == [] and second.invocations == []
 
 
