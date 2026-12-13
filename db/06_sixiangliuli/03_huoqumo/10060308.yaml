@@ -1,0 +1,23 @@
+id: 10060308
+name: 火取剑豪
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: SSR
+      level: 3
+      form_power: 3
+      form_health: 3
+      effects:
+        steps:
+          - op: snapshot_form
+            power: {faction_stats: {faction: 红莲, scope: friendly_others,
+                                    include_defeated: true, value: power}}
+            health: {faction_stats: {faction: 红莲, scope: friendly_others,
+                                     include_defeated: true, value: health}}
+            faction: 红莲
+            include_defeated: true
+            copy_keywords: [haste, piercing, combo, remote, initiative, direct, hunt,
+                            pierce, unyielding, critical, lethal, lifesteal, veil, barrier]
+      text: "[增强]：{获得己方所有其他红莲式神的力量和生命，并获得他们的[关键词]能力。}"

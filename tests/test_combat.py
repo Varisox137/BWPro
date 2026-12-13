@@ -1989,7 +1989,7 @@ def test_stat_merge_does_not_cross_silent_damage_step(db, make_game):
 
 
 def test_conditional_combat_stats_not_extracted_as_base(db, make_game):
-    """羁绊等条件力量/护甲不计入基础角标，也不无条件提取；满足条件时按普通步骤结算。"""
+    """条件力量/护甲不计入基础角标；不满足不提取，满足时作为战斗加成提取且只结算一次。"""
     cid = 10010163
     db.cards[cid] = F.card(
         cid, card_type="combat", token=True,

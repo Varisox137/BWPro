@@ -74,6 +74,7 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     "dyn_power": ("shikigami", CLEAR_RECOMPUTE),              # 动态身材光环缓存
     "dyn_health": ("shikigami", CLEAR_RECOMPUTE),
     "max_power": ("shikigami", CLEAR_NEVER),                  # 力量历史峰值（断臂）
+    "damage_taken_game": ("shikigami", CLEAR_NEVER),           # 本局实际受伤累计
     "zhen_proc": ("shikigami", CLEAR_NEVER),                  # 鸩倒计时能力计数
     "yaohu_dmg_bonus": ("shikigami", CLEAR_NEVER),            # 聚气永久加成
     "replace_owner": ("shikigami", CLEAR_NEVER),              # 替换物原式神 id
@@ -88,6 +89,7 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     # ---- 牌手宿主 ----
     "feather_used_turn": ("player", CLEAR_OWN_TURN_START),    # 黄金羽本回合计数
     "card_use_turn": ("player", CLEAR_ANY_TURN_START),        # 按卡牌 id/tags 分键的使用计数
+    "faction_card_use_turn": ("player", CLEAR_ANY_TURN_START),  # 按当前派系的本回合使用计数
     "draw_count_turn": ("player", CLEAR_ANY_TURN_START),      # 本回合实际抽牌入手数
     "divine_count_turn": ("player", CLEAR_ANY_TURN_START),    # 来源牌手本回合有效占卜次数
     "bond_effect_times": ("player", CLEAR_NEVER),             # 缘结抽牌事件与效果执行次数
@@ -176,7 +178,7 @@ CONDITION_KEYS: set[str] = set({
     "shikigami_in_combat", "shikigami_active", "shikigami_has_form",
     "card_transformed", "dice_six_ge", "dice_distinct_ge",
     "luck_success_total_ge", "dice_below_x", "victim_lethal", "victim_in_combat",
-    "holder_defeated", "holder_has_form", "energy_ge",
+    "holder_defeated", "holder_has_form", "energy_ge", "battle_defeated",
     "hand_has", "hand_lacks", "enemy_deck_le", "friendly_armor_ge",
     "hand_count_ge",  # 控制者当前手牌数 ≥ n（转运"若手牌>=2"外/内层判定，全卡盘点(6)）
     "deck_ge",  # 控制者牌库张数 ≥ n（明心"若己方牌库有牌"触发门控，全卡盘点(13)）
@@ -194,7 +196,7 @@ CONDITION_KEYS: set[str] = set({
     "energy_free_available",  # 控制者本回合觉醒·日和坊免单名额未用（同生共死
     #                         免单豁能量门控，配 any_of）
     "quest_count_ge",
-    "invocation_on_field", "shikigami_countdown_free",
+    "invocation_on_field", "shikigami_countdown_free", "invocation_count_ge",
     "holder_has_invocation",  # 能力持有者结附指定灵咒（棺击"持有'迟钝'期间"门控）
     "victim_has_invocation",  # 事件 victim 结附指定灵咒（干扰投掷响应条件；
                               # _has_invocation 通用后缀的具名实例）
@@ -209,11 +211,16 @@ CONDITION_KEYS: set[str] = set({
                          # 伪关键字（复仇之刃视同）
     "enemy_drew_invocation",  # 对方牌手本回合抽到过结附指定灵咒的牌（惊梦瞬发条件）；
                               # 读取对方 ext["drew_invocation_turn"] 账本
-    "card_belongs_to",  # 事件 card 的所属式神（self=能力持有者，或数据 id）
+    "card_belongs_to", "card_not_belongs_to",  # 事件卡牌归属/非归属（self=持有者）
+    "card_owner_has_keyword",  # 当前使用卡牌所属式神的实际座次具有指定关键词
+    "card_faction", "faction_use_count",  # 使用牌所属式神当前派系/本回合第几张该派系牌
+    "friendly_stat_max",  # 己方未气绝式神的力量/当前生命在双方未气绝式神中并列最大
     "last_drawn_belongs_to",  # 最近一次实际抽牌入手的卡牌归属（self=能力持有者）
     "deck_top_belongs_to",  # 控制者牌库顶牌归属（self=能力持有者，或数据 id）
     "deck_top_not_belongs_to",  # 牌库顶非指定式神牌；空库与未命中同归不成立
     "card_use_ge",  # 本回合卡牌 id/tag 使用次数 >= count
+    "friendly_all_faction",  # 己方全部式神（含气绝/未升级）均为指定派系
+    "exclusive_group",  # conditional_mods 元数据：同组每次装配互斥重选，不参与条件求值
     "dice_total_ge",  # 最终有效骰点历史之和 >= n
     "draw_index",  # 本次抽牌是控制者本回合第几张（on_card_moved payload）
     # —— 收集器专用（不进 match_condition 按键循环）——
@@ -225,7 +232,7 @@ CONDITION_KEYS: set[str] = set({
     "player", "kind", "card_type", "subtype", "reason", "shikigami",
     "card_id", "invocation",
     "dice", "judge", "gained", "old", "new", "in_combat", "summon",
-    "golden_feather", "card_revealed", "pre_play_form",
+    "golden_feather", "card_revealed", "pre_play_form", "transformed", "transformed_not",
     "attacker_side", "victim_side", "source_side", "target_side", "shikigami_side",
     "attacker_kind", "victim_kind", "source_kind", "target_kind", "defender_kind",
     "attacker_shikigami", "victim_shikigami", "source_shikigami",
@@ -247,6 +254,7 @@ CONDITION_KEYS: set[str] = set({
     #                 扣减生命后、气绝事件前的判定）
     "defender_has_fragile", "victim_has_fragile", "victim_stunned",
     "amount_ge", "overheal_ge", "yaohu_damage_count_ge", "self_damage_taken_ge",
+    "damage_taken_game_ge", "damage_taken_game_le",  # 来源/持有式神本局实际受伤阈值
     "pre_pierce_amount_ge",  # 伤害事件贯通分配前原始伤害值 ≥ n（光影"贯通场合按
     #                        贯通分配前的原始伤害值计"，全卡盘点；payload 恒带，
     #                        无贯通时 = amount）
@@ -265,6 +273,7 @@ CONDITIONAL_KEYWORD_KEYS: frozenset[str] = frozenset({
     "if_defeated",  # 所属式神当前气绝（含气绝可行动变形实体）
     "drawn_turn",  # 该卡牌实例在本回合经抽牌入手（抽到回合条件关键字）
     "player_ext",  # 控制者牌手 ext 指定键为真值（占卜回合条件瞬发）
+    "assault_boosts_nonzero",  # 出击加成力量/护甲>0或有关键词
 })
 
 # TargetSpec model_extra 键白名单（targets._spec_filtered / resolve /
@@ -299,6 +308,7 @@ TARGET_EXTRA_KEYS: frozenset[str] = frozenset({
                        # "使一个非召唤物式神"，维护者定案(12)；牌手目标被滤除）
     "power_eq",        # 力量恰等于 n（缚蝶蛊狱"消灭所有力量为0的式神"；
                        # 牌手目标被滤除）
+    "faction",        # 当前派系匹配（中文派系值；牌手目标被滤除）
 })
 
 # 步骤数值参数字典（amount/power）白名单：Game._step_amount 消费全集
@@ -322,6 +332,7 @@ DYNAMIC_VALUE_KEYS: frozenset[str] = frozenset({
     "card_use_count",  # 本回合使用计数：{"tag": 标记} 或 {"card_id": id}
     "card_use_game_count",  # 本局全部使用事件计数：{"tag": 标记} 或 {"card_id": id}
     "energy_of",  # 来源式神当前能量：{"energy_of": "self"|"source"}
+    "faction_stats",  # 派系统计：{faction, scope, alive?, include_defeated?, value}
 })
 
 # 次数参数字典（count/times）白名单：draw/generate/repeat/deck_top_pick/

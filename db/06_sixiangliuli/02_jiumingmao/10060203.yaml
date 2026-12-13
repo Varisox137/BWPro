@@ -1,0 +1,18 @@
+id: 10060203
+name: 延命
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: R
+      level: 2
+      form_power: 6
+      form_health: 4
+      effects:
+        steps: []
+      abilities:
+        - when: on_turn_end
+          steps:
+            - {op: inv_count_mod, name: 九命, add: -1, target: {kind: self}}
+      text: "每个回合结束时，从九命猫上移除一个‘九命’。"

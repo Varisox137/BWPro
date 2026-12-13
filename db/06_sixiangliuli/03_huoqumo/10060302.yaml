@@ -1,0 +1,16 @@
+id: 10060302
+name: 蛮勇剑豪
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: SR
+      level: 1
+      form_power: 3
+      form_health: 6
+      keywords: [piercing]
+      effects:
+        steps:
+          - {op: stat_aura, kind: friendly_other_count, min_power: 6, power: 3, cap: 1}
+      text: "[贯通]。若你有其他力量≥6的式神，获得+3力量。"

@@ -1,0 +1,20 @@
+id: 10060202
+name: 铃铛
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: R
+      level: 1
+      form_power: 3
+      form_health: 4
+      effects:
+        # 九命达到五层时专属牌即移出游戏；五档条件步覆盖全部合法数量并固化白字。
+        steps:
+          - {op: snapshot_form, power: 1, condition: {invocation_count_ge: {name: 九命, count: 1}}}
+          - {op: snapshot_form, power: 2, condition: {invocation_count_ge: {name: 九命, count: 2}}}
+          - {op: snapshot_form, power: 3, condition: {invocation_count_ge: {name: 九命, count: 3}}}
+          - {op: snapshot_form, power: 4, condition: {invocation_count_ge: {name: 九命, count: 4}}}
+          - {op: snapshot_form, power: 5, condition: {invocation_count_ge: {name: 九命, count: 5}}}
+      text: "[增强]：{此牌获得等同于‘九命’数量的力量。}"

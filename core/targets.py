@@ -42,6 +42,7 @@ TargetSpec 额外键：
   天狗风乱/冥弓惯例）
 - {"include_player": true}：对 friendly_injured 池，追加受伤的己方牌手
   （生命 < 上限；落英缤纷羁绊"己方受伤角色"——"角色"含牌手，维护者答复(4)）
+- {"faction": 派系}：按当前派系过滤式神目标，牌手不匹配。
 - {"power_le": n}：按 eff_power ≤ n 过滤式神目标（勾诀"力量<=2的敌方式神"；choose
   合法性校验经 spec_pool_refs、kind=all 解析经 resolve 应用）
 - {"has_fragile": true|false}：按是否持有破甲过滤角色目标（焚身之火"所有有破甲的
@@ -236,6 +237,10 @@ def _spec_filtered(game, refs: list[Ref], extra: dict,
     if pw is not None:
         refs = [r for r in refs if r.shikigami is not None
                 and game.state.players[r.player].shikigami[r.shikigami].eff_power <= int(pw)]
+    faction = extra.get("faction")
+    if faction is not None:
+        refs = [r for r in refs if r.shikigami is not None
+                and game.state.players[r.player].shikigami[r.shikigami].faction == faction]
     pe = extra.get("power_eq")
     if pe is not None:
         # 力量恰等于 n（缚蝶蛊狱"消灭所有力量为0的式神"——读 eff_power 覆写层，
@@ -815,6 +820,10 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
         elif key == "dice_total_ge":
             if sum(game.state.players[controller].ext.get("dice_history", [])) < int(want):
                 return False
+        elif key == "friendly_all_faction":
+            if not all(s.faction == want
+                       for s in game.state.players[controller].shikigami if not s.despawned):
+                return False
         elif key == "card_use_ge":
             spec = want or {}
             use_key = (f"tag:{spec['tag']}" if spec.get("tag") is not None
@@ -838,6 +847,13 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
             cnt = game.state.players[controller].quest_counts.get(want["kind"], 0)
             if cnt < int(want["count"]):
                 return False
+        elif key == "invocation_count_ge":
+            if holder is None or holder.shikigami is None:
+                return False
+            hs = game.state.players[holder.player].shikigami[holder.shikigami]
+            count = sum(e["name"] == want.get("name") for e in hs.invocations)
+            if count < int(want.get("count", 1)):
+                return False
         elif key == "invocation_on_field":
             # 场上已有己方式神结附指定灵咒（存在性；麓鸣·穿/麓鸣·袭[增强]
             # "若场上已有己方的'八尺琼曲玉'"——持有方为己方、不限结附来源）
@@ -855,6 +871,15 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
         elif key == "dice_below_x":
             # 运势判定时"将失败"（觉醒·座敷童子重投门控）：事件当前骰点 < 所需点数 X
             if (int(event.get("dice", 0)) < int(event.get("x", 0))) != bool(want):
+                return False
+        elif key in ("damage_taken_game_ge", "damage_taken_game_le"):
+            if holder is None or holder.shikigami is None:
+                return False
+            value = int(game.state.players[holder.player].shikigami[holder.shikigami]
+                        .ext.get("damage_taken_game", 0))
+            if key.endswith("_ge") and value < int(want):
+                return False
+            if key.endswith("_le") and value > int(want):
                 return False
         elif key == "victim_lethal":
             # 事件 victim 将受致命伤害：面板伤害值 ≥ victim 当前生命（on_damage_start
@@ -925,6 +950,42 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
             in_combat = game.state.players[v.player].combat_index == v.shikigami
             if in_combat != bool(want):
                 return False
+        elif key == "friendly_stat_max":
+            stat = want.get("stat", "power")
+            if stat not in ("power", "health"):
+                return False
+            def value(s):
+                return s.eff_power if stat == "power" else s.health
+            friendly = [s for s in game.state.players[controller].shikigami if s.in_play]
+            everyone = [s for p in game.state.players for s in p.shikigami if s.in_play]
+            if not friendly or not everyone or max(value(s) for s in friendly) < max(value(s) for s in everyone):
+                return False
+        elif key == "card_owner_has_keyword":
+            card = event.get("card")
+            card_id = card.id if card is not None else event.get("card_id")
+            if card_id is None:
+                return False
+            cdef = game.db.cards[card_id]
+            if cdef.shikigami is None:
+                return False
+            player = game.state.players[controller]
+            owner = game._find_card_owner(player, cdef.shikigami, cdef.id)
+            if owner is None or not game._has_keyword(player.shikigami[owner], want):
+                return False
+        elif key == "card_not_belongs_to":
+            card = event.get("card")
+            if card is not None:
+                cdef = game.db.cards[card.id]
+            elif event.get("card_id") is not None:
+                cdef = game.db.cards[event["card_id"]]
+            else:
+                return False
+            if want == "self":
+                if holder is None or holder.shikigami is None:
+                    return False
+                want = game.state.players[holder.player].shikigami[holder.shikigami].id
+            if game._card_belongs_to(cdef, int(want)):
+                return False
         elif key == "card_belongs_to":
             card = event.get("card")
             if card is None:
@@ -946,6 +1007,13 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
                     return False
                 sid = game.state.players[holder.player].shikigami[holder.shikigami].id
             if not game._card_belongs_to(game.db.cards[card.id], int(sid)):
+                return False
+        elif key == "battle_defeated":
+            defeated = game._battle_defeated.get(event.get("battle"), [])
+            if want == "self":
+                if holder is None or holder not in defeated:
+                    return False
+            elif want not in defeated:
                 return False
         elif key == "holder_defeated":
             # 能力持有者当前是否气绝（觉醒·犬神类"气绝时也能触发"限定）

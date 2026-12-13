@@ -1,0 +1,13 @@
+id: 10060401
+name: 狐手
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 1
+      effects:
+        steps:
+          - {op: heal, amount: 2, overheal_power: 1, target: {kind: self}}
+      text: "为源九郎狐恢复2生命，此牌造成的过量治疗会转化为力量。"

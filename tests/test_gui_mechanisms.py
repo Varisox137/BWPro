@@ -483,6 +483,30 @@ def test_shikigami_detail_groups_stat_changes_by_source(qapp):
     dialog.close()
 
 
+def test_card_text_embeds_faction_icons():
+    from client.gui.cardart import _description
+
+    assert _description("红莲、紫岩、青岚、苍叶") == "#hl、#zy、#ql、#cy"
+
+
+def test_pack06_mechanism_text_uses_raw_definitions():
+    from client.gui.mechanisms import card_mechanisms
+
+    cdef = F.card(10060103, text="[派系][激怒][关键词]")
+    mechanisms = card_mechanisms(cdef)
+    assert [(item["name"], item["version_date"]) for item in mechanisms] == [
+        ("派系", "20210330"), ("激怒", "20210330"), ("关键词", "20210330")]
+    assert mechanisms[1]["text"] == (
+        "当你有可出击的[[激怒]]状态式神时，只能让[[激怒]]状态的式神出击。"
+        "[[激怒]]状态将在攻击后清除。")
+    assert mechanisms[2]["text"] == (
+        "[[迅捷]]、[[贯通]]、[[连击]]、[[远程]]、[[先攻]]、[[直击]]、[[追猎]]、"
+        "[[穿刺]]、[[不屈]]、[[暴击]]、[[必杀]]、[[吸血]]、[[帷幕]]、[[屏障]]")
+    from client.gui.mechanisms import MECHANISM_TEXTS
+    assert MECHANISM_TEXTS["激怒"] == (
+        "有可出击的激怒式神时，其他未激怒式神不能常规出击；激怒在攻击后清除。")
+
+
 def test_mechanism_text_uses_library_definitions():
     """机制说明优先读取 library 配置，而非客户端内置兜底文本。"""
     from client.gui.mechanisms import card_mechanisms

@@ -1,0 +1,24 @@
+id: 10060403
+name: 觉醒·源九郎狐
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 2
+      effects:
+        steps:
+          - {op: buff_power, amount: 1,
+             target: {kind: all, pool: friendly_others, faction: 紫岩}}
+          - {op: buff_health, amount: 1,
+             target: {kind: all, pool: friendly_others, faction: 紫岩}}
+      abilities:
+        - when: on_card_played
+          condition: {player: self, card_faction: 紫岩, card_not_belongs_to: self}
+          steps:
+            - {op: buff_health, amount: 1, target: {kind: self}}
+      text: "[觉醒]：{己方所有其他紫岩式神获得1力量和1生命。当你使用其他紫岩式神的牌时，源九郎狐获得1生命。}"

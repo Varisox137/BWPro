@@ -1,0 +1,27 @@
+id: 10060402
+name: 狐辞
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 1
+      keywords: [fast]
+      effects:
+        steps: []  # 两个必选使用方式分别承载效果。
+      methods:
+        - id: heal
+          required: true
+          text: 为一个角色恢复3生命，过量治疗转化为护甲
+          target: {kind: choose, pool: any_character}
+          effects:
+            steps:
+              - {op: heal, amount: 3, overheal_shield: 1}
+        - id: field
+          required: true
+          text: 使一个幻境获得3耐久
+          effects:
+            steps:
+              - {op: field_op, side: any, pick: choose, action: intensity, amount: 3}
+      text: "[瞬发]。选择一项：为一个角色恢复3生命，过量治疗会转化为护甲；使一个幻境获得3耐久。"

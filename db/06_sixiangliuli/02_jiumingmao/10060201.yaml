@@ -1,0 +1,15 @@
+id: 10060201
+name: 猫爪
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 1
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - {op: buff_power, amount: 2, target: {kind: self},
+             condition: {invocation_count_ge: {name: 九命, count: 2}}}
+      text: "[增强]：{若结附了两个或以上的‘九命’，此牌+2力量。}"

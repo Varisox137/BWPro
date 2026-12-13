@@ -1,0 +1,15 @@
+id: 10060103
+name: 投石
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 1
+      target: {kind: choose, pool: any_shikigami}
+      effects:
+        steps:
+          - {op: damage, amount: 1}
+          - {op: grant_keyword, keyword: enraged}
+      text: "对一个式神造成1点伤害并使其获得[激怒]。"

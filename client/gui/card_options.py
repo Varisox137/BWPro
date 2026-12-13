@@ -79,6 +79,9 @@ def resolve_card_option(game, viewer: int, pending: dict, value,
         cdef = game.db.cards.get(card_id) if card_id is not None else None
 
     label = (preview or {}).get("label")
+    if kind == "field_pick" and label is None:
+        side = "己方" if preview.get("player") == viewer else "对方"
+        label = f"{side} · 耐久{preview.get('intensity', 0)}"
     if cdef is None and label is None:
         if kind == "card_name" and pending.get("stage") == "shikigami":
             shikigami = game.db.shikigami.get(value)

@@ -1,0 +1,819 @@
+"""四相琉璃版本通用机制测试；测试数据均为程序内合成定义。"""
+import random
+
+import pytest
+
+from core import targets
+from core.engine import IllegalAction
+from core.model import ExecContext, Ref
+from db.schema import Step
+from tests import factories as F
+
+T = F.T
+
+
+def test_enraged_only_limits_legal_normal_assaults(db, make_game):
+    """其他式神在激怒者眩晕时不受限；激怒者恢复后重新限制。"""
+    game = make_game()
+    player = game.state.players[0]
+    player.shikigami[1].level = 1
+    player.shikigami[0].keywords.append("enraged")
+    player.shikigami[0].stuns.append({"kind": "normal"})
+
+    assert game.assault_error(0, 1) is None
+    player.shikigami[0].stuns.clear()
+    assert game.assault_error(0, 1) is not None
+    assert game.assault_error(0, 0) is None
+
+
+def test_enraged_clears_after_attack_and_defeat(db, make_game):
+    """攻击后和气绝时均清除全部类别的激怒状态。"""
+    game = make_game()
+    player = game.state.players[0]
+    player.shikigami[0].keywords.extend(["enraged", "enraged"])
+    player.shikigami[0].one_shot_keywords.extend(["enraged", "enraged"])
+    player.shikigami[0].perm_keywords.extend(["enraged", "enraged"])
+    during_attack = []
+    original_emit = game.emit
+
+    def record_emit(name, **payload):
+        if name == "on_before_assault":
+            during_attack.append(game._has_keyword(player.shikigami[0], "enraged"))
+        return original_emit(name, **payload)
+
+    game.emit = record_emit
+    game.apply({"op": "assault", "index": 0})
+    assert during_attack == [True]  # 20210330：攻击后清除，而非战斗准备前清除
+    assert not game._has_keyword(player.shikigami[0], "enraged")
+
+    player.shikigami[0].keywords.extend(["enraged", "enraged"])
+    player.shikigami[0].one_shot_keywords.extend(["enraged", "enraged"])
+    player.shikigami[0].perm_keywords.extend(["enraged", "enraged"])
+    player.shikigami[0].health = 0
+    game.check_defeated(Ref(player=0, shikigami=0))
+    assert not game._has_keyword(player.shikigami[0], "enraged")
+
+
+def test_enraged_does_not_limit_combat_cards_or_effect_attacks(db, make_game):
+    """激怒只限制常规出击，战斗牌与效果攻击仍可选择其他式神。"""
+    db.cards[10010251] = F.card(10010251, shikigami=100102, card_type="combat", token=True)
+    game = make_game()
+    player, enemy = game.state.players
+    enemy.shield = 0
+    player.shikigami[1].level = 1
+    player.shikigami[0].keywords.append("enraged")
+    player.orb = 9
+
+    F.play(game, 0, 10010251)
+    assert enemy.health == 29  # 1 号位以自身 1 力量正常攻击
+
+    player.assaults_left = 1
+    ref = Ref(player=0, shikigami=1)
+    game._resolve_combat(ref, player.shikigami[1], origin="effect")
+    assert enemy.health == 28
+
+
+def test_faction_target_filter_and_all_friendly_condition(db, make_game):
+    """派系过滤适用于选择目标与全体目标；全派系条件按字面包含气绝式神。"""
+    game = make_game()
+    player = game.state.players[0]
+    player.shikigami[1].level = 1
+    player.shikigami[1].defeated = True
+    player.shikigami[2].faction = "红莲"
+    player.shikigami[3].faction = "红莲"
+    spec = T(kind="all", pool="friendly_shikigami", include_defeated=True, faction="红莲")
+
+    assert targets.resolve(game, spec, ExecContext(controller=0)) == [
+        Ref(player=0, shikigami=0), Ref(player=0, shikigami=1),
+    ]
+    assert targets.match_condition(game, {"friendly_all_faction": "红莲"}, {}, 0)
+    player.shikigami[3].faction = "紫岩"
+    assert not targets.match_condition(game, {"friendly_all_faction": "红莲"}, {}, 0)
+
+
+def test_faction_dynamic_count_and_current_stat_sum(db, make_game):
+    """派系动态数值统一支持数量、当前力量和当前生命，并支持存活及其他口径。"""
+    db.cards[10010151] = F.card(
+        10010151, token=True,
+        steps=[Step(op="buff_power", amount={
+            "faction_stats": {"faction": "红莲", "scope": "friendly_others",
+                              "alive": True, "value": "power"},
+        }, target=T(kind="self"))],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.shikigami[1].level = 1
+    player.shikigami[1].temp_power = 2
+    player.shikigami[2].level = 1
+    player.shikigami[2].faction = "红莲"
+    player.shikigami[2].defeated = True
+    player.shikigami[2].temp_power = 8
+
+    F.play(game, 0, 10010151)
+    assert player.shikigami[0].temp_power == 3
+
+    step = Step(op="buff_power", amount={
+        "faction_stats": {"faction": "红莲", "scope": "friendly",
+                          "include_defeated": True, "value": "count"},
+    })
+    assert game._step_amount(step, None, player.shikigami[0], game=game, controller=0) == 3
+    step = Step(op="buff_health", amount={
+        "faction_stats": {"faction": "红莲", "scope": "friendly_others",
+                          "include_defeated": True, "value": "health"},
+    })
+    assert game._step_amount(step, None, player.shikigami[0], game=game, controller=0) == 12
+
+
+def test_damage_redirect_preserves_original_shield_but_not_piercing(db, make_game):
+    """己方牌手战斗伤害转移：牌手护甲先吸收，新事件无贯通且不会再次转移。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=3, form_health=4, token=True,
+        abilities=[F.block(
+            Step(op="redirect_damage_to_self"),
+            when="on_after_shield", priority=2,
+            condition={"victim_side": "friendly", "victim_kind": "player", "kind": "combat"},
+        )],
+    )
+    game = make_game()
+    player, enemy = game.state.players
+    player.shield = 2
+    F.play(game, 0, 10010151)
+    monk = player.shikigami[0]
+    monk.health = 2
+
+    game.deal_to_player(0, 5, Ref(player=1, shikigami=0), kind="combat")
+    game._drain_queue()
+
+    assert player.shield == 0
+    assert player.health == 30
+    assert monk.defeated  # 转移的 5 点不贯通，没有溢出给己方牌手
+
+
+def test_actual_damage_taken_game_ledger_and_snapshot_damage_mod(db, make_game):
+    """实际受伤本局累计；形态在使用时把 2/6 增伤与贯通固化到卡牌实例。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=3, form_health=20, token=True,
+        keywords=["piercing"],
+        conditional_mods=[
+            {"damage_taken_game_le": 19, "exclusive_group": "damage_tier",
+             "mods": {"enhance": 2}},
+            {"damage_taken_game_ge": 20, "exclusive_group": "damage_tier",
+             "mods": {"enhance": 6}},
+        ],
+        abilities=[F.block(
+            Step(op="boost_damage", amount={"enhance": True}),
+            Step(op="pierce_damage"),
+            when="on_damage_start",
+            condition={"source_shikigami": "self", "kind_not": "combat"},
+        )],
+    )
+    game = make_game()
+    player, enemy = game.state.players
+    enemy.shield = 0
+    monk = player.shikigami[0]
+    monk.base_health = 30
+    monk.health = 30
+    game.deal_to_shikigami(Ref(player=0, shikigami=0), 19, None)
+    assert monk.ext["damage_taken_game"] == 19
+
+    F.play(game, 0, 10010151)
+    assert monk.form.mods["enhance"] == 2
+    monk.health = monk.max_health
+    game.deal_to_shikigami(Ref(player=0, shikigami=0), 1, None)
+    assert monk.ext["damage_taken_game"] == 20
+    # 已进场实例保持 +2；后续同名新实例才按 20 点账本获得 +6。
+    enemy.shikigami[0].health = 1
+    game.deal_to_shikigami(Ref(player=1, shikigami=0), 1, Ref(player=0, shikigami=0))
+    assert enemy.health == 28  # 1 + 2，溢出 2
+
+    second = F.give(game, 0, 10010151)
+    game._materialize(player, second, db.cards[second.id])
+    assert second.mods["enhance"] == 6
+
+
+def _stackable_retained_invocation(db, *, threshold=False):
+    from db.schema import InvocationDef
+    abilities = []
+    if threshold:
+        abilities = [F.block(
+            Step(op="remove_exclusive_cards", except_ids=[10010107], target=T(kind="self")),
+            Step(op="grant_keyword", keyword="no_revive", cls="perm", target=T(kind="self")),
+            Step(op="destroy", target=T(kind="self")),
+            when="on_invocation_attached",
+            condition={"invocation": "九命", "target_shikigami": "self",
+                       "invocation_count_ge": {"name": "九命", "count": 5}},
+        )]
+    db.invocations["九命"] = InvocationDef(
+        name="九命", unique="none", retain_on_defeat=True,
+        removal_protection="owner_cards", abilities=abilities,
+    )
+
+
+def test_invocation_retention_and_owner_card_removal_protection(db, make_game):
+    """可叠加灵咒气绝保留；其他式神卡牌不能移除，所属式神卡牌可以。"""
+    _stackable_retained_invocation(db)
+    for owner in (100101, 100102):
+        db.cards[owner * 100 + 51] = F.card(
+            owner * 100 + 51, shikigami=owner, token=True,
+            target=T(kind="choose", pool="friendly_shikigami"),
+            steps=[Step(op="detach_invocation", from_targets=True, names=["九命"])],
+        )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    player.shikigami[1].level = 1
+    cat = Ref(player=0, shikigami=0)
+    game.attach_invocation("九命", player=0, target=cat, count=2)
+
+    F.play(game, 0, 10010251, target=cat)
+    assert len(player.shikigami[0].invocations) == 2
+    F.play(game, 0, 10010151, target=cat)
+    assert player.shikigami[0].invocations == []
+
+    game.attach_invocation("九命", player=0, target=cat, count=2)
+    player.shikigami[0].health = 0
+    game.check_defeated(cat)
+    assert len(player.shikigami[0].invocations) == 2
+
+
+def test_invocation_threshold_removes_exclusive_cards_from_every_zone(db, make_game):
+    """五层立即移除所有当前及扩展区域中的专属牌（保留指定 id），并禁止复活。"""
+    _stackable_retained_invocation(db, threshold=True)
+    game = make_game()
+    player = game.state.players[0]
+    player.shikigami[0].base_health = 20
+    player.shikigami[0].health = 20
+    player.deck.clear()
+    kept = F.give(game, 0, 10010107)
+    for zone, cid in (("hand", 10010101), ("deck", 10010102),
+                      ("graveyard", 10010103), ("future_zone", 10010104)):
+        card = F.CardInstance(uid=game.state.next_uid, id=cid)
+        game.state.next_uid += 1
+        game.move_card(player, card, zone)
+
+    game.attach_invocation("九命", player=0, target=Ref(player=0, shikigami=0), count=5)
+    game._drain_queue()
+
+    cat = player.shikigami[0]
+    assert cat.defeated and not game._can_revive(cat)
+    assert kept in player.hand
+    remaining = [(name, c.id) for name, zone in player.zones.items() if name != "exiled"
+                 for c in zone if game._card_belongs_to(db.cards[c.id], 100101)
+                 and c.id != 10010107]
+    assert not remaining, remaining
+
+
+def test_invocation_threshold_redafeats_after_base_revive(db, make_game):
+    """基础能力先复活并结附第五层时，阈值随后再次气绝且不能复活。"""
+    _stackable_retained_invocation(db, threshold=True)
+    db.shikigami[100101].ability = F.block(
+        Step(op="revive", target=T(kind="self")),
+        Step(op="attach_invocation", name="九命", target=T(kind="self")),
+        when="on_shikigami_defeated", trigger_when_defeated=True,
+    )
+    game = make_game()
+    cat = game.state.players[0].shikigami[0]
+    game.attach_invocation("九命", player=0, target=Ref(player=0, shikigami=0), count=4)
+    cat.health = 0
+
+    game.check_defeated(Ref(player=0, shikigami=0))
+    game._drain_queue()
+
+    assert cat.defeated and not game._can_revive(cat)
+    assert len(cat.invocations) >= 5
+
+
+def test_no_revive_blocks_coffin_conversion(db, make_game):
+    """不能复活的气绝式神不会被死而复生通道替换为棺材。"""
+    db.shikigami[10010199] = F.shiki(10010199, kind="transform")
+    db.cards[10010251] = F.card(
+        10010251, shikigami=100102, token=True,
+        target=T(kind="choose", pool="friendly_defeated"),
+        steps=[Step(op="to_coffin", into=10010199)],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.shikigami[1].level = 1
+    cat = player.shikigami[0]
+    cat.perm_keywords.append("no_revive")
+    cat.health = 0
+    game.check_defeated(Ref(player=0, shikigami=0))
+
+    F.play(game, 0, 10010251, target=Ref(player=0, shikigami=0))
+    assert player.shikigami[0] is cat
+    assert cat.coffin_origin is None and cat.defeated
+
+
+def test_rebirth_removal_precedes_revive_and_later_bonuses(db, make_game):
+    """向死而生顺序：清九命和禁复活→复活→结附两层→永久身材/迅捷→随机两战斗牌。"""
+    _stackable_retained_invocation(db)
+    db.cards[10010151] = F.card(10010151, card_type="combat")
+    db.cards[10010152] = F.card(10010152, card_type="combat")
+    db.cards[10010153] = F.card(
+        10010153, token=True, playable_when_defeated=True,
+        steps=[
+            Step(op="detach_invocation", names=["九命"], target=T(kind="self")),
+            Step(op="remove_keyword", keyword="no_revive", all=True, target=T(kind="self")),
+            Step(op="revive", target=T(kind="self")),
+            Step(op="attach_invocation", name="九命", count=2, target=T(kind="self")),
+            Step(op="buff_power", amount=1, perm=True, target=T(kind="self")),
+            Step(op="buff_health", amount=1, perm=True, target=T(kind="self")),
+            Step(op="grant_keyword", keyword="haste", target=T(kind="self")),
+            Step(op="generate", card_type="combat", count=2),
+        ],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    cat = player.shikigami[0]
+    game.attach_invocation("九命", player=0, target=Ref(player=0, shikigami=0), count=5)
+    cat.perm_keywords.extend(["no_revive", "no_revive"])
+    cat.health = 0
+    game.check_defeated(Ref(player=0, shikigami=0))
+    player.orb = 9
+
+    F.play(game, 0, 10010153)
+
+    assert cat.in_play and game._can_revive(cat)
+    assert len(cat.invocations) == 2
+    assert (cat.perm_power, cat.perm_health) == (1, 1)
+    assert cat.one_shot_keywords.count("haste") == 1
+    generated = [c for c in player.hand if c.generated]
+    assert len(generated) == 2
+    assert all(db.cards[c.id].card_type == "combat" for c in generated)
+
+
+def test_response_revive_followup_attack_has_combat_immunity(db, make_game):
+    """报复响应被攻击后：若已气绝则复活并额外攻击，该攻击免疫反击伤害。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="combat", token=True, keywords=["trigger"],
+        response=F.block(when="on_before_assault", condition={"victim_shikigami": "self"}),
+        temp_grants=[F.block(
+            Step(op="revive", target=T(kind="self")),
+            Step(op="grant_immunity", scope="next_battle", target=T(kind="self")),
+            Step(op="launch_attack", target=T(kind="self")),
+            when="on_after_assault", condition={"battle_defeated": "self"},
+        )],
+    )
+    game = make_game()
+    player, enemy = game.state.players
+    player.orb = 9
+    enemy.orb = 9
+    enemy.shield = 0
+    enemy.shikigami[0].base_power = 10
+    enemy.shikigami[0].base_health = 20
+    enemy.shikigami[0].health = 20
+    player.combat_index = 0
+    F.give(game, 0, 10010151)
+
+    game.state.active = 1
+    enemy.assaults_left = 1
+    game.apply({"op": "assault", "index": 0})
+
+    cat = player.shikigami[0]
+    assert cat.in_play and cat.health == cat.max_health, (game.history, game.state.settle_log)
+    assert enemy.shikigami[0].health == 14  # 首次反击 3 + 追加攻击 3
+    assert enemy.quest_counts.get("attack", 0) == 1
+    assert player.quest_counts.get("attack", 0) == 1  # 追加攻击归属九命猫一方
+    assert 10010151 in [c.id for c in player.graveyard]
+
+
+def test_response_conditional_combat_power_not_repeated(db, make_game):
+    """响应插入战斗的条件战力只提取一次，且随战斗结束清理。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="combat", token=True, keywords=["trigger"],
+        response=F.block(when="on_before_assault", condition={"victim_shikigami": "self"}),
+        steps=[Step(op="buff_power", amount=2, target=T(kind="self"),
+                    condition={"shikigami_active": 100101})],
+    )
+    game = make_game()
+    player, enemy = game.state.players
+    player.orb = enemy.orb = 9
+    enemy.shield = 0
+    enemy.shikigami[0].base_power = 1
+    enemy.shikigami[0].base_health = 20
+    enemy.shikigami[0].health = 20
+    player.combat_index = 0
+    F.give(game, 0, 10010151)
+
+    game.state.active = 1
+    enemy.assaults_left = 1
+    game.apply({"op": "assault", "index": 0})
+
+    assert enemy.shikigami[0].health == 15  # 基础 3 + 条件战力 2，仅一段攻击
+    assert player.shikigami[0].temp_power == 0
+
+
+def _pre_battle_combat(db):
+    db.cards[10010151] = F.card(
+        10010151, card_type="combat", token=True, keywords=["hunt"],
+        target=T(kind="choose", pool="enemy_shikigami"),
+        steps=[
+            Step(op="buff_power", amount=2),
+            Step(op="pre_battle_attack", at="chosen", skip_if_target_defeated=True,
+                 continue_on_defeat=True),
+        ],
+    )
+
+
+def test_pre_battle_attack_does_not_inherit_card_power(db, make_game):
+    """前置额外攻击不吃战斗牌力量；攻击者未气绝时原战斗保留该力量。"""
+    _pre_battle_combat(db)
+    game = make_game()
+    player, enemy = game.state.players
+    player.orb = 9
+    defender = enemy.shikigami[1]
+    defender.level = 1
+    defender.base_power = 0
+    defender.base_health = 20
+    defender.health = 20
+    enemy.shikigami[0].base_power = 0
+
+    game.apply({"op": "play_card", "uid": F.give(game, 0, 10010151).uid,
+                "target": Ref(player=1, shikigami=1)})
+
+    assert defender.health == 12  # 前置 3 + 原战斗（3 + 2）
+    assert player.shikigami[0].temp_power == 0
+
+
+def test_pre_battle_attack_target_defeat_skips_original(db, make_game):
+    """前置攻击击杀原追猎目标后，不再执行原战斗并清理本牌力量。"""
+    _pre_battle_combat(db)
+    game = make_game()
+    player, enemy = game.state.players
+    player.orb = 9
+    defender = enemy.shikigami[1]
+    defender.level = 1
+    defender.base_power = 0
+    defender.health = 2
+    before = game.current.quest_counts.get("attack", 0)
+
+    game.apply({"op": "play_card", "uid": F.give(game, 0, 10010151).uid,
+                "target": Ref(player=1, shikigami=1)})
+
+    assert defender.defeated
+    assert game.current.quest_counts["attack"] == before + 1
+    assert player.shikigami[0].temp_power == 0
+
+
+def test_pre_battle_attacker_defeat_continues_original_without_card_power(db, make_game):
+    """前置攻击中即使复活过也算气绝过：原战斗继续，但不享本牌力量。"""
+    _pre_battle_combat(db)
+    db.shikigami[100101].ability = F.block(
+        Step(op="revive", target=T(kind="self")),
+        when="on_shikigami_defeated", trigger_when_defeated=True,
+    )
+    game = make_game()
+    player, enemy = game.state.players
+    player.orb = 9
+    defender = enemy.shikigami[1]
+    defender.level = 1
+    defender.base_power = 10
+    defender.base_health = 20
+    defender.health = 20
+
+    game.apply({"op": "play_card", "uid": F.give(game, 0, 10010151).uid,
+                "target": Ref(player=1, shikigami=1)})
+
+    assert player.shikigami[0].in_play
+    assert defender.health == 14  # 前置 3 + 原战斗 3；复活后不回补本牌 +2
+    assert player.shikigami[0].temp_power == 0
+
+
+def test_faction_play_count_before_effect_and_turn_reset(db, make_game):
+    """使用前第二张红莲牌（含自己的牌）触发临时增益，回合计数重置。"""
+    db.shikigami[100101].ability = F.block(
+        Step(op="buff_power", amount=1, target=T(kind="self")),
+        Step(op="buff_health", amount=1, target=T(kind="self")),
+        when="on_before_card_play",
+        condition={"player": "self", "card_faction": "红莲", "faction_use_count": 2},
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    player.shikigami[1].level = 1
+    fire = player.shikigami[0]
+    fire.level = 3
+
+    F.play(game, 0, 10010101)
+    assert (fire.temp_power, fire.temp_health) == (0, 0)
+    F.play(game, 0, 10010201)
+    assert (fire.temp_power, fire.temp_health) == (1, 1)
+    F.play(game, 0, 10010102)
+    assert (fire.temp_power, fire.temp_health) == (1, 1)
+    F.pass_turns(game, 2)
+    player.orb = 9
+    F.play(game, 0, 10010103)
+    assert (fire.temp_power, fire.temp_health) == (1, 1)
+
+
+def test_assault_boost_fast_condition_negative(db, make_game):
+    """没有力量、护甲或关键词出击加成时不获得瞬发。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="combat", token=True,
+        conditional_keywords=[{"keyword": "fast", "assault_boosts_nonzero": True}],
+        steps=[Step(op="consume_assault_boosts")],
+    )
+    game = make_game()
+    card = F.give(game, 0, 10010151)
+    assert not game._fast_applies(game.state.players[0], db.cards[card.id], card)
+
+
+def test_friendly_other_stat_aura_threshold_count_and_faction(db, make_game):
+    """同一动态光环支持力量阈值存在性与每个未气绝派系式神计数。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=3, form_health=10, token=True,
+        steps=[Step(op="stat_aura", kind="friendly_other_count", min_power=6,
+                    power=3, cap=1)],
+    )
+    db.cards[10010152] = F.card(
+        10010152, card_type="form", form_power=3, form_health=10, token=True,
+        steps=[Step(op="stat_aura", kind="friendly_other_count", faction="红莲",
+                    alive=True, power=1, health=1)],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    player.shikigami[1].level = 1
+    player.shikigami[2].level = 1
+    player.shikigami[2].faction = "红莲"
+    player.shikigami[2].defeated = True
+
+    F.play(game, 0, 10010151)
+    assert player.shikigami[0].eff_power == 3
+    player.shikigami[1].temp_power = 5
+    game._refresh_stat_auras()
+    assert player.shikigami[0].eff_power == 6
+
+    F.play(game, 0, 10010152)
+    game._refresh_stat_auras()
+    # 形态替换清除旧光环；新光环仅计存活的 1 号位。
+    assert player.shikigami[0].eff_power == 4
+    assert player.shikigami[0].max_health == 11
+
+
+def test_heal_overheal_converts_to_power_even_at_full_health(db, make_game):
+    """本步治疗过量转力量：满血时全额转化，普通治疗事件仍照常发出。"""
+    db.cards[10010151] = F.card(
+        10010151, token=True,
+        steps=[Step(op="heal", amount=2, overheal_power=1, target=T(kind="self"))],
+    )
+    game = make_game()
+    shiki = game.state.players[0].shikigami[0]
+
+    F.play(game, 0, 10010151)
+    assert shiki.health == shiki.max_health
+    assert shiki.temp_power == 2
+    assert "on_heal" in game.history
+
+
+def test_keyword_only_assault_boost_is_consumed(db, make_game):
+    """仅有关键词的出击加成也满足瞬发条件并被夜袭型效果消耗。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="combat", token=True,
+        conditional_keywords=[{"keyword": "fast", "assault_boosts_nonzero": True}],
+        steps=[Step(op="consume_assault_boosts")],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.ext["boost_keyword"] = "haste"
+    player.orb = 1
+    card = F.give(game, 0, 10010151)
+
+    game.apply({"op": "play_card", "uid": card.uid})
+    assert player.fast_used and player.orb == 1
+    assert "boost_keyword" not in player.ext
+
+
+def test_transformed_defeat_does_not_trigger_original_revive_but_retains_invocation(db, make_game):
+    """变形物气绝不触发原式神基础复活；还原后的原式神仍保留九命。"""
+    _stackable_retained_invocation(db)
+    db.shikigami[10010199] = F.shiki(10010199, kind="transform", power=1, health=1)
+    db.shikigami[100101].ability = F.block(
+        Step(op="revive", target=T(kind="self")),
+        Step(op="attach_invocation", name="九命", target=T(kind="self")),
+        when="on_shikigami_defeated", trigger_when_defeated=True,
+        condition={"transformed_not": True},
+    )
+    game = make_game()
+    player = game.state.players[0]
+    game.attach_invocation("九命", player=0, target=Ref(player=0, shikigami=0), count=2)
+    game._transform_shikigami(player, 0, 10010199)
+    player.shikigami[0].health = 0
+
+    game.check_defeated(Ref(player=0, shikigami=0))
+    game._drain_queue()
+
+    original = player.shikigami[0]
+    assert original.id == 100101 and original.defeated
+    assert len(original.invocations) == 2
+
+
+def test_conditional_mod_exclusive_tier_refreshes_between_generate_and_play(db, make_game):
+    """怒目档位在生成点获得低档后，达到阈值的使用点应替换为高档而非累加。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=3, form_health=20, token=True,
+        conditional_mods=[
+            {"damage_taken_game_le": 19, "exclusive_group": "damage_tier",
+             "mods": {"enhance": 2}},
+            {"damage_taken_game_ge": 20, "exclusive_group": "damage_tier",
+             "mods": {"enhance": 6}},
+        ],
+    )
+    db.cards[10010251] = F.card(
+        10010251, shikigami=100102, token=True,
+        steps=[Step(op="generate", card_id=10010151)],
+    )
+
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    player.shikigami[1].level = 1
+    monk = player.shikigami[0]
+    monk.base_health = 40
+    monk.health = 40
+    F.play(game, 0, 10010251)
+    generated = next(c for c in player.hand if c.generated)
+    assert generated.mods["enhance"] == 2
+    game.deal_to_shikigami(Ref(player=0, shikigami=0), 20, None)
+
+    game.apply({"op": "play_card", "uid": generated.uid})
+    assert monk.form is generated
+    assert generated.mods["enhance"] == 6
+
+    low = make_game(seed=2)
+    low_player = low.state.players[0]
+    low_player.orb = 9
+    low_player.shikigami[1].level = 1
+    F.play(low, 0, 10010251)
+    low_card = next(c for c in low_player.hand if c.generated)
+    low.apply({"op": "play_card", "uid": low_card.uid})
+    assert low_card.mods["enhance"] == 2
+
+
+def test_invocation_threshold_also_exiles_current_form_after_form_leave(db, make_game):
+    """五层时结附中的专属形态也移除，随后形态离场不会把它重新留在墓地。"""
+    _stackable_retained_invocation(db, threshold=True)
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=2, form_health=10, token=True)
+    game = make_game()
+    player = game.state.players[0]
+    F.play(game, 0, 10010151)
+    form = player.shikigami[0].form
+
+    game.attach_invocation("九命", player=0, target=Ref(player=0, shikigami=0), count=5)
+    game._drain_queue()
+
+    assert player.shikigami[0].defeated
+    assert form in player.zones["exiled"]
+    assert form not in player.graveyard
+    remaining = [(zone, c.id) for zone, cards in player.zones.items() if zone != "exiled"
+                 for c in cards if game._card_belongs_to(db.cards[c.id], 100101)
+                 and c.id != 10010107]
+    assert not remaining, remaining
+
+
+def test_invocation_count_reduction_uses_owner_card_protection(db, make_game):
+    """其他式神效果驱动的减量会被拒绝；所属式神自身效果可正常减少九命。"""
+    _stackable_retained_invocation(db)
+    for owner in (100101, 100102):
+        db.cards[owner * 100 + 51] = F.card(
+            owner * 100 + 51, shikigami=owner, token=True,
+            target=T(kind="choose", pool="friendly_shikigami"),
+            steps=[Step(op="inv_count_mod", name="九命", add=-1)],
+        )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    player.shikigami[1].level = 1
+    cat = Ref(player=0, shikigami=0)
+    game.attach_invocation("九命", player=0, target=cat, count=2)
+
+    F.play(game, 0, 10010251, target=cat)
+    assert len(player.shikigami[0].invocations) == 2
+    assert not any("灵咒【九命】数量" in line for line in game.state.log)
+    F.play(game, 0, 10010151, target=cat)
+    assert len(player.shikigami[0].invocations) == 1
+
+
+def test_form_snapshot_replaces_previous_use_on_same_instance(db, make_game):
+    """同一形态实例回手再用时覆盖旧实时快照，持久增强不重复也不被覆盖。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=2, form_health=5, token=True,
+        steps=[Step(op="snapshot_form",
+                    power={"faction_stats": {"faction": "红莲", "scope": "friendly_others",
+                                             "value": "power"}},
+                    health={"faction_stats": {"faction": "红莲", "scope": "friendly_others",
+                                              "value": "health"}},
+                    faction="红莲", copy_keywords=["critical"])],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    player.shikigami[1].level = 1
+    player.shikigami[1].keywords.append("critical")
+    player.card_mods[10010151] = {"form_power_delta": 2}
+
+    F.play(game, 0, 10010151)
+    shiki = player.shikigami[0]
+    card = shiki.form
+    assert (shiki.base_power, shiki.base_health) == (5, 11), card.mods  # 2 + 持久2 + 快照1
+    assert "critical" in shiki.keywords
+
+    game._destroy_form(player, 0, "测试回手")
+    game.move_card(player, card, "hand")
+    player.shikigami[1].temp_power = 2
+    player.shikigami[1].keywords.remove("critical")
+    game.apply({"op": "play_card", "uid": card.uid})
+
+    assert shiki.form is card
+    assert (shiki.base_power, shiki.base_health) == (7, 11)  # 本次快照 3，而非旧1+新3
+    assert "critical" not in shiki.keywords
+    assert card.mods["form_power_delta"] == 5  # 持久2 + 当前快照3
+
+
+def test_basic_boost_shield_supports_dynamic_faction_count(db, make_game):
+    """义盟型鼓舞护甲支持派系数量×2；力量与固定数值路径保持原接口。"""
+    db.cards[10010151] = F.card(
+        10010151, token=True,
+        steps=[Step(op="basic_boost", power=1, shield={
+            "faction_stats": {"faction": "红莲", "scope": "friendly_others",
+                              "value": "count"},
+            "per": 2,
+        })],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    player.shikigami[1].level = 1
+    player.shikigami[2].level = 1
+    player.shikigami[2].faction = "红莲"
+
+    F.play(game, 0, 10010151)
+    assert player.assault_boosts[-1]["power"] == 1
+    assert player.assault_boosts[-1]["shield"] == 4
+
+
+def test_field_pick_timeout_uses_choice_answer(db):
+    """联机超时对当前幻境选择使用 choice，而非把复合选项误作 uid。"""
+    from server.room import Room
+    room = Room("TEST", db, rng=random.Random(1))
+    pending = {"kind": "field_pick", "player": 0, "options": ["0:10", "1:11"]}
+
+    cmd, _notice = room._timeout_choice_command(pending)
+    assert cmd["op"] == "choose" and cmd["player"] == 0
+    assert cmd["choice"] in pending["options"]
+    assert "uid" not in cmd
+
+
+def test_enraged_clears_when_initiative_kill_ends_battle_early(db, make_game):
+    """先攻致死且无贯通会提前终止战斗，仍属于攻击后并清除全部激怒。"""
+    game = make_game()
+    player, enemy = game.state.players
+    attacker = player.shikigami[0]
+    attacker.keywords.extend(["initiative", "enraged", "enraged"])
+    attacker.perm_keywords.append("enraged")
+    defender = enemy.shikigami[0]
+    defender.health = 1
+    enemy.combat_index = 0
+
+    game.apply({"op": "assault", "index": 0})
+    assert defender.defeated
+    assert not game._has_keyword(attacker, "enraged")
+
+
+def test_cancelled_attack_does_not_clear_enraged(db, make_game):
+    """攻击在宣言阶段被取消时不进入攻击后，激怒保留。"""
+    db.cards[10010251] = F.card(
+        10010251, shikigami=100102, token=True, keywords=["trigger"],
+        response=F.block(Step(op="cancel_attack"), when="on_before_assault"),
+    )
+    game = make_game()
+    player, enemy = game.state.players
+    player.shikigami[0].keywords.append("enraged")
+    enemy.shikigami[1].level = 1
+    enemy.orb = 9
+    F.give(game, 1, 10010251)
+
+    game.apply({"op": "assault", "index": 0})
+    assert game._has_keyword(player.shikigami[0], "enraged")
+
+
+def test_field_choice_excludes_enemy_veil_by_candidate_owner(db, make_game):
+    """双方幻境取对象选择按候选所属方过滤敌方帷幕，而非只看 side 参数。"""
+    db.cards[10010151] = F.card(
+        10010151, token=True,
+        steps=[Step(op="field_op", side="any", pick="choose", action="intensity", amount=3)],
+    )
+    db.cards[10010152] = F.card(10010152, card_type="field", intensity=2, token=True)
+    game = make_game()
+    for pi in (0, 1):
+        card = F.CardInstance(uid=game.state.next_uid, id=10010152)
+        game.state.next_uid += 1
+        game._summon_field(pi, card, db.cards[card.id], None, "测试")
+    game.state.players[1].fields[0].keywords.append("veil")
+
+    F.play(game, 0, 10010151)
+    pending = game.state.pending_choice
+    assert pending is not None
+    assert len(pending["options"]) == 1
+    assert pending["options"][0].startswith("0:")

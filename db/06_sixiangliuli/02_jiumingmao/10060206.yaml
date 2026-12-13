@@ -1,0 +1,17 @@
+id: 10060206
+name: 猫乱步
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: combat
+      rarity: SR
+      level: 2
+      keywords: [hunt]
+      target: {kind: choose, pool: enemy_shikigami}
+      effects:
+        steps:
+          - {op: buff_power, amount: 2, target: {kind: self}}
+          - {op: pre_battle_attack, at: chosen, skip_if_target_defeated: true,
+             continue_on_defeat: true}
+      text: "[追猎]。攻击两次。（此效果不因九命猫气绝而中断。）"

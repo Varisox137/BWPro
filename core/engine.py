@@ -355,6 +355,11 @@ class Game:
                 return
 
     @staticmethod
+    def _remove_keyword_all(s: ShikigamiState, keyword: str) -> None:
+        for values in (s.one_shot_keywords, s.keywords, s.perm_keywords):
+            values[:] = [value for value in values if value != keyword]
+
+    @staticmethod
     def _record_max_power(s: ShikigamiState) -> None:
         """力量历史峰值记账：ext["max_power"] = 本局最高力量（基础+永久+临时，不含战力；
         只增不减，跨气绝保留不重置——断臂"本局最高力量-当前力量"用）。"""
@@ -490,6 +495,19 @@ class Game:
                             if any(e["name"] == aura.get("name") for e in c.invocations))
                     src.ext["dyn_power"] += n
                     src.ext["dyn_health"] += n
+                elif kind == "friendly_other_count":
+                    candidates = [x for x in pl.shikigami if x is not src and not x.despawned
+                                  and x.level >= 1
+                                  and (not aura.get("alive") or x.in_play)
+                                  and (aura.get("faction") is None
+                                       or x.faction == aura.get("faction"))
+                                  and (aura.get("min_power") is None
+                                       or x.eff_power >= int(aura["min_power"]))]
+                    count = len(candidates)
+                    if aura.get("cap") is not None:
+                        count = min(count, int(aura["cap"]))
+                    src.ext["dyn_power"] += count * int(aura.get("power", 0))
+                    src.ext["dyn_health"] += count * int(aura.get("health", 0))
                 elif kind == "friendly_invocation":
                     # 薰形态系列（鸮之利爪/警惕/庇佑）：己方在场且结附指定灵咒
                     # （aura["name"]，不限结附来源）的式神 +power/+health（读取时求值；
@@ -658,6 +676,12 @@ class Game:
         未使用时视为同时属于两位所属式神（shikigami2 同判）。"""
         return cdef.shikigami == sid or (cdef.shikigami2 is not None
                                          and cdef.shikigami2 == sid)
+
+    def _card_faction(self, p: PlayerState, cdef: CardDef) -> str | None:
+        if cdef.shikigami is None:
+            return None
+        si = self._find_card_owner(p, cdef.shikigami, cdef.id)
+        return p.shikigami[si].faction if si is not None else None
 
     @staticmethod
     def _card_owner_sid(s: "ShikigamiState") -> int:
@@ -903,6 +927,10 @@ class Game:
             if si is None:
                 continue
             st = p.shikigami[si]
+            if ck.get("assault_boosts_nonzero") and not (
+                    any(int(b.get("power", 0)) > 0 or int(b.get("shield", 0)) > 0
+                        for b in p.assault_boosts) or p.ext.get("boost_keyword")):
+                continue
             if ck.get("player_ext") is not None and not p.ext.get(ck["player_ext"]):
                 continue
             if ck.get("level_ge") is not None and st.level < int(ck["level_ge"]):
@@ -977,6 +1005,30 @@ class Game:
             kws -= set(cdef.alt_remove_keywords)  # "变为"后失去关键字（如瞬发）
         return kws
 
+    @staticmethod
+    def _apply_conditional_values(card: CardInstance, values: dict) -> None:
+        for key, value in values.items():
+            if key == "keywords_add":
+                card.mods[key] = sorted(set(card.mods.get(key, [])) | set(value))
+            elif isinstance(value, int) and not isinstance(value, bool):
+                card.mods[key] = int(card.mods.get(key, 0)) + value
+            else:
+                card.mods[key] = value
+
+    @staticmethod
+    def _remove_conditional_values(card: CardInstance, values: dict) -> None:
+        for key, value in values.items():
+            if key == "keywords_add":
+                remaining = list(card.mods.get(key, []))
+                for keyword in value:
+                    if keyword in remaining:
+                        remaining.remove(keyword)
+                card.mods[key] = remaining
+            elif isinstance(value, int) and not isinstance(value, bool):
+                card.mods[key] = int(card.mods.get(key, 0)) - value
+            else:
+                card.mods.pop(key, None)
+
     def _materialize(self, p: PlayerState, card: CardInstance, cdef: CardDef) -> CardDef:
         """持久修饰快照（docs/enhance-design.md 即时装配模型）：打出付费后/效果结算前，
         以及生成类卡牌置入手牌时（生成点统一处理——万象之书/虹彩/森佑灵引等置入手牌
@@ -995,24 +1047,39 @@ class Game:
         if transformed is not None:
             card.id = int(transformed)
             cdef = self.db.cards[card.id]
-        # 条件实例修饰（CardDef.conditional_mods）：各命中条目累加数值、合并关键字；
-        # 同一实例重复装配不重复累计，未命中的条目可在之后装配点补入。
+        # 普通条件修饰仍只装配一次；exclusive_group 在每次装配点重选一档并替换旧值。
+        pi = self.state.players.index(p)
+        owner = self._find_card_owner(p, cdef.shikigami, cdef.id) \
+            if cdef.shikigami is not None else None
+        holder = Ref(player=pi, shikigami=owner) if owner is not None else None
+
+        def matched(cm: dict) -> bool:
+            cond = {k: v for k, v in cm.items() if k not in ("mods", "exclusive_group")}
+            return not cond or targets.match_condition(self, cond, {}, pi, holder=holder)
+
         applied = card.mods.setdefault("_conditional_mat", [])
+        exclusive: dict[str, list[tuple[int, dict]]] = {}
         for index, cm in enumerate(cdef.conditional_mods):
-            if index in applied:
+            group = cm.get("exclusive_group")
+            if group is not None:
+                exclusive.setdefault(str(group), []).append((index, cm))
+            elif index not in applied and matched(cm):
+                self._apply_conditional_values(card, cm.get("mods") or {})
+                applied.append(index)
+        groups = card.mods.setdefault("_conditional_exclusive", {})
+        for group, entries in exclusive.items():
+            selected = next(((index, cm) for index, cm in entries if matched(cm)), None)
+            previous = groups.get(group)
+            if previous is not None and selected is not None \
+                    and previous.get("index") == selected[0]:
                 continue
-            cond = {k: v for k, v in cm.items() if k != "mods"}
-            if cond and not targets.match_condition(
-                    self, cond, {}, self.state.players.index(p)):
-                continue
-            for k, v in (cm.get("mods") or {}).items():
-                if k == "keywords_add":
-                    card.mods[k] = sorted(set(card.mods.get(k, [])) | set(v))
-                elif isinstance(v, int) and not isinstance(v, bool):
-                    card.mods[k] = int(card.mods.get(k, 0)) + v
-                else:
-                    card.mods[k] = v
-            applied.append(index)
+            if previous is not None:
+                self._remove_conditional_values(card, previous.get("mods") or {})
+                groups.pop(group, None)
+            if selected is not None:
+                values = selected[1].get("mods") or {}
+                self._apply_conditional_values(card, values)
+                groups[group] = {"index": selected[0], "mods": values}
         # 击杀账本快照（禁锢之刀"每消灭过一个…"）：打出装配点把当前账本计数写入实例，
         # 本次结算读快照（_step_amount 的 kill_count 分支）；先于持久 store 早退判定
         specs: list[str] = []  # 已快照的 spec 键（去重）
@@ -1199,6 +1266,25 @@ class Game:
                     "card_use_game", {}).get(use_key, 0)))
             if raw.get("energy_of") in ("self", "source") and s is not None:
                 dyn += s.energy
+            if raw.get("faction_stats") and game is not None and controller is not None:
+                spec = raw["faction_stats"] or {}
+                holders = [x for x in game.state.players[controller].shikigami
+                           if not x.despawned and x.level >= 1
+                           and x.faction == spec.get("faction")
+                           and (spec.get("scope") != "friendly_others" or x is not s)]
+                if spec.get("alive"):
+                    holders = [x for x in holders if x.in_play]
+                elif not spec.get("include_defeated"):
+                    holders = [x for x in holders if not x.defeated]
+                value = spec.get("value", "count")
+                if value == "count":
+                    dyn += len(holders)
+                elif value == "power":
+                    dyn += sum(x.eff_power for x in holders)
+                elif value == "health":
+                    dyn += sum(x.health for x in holders)
+                else:
+                    raise ValueError(f"未知 faction_stats.value: {value}")
             if raw.get("enemy_stunned_count") and game is not None and controller is not None:
                 # 场上眩晕的敌方角色数（霜天之织[增强]"每有一个便+1力量"；活局面量，
                 # 眩晕解除即减——统一读取点 engine._enemy_stunned_count）
@@ -1444,6 +1530,9 @@ class Game:
             return
         if pending.get("kind") == "effect_pick":
             self._cmd_effect_pick_choose(cmd, pending)
+            return
+        if pending.get("kind") == "field_pick":
+            self._cmd_field_pick_choose(cmd, pending)
             return
         if pending.get("kind") == "hand_deck_pick":
             self._cmd_hand_deck_pick_choose(cmd, pending)
@@ -1727,6 +1816,40 @@ class Game:
         self.state.pending_choice = None
         block = EffectBlock(steps=[Step.model_validate(st) for st in selected.get("steps", [])])
         self._resolve_block(block, ExecContext(controller=pi))
+        self._resume_suspended()
+
+    def _open_field_pick(self, ctx: ExecContext, candidates: list, *, action: str,
+                         amount: int = 0, keyword: str | None = None) -> None:
+        self.state.pending_choice = {
+            "kind": "field_pick", "player": ctx.controller,
+            "options": [f"{pi}:{ph.card.uid}" for pi, _idx, ph in candidates],
+            "previews": [{"choice": f"{pi}:{ph.card.uid}", "card_id": ph.card.id,
+                          "player": pi, "intensity": ph.intensity}
+                         for pi, _idx, ph in candidates],
+            "action": action, "amount": int(amount), "keyword": keyword,
+            "source": ([ctx.source.player, ctx.source.shikigami]
+                       if ctx.source is not None else None),
+        }
+
+    def _cmd_field_pick_choose(self, cmd: dict, pending: dict) -> None:
+        pi = cmd.get("player", self.state.active)
+        if pi != pending["player"]:
+            raise IllegalAction("不是你的选择（等待来源玩家作答）")
+        choice = cmd.get("choice")
+        if choice not in pending["options"]:
+            raise IllegalAction("不在当前幻境候选之列")
+        owner, uid = choice.split(":", 1)
+        ph = next((f for f in self.state.players[int(owner)].fields
+                   if f.card.uid == int(uid)), None)
+        if ph is None:
+            raise IllegalAction("该幻境已离场")
+        source = pending.get("source")
+        ctx = ExecContext(controller=pi, source=Ref(player=source[0], shikigami=source[1])
+                          if source is not None else None)
+        actions.apply_field_operation(
+            self, ctx, int(owner), ph, action=pending["action"],
+            amount=pending.get("amount", 0), keyword=pending.get("keyword"))
+        self.state.pending_choice = None
         self._resume_suspended()
 
     def _cmd_hand_deck_pick_choose(self, cmd: dict, pending: dict) -> None:
@@ -2715,7 +2838,8 @@ class Game:
                 return False
             condition = {key: value for key, value in condition.items()
                          if key != "quest_count_ge"}
-        return self._match(condition, {}, self.state.players.index(p))
+        return self._match(condition, {"card": card, "card_id": cdef.id},
+                           self.state.players.index(p))
 
     def _merge_damage_steps(self, card: CardInstance,
                             base_steps: list[Step], extra_steps: list[Step]) -> list[Step]:
@@ -2802,6 +2926,10 @@ class Game:
         未被无效化时 +1（被魔音扰心无效化的使用不计，"使用→无效化 = 记 0"）。
         """
         marker = {"nullified": False}
+        pl = self.state.players[player]
+        card_faction = self._card_faction(pl, cdef)
+        faction_use_count = (int(pl.ext.get("faction_card_use_turn", {}).get(card_faction, 0)) + 1
+                             if card_faction is not None else 0)
         prev = self._active_play_marker
         self._active_play_marker = marker
         self._emit_card_animation(player, card.uid, cdef)
@@ -2812,12 +2940,15 @@ class Game:
                           nullified=marker)
             self.emit("on_before_card_play", player=player, uid=card.uid, card=card,
                       card_type=card_type, shikigami=cdef.shikigami,
+                      card_faction=card_faction, faction_use_count=faction_use_count,
                       nullified=marker,
                       already_nullified=marker["nullified"], play_from=play_from)
         finally:
             self._active_play_marker = prev
         if not marker["nullified"]:
-            pl = self.state.players[player]
+            if card_faction is not None:
+                ledger = pl.ext.setdefault("faction_card_use_turn", {})
+                ledger[card_faction] = faction_use_count
             keys = [f"id:{cdef.id}"] + [f"tag:{tag}" for tag in cdef.tags]
             ledger = pl.ext.setdefault("card_use_game", {})
             card.mods["_game_use_prior"] = {key: int(ledger.get(key, 0)) for key in keys}
@@ -2880,6 +3011,7 @@ class Game:
             self._quest_tick(player, "quest_used", shareable=False)
         self.emit("on_card_played", player=player, uid=uid, card_type=cdef.card_type,
                   subtype=cdef.subtype, shikigami=cdef.shikigami, card_id=cdef.id,
+                  card_faction=self._card_faction(self.state.players[player], cdef),
                   pre_play_form=pre_play_form,
                   golden_feather=("golden_feather" in cdef.tags),
                   play_from=play_from, play_method=play_method, triggered=triggered,
@@ -2998,7 +3130,12 @@ class Game:
             if step.target is not None and step.target.kind != "self":
                 continue
             if step.condition:
-                continue  # 羁绊等条件加成不是基础角标，满足条件时按普通效果步结算
+                if p is None or s is None:
+                    continue
+                si = next(i for i, current in enumerate(p.shikigami) if current is s)
+                if not self._match(step.condition, {}, controller,
+                                   holder=Ref(player=controller, shikigami=si)):
+                    continue  # 使用点不满足条件的战力不提取，也不进入普通效果步
             if step.op == "buff_power" and (step.model_extra or {}).get("perm"):
                 continue  # 永久力量增益（怪力）是常规效果步，非本次战斗战力
             if (step.model_extra or {}).get("no_extract"):
@@ -3113,6 +3250,7 @@ class Game:
         reuse_defeat = not from_reuse and any(
             st.op == "reuse_card" and (st.model_extra or {}).get("on_defeat")
             for st in block.steps)
+        pre_attacks = [st for st in block.steps if st.op == "pre_battle_attack"]
         battle_grants = tuple(
             grant for grant in cdef.temp_grants
             if not (from_reuse and any(st.op == "reuse_card" for st in grant.steps)))
@@ -3147,11 +3285,35 @@ class Game:
                 s.combat_power = 0
                 self._visual_stat(atk_ref)
                 return
+            survived_pre = True
+            for pre in pre_attacks:
+                extra = pre.model_extra or {}
+                pre_target = chosen[0] if extra.get("at", "chosen") == "chosen" and chosen else None
+                if pre_target is None:
+                    continue
+                # 前置攻击是独立普通攻击：临时卸下本牌战力与战斗牌关键字。
+                if power:
+                    s.temp_power -= power
+                survived_pre = self._resolve_combat(
+                    atk_ref, s, target=pre_target, origin="effect")
+                if survived_pre and power:
+                    s.temp_power += power
+                    self._visual_stat(atk_ref)
+                if extra.get("skip_if_target_defeated", True) and pre_target.shikigami is not None:
+                    target_state = self.state.players[pre_target.player].shikigami[pre_target.shikigami]
+                    if target_state.defeated or target_state.despawned:
+                        if survived_pre and power:
+                            s.temp_power -= power
+                            self._visual_stat(atk_ref)
+                        return
+                if not survived_pre and not extra.get("continue_on_defeat", True):
+                    return
             self._resolve_combat(atk_ref, s, grant_keywords=grants, immunities=imms,
                                  temp_grants=battle_grants, convert=convert,
                                  counter_piercing=counter_piercing,
                                  target=hunt_target, origin="card", strikes=strikes,
-                                 card_power=power, remove_keywords=tuple(removed_keywords),
+                                 card_power=power if survived_pre else 0,
+                                 remove_keywords=tuple(removed_keywords),
                                  reuse_on_defeat=card if reuse_defeat else None,
                                  card=card)
             s.combat_power = 0
@@ -3165,12 +3327,11 @@ class Game:
         for st in block.steps:
             if (st.op in ("buff_power", "gain_shield")
                     and (st.target is None or st.target.kind == "self")
-                    and not st.condition
                     and not (st.model_extra or {}).get("no_extract")
                     and not (st.op == "buff_power" and (st.model_extra or {}).get("perm"))):
                 continue  # 战力/护甲已提取（永久力量增益与 no_extract 标记步属常规效果步，不提取）
             if st.op in ("grant_keyword", "battle_immunity", "convert_damage",
-                         "counter_piercing", "attack_buff", "multi_strike"):
+                         "counter_piercing", "attack_buff", "multi_strike", "pre_battle_attack"):
                 continue  # 战斗流程专用步：已提取绑定战斗上下文 / 既有挂账路径
             if st.op == "reuse_card" and (st.model_extra or {}).get("on_defeat"):
                 continue
@@ -3216,7 +3377,6 @@ class Game:
         for step in block.steps:
             if (step.op in ("buff_power", "gain_shield")
                     and (step.target is None or step.target.kind == "self")
-                    and not step.condition
                     and not (step.model_extra or {}).get("no_extract")
                     and not (step.op == "buff_power" and (step.model_extra or {}).get("perm"))):
                 continue  # 战力/护甲已提取，不重复执行（永久力量增益与 no_extract 标记步照常执行）
@@ -3560,13 +3720,27 @@ class Game:
                             self._log(f"【{self.db.cards[c.id].name}】上结附的灵咒"
                                       f"【{idef.name}】移除（唯一）")
 
+    def _invocation_removal_allowed(self, s: ShikigamiState, entry: dict,
+                                    ctx: ExecContext | None) -> bool:
+        idef = self.db.invocations.get(entry["name"])
+        if idef is None or idef.removal_protection != "owner_cards":
+            return True
+        if ctx is None or ctx.card is None:
+            return False
+        owner = self._card_owner_sid(s)
+        return self._card_belongs_to(self.db.cards[ctx.card.id], owner)
+
     def _remove_invocation(self, s: ShikigamiState, entry: dict, *, reason: str,
-                           ref: Ref | None = None) -> None:
+                           ref: Ref | None = None, ctx: ExecContext | None = None) -> None:
         """移除式神身上的灵咒条目：身材增减益为类光环层（条目移除即失效，
         无双重扣减）；上限降低时钳当前生命（同 buff_health/dyn 通道口径，
         不触发事件）。能力类随条目移除失效；结附授予的关键字按实例撤销、
         灵咒眩晕条目（kind="invocation"）随之解除；灵咒倒计时块仍注册在式神上时
         一并清除。"""
+        if reason in ("效果移除", "数量减少") \
+                and not self._invocation_removal_allowed(s, entry, ctx):
+            self._log(f"{self.db.shikigami[s.id].name} 的灵咒【{entry['name']}】不能被该效果移除")
+            return
         s.invocations.remove(entry)
         for kw, cls in entry.get("keywords") or []:
             self._remove_keyword(s, kw, cls)
@@ -3608,9 +3782,11 @@ class Game:
                     e[mod_key] = base * mult + add - base
 
     def _detach_invocations(self, s: ShikigamiState, *, reason: str) -> None:
-        """气绝/离场时移除该式神全部灵咒（身材增减益为光环层随之失效；
-        能力类随列表清空而失效）。"""
+        """离场时移除全部灵咒；气绝时保留定义了 retain_on_defeat 的条目。"""
         for e in list(s.invocations):
+            idef = self.db.invocations.get(e["name"])
+            if reason == "气绝" and idef is not None and idef.retain_on_defeat:
+                continue
             self._remove_invocation(s, e, reason=reason)
 
     def _enter_hand(self, p: PlayerState, card: CardInstance) -> None:
@@ -3830,7 +4006,7 @@ class Game:
                         card_power: int = 0,
                         remove_keywords: tuple[str, ...] = (),
                         reuse_on_defeat: CardInstance | None = None,
-                        card: CardInstance | None = None) -> None:
+                        card: CardInstance | None = None) -> bool:
         """通用战斗流程（docs/rules.md 第四章）。复用于出击指令与战斗牌。
 
         战斗上下文：压栈新 battle id。grant_keywords 为战斗牌等授予攻击者的关键字实例
@@ -3981,6 +4157,7 @@ class Game:
                                                                  atk_ref.shikigami])]
         if bid not in self._battle_after_assault_pending:
             self._resolve_followup_attacks(bid)
+        return not defeated_during
 
     def _resolve_followup_attacks(self, bid: int) -> None:
         """战斗结束后的追加攻击（地狱之手类）：对生命最低的敌方式神（平手随机）发起
@@ -4070,8 +4247,7 @@ class Game:
         piercing = self._has_keyword(attacker, "piercing")
         combo = self._has_keyword(attacker, "combo")
         initiative = self._has_keyword(attacker, "initiative")
-        # ---- 战斗准备前：移除攻击者的激怒（穿刺已移至伤害事件"造成伤害前"批次）----
-        self._remove_keyword(attacker, "enraged")
+        # ---- 战斗准备前（穿刺已移至伤害事件"造成伤害前"批次）----
         self._drain_queue()
         # ---- 战斗准备前（英雄无畏持续眩晕解除挂点：攻击者作为事件主体）----
         self.emit("on_before_battle_prep", attacker=atk_ref, origin=origin,
@@ -4258,6 +4434,7 @@ class Game:
                         vic_idx = None
                     elif not combo:
                         self._log("被攻击方气绝，战斗终止")
+                        self._clear_enraged_after_attack(attacker)
                         return
                 if attacker.despawned or (attacker.defeated and not self._defeated_actionable(attacker)):
                     self._log("攻击方在先攻阶段气绝/离场，战斗终止")
@@ -4311,6 +4488,7 @@ class Game:
                 lambda: self._finish_interrupted_assault(atk_ref, bid, completed))
             return completed
         self.emit("on_after_assault", attacker=atk_ref, battle=bid)
+        self._clear_enraged_after_attack(attacker)  # 激怒在攻击后清除全部实例
         # ---- 战斗结束后：蚀刃毒羽"攻击时"登记的一次性破甲回赋（维护者答复(2)）----
         for echo_ref, echo_amount, echo_src in self._battle_echo.pop(self._battle_stack[-1], []):
             self._change_shield(echo_ref, echo_amount, "蚀刃毒羽", kind="fragile",
@@ -4318,9 +4496,14 @@ class Game:
         # 攻击替换（烬染不夜）视为本次攻击未正常完成：不发 on_battle_end（裁决(10)）
         return completed
 
+    def _clear_enraged_after_attack(self, attacker: ShikigamiState) -> None:
+        self._remove_keyword_all(attacker, "enraged")
+
     def _finish_interrupted_assault(self, atk_ref: Ref, bid: int, completed: bool) -> None:
         """伤害后交互作答完成：按序补发攻击后与战斗结束，再结算追加战斗。"""
+        attacker = self.state.players[atk_ref.player].shikigami[atk_ref.shikigami]
         self.emit("on_after_assault", attacker=atk_ref, battle=bid)
+        self._clear_enraged_after_attack(attacker)  # 激怒在攻击后清除全部实例
         self._battle_after_assault_pending.discard(bid)
         if completed:
             self.emit("on_battle_end", attacker=atk_ref, battle=bid)
@@ -4346,6 +4529,26 @@ class Game:
     def invocation_assault_option(self, pi: int) -> str | None:
         found = self._invocation_assault_entry(pi)
         return found[0] if found is not None else None
+
+    def _enraged_can_assault(self, pi: int, index: int) -> bool:
+        p = self.state.players[pi]
+        s = p.shikigami[index]
+        if not s.in_play or s.stuns or p.is_stunned \
+                or getattr(self.db.shikigami[s.id], "no_attack", False):
+            return False
+        if p.combat_index != index and not self._has_keyword(s, "remote") \
+                and self._combat_zone_locked(pi):
+            return False
+        if self._invocation_assault_entry(pi) is not None:
+            return True
+        ea = p.ext.get("energy_assault")
+        if p.assaults_left < 1 and not (
+                ea and ea.get("holder") == [pi, index]
+                and self._can_pay_energy(p, index, int(ea.get("cost", 3)))):
+            return False
+        if self._has_haste(s):
+            return True
+        return p.orb >= (2 if self._has_keyword(s, "extra_orb_cost") else 1)
 
     def assault_error(self, pi: int, index: int, *, check_orb: bool = True,
                       use_invocation: str | None = None) -> str | None:
@@ -4376,10 +4579,9 @@ class Game:
             and self._can_pay_energy(p, index, int(ea.get("cost", 3))))
         if p.assaults_left < 1 and not energy_assault and invocation_assault is None:
             return "本回合已没有出击次数"
-        # 激怒：己方存在"被激怒且满足出击合法性（在场 + 有出击次数）"的式神时，
-        # 其他无激怒的式神不能出击（简化：不查鬼火/眩晕，rules.md ch4/11）
+        # 激怒：仅当另一激怒者当前确实能常规出击时才限制其他式神。
         if not self._has_keyword(s, "enraged") and any(
-                self._has_keyword(o, "enraged") and o.in_play
+                self._has_keyword(o, "enraged") and self._enraged_can_assault(pi, j)
                 for j, o in enumerate(p.shikigami) if j != index):
             return "激怒：被激怒的式神可以出击时，其他式神不能出击"
         # 尘缚之阵锁定：准备区式神不能发起不具有远程的战斗
@@ -4797,6 +4999,8 @@ class Game:
         if d.kind != "transform":
             raise ValueError(f"棺材实体 {into} 须登记为 kind=transform（占位实体）")
         s = p.shikigami[i]
+        if not self._can_revive(s):
+            return
         if not s.defeated or s.despawned or s.level < 1 or s.kind == "summon":
             raise ValueError("to_coffin 的目标须为已气绝的非召唤物式神")
         owner_id = s.ext.get("replace_owner", s.id)  # 连续替换仍指向最初的原式神
@@ -4940,13 +5144,16 @@ class Game:
         if card.mods.get("revive_on_play") and s.defeated:
             self._revive(p, self.state.players.index(p), si)
         self._remove_from_zone(p, card)
+        ctx = ExecContext(
+            controller=controller, source=Ref(player=controller, shikigami=si),
+            card=card, chosen=chosen, event={"pre_play_form": pre_play_form})
+        for step in cdef.effects.steps:
+            if step.op == "snapshot_form":
+                self._run_step(step, ctx)
         self._attach_form(p, si, card, cdef)
         if cdef.effects.steps and cdef.effects.when == "on_play":
-            self._resolve_block(cdef.effects, ExecContext(
-                controller=controller,
-                source=Ref(player=controller, shikigami=si),
-                card=card, chosen=chosen,
-                event={"pre_play_form": pre_play_form}))
+            remaining = [step for step in cdef.effects.steps if step.op != "snapshot_form"]
+            self._resolve_block(cdef.effects.model_copy(update={"steps": remaining}), ctx)
 
     def _destroy_form(self, p: PlayerState, i: int, reason: str) -> None:
         """消灭式神当前结附的形态牌：形态牌进入墓地，基础身材恢复为式神原本身材。
@@ -5009,7 +5216,8 @@ class Game:
                 pl.ext["cost_mods"] = [
                     e for e in pl.ext["cost_mods"]
                     if not (e.get("scope") == "form" and e.get("holder") == [pi, i])]
-        self.move_card(p, old, "graveyard")
+        if not any(old in player.zones.get("exiled", []) for player in self.state.players):
+            self.move_card(p, old, "graveyard")
         d = self.db.shikigami[s.id]
         s.base_power = d.power
         s.base_health = d.health
@@ -6078,6 +6286,7 @@ class Game:
             self._account_quest_damage(ev)  # 委托账本：造成伤害/非战斗伤害
             # 本回合所受伤害之和记账（百鬼夜行 X；半回合作用域，回合开始清除）
             s.ext["damage_taken_turn"] = s.ext.get("damage_taken_turn", 0) + ev.amount
+            s.ext["damage_taken_game"] = s.ext.get("damage_taken_game", 0) + ev.amount
             self._settle(f"【伤害】{self.db.shikigami[s.id].name} 受到 {ev.amount} 点伤害"
                          f"（生命 {s.health + health_loss}→{s.health}）")
             self.state.timeline.append({"k": "v", "v": "damage", "p": ev.victim.player,
@@ -6400,6 +6609,7 @@ class Game:
         if s.id == 10050999 and s.switch_origin is not None:
             s = self._switch_shikigami(self.state.players[ref.player], ref.player,
                                        ref.shikigami, 100509, "defeated")
+        transformed_defeat = s.transform_origin is not None
         if s.transform_origin is not None:
             # 变形物"气绝前2"（契约 §2）：解除变形、原式神以已气绝状态进场——快照还原
             # 到原座次后继续正常气绝流程（形态消灭/非永久修正清除/复活倒计时/气绝事件）；
@@ -6461,6 +6671,7 @@ class Game:
         s.stat_mods[:] = [entry for entry in s.stat_mods if entry.get("perm")]
         s.keywords.clear()  # 持续/一次性关键字与免疫条目气绝时清除；永久关键字保留（复活自动重新获得）
         s.one_shot_keywords.clear()
+        self._remove_keyword_all(s, "enraged")  # 激怒在气绝时清除全部类别的全部实例
         s.immunities.clear()
         s.attack_buffs.clear()  # 攻击后到期强化挂账随临时修正一并清空（keep_shield/awakened 保留）
         s.delayed.clear()  # 绑定式神的一次性延迟能力气绝时消失（会；变形离场保留——快照随 transform_origin 还原）
@@ -6494,7 +6705,7 @@ class Game:
         self._account_kill(source, ref, s)
         self.emit("on_shikigami_defeated", victim=ref, source=source, reason=reason,
                   in_combat=in_combat, summon=(s.kind == "summon"),
-                  victim_invocations=inv_snapshot,
+                  transformed=transformed_defeat, victim_invocations=inv_snapshot,
                   battle=self._battle_stack[-1] if self._battle_stack else None)
         # 魔蛊毒爆转移（牌手级半回合登记 ext["inv_transfer_on_defeat"]，裁决13/14）：
         # 视作赋予登记目标（敌方式神）的一次性能力——其本回合气绝时触发（触发者=
@@ -6750,7 +6961,8 @@ class Game:
         self.state.pending_end = True
         self.state.pending_loser = loser
 
-    def heal(self, ref: Ref, amount: int, source: Ref | None = None, reason: str = "") -> None:
+    def heal(self, ref: Ref, amount: int, source: Ref | None = None, reason: str = "",
+             *, overheal_power: int = 0, overheal_shield: int = 0) -> None:
         """治疗（恢复生命）事件流程（要素：来源、执行者、治疗量、原因）。
 
         治疗前（即时 on_before_heal，payload 带可变量 box heal——能力可改写治疗量，
@@ -6763,10 +6975,12 @@ class Game:
         "恢复生命时"类能力（青坊主/禅心）挂 on_after_heal——仅实际恢复触发。
         濒死/气绝（未在场）的式神与气绝的牌手不受治疗（早退，不产生任何事件）。
         """
-        self._run_heal_queue([(ref, amount, source, reason)])
+        self._run_heal_queue([(ref, amount, source, reason)],
+                             overheal_power=overheal_power, overheal_shield=overheal_shield)
 
     def _run_heal_queue(self, items: list[tuple[Ref, int, Ref | None, str]],
-                        visual_group=None) -> None:
+                        visual_group=None, *, overheal_power: int = 0,
+                        overheal_shield: int = 0) -> None:
         """并行治疗队列（heal 动作 parallel=True——佛光"为其操控者的所有角色"，
         裁决 2(1)）：多目标治疗事件同批结算，两阶段——
         阶段 1 逐事件发"治疗前"批次（即时 on_before_heal，可变量 box 收集改写）；
@@ -6815,13 +7029,27 @@ class Game:
                              f"生命 {holder.health}/{holder.max_health}）")
                 self.emit("on_heal", target=ref, amount=0, overheal=overheal,
                           source=source, reason=reason)
+                self._convert_overheal(ref, overheal, source,
+                                       power=overheal_power, shield=overheal_shield)
                 continue  # 实际恢复为 0：治疗时仍触发，治疗后不触发
             self.emit("on_heal", target=ref, amount=healed, overheal=overheal,
                       source=source, reason=reason)
+            self._convert_overheal(ref, overheal, source,
+                                   power=overheal_power, shield=overheal_shield)
             self.emit("on_after_heal", target=ref, amount=healed, overheal=overheal,
                       source=source, reason=reason)
         # 与并行伤害一致：数字动画全部完成后，再并行刷新各目标数值。
         self.state.timeline.extend(visual_stats)
+
+    def _convert_overheal(self, ref: Ref, amount: int, source: Ref | None, *,
+                          power: int = 0, shield: int = 0) -> None:
+        if amount <= 0:
+            return
+        ctx = ExecContext(controller=ref.player, source=source)
+        if power and ref.shikigami is not None:
+            actions.ACTIONS["buff_power"](self, ctx, targets=[ref], amount=amount * int(power))
+        if shield:
+            actions.ACTIONS["gain_shield"](self, ctx, targets=[ref], amount=amount * int(shield))
 
     def _queue_heal_reversal_damage(self, ref: Ref, amount: int, source: Ref | None) -> None:
         """法界唯心（裁决(10)）：on_before_heal 处治疗量被改 0 后，按原治疗量入队一个
@@ -7210,8 +7438,11 @@ class Game:
                     elif not ability.trigger_when_not_in_play:
                         continue
                 if self._match(ability.condition, event, pi, holder=Ref(player=pi, shikigami=si)):
+                    ability_card = (s.form if s.form is not None and any(
+                        ability is b for b in self.db.cards[s.form.id].abilities) else None)
                     out.append(_Pending(ability, ExecContext(
                         controller=pi, source=Ref(player=pi, shikigami=si), event=event,
+                        card=ability_card,
                         is_ability=True, ability_uid=f"shk:{pi}:{si}:{id(ability)}"),
                         seq=aseq))
             # 法术回响序列（spell_echo 登记于 ext）：持有者以外的式神（含敌方）从手牌
@@ -7714,11 +7945,12 @@ class Game:
                  "luck": ev, "judge": judge, "source": ev.get("source"),
                  "x": ev["x"], "dice": ev["dice"]}
         for pend in self._collect(event):
-            if pend.temp_grant is not None or pend.ctx.triggered or pend.ctx.card is not None:
-                continue  # 响应牌/一次性临时触发不参与翻倍
+            if pend.temp_grant is not None or pend.ctx.triggered:
+                continue  # 响应标记/一次性临时触发不参与翻倍；形态 ctx.card 不属于响应
             src = pend.ctx.source
-            if src is not None and src.player == judge and src.shikigami in doublers:
-                continue  # 翻倍提供者（觉醒青蛙瓷器）自身的能力不翻倍
+            if src is not None and src.player == judge and src.shikigami in doublers \
+                    and pend.ctx.card is None:
+                continue  # 觉醒提供者自身的能力不翻倍；其形态能力有独立 ctx.card
             self.queue.append(pend)
 
     def _run_step(self, step: Step, ctx: ExecContext) -> None:
@@ -7763,7 +7995,7 @@ class Game:
                         holder=ctx.source, chosen=ctx.chosen):
                     return  # Step 级条件不满足：跳过该步（条件迷你语言，见 targets.match_condition）
         refs = targets.resolve(self, step.target, ctx)
-        for num_key in ("amount", "power"):
+        for num_key in ("amount", "power", "health", "shield"):
             if isinstance(params.get(num_key), dict):
                 raw_num = params[num_key]
                 if any(raw_num.get(k) == "target"

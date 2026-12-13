@@ -1,0 +1,17 @@
+id: 10060405
+name: 初音鼓
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: SR
+      level: 2
+      target: {kind: choose, pool: friendly_defeated}
+      effects:
+        steps:
+          - {op: revive}
+          - {op: move, into_combat: true}
+          - {op: buff_power, amount: 2, condition: {friendly_all_faction: 紫岩}}
+          - {op: buff_health, amount: 2, condition: {friendly_all_faction: 紫岩}}
+      text: "复活一个己方式神，并使其[移动]。[增强]：{若己方式神都为紫岩派系，再使该式神获得2力量和2生命。}"

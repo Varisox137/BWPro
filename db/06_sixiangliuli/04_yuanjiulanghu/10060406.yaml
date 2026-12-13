@@ -1,0 +1,19 @@
+id: 10060406
+name: 狐狸六法
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: field
+      rarity: R
+      level: 2
+      intensity: 6
+      effects:
+        steps:
+          - {op: draw, count: 1, condition: {friendly_stat_max: {stat: health}}}
+      abilities:
+        - when: on_turn_start
+          condition: {active: self, friendly_stat_max: {stat: health}}
+          steps:
+            - {op: draw, count: 1}
+      text: "进场和己方回合开始时，若己方任一式神的生命为场上最大或同为最大，抽一张牌。"

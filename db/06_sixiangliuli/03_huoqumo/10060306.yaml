@@ -1,0 +1,25 @@
+id: 10060306
+name: 觉醒·火取魔
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 2
+      effects:
+        steps:
+          - {op: buff_power, amount: 1,
+             target: {kind: all, pool: friendly_others, faction: 红莲}}
+          - {op: buff_health, amount: 1,
+             target: {kind: all, pool: friendly_others, faction: 红莲}}
+      abilities:
+        - when: on_before_card_play
+          condition: {player: self, card_faction: 红莲, faction_use_count: 2}
+          steps:
+            - {op: buff_power, amount: 1, target: {kind: self}}
+            - {op: buff_health, amount: 1, target: {kind: self}}
+      text: "[觉醒]：{己方其他红莲式神获得1力量和1生命。每回合当你使用第二张红莲式神的牌时，火取魔获得1力量和1生命。}"

@@ -782,3 +782,15 @@ def test_awaken_triggers_on_spell_and_luck_success(gdb, monkeypatch):
     before = _enemy_total(pb)
     play(g, 0, FENGREN, target=Ref(player=1, shikigami=1))
     assert before - _enemy_total(pb) == 4      # 风刃 2 + 觉醒能力 2
+
+
+def test_awakened_double_applies_to_form_luck_success(gdb, monkeypatch):
+    """觉醒翻倍 + 岭上开花形态 + 出千成功：形态能力也翻倍，临时力量 +2。"""
+    game, player, _enemy = _game(gdb, QWQC_TEAM, levels={IDX: 3})
+    play(game, 0, QWQC_AWAKEN)
+    play(game, 0, LINGSHANG)
+    _force_dice(monkeypatch, game, [4])
+
+    play(game, 0, CHUQIAN)
+
+    assert player.shikigami[IDX].temp_power == 2

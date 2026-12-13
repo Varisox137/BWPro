@@ -1,0 +1,23 @@
+id: 10060108
+name: 怒目金刚
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: SSR
+      level: 3
+      form_power: 6
+      form_health: 10
+      conditional_mods:
+        - {damage_taken_game_le: 19, exclusive_group: damage_tier, mods: {enhance: 2}}
+        - {damage_taken_game_ge: 20, exclusive_group: damage_tier, mods: {enhance: 6}}
+      effects:
+        steps: []
+      abilities:
+        - when: on_damage_start
+          condition: {source_shikigami: self, kind_not: combat}
+          steps:
+            - {op: boost_damage, amount: {enhance: true}}
+            - {op: pierce_damage}
+      text: "独眼小僧造成的非战斗伤害+2且具有[贯通]。[增强]：{本局游戏若独眼小僧受到了20点或以上的伤害，他造成的非战斗伤害改为+6。}"

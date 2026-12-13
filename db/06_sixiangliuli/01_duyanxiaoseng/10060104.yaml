@@ -1,0 +1,24 @@
+id: 10060104
+name: 金刚经
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: SR
+      level: 2
+      form_power: 0
+      form_health: 8
+      effects:
+        steps: []
+      abilities:
+        - when: on_after_shield
+          priority: 2
+          condition: {victim_side: friendly, victim_kind: player, kind: combat}
+          steps:
+            - {op: redirect_damage_to_self}
+        - when: on_before_health
+          condition: {victim_shikigami: self}
+          steps:
+            - {op: reduce_damage, amount: 1}
+      text: "你受到的战斗伤害改由独眼小僧承担。独眼小僧受到的伤害-1。"

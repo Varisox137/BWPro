@@ -1,0 +1,5 @@
+name: 派系
+frame: skill
+text: 派系是式神的基础属性，每名式神只会具有一种派系。派系一共分为：红莲、紫岩、青岚、苍叶4个派系。
+badge: null
+version_date: '20210330'

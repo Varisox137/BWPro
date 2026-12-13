@@ -1,0 +1,5 @@
+name: 激怒
+frame: skill
+text: 当你有可出击的[[激怒]]状态式神时，只能让[[激怒]]状态的式神出击。[[激怒]]状态将在攻击后清除。
+badge: null
+version_date: '20210330'

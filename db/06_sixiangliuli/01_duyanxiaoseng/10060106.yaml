@@ -1,0 +1,20 @@
+id: 10060106
+name: 石像冲击
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 2
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - op: delay_grant
+            when: on_damage
+            scope: turn
+            uses: 99
+            condition: {source_shikigami: self, victim_side: enemy, victim_kind: shikigami}
+            steps:
+              - {op: grant_keyword, keyword: enraged, target: {kind: context, key: victim}}
+      text: "本回合中，当独眼小僧对敌方式神造成伤害时，[激怒]该式神。"

@@ -946,7 +946,7 @@ class Room:
             return cmd, "占卜超时，按当前排列完成"
         if kind == "mulligan_pick":
             return cmd, "调度超时，保留当前手牌"
-        if kind in ("card_name", "field_summon_pick", "pick_generate",
+        if kind in ("card_name", "field_summon_pick", "field_pick", "pick_generate",
                     "invocation_pick", "effect_pick"):
             cmd["choice"] = self.rng.choice(pending["options"])
         else:

@@ -1,0 +1,18 @@
+id: 10060102
+name: 心经
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: R
+      level: 1
+      form_power: 0
+      form_health: 7
+      effects:
+        steps: []
+      abilities:
+        - when: on_turn_end
+          steps:
+            - {op: heal, full: true, target: {kind: self}}
+      text: "每个回合结束时，恢复全部生命。"

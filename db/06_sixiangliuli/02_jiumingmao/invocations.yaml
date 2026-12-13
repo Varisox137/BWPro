@@ -1,0 +1,18 @@
+invocations:
+  - name: 九命
+    versions:
+      best: 20210330
+      history:
+        - date: 20210330  # 发布日期
+          unique: none
+          retain_on_defeat: true
+          removal_protection: owner_cards
+          abilities:
+            - when: on_invocation_attached
+              condition: {invocation: 九命, target_shikigami: self,
+                          invocation_count_ge: {name: 九命, count: 5}}
+              steps:
+                - {op: remove_exclusive_cards, except_ids: [10060207], target: {kind: self}}
+                - {op: grant_keyword, keyword: no_revive, cls: perm, target: {kind: self}}
+                - {op: destroy, target: {kind: self}}
+          text: "不能被效果移除。当九命猫结附了五个或以上的九命时，将她任何区域的专属牌移出游戏，使她气绝且获得不能复活。"

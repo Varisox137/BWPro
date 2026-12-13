@@ -1,0 +1,22 @@
+id: 10060204
+name: 猫车
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: SR
+      level: 2
+      form_power: 3
+      form_health: 3
+      keywords: [fast]
+      effects:
+        steps: []
+      abilities:
+        - when: on_shikigami_defeated
+          condition: {victim_side: friendly, victim_not_shikigami: 100602, in_combat: true}
+          steps:
+            - {op: move, into_combat: true, target: {kind: self}}
+            - {op: revive, target: {kind: context, key: victim}}
+            - {op: attach_invocation, name: 九命, target: {kind: self}}
+      text: "[瞬发]。当你战斗区其他式神气绝时，[移动]九命猫并复活该式神，为她结附一个‘九命’。"

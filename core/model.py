@@ -140,7 +140,7 @@ class ShikigamiState(BaseModel):
     # "mod_power"/"mod_health": int（持有方牌手 ext["inv_mod"] 修饰层，
     # engine._refresh_invocation_mods 重算）, "keywords": [(kw, cls)]（结附授予的
     # 关键字，移除时按实例撤销）, "cd_block": EffectBlock（灵咒倒计时块标记）}；
-    # 能力类结附期间生效，气绝/离场时移除
+    # 能力类结附期间生效，离场时移除；气绝时默认移除，retain_on_defeat 灵咒保留
 
     @property
     def is_stunned(self) -> bool:

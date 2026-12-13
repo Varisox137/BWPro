@@ -41,7 +41,8 @@ class CardArtPixmap(QPixmap):
 _TYPE_NAMES = {"combat": "战斗", "spell": "法术", "form": "形态",
                "field": "幻境", "reinforce": "协战"}
 _ICON_NAMES = {"力量": "ll", "生命": "sm", "护甲": "hj", "破甲": "pj",
-               "能量": "nl", "耐久": "nj", "战力": "zl", "乏力": "fl", "赏金": "sj"}
+               "能量": "nl", "耐久": "nj", "战力": "zl", "乏力": "fl", "赏金": "sj",
+               "红莲": "hl", "紫岩": "zy", "青岚": "ql", "苍叶": "cy"}
 _KEYWORD_RE = re.compile(r"(?<!\[)\[([^\[\]\n]+)\](?!\])")
 _ICON_RE = re.compile("|".join(_ICON_NAMES))
 _RENDER_LOCK = threading.RLock()  # 仅保护兼容包装的一次性安装

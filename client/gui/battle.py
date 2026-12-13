@@ -153,6 +153,7 @@ class ChoiceDialog(QDialog):
             "quest_complete_pick": "选择一张紧急委托，使其视为达成",
             "card_name": "选择敌方式神" if pending.get("stage") == "shikigami" else "选择一张牌名",
             "field_summon_pick": "选择要召唤的幻境",
+            "field_pick": "选择一个幻境",
             "pick_generate": "选择一张牌置入手牌",
             "invocation_pick": "选择一张灵咒牌结附",
             "effect_pick": "选择一项尚未生效过的效果",

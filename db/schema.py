@@ -194,7 +194,7 @@ class InvocationDef(BaseModel):
     - power/health：效果类灵咒的身材增减益——结附期间生效（引擎实现为类光环层：
       结附时刻快照入运行时条目，eff_power/max_health 读取时实时合计；不借
       temp 修正承载——被"日出有曜"类清除临时修正后仍立即继续生效（维护者定案），
-      灵咒移除（气绝/离场/唯一性）即失效，无双重扣减）。
+      灵咒移除（离场/唯一性；气绝默认移除，retain_on_defeat 例外）即失效，无双重扣减）。
     - abilities：能力类灵咒的触发能力块（结附期间作为该式神的额外能力参与
       _collect_abilities 收集；进场序号 = 结附时刻，随灵咒移除而失效）。
     - draw_trigger：结附在卡牌上的灵咒"抽到触发"块——该牌从牌库经抽牌动作
@@ -224,6 +224,8 @@ class InvocationDef(BaseModel):
     draw_trigger: EffectBlock | None = None
     zero_orb_fast: bool = False  # 控制者鬼火为 0 时，持有者的牌获得瞬发
     consume_on_play: bool = False  # 使用符合瞬发规则的持有者卡牌时移除此灵咒
+    retain_on_defeat: bool = False  # 气绝时保留（离场仍移除）
+    removal_protection: str | None = None  # owner_cards=仅所属式神的卡牌效果可移除
     text: str = ""  # 卡面原文（逐字，card_data_raw.md 对应条目引号内文本）
     version: int = 0  # 版本快照日期（loader 注入；0 = 测试直注入，at_date 恒可用）
 

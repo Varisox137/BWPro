@@ -229,7 +229,8 @@ def damage(game, ctx, *, targets: list[Ref], amount: int | dict = 0,
 
 def heal(game, ctx, *, targets: list[Ref], amount: int = 0, full: bool = False,
          allow_defeated: bool = False, repeat_on_revive: int = 0,
-         parallel: bool = False) -> None:
+         parallel: bool = False, overheal_power: int = 0,
+         overheal_shield: int = 0) -> None:
     """恢复生命（走 Game.heal 治疗事件流程）：治疗量 = min(amount, 已损失生命)，
     0 终止；濒死/气绝（未在场）式神与气绝牌手不受治疗。
     结算后把本步治疗目标写入块内暂存 ctx.memo["last_heal_targets"]（供佛光
@@ -283,7 +284,9 @@ def heal(game, ctx, *, targets: list[Ref], amount: int = 0, full: bool = False,
                     holder = pl.shikigami[ref.shikigami] if ref.shikigami is not None else pl
                     amt = holder.max_health - holder.health
                 items.append((ref, amt, ctx.source, "heal"))
-            game._run_heal_queue(items, visual_group=visual_group)
+            game._run_heal_queue(items, visual_group=visual_group,
+                                 overheal_power=overheal_power,
+                                 overheal_shield=overheal_shield)
             if not revived:
                 break
         if ctx.memo is not None:
@@ -315,7 +318,8 @@ def heal(game, ctx, *, targets: list[Ref], amount: int = 0, full: bool = False,
                 pl = game.state.players[ref.player]
                 holder = pl.shikigami[ref.shikigami] if ref.shikigami is not None else pl
                 amt = holder.max_health - holder.health
-            game.heal(ref, amt, ctx.source, reason="heal")
+            game.heal(ref, amt, ctx.source, reason="heal",
+                      overheal_power=overheal_power, overheal_shield=overheal_shield)
         if not revived:
             break
     if ctx.memo is not None:
@@ -883,11 +887,51 @@ def card_aura(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
     game._log(f"{label} 的卡牌光环生效（{scope}）", owner=ctx.controller)
 
 
+@action("snapshot_form")
+def snapshot_form(game, ctx, *, targets: list[Ref], power: int = 0,
+                  health: int = 0, faction: str | None = None,
+                  alive: bool = False, include_defeated: bool = False,
+                  copy_keywords: list[str] | None = None) -> None:
+    """形态结附前把实时数值/其他派系式神的关键词固化为当前卡牌实例修饰。"""
+    if ctx.card is None or ctx.source is None or ctx.source.shikigami is None:
+        raise ValueError("snapshot_form 需要来源式神与当前形态牌实例")
+    previous = ctx.card.mods.get("_snapshot_form", {})
+    ctx.card.mods["form_power_delta"] = (int(ctx.card.mods.get("form_power_delta", 0))
+                                               - int(previous.get("power", 0)) + int(power))
+    ctx.card.mods["form_health_delta"] = (int(ctx.card.mods.get("form_health_delta", 0))
+                                                - int(previous.get("health", 0)) + int(health))
+    if copy_keywords:
+        copied = list(ctx.card.mods.get("keywords_add", []))
+        for keyword in previous.get("keywords", []):
+            if keyword in copied:
+                copied.remove(keyword)
+        copied = set(copied)
+        for si, shiki in enumerate(game.state.players[ctx.controller].shikigami):
+            if si == ctx.source.shikigami or shiki.despawned or shiki.level < 1:
+                continue
+            if faction is not None and shiki.faction != faction:
+                continue
+            if alive and not shiki.in_play:
+                continue
+            if not alive and not include_defeated and shiki.defeated:
+                continue
+            for keyword in copy_keywords:
+                if game._has_keyword(shiki, keyword):
+                    copied.add(keyword)
+        ctx.card.mods["keywords_add"] = sorted(copied)
+    snapshot = {"power": int(power), "health": int(health)}
+    if copy_keywords:
+        snapshot["keywords"] = sorted(copied)
+    ctx.card.mods["_snapshot_form"] = snapshot
+
+
 @action("stat_aura")
 def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
               ids: list[int] | None = None, power: int = 0, health: int = 0,
               ext: str | None = None, divisor: int = 1,
-              name: str | None = None, keywords: list | None = None) -> None:
+              name: str | None = None, keywords: list | None = None,
+              faction: str | None = None, alive: bool = False,
+              min_power: int | None = None, cap: int | None = None) -> None:
     """登记连续型动态身材光环（targets 忽略；闻世/火吻之蛇）——读取时求值的通用修饰：
     不写死数值，由 Game._refresh_stat_auras 在手牌数/破甲变化等读取点重算
     ext["dyn_power"]/["dyn_health"] 缓存通道（eff_power/max_health 读取时叠加）。
@@ -916,6 +960,8 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
     授予/撤销，continuous 类：不屈不被消耗移除）。scope=form 绑定来源形态。
     kind="enemy_deck_invocation"：敌方牌库中每有一张结附指定灵咒（name 参数）
     的牌，持有者 +1/+1（支配者"'梦魇'……此牌便获得1力量和1生命"——读取时求值）。
+    kind="friendly_other_count"：按 faction/alive/min_power 统计其他己方式神，
+    每个使持有者 +power/+health；cap 可把计数封顶（力量阈值存在性用 cap=1）。
     scope="form"（缺省）：绑定来源式神当前形态，形态离场时移除（气绝经
     _destroy_form 同路径）。登记时持有者当前生命按新上限回满（形态结附生命回满
     在光环登记之前，此处补齐动态上限部分）。
@@ -926,7 +972,8 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
     from core.registry import STAT_AURAS
     if kind not in ("self_hand_count", "enemy_fragile_power", "enemy_stunned_exists",
                     "ext_power", "ids_power", "energy_power", "ids_energy_power",
-                    "field_count_stats", "friendly_invocation", "enemy_deck_invocation") \
+                    "field_count_stats", "friendly_invocation", "enemy_deck_invocation",
+                    "friendly_other_count") \
             and kind not in STAT_AURAS:
         raise ValueError(f"未知 stat_aura 类型: {kind}")
     if kind in ("ids_power", "ids_energy_power"):
@@ -973,6 +1020,11 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
         entry["name"] = name  # friendly_invocation：灵咒名（不限结附来源）
     if keywords:
         entry["keywords"] = [str(k) for k in keywords]  # friendly_invocation：关键字部分
+    for key, value in (("faction", faction), ("min_power", min_power), ("cap", cap)):
+        if value is not None:
+            entry[key] = value
+    if alive:
+        entry["alive"] = True
     if kind == "energy_power":
         entry["power"] = int(power) or 1  # 每组能量的力量倍率（缺省 1）
         entry["divisor"] = int(divisor)   # 每有 divisor 点能量一组（人多势众=2）
@@ -1125,6 +1177,20 @@ def grant_keyword(game, ctx, *, targets: list[Ref], keyword: str,
         game._visual_stat(ref)  # 关键字/边框更新跟随本次效果，而非提前合并到上一帧
 
 
+@action("remove_keyword")
+def remove_keyword(game, ctx, *, targets: list[Ref], keyword: str,
+                   cls: str | None = None, all: bool = False) -> None:
+    """移除目标式神的关键词实例；all=True 清除全部类别中的全部同名实例。"""
+    for ref in targets:
+        if ref.shikigami is None:
+            continue
+        shiki = game.state.players[ref.player].shikigami[ref.shikigami]
+        if all:
+            game._remove_keyword_all(shiki, keyword)
+        else:
+            game._remove_keyword(shiki, keyword, cls)
+
+
 @action("trigger_form_countdown")
 def trigger_form_countdown(game, ctx, *, targets: list[Ref]) -> None:
     """触发事件中形态牌的倒计时效果（一目连基础/觉醒能力；targets 忽略）。
@@ -1229,7 +1295,8 @@ def random_branch(game, ctx, *, targets: list[Ref],
 
 
 @action("basic_boost")
-def basic_boost(game, ctx, *, targets: list[Ref], power: int = 0, shield: int = 0,
+def basic_boost(game, ctx, *, targets: list[Ref], power: int = 0,
+                shield: int | dict = 0,
                 keyword_random: list | None = None) -> None:
     """鼓舞：登记一笔出击加成（targets 忽略）。下一次出击时全部消耗——
     力量直到该次出击的战斗后，护甲保留；战斗牌不消耗出击加成。
@@ -1264,7 +1331,7 @@ def consume_assault_boosts(game, ctx, *, targets: list[Ref]) -> None:
     if ctx.source is None or ctx.source.shikigami is None:
         raise ValueError("consume_assault_boosts 需要来源式神")
     p = game.state.players[ctx.controller]
-    if not p.assault_boosts:
+    if not p.assault_boosts and not p.ext.get("boost_keyword"):
         return
     power = sum(int(b.get("power", 0)) for b in p.assault_boosts)
     shield = sum(int(b.get("shield", 0)) for b in p.assault_boosts)
@@ -1859,9 +1926,31 @@ def field_destroy(game, ctx, *, targets: list[Ref]) -> None:
 
 
 def _field_candidates(game, ctx, side):
-    """field_op 候选：(pi, 队列下标, FieldState) 列表（side="self"己方/"enemy"敌方）。"""
-    pi = ctx.controller if side == "self" else 1 - ctx.controller
-    return [(pi, i, ph) for i, ph in enumerate(game.state.players[pi].fields)]
+    """field_op 候选：(pi, 队列下标, FieldState) 列表（self/enemy/any）。"""
+    sides = (ctx.controller, 1 - ctx.controller) if side == "any" else (
+        ctx.controller if side == "self" else 1 - ctx.controller,)
+    return [(pi, i, ph) for pi in sides
+            for i, ph in enumerate(game.state.players[pi].fields)]
+
+
+def apply_field_operation(game, ctx, pi: int, ph, *, action: str,
+                          amount: int = 0, keyword: str | None = None) -> None:
+    player = game.state.players[pi]
+    idx = next((i for i, current in enumerate(player.fields) if current is ph), None)
+    if idx is None:
+        return
+    if action == "intensity":
+        if int(amount) != 0:
+            game._change_field_intensity(pi, idx, int(amount), ctx.source, "效果")
+    elif action == "destroy":
+        game._change_field_intensity(pi, idx, -ph.intensity, ctx.source, "消灭")
+    elif action == "grant_keyword":
+        if keyword and keyword not in ph.keywords:
+            ph.keywords.append(keyword)
+            game._log(f"{player.name} 的幻境【{game.db.cards[ph.card.id].name}】"
+                      f"获得了[{keyword}]")
+    else:
+        raise ValueError(f"未知 field_op action: {action}")
 
 
 @action("field_op")
@@ -1874,17 +1963,22 @@ def field_op(game, ctx, *, targets: list[Ref], side: str = "self",
     "所有其他己方幻境"）；random=随机一个；max_intensity=耐久最大（并列随机——
     月之奥义"消灭一个他耐久最大的幻境"）；self_field=触发来源幻境自身（星轨/星陨/
     月坠"然后自毁"——须幻境能力块内，经 ctx.field 定位）。
-    幻境[帷幕]（定案(11)）：带[帷幕]的幻境不能成为**敌方**效果的目标——side=
-    "enemy" 的取对象类 pick（first/max_intensity）候选池排除带[帷幕]者；无目标
-    效果（all/random/others 随机与全体，同 targets 规则）与己方效果不受影响。
+    幻境[帷幕]（定案(11)）：带[帷幕]的幻境不能成为**敌方**效果的目标——取对象类
+    pick（first/max_intensity/choose）按候选所属方排除敌方帷幕；无目标效果
+    （all/random/others 随机与全体，同 targets 规则）与己方效果不受影响。
     action："intensity"=耐久 ±amount（走 _change_field_intensity 完整事件流程；
     荒基础/残阳无影"己方所有幻境获得N耐久"）；"destroy"=消灭（归零走完整消灭事件
     流程，"被消灭时"能力照常触发）；"grant_keyword"=幻境实体授予关键字（keyword
     参数；方圆之备"你的所有幻境获得[帷幕]"）。
     """
     cands = _field_candidates(game, ctx, side)
-    if side == "enemy" and pick in ("first", "max_intensity"):
-        cands = [x for x in cands if "veil" not in x[2].keywords]  # 幻境[帷幕]排除
+    if pick in ("first", "max_intensity", "choose"):
+        cands = [x for x in cands if x[0] == ctx.controller
+                 or "veil" not in x[2].keywords]  # 取对象时按候选所属方排除敌方帷幕
+    if pick == "choose":
+        if cands:
+            game._open_field_pick(ctx, cands, action=action, amount=amount, keyword=keyword)
+        return
     if pick == "self_field":
         ph = ctx.field
         if ph is None:
@@ -1909,22 +2003,9 @@ def field_op(game, ctx, *, targets: list[Ref], side: str = "self",
         cands = [x for x in cands if x[2] is not ctx.field]
     else:
         raise ValueError(f"未知 field_op pick: {pick}")
-    for pi, idx, ph in cands:
-        p = game.state.players[pi]
-        if idx >= len(p.fields) or p.fields[idx] is not ph:
-            continue  # 同链结算中队列已变——按对象身份跳过
-        if action == "intensity":
-            if int(amount) != 0:
-                game._change_field_intensity(pi, idx, int(amount), ctx.source, "效果")
-        elif action == "destroy":
-            game._change_field_intensity(pi, idx, -ph.intensity, ctx.source, "消灭")
-        elif action == "grant_keyword":
-            if keyword and keyword not in ph.keywords:
-                ph.keywords.append(keyword)
-                game._log(f"{p.name} 的幻境【{game.db.cards[ph.card.id].name}】"
-                          f"获得了[{keyword}]")
-        else:
-            raise ValueError(f"未知 field_op action: {action}")
+    for pi, _idx, ph in cands:
+        apply_field_operation(game, ctx, pi, ph, action=action,
+                              amount=amount, keyword=keyword)
 
 
 @action("field_merge")
@@ -2068,7 +2149,7 @@ def redirect_damage_to_self(game, ctx, *, targets: list[Ref]) -> None:
     ≥2 转移块不再处理，每次只单个触发），生成指向持有者的新事件（等量、同来源、
     同原因、同属性、无[贯通]，从"护甲计算前0"开始结算——engine._spawn_redirect）。
     转移链：本能力实例身份（ctx.ability_uid，缺省按块对象身份兜底）在同一转移链上
-    只执行一次——已在链上则空操作；新事件继承并延长链。机制先行：暂无实卡使用。"""
+    只执行一次——已在链上则空操作；新事件继承并延长链。"""
     ev = (ctx.event or {}).get("damage")
     holder = ctx.source
     if ev is None or holder is None or holder.shikigami is None:
@@ -3351,6 +3432,19 @@ def convert_damage(game, ctx, *, targets: list[Ref], to: str = "fragile") -> Non
     game._battle_convert[game._battle_stack[-1]] = ctx.source
 
 
+@action("pre_battle_attack")
+def pre_battle_attack(game, ctx, *, targets: list[Ref], at: str = "chosen",
+                      skip_if_target_defeated: bool = True,
+                      continue_on_defeat: bool = True) -> None:
+    """战斗牌流程提取的前置攻击标记；主动战斗牌由引擎结算，不作为普通效果步执行。
+
+    at="chosen" 以卡牌选择目标发起独立攻击，不继承本牌战力/关键词；
+    skip_if_target_defeated 控制目标气绝后是否跳过原战斗；continue_on_defeat
+    控制攻击者在前置攻击中气绝后是否仍进入原战斗（复活过也不算未气绝）。
+    """
+    return None
+
+
 @action("launch_attack")
 def launch_attack(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
                   at: str | None = None, at_index: int = 0,
@@ -3462,6 +3556,14 @@ def boost_damage(game, ctx, *, targets: list[Ref], amount: int = 0) -> None:
     if ev is None or amount <= 0:
         return
     ev.amount += amount
+
+
+@action("pierce_damage")
+def pierce_damage(game, ctx, *, targets: list[Ref]) -> None:
+    """令当前伤害事件获得贯通（targets 忽略；挂含 damage 的伤害时点批次）。"""
+    ev = (ctx.event or {}).get("damage")
+    if ev is not None:
+        ev.piercing = True
 
 
 @action("reduce_damage")
@@ -3934,7 +4036,7 @@ def to_coffin(game, ctx, *, targets: list[Ref], into: int,
 
     into = 棺材实体数据 id（须 kind=transform 的占位实体定义）。语义 = 占位 +
     普通复活（非快照还原），实现见 engine._to_coffin；目标未气绝/已离场/召唤物
-    /0 级为空操作（召唤物被消灭后已离场，天然跳过）。
+    /0 级/不能复活者为空操作（召唤物被消灭后已离场，天然跳过）。
     keep_combat=True：原式神气绝时在战斗区（ext["defeated_in_combat"] 记账，
     消费即取）则棺材进其战斗区（棺封对战斗区敌方式神）；缺省落准备区。
     """
@@ -3943,7 +4045,8 @@ def to_coffin(game, ctx, *, targets: list[Ref], into: int,
             continue
         p = game.state.players[ref.player]
         s = p.shikigami[ref.shikigami]
-        if not s.defeated or s.despawned or s.level < 1 or s.kind == "summon":
+        if not s.defeated or s.despawned or s.level < 1 or s.kind == "summon" \
+                or not game._can_revive(s):
             continue
         if s.coffin_origin is not None:
             continue  # 已是棺材（保险）
@@ -4867,6 +4970,29 @@ def transform_hand_card(game, ctx, *, targets: list[Ref], from_id: int,
                   f"【{game.db.cards[inst.id].name}】")
 
 
+@action("remove_exclusive_cards")
+def remove_exclusive_cards(game, ctx, *, targets: list[Ref],
+                           except_ids: list[int] | None = None) -> None:
+    """把目标式神在全部区域中的专属牌移出游戏；except_ids 中的数据 id 保留。"""
+    excluded = {int(cid) for cid in (except_ids or [])}
+    for ref in targets:
+        if ref.shikigami is None:
+            continue
+        player = game.state.players[ref.player]
+        shiki = player.shikigami[ref.shikigami]
+        owner = game._card_owner_sid(shiki)
+        for zone, cards in list(player.zones.items()):
+            if zone == "exiled":
+                continue
+            for card in list(cards):
+                if card.id not in excluded and game._card_belongs_to(game.db.cards[card.id], owner):
+                    game.move_card(player, card, "exiled", reason="remove_exclusive")
+        form = shiki.form
+        if form is not None and form.id not in excluded \
+                and game._card_belongs_to(game.db.cards[form.id], owner):
+            game.move_card(player, form, "exiled", reason="remove_exclusive")
+
+
 @action("attach_invocation")
 def attach_invocation(game, ctx, *, targets: list[Ref], name: str,
                       uid: int | None = None,
@@ -4998,6 +5124,7 @@ def inv_count_mod(game, ctx, *, targets: list[Ref], name: str, add: int = 1) -> 
         s = game.state.players[ref.player].shikigami[ref.shikigami]
         if not s.in_play:
             continue
+        before = sum(1 for e in s.invocations if e["name"] == idef.name)
         if add > 0:
             for _ in range(int(add)):
                 s.invocations.append(
@@ -5008,11 +5135,12 @@ def inv_count_mod(game, ctx, *, targets: list[Ref], name: str, add: int = 1) -> 
         else:
             mine = [e for e in s.invocations if e["name"] == idef.name]
             for e in mine[:int(-add)]:
-                game._remove_invocation(s, e, reason="数量减少", ref=ref)
+                game._remove_invocation(s, e, reason="数量减少", ref=ref, ctx=ctx)
         touched.add(ref.player)
-        game._log(f"{game.db.shikigami[s.id].name} 的灵咒【{idef.name}】数量 "
-                  f"{int(add):+d}（现有 "
-                  f"{sum(1 for e in s.invocations if e['name'] == idef.name)} 个）")
+        after = sum(1 for e in s.invocations if e["name"] == idef.name)
+        if after != before:
+            game._log(f"{game.db.shikigami[s.id].name} 的灵咒【{idef.name}】数量 "
+                      f"{after - before:+d}（现有 {after} 个）")
     for pi in touched:
         game._refresh_invocation_mods(pi)
     for ref in targets:
@@ -5189,7 +5317,7 @@ def detach_invocation(game, ctx, *, targets: list[Ref], names: list[str] | None 
     wanted = {str(n) for n in (names or [])}
     for e in list(s.invocations):
         if all or e["name"] in wanted:
-            game._remove_invocation(s, e, reason="效果移除", ref=ref)
+            game._remove_invocation(s, e, reason="效果移除", ref=ref, ctx=ctx)
 
 
 @action("announce_invocation")

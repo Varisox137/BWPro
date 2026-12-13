@@ -1,0 +1,23 @@
+id: 10060208
+name: 觉醒·九命猫
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 3
+      effects:
+        steps: []
+      abilities:
+        - when: on_shikigami_defeated
+          trigger_when_defeated: true
+          condition: {victim_shikigami: self, transformed_not: true}
+          steps:
+            - {op: revive, target: {kind: self}}
+            - {op: attach_invocation, name: 九命, target: {kind: self}}
+            - {op: launch_attack, target: {kind: self}}
+      text: "[觉醒]：{当九命猫气绝时，复活她并结附一个‘九命’，然后立刻发动攻击。}"

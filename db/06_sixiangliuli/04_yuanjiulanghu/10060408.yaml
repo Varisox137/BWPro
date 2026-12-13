@@ -1,0 +1,23 @@
+id: 10060408
+name: 道行初音旅
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: SSR
+      level: 3
+      effects:
+        steps:
+          - op: player_aura
+            when: on_turn_end
+            scope: game
+            condition: {player: self}
+            steps:
+              - {op: buff_power, amount: 1, perm: true,
+                 target: {kind: all, pool: friendly_shikigami, include_defeated: true,
+                          faction: 紫岩}}
+              - {op: buff_health, amount: 1, perm: true,
+                 target: {kind: all, pool: friendly_shikigami, include_defeated: true,
+                          faction: 紫岩}}
+      text: "本局游戏每个己方回合结束时，己方所有紫岩式神永久获得+1力量和+1生命。（此效果可以叠加，对气绝式神有效）"

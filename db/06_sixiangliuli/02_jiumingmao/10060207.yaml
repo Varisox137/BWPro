@@ -1,0 +1,22 @@
+id: 10060207
+name: 向死而生
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: SSR
+      level: 3
+      playable_when_defeated: true
+      play_condition: {card_owner_has_keyword: no_revive}
+      effects:
+        steps:
+          - {op: detach_invocation, names: [九命], target: {kind: self}}
+          - {op: remove_keyword, keyword: no_revive, all: true, target: {kind: self}}
+          - {op: revive, target: {kind: self}}
+          - {op: attach_invocation, name: 九命, count: 2, target: {kind: self}}
+          - {op: buff_power, amount: 1, perm: true, target: {kind: self}}
+          - {op: buff_health, amount: 1, perm: true, target: {kind: self}}
+          - {op: grant_keyword, keyword: haste, target: {kind: self}}
+          - {op: generate, card_type: combat, count: 2}
+      text: "仅在你场上九命猫无法复活时可使用。此牌不因‘九命’效果移除。移除九命猫的不能复活能力，使其复活并结附2个‘九命’，且永久获得+1力量、+1生命和[迅捷]，随机获得两张九命猫的战斗牌。"

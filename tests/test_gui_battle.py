@@ -3952,6 +3952,30 @@ def test_card_option_resolves_field_form_and_virtual_render_overrides(qapp, db, 
                                   "description_suffix": "（预览）"}
 
 
+def test_field_pick_labels_owner_and_intensity(qapp, view):
+    from client.gui.battle import ChoiceDialog
+    from core.model import FieldState
+
+    start(view, mulligan=False)
+    for player, uid, intensity in ((0, 880011, 3), (1, 880012, 4)):
+        view.game.state.players[player].fields.append(
+            FieldState(card=CardInstance(uid=uid, id=10010102), intensity=intensity))
+    pending = {
+        "kind": "field_pick", "player": 0, "options": ["0:880011", "1:880012"],
+        "previews": [
+            {"choice": "0:880011", "card_id": 10010102, "player": 0, "intensity": 3},
+            {"choice": "1:880012", "card_id": 10010102, "player": 1, "intensity": 4},
+        ],
+    }
+
+    dialog = ChoiceDialog(view, pending)
+    assert "选择一个幻境" in dialog.title_label.text()
+    assert [option.label for option in dialog.option_view.options] == [
+        "己方 · 耐久3", "对方 · 耐久4"]
+    dialog.hide()
+    dialog.deleteLater()
+
+
 def test_subcard_single_option_skips_choice_dialog(qapp, db, view):
     main_id, _normal_id, _burst_id = _subcard_choice_definitions(db)
     start(view, mulligan=False)

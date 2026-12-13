@@ -1,0 +1,23 @@
+id: 10060107
+name: 无欲则刚
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: SR
+      level: 3
+      form_power: 0
+      form_health: 12
+      keywords: [veil, unyielding]
+      effects:
+        steps: []
+      abilities:
+        - when: on_after_shield
+          priority: 2
+          condition:
+            victim_side: friendly
+            any_of: [{victim_kind: player}, {victim_not_shikigami: 100601}]
+          steps:
+            - {op: redirect_damage_to_self}
+      text: "[帷幕]，[不屈]。己方其他角色受到的伤害改由独眼小僧承担。"

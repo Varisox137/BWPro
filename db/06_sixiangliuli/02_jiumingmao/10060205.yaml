@@ -1,0 +1,23 @@
+id: 10060205
+name: 报复
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 2
+      keywords: [trigger]
+      effects:
+        when: on_before_assault
+        condition: {victim_shikigami: self}
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+      temp_grants:
+        - when: on_after_assault
+          condition: {battle_defeated: self}
+          steps:
+            - {op: revive, target: {kind: self}}
+            - {op: grant_immunity, scope: next_battle, target: {kind: self}}
+            - {op: launch_attack, target: {kind: self}}
+      text: "若本次战斗后气绝，复活并立刻发动攻击，本次攻击获得免疫战斗伤害。[响应]：{当九命猫被攻击时，自动使用。}"

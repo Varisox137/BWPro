@@ -1,0 +1,15 @@
+id: 10060301
+name: 夜袭
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 1
+      conditional_keywords:
+        - {keyword: fast, assault_boosts_nonzero: true}
+      effects:
+        steps:
+          - {op: consume_assault_boosts}
+      text: "你的出击加成效果在使用此牌时也会生效。[增强]：{若你有出击加成效果，此牌获得[瞬发]。}"

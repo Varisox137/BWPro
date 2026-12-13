@@ -1,0 +1,17 @@
+id: 100602
+name: 九命猫
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      faction: 苍叶
+      power: 3
+      health: 2
+      ability:
+        when: on_shikigami_defeated
+        trigger_when_defeated: true
+        condition: {victim_shikigami: self, transformed_not: true}
+        steps:
+          - {op: revive, target: {kind: self}}
+          - {op: attach_invocation, name: 九命, target: {kind: self}}
+      text: "当九命猫气绝时，复活她并结附一个‘九命’。"

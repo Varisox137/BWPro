@@ -1,0 +1,16 @@
+id: 100603
+name: 火取魔
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      faction: 红莲
+      power: 2
+      health: 5
+      ability:
+        when: on_before_card_play
+        condition: {player: self, card_faction: 红莲, faction_use_count: 2}
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - {op: buff_health, amount: 1, target: {kind: self}}
+      text: "每回合当你使用第二张红莲式神的牌时，火取魔获得1力量和1生命。"
