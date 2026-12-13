@@ -1,0 +1,15 @@
+type: 战斗
+name: 怨灵斩
+level: 2
+rarity: SR
+description: '[[增强]]：你每有一个气绝的式神，此牌便获得1#ll。'
+shikigami: 武士之灵
+power+: 1
+shield+: 0
+version_date: '20201224'
+id: '10050105'
+artwork:
+  images:
+  - path: 10050105.png
+    scale: 0.711
+    offset_y: -84

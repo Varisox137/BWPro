@@ -1,0 +1,13 @@
+type: 法术
+name: 月海潮生
+level: 1
+rarity: R
+description: '[[占卜2]]，获得1点鬼火。'
+shikigami: 追月神
+version_date: '20201224'
+id: '10050301'
+artwork:
+  images:
+  - path: 10050301.png
+    scale: 0.747
+    offset_y: -74

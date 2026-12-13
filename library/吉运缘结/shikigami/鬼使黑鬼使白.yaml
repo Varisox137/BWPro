@@ -1,0 +1,17 @@
+type: 式神
+name: 鬼使黑
+faction: 红莲
+power: 3
+health: 4
+description: '[[充能]]。当鬼使黑气绝时，消耗2#nl，切换为‘[[鬼使白]]’。'
+id: '100509'
+version_date: '20210207'
+artwork:
+  images:
+  - path: 100509.png
+    scale: 0.711
+    offset_y: -75
+portrait:
+  scale: 4.767
+  offset_x: 25
+  offset_y: 78

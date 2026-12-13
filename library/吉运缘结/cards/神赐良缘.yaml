@@ -1,0 +1,15 @@
+type: 形态
+name: 神赐良缘
+level: 2
+rarity: SR
+description: 己方回合开始时，[[占卜1]]。当你抽到结附‘[[缘结]]’的牌时，复活对应式神，使其获得1#ll和1#sm。
+shikigami: 缘结神
+power: 3
+health: 5
+version_date: '20201224'
+id: '10050805'
+artwork:
+  images:
+  - path: 10050805.png
+    scale: 0.711
+    offset_y: -85

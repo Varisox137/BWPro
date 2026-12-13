@@ -1,0 +1,15 @@
+type: 战斗
+name: 灭魂
+level: 2
+rarity: R
+description: '[[幽魂形态]]时获得[[追猎]]。'
+shikigami: 武士之灵
+power+: 2
+shield+: 0
+version_date: '20201224'
+id: '10050106'
+artwork:
+  images:
+  - path: 10050106.png
+    scale: 0.711
+    offset_y: -110

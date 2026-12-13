@@ -1,0 +1,15 @@
+type: 战斗
+name: 妒生千面
+level: 3
+rarity: SSR
+description: 将五张‘[[恶戏]]’置入牌库，然后洗牌库。
+shikigami: 般若
+power+: 2
+shield+: 2
+version_date: '20201224'
+id: '10050707'
+artwork:
+  images:
+  - path: 10050707.png
+    scale: 0.72
+    offset_y: -68

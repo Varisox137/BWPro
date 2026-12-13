@@ -1,0 +1,11 @@
+name: 诅咒
+frame: invocation
+text: '当敌方在自己回合抽到结附‘[[诅咒]]’的牌时，选择一个不重复的效果生效。
+
+  当结附‘[[诅咒]]’的牌离开牌库时，移除结附于其上的‘[[诅咒]]’。'
+badge: null
+chars_per_line: 12
+global: false
+project: 吉运缘结
+shikigami: 百目鬼
+version_date: '20201224'

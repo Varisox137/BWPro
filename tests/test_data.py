@@ -2601,7 +2601,7 @@ def test_turn_draw_replaced_by_deck_top_pick(real_game):
     pass_turns(g, 1)
     pend = g.state.pending_choice
     assert pend and pend["kind"] == "deck_top_pick" and len(pend["options"]) == 3
-    assert g.state.phase == "upgrade"
+    assert g.state.phase == "battle"  # 交互阻塞回合开始流程，作答后才进入升级阶段
     g.apply({"op": "choose", "uid": pend["options"][0], "player": 0})
     assert len(pa.hand) == hand + 1
     assert g.state.pending_choice is None and g.state.phase == "upgrade"

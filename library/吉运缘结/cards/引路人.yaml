@@ -1,0 +1,15 @@
+type: 形态
+name: 引路人
+level: 1
+rarity: SR
+description: 离场或被消灭时将其置入牌库并洗牌库，并使本局游戏内同名牌永久获得2#ll和1#sm。
+shikigami: 鬼童丸
+power: 3
+health: 6
+version_date: '20201224'
+id: '10050603'
+artwork:
+  images:
+  - path: 10050603.png
+    scale: 0.711
+    offset_y: -68

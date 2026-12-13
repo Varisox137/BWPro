@@ -1,0 +1,18 @@
+type: 幻境
+name: 神无月之佑
+level: 3
+rarity: SSR
+description: '己方回合开始时，为追月神结附‘[[宵月]]’。
+
+  每当消耗鬼火时，清空该牌手的鬼火。'
+shikigami: 追月神
+durability: 5
+version_date: '20201224'
+id: '10050308'
+artwork:
+  images:
+  - path: 10050308.png
+    scale: 0.711
+    offset_y: -70
+portrait:
+  scale: 2

@@ -1,0 +1,15 @@
+type: 战斗
+name: 荣耀终刻
+level: 3
+rarity: R
+description: ''
+shikigami: 武士之灵
+power+: 3
+shield+: 3
+version_date: '20201224'
+id: '10050107'
+artwork:
+  images:
+  - path: 10050107.png
+    scale: 0.711
+    offset_y: -83

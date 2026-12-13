@@ -1,0 +1,17 @@
+type: 式神
+name: 百目鬼
+faction: 青岚
+power: 2
+health: 5
+description: 每当己方式神[[占卜]]时，[[投射]]：造成1点伤害。
+id: '100502'
+version_date: '20201224'
+artwork:
+  images:
+  - path: 100502.png
+    scale: 0.711
+    offset_y: -75
+portrait:
+  scale: 3.922
+  offset_x: 6
+  offset_y: 58

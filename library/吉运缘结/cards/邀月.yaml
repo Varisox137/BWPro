@@ -1,0 +1,13 @@
+type: 法术
+name: 邀月
+level: 1
+rarity: R
+description: 抽两张牌然后将一张手牌置于你牌库顶。
+shikigami: 追月神
+version_date: '20201224'
+id: '10050303'
+artwork:
+  images:
+  - path: 10050303.png
+    scale: 0.747
+    offset_y: -74

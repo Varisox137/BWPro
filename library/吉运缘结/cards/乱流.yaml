@@ -1,0 +1,14 @@
+type: 幻境
+name: 乱流
+level: 3
+rarity: SR
+description: 每当一个式神攻击时，[[运势4]]：失败则随机攻击一个敌方角色。
+shikigami: 河童
+durability: 5
+version_date: '20201224'
+id: '10050507'
+artwork:
+  images:
+  - path: 10050507.png
+    scale: 0.711
+    offset_y: -70

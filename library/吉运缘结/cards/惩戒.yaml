@@ -1,0 +1,15 @@
+type: 战斗
+name: 惩戒
+level: 2
+rarity: R
+description: '[[爆能2]]：获得[[追猎]]。'
+shikigami: 鬼使黑
+power+: 2
+shield+: 2
+version_date: '20210207'
+id: '10050904'
+artwork:
+  images:
+  - path: 10050904.png
+    scale: 0.72
+    offset_y: -75

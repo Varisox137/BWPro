@@ -363,7 +363,7 @@ class ShikigamiCodexView(QWidget):
         self.card_derived.setEnabled(has_derived and self.page_index < self._derived_start)
 
     def _layout_card_page(self) -> None:
-        """卡图等高，卡框中线对齐五个等距槽位；末页保持相同位置。"""
+        """同一式神的全部卡图等高，当前页按卡框中线对齐五个等距槽位。"""
         if not self.card_widgets:
             return
         width, height = self.card_area.width(), self.card_area.height()
@@ -372,7 +372,7 @@ class ShikigamiCodexView(QWidget):
         slot_width = width / CARD_PAGE_SIZE
         specs = []
         target_height = float(height)
-        for widget in self.card_widgets:
+        for widget in self._all_card_widgets:
             source = widget._display_art
             aspect = (source.width() / source.height()
                       if source is not None and source.height() else 5 / 7)
@@ -383,7 +383,8 @@ class ShikigamiCodexView(QWidget):
             if aspect > 0 and horizontal_extent > 0:
                 side_room = slot_width / 2 - max(margins.left(), margins.right())
                 target_height = min(target_height, side_room / (aspect * horizontal_extent))
-            specs.append((widget, aspect, axis, margins))
+            if widget in self.card_widgets:
+                specs.append((widget, aspect, axis, margins))
         target_height = int(target_height)
         if target_height < 1:
             return

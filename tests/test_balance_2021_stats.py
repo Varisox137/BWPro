@@ -102,7 +102,7 @@ def test_20210107_transform_stats_and_keywords(balance_db):
     assert previous.version == 20201224
     assert current.version == 20210107
     assert (previous.power, previous.health) == (2, 0)
-    assert previous.keywords == ["haste", "direct"]
+    assert previous.keywords == ["direct"]
     assert (current.power, current.health) == (1, 0)
     assert current.keywords == ["direct"]
     assert current.defeated_actionable is True

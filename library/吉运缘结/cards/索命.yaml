@@ -1,0 +1,15 @@
+type: 战斗
+name: 索命
+level: 3
+rarity: SR
+description: 本次战斗每使用过一次此牌，此牌便+1#ll与+1#hj。[[增强]]：攻击后本局游戏每切换回鬼使黑一次，便复制使用一次此牌。
+shikigami: 鬼使黑
+power+: 0
+shield+: 0
+version_date: '20210207'
+id: '10050907'
+artwork:
+  images:
+  - path: 10050907.png
+    scale: 0.72
+    offset_y: -70

@@ -1,0 +1,13 @@
+type: 法术
+name: 满月
+level: 1
+rarity: R
+description: 移除一个式神上的所有灵咒，为其恢复所有#sm。
+shikigami: 追月神
+version_date: '20201224'
+id: '10050302'
+artwork:
+  images:
+  - path: 10050302.png
+    scale: 0.747
+    offset_y: -83

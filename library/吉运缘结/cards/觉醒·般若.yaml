@@ -1,0 +1,16 @@
+type: 法术
+name: 觉醒·般若
+level: 2
+rarity: SR
+description: '[[觉醒]]：[[迅捷]]。己方回合当般若首次对敌方牌手造成伤害时，[[占卜2]]。'
+shikigami: 般若
+version_date: '20201224'
+id: '10050706'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - path: 10050706.png
+    scale: 0.747
+    offset_y: -75

@@ -1,0 +1,15 @@
+type: 形态
+name: 洞察之眼
+level: 1
+rarity: R
+description: 己方[[占卜]]效果+1。
+shikigami: 百目鬼
+power: 3
+health: 6
+version_date: '20201224'
+id: '10050202'
+artwork:
+  images:
+  - path: 10050202.png
+    scale: 0.711
+    offset_y: -76

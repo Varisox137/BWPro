@@ -1,0 +1,15 @@
+type: 法术
+name: 兄弟之忆
+level: 1
+rarity: R
+description: '仅鬼使白可用。
+
+  切换为‘[[鬼使黑]]’并使其发起攻击，本次战斗免疫战斗伤害。'
+shikigami: 鬼使黑
+version_date: '20210207'
+id: '10050902'
+artwork:
+  images:
+  - path: 10050902.png
+    scale: 0.747
+    offset_y: -103

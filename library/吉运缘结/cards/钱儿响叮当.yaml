@@ -1,0 +1,15 @@
+type: 战斗
+name: 钱儿响叮当
+level: 1
+rarity: SR
+description: '[[增强]]：本回合每使用过一张‘[[幸运钱币]]’，此牌便获得+1#ll并免疫战斗伤害。'
+shikigami: 铁鼠
+power+: 0
+shield+: 0
+version_date: '20201224'
+id: '10050403'
+artwork:
+  images:
+  - path: 10050403.png
+    scale: 0.72
+    offset_y: -89

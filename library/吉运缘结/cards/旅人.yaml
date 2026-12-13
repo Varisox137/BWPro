@@ -1,0 +1,13 @@
+type: 法术
+name: 旅人
+level: 2
+rarity: R
+description: 随机为你牌库里三张牌结附‘[[缘结]]’。然后抽一张结附了‘[[缘结]]’的牌。
+shikigami: 缘结神
+version_date: '20201224'
+id: '10050803'
+artwork:
+  images:
+  - path: 10050803.png
+    scale: 0.784
+    offset_y: -90

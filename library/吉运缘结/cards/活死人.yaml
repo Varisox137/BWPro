@@ -1,0 +1,15 @@
+type: 形态
+name: 活死人
+level: 1
+rarity: SR
+description: 造成伤害时获得1#nl。
+shikigami: 鬼使黑
+power: 3
+health: 6
+version_date: '20210207'
+id: '10050903'
+artwork:
+  images:
+  - path: 10050903.png
+    scale: 0.711
+    offset_y: -72

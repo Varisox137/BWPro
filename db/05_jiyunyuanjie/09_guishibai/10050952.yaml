@@ -10,4 +10,4 @@ versions:
       effects:
         steps:
           - {op: damage, amount: {event: amount}, target: {kind: all, pool: projectile}}
-      text: "[投射]：{造成等同于鬼使白受到伤害的伤害。}"
+      text: "[投射]：{造成等同于鬼使白受到的伤害的等量伤害。}"

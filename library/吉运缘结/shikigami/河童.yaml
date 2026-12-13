@@ -1,0 +1,17 @@
+type: 式神
+name: 河童
+faction: 紫岩
+power: 2
+health: 6
+description: 己方回合每回合一次，当你[[运势]]判定成功时，[[占卜1]]。
+id: '100505'
+version_date: '20201224'
+artwork:
+  images:
+  - path: 100505.png
+    scale: 0.711
+    offset_y: -74
+portrait:
+  scale: 3.388
+  offset_x: -6
+  offset_y: 39

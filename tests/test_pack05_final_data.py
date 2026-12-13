@@ -186,6 +186,85 @@ def test_divine_turn_grants_combat_fast(real_game, gdb):
     assert player.fast_used and player.orb == 9
 
 
+def test_hand_to_deck_top_triggers_after_attack_auto_use(real_game, gdb):
+    """换面置顶恶戏后，本次攻击后仍展示并免费自动使用恶戏追加一段攻击。"""
+    game, player, enemy = _game(real_game, gdb, BORE)
+    enemy.combat_index = 0
+    defender = enemy.shikigami[0]
+    defender.base_power = 0
+    defender.base_health = defender.health = 30
+    chosen = F.give(game, 0, 10050703)
+    card = F.give(game, 0, 10050702)
+    battles = game.history.count("on_before_battle_prep")
+
+    game.apply({"op": "play_card", "uid": card.uid})
+    assert game.state.pending_choice["kind"] == "hand_deck_pick"
+    game.apply({"op": "choose", "player": 0, "uid": chosen.uid})
+
+    assert player.deck[0].id != 10050703  # 恶戏已在攻击后自动使用并离库
+    assert chosen in player.graveyard and chosen.mods["revealed"]
+    assert game.history.count("on_before_battle_prep") == battles + 2
+    assert defender.health == 23  # 换面 4，追加恶戏 3
+    assert player.orb == 8
+
+
+def test_divine_during_combat_preserves_after_attack_auto_use(real_game, gdb):
+    """战斗伤害触发占卜，置恶戏于牌顶并完成占卜后仍结算攻击后自动使用。"""
+    game, player, enemy = _game(real_game, gdb, BORE)
+    enemy.combat_index = None
+    prank = player.deck[1]
+    prank.id = 10050703
+    other = player.deck[0]
+    battles = game.history.count("on_before_battle_prep")
+
+    game.apply({"op": "assault", "index": 0})
+    assert game.state.pending_choice["kind"] == "divine"
+    game.apply({"op": "choose", "player": 0, "uid": prank.uid, "zone": "top"})
+    game.apply({"op": "choose", "player": 0, "uid": other.uid, "zone": "bottom"})
+
+    assert game.state.pending_choice is None
+    assert prank in player.graveyard and prank.mods["revealed"]
+    assert game.history.count("on_before_battle_prep") == battles + 2
+    assert enemy.health == 24  # 首次出击与追加恶戏各 3
+    assert player.orb == 8
+
+
+@pytest.mark.parametrize("sid,awaken_id", [
+    (100123, 10012308),
+    (BORE, 10050706),
+    (BLACK, 10050905),
+])
+def test_awaken_haste_consistently_refreshes_on_ability_entry(
+        real_game, gdb, sid, awaken_id):
+    """觉醒迅捷均为可跨回合保留的一次性迅捷，消耗后由复活刷新。"""
+    game, player, enemy = _game(real_game, gdb, sid)
+    _play(game, awaken_id)
+    spirit = player.shikigami[0]
+    assert spirit.one_shot_keywords.count("haste") == 1
+
+    game.apply({"op": "end_turn"})
+    game.apply({"op": "end_turn"})
+    assert spirit.one_shot_keywords.count("haste") == 1
+
+    enemy.combat_index = 0
+    defender = enemy.shikigami[0]
+    defender.base_power = 0
+    defender.base_health = defender.health = 30
+    orb = player.orb
+    game.apply({"op": "assault", "index": 0})
+    assert player.orb == orb
+    assert "haste" not in spirit.one_shot_keywords
+
+    spirit.energy = 0
+    spirit.health = 0
+    game.check_defeated(Ref(player=0, shikigami=0))
+    game._drain_queue()
+    game._revive(player, 0, 0)
+    game._drain_queue()
+    assert player.shikigami[0] is spirit
+    assert spirit.one_shot_keywords.count("haste") == 1
+
+
 def test_returned_combat_card_accumulates_power(real_game, gdb):
     game, player, enemy = _game(real_game, gdb, BORE)
     enemy.combat_index = 0
@@ -528,6 +607,57 @@ def test_awaken_renames_all_copies_and_switch_cost(real_game, gdb):
     game._drain_queue()
     assert player.shikigami[0].id == WHITE
     assert player.shikigami[0].energy == 0
+
+
+def test_awaken_stats_stay_with_switch_origin(real_game, gdb, monkeypatch):
+    """觉醒结算中黑气绝切白：永久身材仍落入黑快照，不错误增强白。"""
+    game, player, _ = _game(real_game, gdb, BLACK)
+    player.shikigami[0].energy = 2
+    original_emit = game.emit
+    switched = False
+
+    def emit(name, **payload):
+        nonlocal switched
+        if name == "on_awakened" and not switched:
+            switched = True
+            player.shikigami[0].health = 0
+            game.check_defeated(SELF)
+        return original_emit(name, **payload)
+
+    monkeypatch.setattr(game, "emit", emit)
+    _play(game, 10050905)
+
+    white = player.shikigami[0]
+    assert white.id == WHITE
+    assert white.switch_origin["awakened"] == 10050905
+    assert (white.switch_origin["perm_power"], white.switch_origin["perm_health"]) == (1, 1)
+    assert (white.perm_power, white.perm_health) == (0, 0)
+
+
+def test_reverse_switch_awaken_stats_stay_with_counterpart(real_game, gdb, monkeypatch):
+    """白觉醒结算中气绝还原黑：能力替换与永久身材仍归白快照。"""
+    game, player, _ = _game(real_game, gdb, BLACK)
+    _switch(game, WHITE)
+    original_emit = game.emit
+    defeated = False
+
+    def emit(name, **payload):
+        nonlocal defeated
+        if name == "on_awakened" and not defeated:
+            defeated = True
+            player.shikigami[0].health = 0
+            game.check_defeated(SELF)
+        return original_emit(name, **payload)
+
+    monkeypatch.setattr(game, "emit", emit)
+    _play(game, 10050951)
+
+    black = player.shikigami[0]
+    assert black.id == BLACK
+    assert black.switch_origin["awakened"] == 10050951
+    assert (black.switch_origin["perm_power"], black.switch_origin["perm_health"]) == (2, 2)
+    assert black.awakened != 10050951
+    assert (black.perm_power, black.perm_health) == (0, 0)
 
 
 def test_effect_switch_sets_countdown_buffs_and_attacks(real_game, gdb):

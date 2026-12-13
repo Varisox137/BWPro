@@ -1,0 +1,17 @@
+type: 式神
+name: 武士之灵
+faction: 苍叶
+power: 3
+health: 3
+description: 武士之灵气绝时，变成为[[幽魂形态]]。
+id: '100501'
+version_date: '20201224'
+artwork:
+  images:
+  - path: 100501.png
+    scale: 0.711
+    offset_y: -72
+portrait:
+  scale: 4.118
+  offset_x: 7
+  offset_y: 71

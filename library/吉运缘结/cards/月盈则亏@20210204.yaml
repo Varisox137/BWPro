@@ -1,0 +1,13 @@
+type: 法术
+name: 月盈则亏
+level: 3
+rarity: SR
+description: 消灭所有上个回合开始时已气绝的敌方式神，复活所有上个回合开始时未气绝的己方式神。
+shikigami: 追月神
+version_date: '20210204'
+id: '10050307'
+artwork:
+  images:
+  - path: 10050307.png
+    scale: 0.747
+    offset_y: -78

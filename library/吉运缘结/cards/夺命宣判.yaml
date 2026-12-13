@@ -1,0 +1,15 @@
+type: 形态
+name: 夺命宣判
+level: 3
+rarity: SSR
+description: '[[瞬发]]、[[必杀]]、[[先攻]]。回合结束时切换为‘[[鬼使白]]’，且每有1#nl‘[[鬼使白]]’获得1#hj。'
+shikigami: 鬼使黑
+power: 6
+health: 5
+version_date: '20210207'
+id: '10050908'
+artwork:
+  images:
+  - path: 10050908.png
+    scale: 0.711
+    offset_y: -74

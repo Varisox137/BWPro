@@ -1,0 +1,15 @@
+type: 形态
+name: 夏之河童
+level: 2
+rarity: R
+description: 攻击或被攻击时，[[运势4]]：本次战斗获得[[吸血]]。
+shikigami: 河童
+power: 4
+health: 7
+version_date: '20201224'
+id: '10050504'
+artwork:
+  images:
+  - path: 10050504.png
+    scale: 0.711
+    offset_y: -80

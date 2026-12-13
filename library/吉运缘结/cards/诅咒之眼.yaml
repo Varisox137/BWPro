@@ -1,0 +1,15 @@
+type: 形态
+name: 诅咒之眼
+level: 3
+rarity: SSR
+description: 进场时随机为敌方牌库里四张牌结附‘[[诅咒]]’。己方回合开始时，为敌方牌手[[占卜1]]。
+shikigami: 百目鬼
+power: 4
+health: 8
+version_date: '20201224'
+id: '10050208'
+artwork:
+  images:
+  - path: 10050208.png
+    scale: 0.711
+    offset_y: -77

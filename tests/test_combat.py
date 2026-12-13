@@ -792,6 +792,31 @@ def test_awaken_persists_through_revive(db, make_game):
     assert pl.health == 26  # 觉醒能力仍触发（-4）
 
 
+def test_awaken_rebind_and_stats_survive_inserted_defeat(db, make_game, monkeypatch):
+    """普通式神在觉醒牌插入结算中气绝，仍保留能力替换并获得永久身材。"""
+    cid = _awaken_bailang(db)
+    g = make_game()
+    a = g.state.players[0].shikigami[0]
+    a.level = 3
+    original_emit = g.emit
+    defeated = False
+
+    def emit(name, **payload):
+        nonlocal defeated
+        if name == "on_awakened" and not defeated:
+            defeated = True
+            a.health = 0
+            g.check_defeated(Ref(player=0, shikigami=0))
+        return original_emit(name, **payload)
+
+    monkeypatch.setattr(g, "emit", emit)
+    g.apply({"op": "play_card", "uid": give(g, 0, cid).uid})
+
+    assert a.defeated
+    assert a.awakened == cid
+    assert (a.perm_power, a.perm_health) == (2, 2)
+
+
 def test_awaken_shield_kept_and_stacked(db, make_game):
     """觉醒·兵俑：打出 +3 护甲且不再于己方回合开始移除；之后每己方回合开始 +3（替换基础 +2）。"""
     db.shikigami[100102].ability = F.EffectBlock(  # 基础能力（应被觉醒替换）

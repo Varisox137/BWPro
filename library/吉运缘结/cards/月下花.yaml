@@ -1,0 +1,13 @@
+type: 法术
+name: 月下花
+level: 2
+rarity: R
+description: '[[鼓舞]]：获得+3#ll和+3#hj。本回合使你受到‘[[缘结]]’效果的式神获得[[追猎]]与[[迅捷]]。'
+shikigami: 缘结神
+version_date: '20201224'
+id: '10050806'
+artwork:
+  images:
+  - path: 10050806.png
+    scale: 0.747
+    offset_y: -84

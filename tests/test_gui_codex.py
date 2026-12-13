@@ -178,6 +178,33 @@ def test_five_card_pages_detail_and_loading(qapp, db, view, monkeypatch):
     assert seen == [view.card_widgets[1].cdef]
 
 
+def test_codex_card_height_is_shared_across_pages(qapp, view, monkeypatch):
+    """同一式神的主要卡牌与独占后续页的衍生卡牌保持相同显示高度。"""
+    from PySide6.QtGui import QImage, QPixmap
+
+    token = F.card(10010151, shikigami=100101, token=True)
+    view.db.cards[token.id] = token
+
+    def fake_card_pixmap(cdef, *_args, **_kwargs):
+        image = QImage(100 if cdef.id == token.id else 180, 200, QImage.Format_ARGB32)
+        image.fill(Qt.white)
+        return QPixmap.fromImage(image)
+
+    monkeypatch.setattr("client.gui.widgets.card_pixmap", fake_card_pixmap)
+    view.select_shikigami(100101)
+    view.show_shikigami_cards()
+    view.resize(1200, 800)
+    view.show()
+    qapp.processEvents()
+    primary_height = view.card_widgets[0].art_label.pixmap().height()
+
+    view.jump_to_card_group("derived")
+    qapp.processEvents()
+
+    assert [widget.cdef.id for widget in view.card_widgets] == [token.id]
+    assert view.card_widgets[0].art_label.pixmap().height() == primary_height
+
+
 def test_codex_cards_share_height_and_frame_axis_spacing(qapp, view, monkeypatch):
     from PySide6.QtCore import QRect
     from PySide6.QtGui import QImage, QPainter, QPixmap

@@ -1,0 +1,17 @@
+type: 法术
+name: 觉醒·武士之灵
+level: 3
+rarity: SSR
+description: '使自己气绝。
+
+  [[觉醒]]：武士之灵不能复活。永远具有[[迅捷]]。'
+shikigami: 武士之灵
+version_date: '20201224'
+id: '10050108'
+evolve: true
+artwork:
+  images:
+  - path: 10050108.png
+    scale: 0.747
+    offset_y: -96
+power+: 2

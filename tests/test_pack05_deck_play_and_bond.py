@@ -68,7 +68,8 @@ def _install(database):
         10050703, shikigami=BORE, name="恶戏", card_type="combat",
         triggers=[F.block(
             F.Step(op="auto_use_deck_top", card_id=10050703),
-            when="on_after_assault", condition={"attacker_shikigami": BORE})])
+            when="on_after_assault", timing="queue",
+            condition={"attacker_shikigami": BORE})])
     database.cards[10050704] = F.card(
         10050704, shikigami=BORE, name="怨海唤声", card_type="combat", level=2,
         conditional_keywords=[{"keyword": "fast", "player_ext": "divine_count_turn"}])
@@ -225,6 +226,26 @@ def test_deck_top_combat_auto_use_after_attack(real_game, gdb):
     auto_events = _assert_deck_auto_events(events, card.uid)
     assert auto_events[0]["assaults_left"] == auto_events[1]["assaults_left"]
     assert player.assaults_left == auto_events[1]["assaults_left"] == assaults
+
+
+def test_deck_top_combat_chain_inserts_into_current_battle(real_game, gdb):
+    """恶戏攻击时连续鬼袭只强化该战斗，不增加战斗段数且自动使用均免费。"""
+    _install(gdb)
+    game, player, enemy = _game(real_game, [BORE, *SUPPORT])
+    for index, cid in enumerate((10050703, 10050701, 10050701, 10059101)):
+        player.deck[index].id = cid
+    enemy.combat_index = None
+    enemy.deck[0].id = 10059101  # 排除镜像般若的牌库顶触发
+    battles = game.history.count("on_before_battle_prep")
+
+    game.apply({"op": "assault", "index": 0})
+
+    assert game.history.count("on_before_battle_prep") == battles + 2
+    assert enemy.health == 22  # 首次出击 3，恶戏战斗 3 + 两张鬼袭各 +1
+    assert player.orb == 8 and player.assaults_left == 0
+    assert [sum(card.id == cid for card in player.graveyard)
+            for cid in (10050703, 10050701)] == [1, 2]
+    assert player.shikigami[0].temp_power == 0
 
 
 def test_divine_turn_grants_conditional_fast(real_game, gdb):

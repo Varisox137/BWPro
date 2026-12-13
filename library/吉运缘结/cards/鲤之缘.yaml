@@ -1,0 +1,15 @@
+type: 形态
+name: 鲤之缘
+level: 1
+rarity: R
+description: 当你[[占卜]]后，本回合你的[[运势]]判定的骰子点数+1。（最大为6）
+shikigami: 河童
+power: 3
+health: 6
+version_date: '20201224'
+id: '10050503'
+artwork:
+  images:
+  - path: 10050503.png
+    scale: 0.711
+    offset_y: -94

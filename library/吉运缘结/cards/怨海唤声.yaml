@@ -1,0 +1,15 @@
+type: 战斗
+name: 怨海唤声
+level: 2
+rarity: R
+description: '[[增强]]：若本回合你已[[占卜]]过，得[[瞬发]]。'
+shikigami: 般若
+power+: 1
+shield+: 1
+version_date: '20201224'
+id: '10050704'
+artwork:
+  images:
+  - path: 10050704.png
+    scale: 0.72
+    offset_y: -72

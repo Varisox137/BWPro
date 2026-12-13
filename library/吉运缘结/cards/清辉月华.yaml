@@ -1,0 +1,17 @@
+type: 形态
+name: 清辉月华
+level: 2
+rarity: SR
+description: '进场时为追月神结附‘[[宵月]]’。
+
+  当你的出击次数为0时，可以移除‘[[宵月]]’来使式神出击，本次出击不消耗鬼火。'
+shikigami: 追月神
+power: 4
+health: 5
+version_date: '20201224'
+id: '10050306'
+artwork:
+  images:
+  - path: 10050306.png
+    scale: 0.711
+    offset_y: -75

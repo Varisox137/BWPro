@@ -8,10 +8,10 @@ versions:
       faction: 苍叶
       power: 2
       health: 0
-      keywords: [haste, direct]
+      keywords: [direct]
       defeated_actionable: true
       cannot_block: true
-      text: "[迅捷]，[直击]。不能阻挡敌方攻击。"
+      text: "[直击]。不能阻挡敌方攻击。"
     - date: 20210107
       kind: transform
       faction: 苍叶

@@ -1,0 +1,17 @@
+type: 式神
+name: 缘结神
+faction: 紫岩
+power: 1
+health: 5
+description: 己方回合结束时，随机为你牌库里一张牌结附‘[[缘结]]’。
+id: '100508'
+version_date: '20201224'
+artwork:
+  images:
+  - path: 100508.png
+    scale: 0.711
+    offset_y: -76
+portrait:
+  scale: 4.767
+  offset_x: 5
+  offset_y: 78

@@ -1,0 +1,15 @@
+type: 形态
+name: 复仇之香
+level: 3
+rarity: R
+description: '[[暴击]]。'
+shikigami: 般若
+power: 3
+health: 8
+version_date: '20201224'
+id: '10050708'
+artwork:
+  images:
+  - path: 10050708.png
+    scale: 0.711
+    offset_y: -75

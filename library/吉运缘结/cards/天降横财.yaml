@@ -1,0 +1,13 @@
+type: 法术
+name: 天降横财
+level: 3
+rarity: SSR
+description: 使用你手牌中至多3张‘[[幸运钱币]]’，每张[[投射]]：造成4点伤害。
+shikigami: 铁鼠
+version_date: '20201224'
+id: '10050407'
+artwork:
+  images:
+  - path: 10050407.png
+    scale: 0.747
+    offset_y: -72

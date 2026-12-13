@@ -1,0 +1,19 @@
+type: 法术
+name: 冥界领路人
+level: 3
+description: '仅鬼使白可用。[[瞬发]]。
+
+  [[觉醒]]：[[不屈]]。[[倒计时1]]：切换为‘[[鬼使黑]]’。每回合一次，当鬼使白受到伤害时，自动使用‘[[魂狩]]’。'
+shikigami: 鬼使黑
+token: true
+version_date: '20210304'
+id: '10050951'
+artwork:
+  images:
+  - path: 10050951.png
+    scale: 0.747
+    offset_y: -68
+evolve: true
+power+: 2
+health+: 2
+entity_shikigami: 鬼使白

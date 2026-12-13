@@ -1,0 +1,13 @@
+type: 法术
+name: 瞳炎
+level: 1
+rarity: SR
+description: '[[贯通]]。对一个敌方式神造成2点伤害，使用后将此牌置入牌库并洗牌库，且本局游戏内同名牌获得+2伤害。'
+shikigami: 百目鬼
+version_date: '20201224'
+id: '10050201'
+artwork:
+  images:
+  - path: 10050201.png
+    scale: 0.747
+    offset_y: -74

@@ -1,0 +1,13 @@
+type: 法术
+name: 切腹
+level: 1
+rarity: SR
+description: 使自己气绝。本局游戏[[幽魂形态]]获得+1#ll。
+shikigami: 武士之灵
+version_date: '20201224'
+id: '10050102'
+artwork:
+  images:
+  - path: 10050102.png
+    scale: 0.747
+    offset_y: -98

@@ -1,0 +1,18 @@
+type: 法术
+name: 觉醒·百目鬼
+level: 2
+rarity: SR
+description: '[[占卜2]]
+
+  [[觉醒]]：每当己方式神[[占卜]]时，[[投射]]：造成X点伤害，X为[[占卜]]牌的数量。'
+shikigami: 百目鬼
+version_date: '20201224'
+id: '10050205'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - path: 10050205.png
+    scale: 0.747
+    offset_y: -83

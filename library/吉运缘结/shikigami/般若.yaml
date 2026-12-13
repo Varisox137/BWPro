@@ -1,0 +1,17 @@
+type: 式神
+name: 般若
+faction: 青岚
+power: 3
+health: 4
+description: 己方回合当般若首次对敌方牌手造成伤害时，[[占卜2]]。
+id: '100507'
+version_date: '20201224'
+artwork:
+  images:
+  - path: 100507.png
+    scale: 0.711
+    offset_y: -72
+portrait:
+  scale: 4.54
+  offset_x: 1
+  offset_y: 72

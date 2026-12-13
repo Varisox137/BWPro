@@ -12,3 +12,5 @@ artwork:
   - path: 10030307.png
     scale: 0.711
     offset_y: -72
+portrait:
+  scale: 2

@@ -1,0 +1,13 @@
+type: 法术
+name: 水流弹
+level: 1
+rarity: R
+description: 使一个式神获得4#pj，然后[[运势4]]：对其再造成1点伤害。
+shikigami: 河童
+version_date: '20201224'
+id: '10050502'
+artwork:
+  images:
+  - path: 10050502.png
+    scale: 0.747
+    offset_y: -70

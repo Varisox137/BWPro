@@ -1,0 +1,16 @@
+type: 战斗
+name: 唐竹
+level: 1
+rarity: R
+description: '[[幽魂形态]]时，失去[[直击]]。'
+shikigami: 武士之灵
+power+: 1
+shield+: 0
+version_date: '20201224'
+id: '10050103'
+artwork:
+  images:
+  - path: 10050103.png
+    scale: 0.747
+    offset_y: -100
+text_font_size: 24

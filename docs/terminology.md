@@ -65,7 +65,7 @@
 | 形态牌 | `form` | card_type | ✅ |
 | 幻境牌 | `field`（card_type） | card_type=field + `intensity`（耐久，必填正整数）/ `field_front`（进场置队首旗标，缺省队尾）：使用后原 `CardInstance` 由 `FieldState.card` 持有并留在场上，先召唤入队再执行进场效果；离场时同一对象入墓。效果直接召唤创建 `generated=True` 原牌。首批实卡已落地（03 月夜幻响第二批 20 张）；在场实体的关键字经 `field_keywords` 声明 | ✅ |
 | 协战牌 | `reinforce` / `options` / `choice` | card_type=协战主牌（shikigami 主 + shikigami2 副双归属）；`options` = 两个子选项 token 卡 id（[0] 主侧 [1] 副侧）；打出时 cmd 带 `choice`（0/1）选择 → 合法性（出战/等级/鬼火/目标）按子卡 → 生成 token 入手并视作从手牌使用（完整使用事件流程）→ 主牌离手进 `exiled` 区（不进墓地）；[羁绊] 不进关键词表，实现为子卡普通 steps；**羁绊触发条件 = 使用此牌时对应式神在场（等级 ≥1 且未气绝）**——step 级 `condition: {shikigami_active: <式神id>}` 门控（generate 类），倒计时增减/发起攻击/形态进场类由 op 空操作语义隐式满足 | ✅ |
-| 觉醒牌 | `subtype = "awaken"` | **不是主类型**：任意 card_type + subtype（rules.md 第二十二章）；法术觉醒使用事件流程：墓地 → `on_before_awaken`（觉醒前，即时）→ 替换式神能力 → 法术本身效果 → `on_awakened`（觉醒后，延时）→ 永久身材增益（`awaken_power`/`awaken_health`） | ✅ |
+| 觉醒牌 | `subtype = "awaken"` | **不是主类型**：任意 card_type + subtype（rules.md 第二十二章）；法术觉醒使用事件流程：墓地 → `on_before_awaken`（觉醒前，即时）→ 替换式神能力 → 法术本身效果 → `on_awakened`（觉醒后，延时）→ 永久身材增益（`awaken_power`/`awaken_health`；普通式神插入气绝仍获得，黑/白双向切换均写回觉醒方快照，武士之灵由幽魂承接） | ✅ |
 | 觉醒（状态） | `awakened` | `ShikigamiState.awakened` = 觉醒牌 id；能力改读该牌 `abilities` 块；气绝/复活保留（但气绝时能力不在场——觉醒门控类判定要求未气绝） | ✅ |
 | 觉醒能力 | `abilities` | `CardDef.abilities`：觉醒牌携带的能力块（替换式神基础能力） | ✅ |
 | 形态能力 | `abilities`（形态牌） | 形态牌携带的能力块：结附期间生效（与觉醒能力并存，觉醒替换不覆盖；如风符·瞬的回合结束自毁） | ✅ |
@@ -183,8 +183,8 @@
 | 灵咒 | `invocation` / `InvocationDef` | 结附于式神或卡牌上的具名效果实体（rules.md 第三十二章；04 沧海刀鸣批次落地实卡：迟钝/鸮之守护/八尺琼曲玉）：**定义已 yaml 化**——来源式神目录 `invocations.yaml`（loader 特判收集，versions 快照同卡牌管线按日期解析，顶层无 id，name 全局唯一）；测试亦可直接注入（version=0 恒可用）。字段 name/unique/power/health（效果类身材增减益=**类光环层**：结附时刻快照入条目、eff_power/max_health 读取时实时合计，不借 temp 通道——reset_stats 清除后立即继续生效（评审④定案）、移除即失效无双重扣减）/abilities（能力类触发块，进场序号=结附时刻 ability_seq，随 `_collect_abilities` 收集；含倒计时块时注册持有者唯一倒计时（回合开始批次归灵咒车道、晚于非灵咒扣减——定案(6)），`once` 块归零时**先移除灵咒再结算归零块**（定案(1) 移除眩晕早于攻击）并移除全部同名条目（定案(9)）——迟钝）/keywords（结附期间授予持有者，移除按实例撤销；"stun" 特判为眩晕条目 kind="invocation"、不过期）/draw_trigger（结附卡牌的"抽到触发"块）/text；运行时条目 `ShikigamiState.invocations` / `CardInstance.invocations`（{"name","player"=来源所属牌手,"source","uid"=条目身份,"power","health","bonus"=数值增强层,"mod_power"/"mod_health"=inv_mod 修饰层,"ability_seq","keywords","cd_block"}） | ✅ |
 | 结附（灵咒） | `attach_invocation`（动作）/ `Game.attach_invocation` | name 指定灵咒；targets=式神结附 / uid=卡牌结附（targets 忽略）；`grant_keywords` 对结附条目追加关键字（无尽剑狱"结附期间持续[眩晕]"）；流程：结附（快照/序号/keywords/倒计时注册）→唯一性移除（bonus 继承）→inv_mod 重算→`on_invocation_attached`（延时）；气绝/离场经 `_detach_invocations` 移除（增强随之重置） | ✅ |
 | [唯一] / [式神唯一] | `unique` / `shikigami_unique`（InvocationDef.unique） | 灵咒唯一性（结附之后移除，新结附自身保留；同源=来源所属牌手相同）：unique=一方全场（式神+手牌/牌库中的卡牌）同源同名移除；shikigami_unique=仅该式神上同源同名移除（卡牌结附不生效）；none=不唯一。**分侧定案（2026-08 裁决）：两级均相对一方牌手，双方同名可共存（含同一式神）**；同源同名再结附时新条目**继承**旧条目 bonus（取较大者）；持有方 ext["inv_override"][名]["unique"] 可覆写级别（祈愿之翼） | ✅ |
-| 抽到触发 | `draw_trigger`（InvocationDef）/ `_proc_invocations_on_move` | 结附卡牌的灵咒在抽牌动作入手（reason="draw"，deck→hand）时入队延时结算（控制者=来源所属牌手）并移除；非抽牌入手静默移除；爆牌先触发再转墓地；调度换出直接移除不生效；多张抽牌顺序 = **牌库顶向下**（先抽的牌先入手、hand_seq 更小——递归绑定后按单元顺序 drain） | ✅ |
-| 抽牌前 | `on_before_draw`（事件） | 即时时机，每层抽牌事件一次，payload {player, count=当前层 X, reason}——"抽牌前"锚点（全卡盘点(13)：早期文档称"获得卡牌前"，统一改为"抽牌前"）；抽牌为严格递归结构（移动事件挂起到本抽牌事件单元、单元完成时 drain，rules.md 第十九章）；"抽牌前"触发的终止（明心 `draw_cancel_once` 一次性旗标/觉醒·书翁牌手级 `deck_out_burn`/空库判负）在此挂点判定（`_draw_terminate`，绑定步骤之前，终止则整次 on_draw 不再发） | ✅ |
+| 抽到触发 | `draw_trigger`（InvocationDef）/ `_proc_invocations_on_move` | 结附卡牌的灵咒在抽牌动作入手（reason="draw"，deck→hand）时入队延时结算（控制者=来源所属牌手）并移除；非抽牌入手静默移除；爆牌先触发再转墓地；调度换出直接移除不生效；多张抽牌顺序 = **牌库顶向下**（先抽的牌先入手、hand_seq 更小——当前张移动与抽到触发结算完后才尾递归下一张） | ✅ |
+| 抽牌前 | `on_before_draw`（事件） | 即时时机，每层抽牌事件一次，payload {player, count=当前层 X, reason}——"抽牌前"锚点（全卡盘点(13)：早期文档称"获得卡牌前"，统一改为"抽牌前"）；抽牌为尾递归结构（当前张移动事件与抽到触发结算完后才递归下一张，rules.md 第十九章）；"抽牌前"触发的终止（明心 `draw_cancel_once` 一次性旗标/觉醒·书翁牌手级 `deck_out_burn`/空库判负）在此挂点判定（`_draw_terminate`，绑定步骤之前，终止则整次 on_draw 不再发） | ✅ |
 | 牌移动后 | `on_card_move` / `on_card_moved`（事件） | move_card 双锚点：即时 / 延时（灵咒挂点）；payload {player, uid, card, from_zone, to_zone, reason}——reason：draw/generate/search/pick/hand_cap/None（rules.md 第十八章二节） | ✅ |
 | 灵咒结附后 | `on_invocation_attached`（事件） | 延时时机；payload {player=来源所属牌手, target: Ref\|None, **uid=灵咒条目 uid**（2026-08 语义变化：原为卡牌 uid/None）, invocation, source} | ✅ |
 | 灵咒数值增强 | `bonus`（灵咒条目键）/ `inv_bonus_on_kill`（动作） | "效果+1"挂灵咒实体条目：灵咒层数值=快照+bonus+mod；同源同名再结附继承（取较大）、气绝/离场移除重置。inv_bonus_on_kill 登记牌手级击杀加成规则（ext["inv_bonus_on_kill"] 条目 {"inv","add"} 可叠加、CLEAR_NEVER——觉醒·大岳丸）：check_defeated 击杀账本段触发，击杀者身上该灵咒 bonus += add 并重算修饰层 | ✅ |
@@ -524,7 +524,7 @@
 | 牌库顶归属与展示 | `deck_top_(not_)belongs_to` / `move_deck_top` / `reveal_deck_top` | 判断顶牌是否属于指定式神（空库不成立）、顶牌置底、展示顶牌并把等级写入 memo | ✅ |
 | 抽牌实例标记 | `drawn_turn` / `draw_index` / `last_drawn_belongs_to` / `last_drawn_card` | 记录实例抽到回合、当回合抽牌序号与最近实际抽牌归属，驱动抽到回合关键字、首抽攻击和抽后联动 | ✅ |
 
-| 牌库顶自动使用 | `auto_use_deck_top(card_id)` | 仅顶牌 id 匹配时保留并展示原实例，移出牌库后免费使用法术/战斗牌；不耗鬼火、瞬发名额或出击次数，事件为 `play_from=deck`、`triggered=auto` | ✅ |
+| 牌库顶自动使用 | `auto_use_deck_top(card_id)` | 仅顶牌 id 匹配时保留并展示原实例，移出牌库后免费使用法术/战斗牌；不耗鬼火、瞬发名额或出击次数，事件为 `play_from=deck`、`triggered=auto`。攻击时战斗牌插入当前战斗并可连续叠加；攻击后战斗牌待当前战斗终止后追加，不继承前段增益；伤害后交互完成后补发攻击后/战斗结束 | ✅ |
 | 占卜回合瞬发 | `divine_count_turn` / `conditional_keywords(player_ext)` | 有效占卜按来源牌手记录本回合次数，任一回合开始清除；条件关键字可读控制者 `PlayerState.ext`，怨海唤声在有效占卜后本回合获得[瞬发]；占卜仅在控制者行动回合打开 | ✅ |
 | 缘结双倍 | `bond_effect_times` / `card_target` | 牌手级本局倍率（默认 1，觉醒为 2），重复灵咒 `draw_trigger`、`on_invocation_drawn` 与形态联动，不重复物理抽牌/离库移除；事件上下文 `card_target` 指向所抽牌对应式神，允许气绝目标并识别变形/替换/气绝快照的原座次 | ✅ |
 | 牌库结附增幅与灵咒抽牌 | `attach_deck_invocation(field_bonus)` / `draw(invocation)` | 显式牌库结附按每个同名在场幻境额外结附，手牌路径不读加成；抽牌 op 可从结附指定灵咒的牌中随机抽取，无候选不判空库 | ✅ |

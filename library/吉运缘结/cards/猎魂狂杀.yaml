@@ -1,0 +1,15 @@
+type: 战斗
+name: 猎魂狂杀
+level: 2
+rarity: R
+description: '[[追猎]]。[[增强]]：抽到此牌的回合获得[[必杀]]。'
+shikigami: 鬼童丸
+power+: 2
+shield+: 0
+version_date: '20201224'
+id: '10050606'
+artwork:
+  images:
+  - path: 10050606.png
+    scale: 0.72
+    offset_y: -73

@@ -1,0 +1,14 @@
+type: 式神
+name: 鬼使白
+faction: 红莲
+power: 2
+health: 6
+description: '[[倒计时3]]：切换为‘[[鬼使黑]]’。'
+shikigami: 鬼使黑
+version_date: '20210207'
+id: '10050999'
+artwork:
+  images:
+  - path: 10050999.png
+    scale: 0.711
+    offset_y: -80

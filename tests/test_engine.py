@@ -551,15 +551,42 @@ def test_termination_sources_terminate_multi_draw(db, make_game):
 
 
 def test_draw_pipeline_per_card_events(make_game):
-    """抽牌管线先递归发全部 on_before_draw(X)…(1)，再按牌库顶向下结算移动；
-    每张各带 on_card_enter_hand → on_card_move（即时）→ on_card_moved（延时）；
+    """多抽采用尾递归：每张的移动与抽到触发结算完后，才递归抽取下一张；
     未被终止时最后发整次一张 on_draw。"""
     g = make_game()
     g.history.clear()
     g.draw_cards(0, 2)
     per_card = ["on_card_enter_hand", "on_card_move", "on_card_moved"]
-    assert g.history == (["on_before_draw", "on_before_draw"]
-                         + per_card * 2 + ["on_draw"])
+    assert g.history == (["on_before_draw"] + per_card
+                         + ["on_before_draw"] + per_card + ["on_draw"])
+
+
+def test_multi_draw_tail_recursion_resumes_after_choice(db, make_game):
+    """首张抽到触发产生交互时，后续牌留在牌库；作答后按原顺序续抽并结算灵咒。"""
+    db.invocations["占卜"] = InvocationDef(
+        name="占卜", draw_trigger=F.block(F.Step(op="divine", count=1, side="self")))
+    db.invocations["后"] = InvocationDef(
+        name="后", draw_trigger=F.block(F.dmg(2, F.T(kind="all", pool="enemy_player"))))
+    g = make_game()
+    a, b = g.state.players
+    b.shield = 0
+    top, second = a.deck[0], a.deck[1]
+    g.attach_invocation("占卜", player=0, card=top)
+    g.attach_invocation("后", player=0, card=second)
+    g._drain_queue()
+    g.history.clear()
+
+    g.draw_cards(0, 2)
+
+    assert top in a.hand and second in a.deck
+    assert b.health == 30
+    assert g.state.pending_choice["kind"] == "divine"
+    assert "on_draw" not in g.history
+    g.apply({"op": "choose", "player": 0,
+             "uid": g.state.pending_choice["options"][0], "zone": "top"})
+    assert second in a.hand and top.hand_seq < second.hand_seq
+    assert b.health == 28
+    assert g.history.count("on_draw") == 1
 
 
 def test_before_draw_count_is_remaining(db, make_game):

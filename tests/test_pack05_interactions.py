@@ -126,6 +126,19 @@ def test_awakened_defeated_actionable_is_not_revive_target(real_game):
     assert not player.shikigami[2].defeated
 
 
+def test_awaken_stats_apply_to_defeated_actionable_form(real_game):
+    """觉醒先使自己气绝，永久身材随后结算到同座次的幽魂而非原式神快照。"""
+    game, player, _ = _game(real_game, WUSHI)
+    _play(game, 10050108)
+    spirit = player.shikigami[0]
+    awaken = game.db.cards[10050108]
+
+    assert spirit.id == 10050199
+    assert spirit.perm_power == awaken.awaken_power
+    assert spirit.eff_power == game.db.shikigami[10050199].power + awaken.awaken_power
+    assert spirit.defeat_origin["perm_power"] == 0
+
+
 def test_curse_triggers_when_drawn_card_burns_over_hand_cap(real_game):
     game, _, enemy = _game(real_game, BAIMUGUI)
     game.state.active = 1

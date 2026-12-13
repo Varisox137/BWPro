@@ -1,0 +1,11 @@
+name: 缘结
+frame: invocation
+text: '当你抽到结附‘[[缘结]]’的牌时，为对应式神和你恢复2#sm。
+
+  当结附‘[[缘结]]’的牌离开牌库时，移除结附于其上的‘[[缘结]]’。'
+badge: null
+chars_per_line: 12
+global: false
+project: 吉运缘结
+shikigami: 缘结神
+version_date: '20201224'

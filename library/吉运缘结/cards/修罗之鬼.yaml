@@ -1,0 +1,15 @@
+type: 形态
+name: 修罗之鬼
+level: 2
+rarity: R
+description: '[[增强]]：抽到此牌的回合获得[[不屈]]。'
+shikigami: 鬼童丸
+power: 6
+health: 6
+version_date: '20201224'
+id: '10050605'
+artwork:
+  images:
+  - path: 10050605.png
+    scale: 0.711
+    offset_y: -88

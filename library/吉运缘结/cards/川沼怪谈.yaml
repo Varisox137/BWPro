@@ -1,0 +1,20 @@
+type: 形态
+name: 川沼怪谈
+level: 3
+rarity: SSR
+description: '[[不屈]]。
+
+  [[增强]]：若你投出累计50点骰子点数，获得+4#ll和+4#sm。
+
+  [[增强]]：若投出累计100点骰子点数，获得+4#ll、+4#sm和[[贯通]]。'
+shikigami: 河童
+power: 8
+health: 8
+version_date: '20201224'
+id: '10050508'
+artwork:
+  images:
+  - path: 10050508.png
+    scale: 0.711
+    offset_y: -82
+text_font_size: 17

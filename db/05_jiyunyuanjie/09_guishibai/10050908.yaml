@@ -20,4 +20,4 @@ versions:
               - {op: switch_shikigami, target: {kind: self}, into: 10050999,
                  reason: effect}
               - {op: gain_shield, target: {kind: self}, amount: {energy_of: self}}
-      text: "[瞬发]，[必杀]，[先攻]。回合结束时切换为‘鬼使白’，且每有1能量‘鬼使白’获得1护甲。"
+      text: "[瞬发]、[必杀]、[先攻]。回合结束时切换为‘鬼使白’，且每有1能量‘鬼使白’获得1护甲。"

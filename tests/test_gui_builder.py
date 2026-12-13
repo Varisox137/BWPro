@@ -740,6 +740,8 @@ def test_entity_counters_follow_charge_countdown_and_defeat(qapp, tmp_path, monk
                    perm_keywords=["charge"])
     assert state["energy"] == 3 and state["countdown"] is None
     assert state["defeated_countdown"] == 2
+    assert render(defeated=True, revive_countdown=3, perm_keywords=["no_revive"])[
+        "defeated_countdown"] == "infinity"
     assert render(defeated=True)["defeated_countdown"] == "infinity"
     assert render(defeated=True, snapshot=snapshot())["defeated_countdown"] == "infinity"
     assert render(defeated=True, snapshot=snapshot(revive_pending=True))[

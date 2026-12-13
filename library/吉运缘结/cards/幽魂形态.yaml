@@ -1,0 +1,14 @@
+type: 式神
+name: 幽魂形态
+faction: 苍叶
+power: 2
+health: 0
+description: '[[直击]]。不能阻挡敌方攻击。'
+shikigami: 武士之灵
+version_date: '20201224'
+id: '10050199'
+artwork:
+  images:
+  - path: 10050199.png
+    scale: 0.711
+    offset_y: -75

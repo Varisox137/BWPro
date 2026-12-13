@@ -1,0 +1,15 @@
+type: 战斗
+name: 换面
+level: 1
+rarity: SR
+description: 抽一张牌然后将一张手牌置于你牌库顶。
+shikigami: 般若
+power+: 1
+shield+: 1
+version_date: '20201224'
+id: '10050702'
+artwork:
+  images:
+  - path: 10050702.png
+    scale: 0.711
+    offset_y: -73

@@ -1,0 +1,13 @@
+type: 法术
+name: 幸运钱币
+level: 1
+description: '[[瞬发]]。[[运势4]]：将此牌移回手上。'
+shikigami: 铁鼠
+token: true
+version_date: '20201224'
+id: '10050451'
+artwork:
+  images:
+  - path: 10050451.png
+    scale: 0.747
+    offset_y: -58

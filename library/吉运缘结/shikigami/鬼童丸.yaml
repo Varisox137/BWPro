@@ -1,0 +1,17 @@
+type: 式神
+name: 鬼童丸
+faction: 紫岩
+power: 2
+health: 6
+description: 己方回合开始时，若你牌库顶的牌不是鬼童丸的牌，将该牌置入牌库底。
+id: '100506'
+version_date: '20201224'
+artwork:
+  images:
+  - path: 100506.png
+    scale: 0.711
+    offset_y: -70
+portrait:
+  scale: 4.324
+  offset_x: -4
+  offset_y: 92

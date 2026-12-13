@@ -1,0 +1,19 @@
+type: 法术
+name: 冥界引路人
+level: 2
+rarity: SR
+description: '[[觉醒]]：[[充能]]，[[迅捷]]。当鬼使黑气绝时，消耗2#nl，切换为‘[[鬼使白]]’。
+
+  使用后本局游戏内所有同名牌改为‘[[冥界领路人]]’。'
+shikigami: 鬼使黑
+version_date: '20210304'
+id: '10050905'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - path: 10050905.png
+    scale: 0.745
+    offset_y: -60
+    offset_x: 1

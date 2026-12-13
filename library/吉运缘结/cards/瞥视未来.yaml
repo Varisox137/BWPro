@@ -1,0 +1,13 @@
+type: 法术
+name: 瞥视未来
+level: 2
+rarity: R
+description: '[[占卜1]]，抽两张牌。'
+shikigami: 百目鬼
+version_date: '20201224'
+id: '10050204'
+artwork:
+  images:
+  - path: 10050204.png
+    scale: 0.747
+    offset_y: -64

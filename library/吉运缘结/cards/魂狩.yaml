@@ -1,0 +1,13 @@
+type: 法术
+name: 魂狩
+level: 1
+description: '[[投射]]：造成等同于鬼使白受到的伤害的等量伤害。'
+shikigami: 鬼使黑
+token: true
+version_date: '20210207'
+id: '10050952'
+artwork:
+  images:
+  - path: 10050952.png
+    scale: 0.747
+    offset_y: -81

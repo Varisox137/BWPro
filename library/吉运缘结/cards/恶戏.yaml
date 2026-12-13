@@ -1,0 +1,15 @@
+type: 战斗
+name: 恶戏
+level: 1
+rarity: R
+description: 当般若攻击后，若此牌在你牌库顶，展示它并自动使用。
+shikigami: 般若
+power+: 0
+shield+: 0
+version_date: '20201224'
+id: '10050703'
+artwork:
+  images:
+  - path: 10050703.png
+    scale: 0.72
+    offset_y: -91

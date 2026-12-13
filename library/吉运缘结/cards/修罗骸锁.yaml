@@ -1,0 +1,15 @@
+type: 战斗
+name: 修罗骸锁
+level: 3
+rarity: R
+description: 当对牌手造成战斗伤害时，抽一张牌。若该牌是鬼童丸的牌则使鬼童丸再发起攻击。
+shikigami: 鬼童丸
+power+: 3
+shield+: 2
+version_date: '20201224'
+id: '10050607'
+artwork:
+  images:
+  - path: 10050607.png
+    scale: 0.711
+    offset_y: -72

@@ -1,0 +1,17 @@
+type: 式神
+name: 追月神
+faction: 青岚
+power: 2
+health: 4
+description: 当你抽到追月神的牌时，为追月神结附‘[[宵月]]’。
+id: '100503'
+version_date: '20201224'
+artwork:
+  images:
+  - path: 100503.png
+    scale: 0.711
+    offset_y: -75
+portrait:
+  scale: 4.118
+  offset_x: 23
+  offset_y: 59

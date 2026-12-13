@@ -1,0 +1,15 @@
+type: 战斗
+name: 骗局
+level: 2
+rarity: SR
+description: '[[增强]]：本回合若使用过‘[[幸运钱币]]’，此牌获得[[必杀]]。'
+shikigami: 铁鼠
+power+: 1
+shield+: 0
+version_date: '20201224'
+id: '10050405'
+artwork:
+  images:
+  - path: 10050405.png
+    scale: 0.711
+    offset_y: -70

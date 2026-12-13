@@ -103,8 +103,8 @@ CARD_LEVEL_KEYWORDS = ("fast", "trigger", "rebound")
 # 收集门在 Game._collect_abilities（持有者以外的式神从手牌使用法术牌时）
 _SPELL_ECHO_BLOCK = EffectBlock(steps=[Step(op="spell_echo_recast")])
 
-# 抽牌事件挂起的"牌库顶 1 张移至手牌"延时移动事件内部块（draw_cards 严格递归结构）：
-# 抽牌事件生成时绑定牌（ctx.card）入队，由外层 _drain_queue 统一结算（同 field_destroy 先例）
+# 抽牌事件挂起的"牌库顶 1 张移至手牌"延时移动事件内部块（draw_cards 尾递归结构）：
+# 抽牌事件生成时绑定牌（ctx.card）入队，当前单元结算完后才递归下一张。
 _DRAW_MOVE_BLOCK = EffectBlock(steps=[Step(op="draw_move")])
 
 # 法界唯心治疗反转的延时伤害内部块（裁决(10)）：on_before_heal 处 convert_heal_to_damage
@@ -248,9 +248,11 @@ class Game:
         self._battle_echo: dict[int, list[tuple[Ref, int, Ref | None]]] = {}
         # 交战目标改换登记：battle id -> [(改换者, 包含原目标, 即时, 已保存目标)]
         self._battle_retarget: dict[int, list[tuple[Ref, bool, bool, Ref | None]]] = {}
-        # 战斗结束后的追加攻击登记：battle id → [攻击者 Ref]（followup_attack 动作登记；
-        # 战斗终止点清理后依次结算，不享受原战斗牌的力量/关键字加成——地狱之手）
-        self._battle_followups: dict[int, list[Ref]] = {}
+        # 战斗结束后的追加攻击/牌库顶自动战斗登记：终止点清理后依次结算，不继承原战斗增益
+        self._battle_followups: dict[int, list] = {}
+        # 伤害后交互未完的战斗：攻击后与战斗结束事件等待作答续跑
+        self._battle_after_assault_pending: set[int] = set()
+        self._battle_pre_after_assault: int | None = None
         # 多段攻击登记（二帚流"攻击5次"，multi_strike 动作）：battle id → 交战阶段
         # 攻击段数（缺省 1；反击仍只一段、与首段攻击并行；终止点清除）
         self._battle_strikes: dict[int, int] = {}
@@ -2932,7 +2934,37 @@ class Game:
             return
         self.queue.append(_Pending(EffectBlock(steps=steps, visual="awaken"), ExecContext(
             controller=pi,
-            source=Ref(player=pi, shikigami=si), card=card)))
+            source=Ref(player=pi, shikigami=si), card=card,
+            event={"awaken_target": cdef.id})))
+
+    def _apply_switched_awaken_stats(self, pend: _Pending) -> bool:
+        """觉醒结算中发生双向切换时，永久身材仍归觉醒方快照；当前实体已承接则走常规步骤。"""
+        awaken_id = int((pend.ctx.event or {}).get("awaken_target", 0))
+        ref = pend.ctx.source
+        if not awaken_id or ref is None or ref.shikigami is None:
+            return False
+        current = self.state.players[ref.player].shikigami[ref.shikigami]
+        origin = current.switch_origin
+        if current.awakened == awaken_id or origin is None \
+                or origin.get("awakened") != awaken_id:
+            return False
+        original = ShikigamiState.model_validate(origin)
+        cdef = self.db.cards[awaken_id]
+        if cdef.awaken_power:
+            original.perm_power += cdef.awaken_power
+            self._record_max_power(original)
+            actions._record_stat_mod(  # 快照暂不在场，复用同一永久增益来源账本
+                self, pend.ctx, original, power=cdef.awaken_power, perm=True)
+        if cdef.awaken_health:
+            original.perm_health += cdef.awaken_health
+            if not original.defeated and original.health > 0 and cdef.awaken_health > 0:
+                original.health += cdef.awaken_health
+            actions._record_stat_mod(
+                self, pend.ctx, original, health=cdef.awaken_health, perm=True)
+        current.switch_origin = original.model_dump(exclude={"switch_origin"})
+        self._settle(f"【觉醒】{self.db.shikigami[original.id].name} "
+                     f"永久 {cdef.awaken_power:+d}/{cdef.awaken_health:+d}（切换快照）")
+        return True
 
     @staticmethod
     def _clear_play_delayed(s: ShikigamiState) -> None:
@@ -3927,7 +3959,7 @@ class Game:
         attacker.combat_power = 0  # 本次战斗战力于战斗结束时清除（追加攻击不继承）
         if refresh_attacker:
             self._visual_stat(atk_ref)
-        if completed:
+        if completed and bid not in self._battle_after_assault_pending:
             # 战斗结束后（裁决(10)，麓鸣·轰/影杀延时打击层）：战斗被取消或过早终止
             # （攻击者气绝/鸦羽疾走/攻击替换）则 _battle_flow 返回 falsy，不发事件；
             # 事件入延时队列，随即被下方 _drain_queue 冲刷（此时 attack_buffs 已核销，
@@ -3947,14 +3979,27 @@ class Game:
                                   if not (e.get("scope") == "battle"
                                           and e.get("watch") == [atk_ref.player,
                                                                  atk_ref.shikigami])]
-        self._resolve_followup_attacks(bid)
+        if bid not in self._battle_after_assault_pending:
+            self._resolve_followup_attacks(bid)
 
     def _resolve_followup_attacks(self, bid: int) -> None:
         """战斗结束后的追加攻击（地狱之手类）：对生命最低的敌方式神（平手随机）发起
         有目标的战斗；无合法目标（含全持帷幕）时改为无目标战斗。"""
-        for ref in self._battle_followups.pop(bid, []):
+        for entry in self._battle_followups.pop(bid, []):
             if self.state.winner is not None or self.state.pending_end:
                 return
+            if not isinstance(entry, Ref):
+                if entry[0] == "pending":
+                    self._resolve_pending(entry[1])
+                    self._drain_queue()
+                    continue
+                _, pi, card_id = entry
+                actions.ACTIONS["auto_use_deck_top"](
+                    self, ExecContext(controller=pi, event={"name": "battle_followup"}),
+                    targets=[], card_id=card_id)
+                self._drain_queue()
+                continue
+            ref = entry
             st = self.state.players[ref.player].shikigami[ref.shikigami]
             if not st.in_play:
                 continue
@@ -4252,14 +4297,35 @@ class Game:
                 if ev is None:
                     break
                 self._run_damage_queue([ev])
-        # ---- 战斗后 ----
-        self.emit("on_after_assault", attacker=atk_ref, battle=self._battle_stack[-1])
+        # ---- 战斗后：先结算伤害等积累的延时能力；交互未完成时攻击后/战斗结束等待续跑 ----
+        bid = self._battle_stack[-1]
+        completed = not replace_marker["active"]
+        self._battle_pre_after_assault = bid
+        try:
+            self._drain_queue()
+        finally:
+            self._battle_pre_after_assault = None
+        if self.state.pending_choice is not None:
+            self._battle_after_assault_pending.add(bid)
+            self._append_suspended_after(
+                lambda: self._finish_interrupted_assault(atk_ref, bid, completed))
+            return completed
+        self.emit("on_after_assault", attacker=atk_ref, battle=bid)
         # ---- 战斗结束后：蚀刃毒羽"攻击时"登记的一次性破甲回赋（维护者答复(2)）----
         for echo_ref, echo_amount, echo_src in self._battle_echo.pop(self._battle_stack[-1], []):
             self._change_shield(echo_ref, echo_amount, "蚀刃毒羽", kind="fragile",
                                 source=echo_src)
         # 攻击替换（烬染不夜）视为本次攻击未正常完成：不发 on_battle_end（裁决(10)）
-        return not replace_marker["active"]
+        return completed
+
+    def _finish_interrupted_assault(self, atk_ref: Ref, bid: int, completed: bool) -> None:
+        """伤害后交互作答完成：按序补发攻击后与战斗结束，再结算追加战斗。"""
+        self.emit("on_after_assault", attacker=atk_ref, battle=bid)
+        self._battle_after_assault_pending.discard(bid)
+        if completed:
+            self.emit("on_battle_end", attacker=atk_ref, battle=bid)
+        self._drain_queue()
+        self._resolve_followup_attacks(bid)
 
     def _invocation_assault_entry(self, pi: int) -> tuple[str, Ref, dict] | None:
         p = self.state.players[pi]
@@ -6777,7 +6843,7 @@ class Game:
         return False
 
     def draw_cards(self, player_index: int, count: int, *, reason: str | None = None) -> None:
-        """效果抽牌（抽牌事件流程，docs/rules.md 第十九章——严格递归结构 + 终止语义）。
+        """效果抽牌（抽牌事件流程，docs/rules.md 第十九章——尾递归 + 终止语义）。
 
         "抽X张牌"事件（`_draw_event` 递归体）：
         1. 发 on_before_draw（即时时机，count=X——"抽牌前"锚点，全卡盘点(13) 措辞统一）；
@@ -6790,12 +6856,10 @@ class Game:
         3. 绑定牌库顶 1 张（即刻离库，移动结算前处悬置态），其"牌移动事件"
            （deck→hand, reason="draw"）按**延时通道**挂起到**本抽牌事件单元**
            （内部 op draw_move 待结算项，horizon=单元 id——山风 horizon 机制同族）；
-        4. 若 X>1，立即递归绑定"抽X-1张牌"事件，记录各抽牌单元；
-        5. 最外层按单元绑定顺序 drain：结算其挂起的移动事件（灵咒触发位于移动事件
-           内部的延时时机——移动完成后同单元随后结算）。
-        全局次序：on_before_draw(X)…(1) 依次先发；随后**移动事件与灵咒均按牌库顶
-        向下结算**（抽 2 张：第 1 张的移动+灵咒先，第 2 张后；先抽的牌 hand_seq
-        更小）。整次抽牌事件未被终止时最后发 on_draw（延时，整次一张）。
+        4. 结算本单元的移动事件及灵咒等"抽到触发"，再尾递归"抽X-1张牌"。
+        全局次序：每张均按 on_before_draw → 移动事件 → 抽到触发依次结算，前一张
+        完成后才处理后一张；交互选择暂停后续递归，作答后继续。整次抽牌未被终止时
+        最后发 on_draw（延时，整次一张）。
         """
         # atomic 契约保护（test_interleaved_vs_atomic 回归）：抽牌前已挂起的外层
         # 无标记延时项（如 atomic 块前序步骤产生的 on_damage 等）暂存移出队列——
@@ -6805,41 +6869,42 @@ class Game:
         if stash:
             self.queue = deque(p for p in self.queue if p.horizon != 0)
         try:
-            ok = self._draw_event(player_index, count, reason)
+            self._draw_event(player_index, count, reason)
         finally:
             if stash:
                 self.queue.extendleft(reversed(stash))
-        if ok:
-            self.emit("on_draw", player=player_index, count=count)
 
     def _draw_event(self, player_index: int, count: int, reason: str | None,
-                    units: list[int] | None = None, drain: bool = True) -> bool:
-        """"抽X张牌"事件递归体；先绑定各张，再按牌库顶向下结算移动与灵咒。"""
-        if units is None:
-            units = []
+                    total: int | None = None) -> bool:
+        """结算当前一张及其抽到触发，再尾递归剩余抽牌；交互后从递归点续跑。"""
+        if total is None:
+            total = count
         p = self.state.players[player_index]
         self.emit("on_before_draw", player=player_index, count=count, reason=reason)
         if self._draw_terminate(player_index, reason):
             return False
         self._horizon_seq += 1
         unit = self._horizon_seq  # 本抽牌事件的挂起单元（移动事件延时到单元完成时结算）
-        units.append(unit)
-        card = p.deck.pop(0)  # 绑定牌库顶牌（即刻离库；递归下层绑定下一张）
+        card = p.deck.pop(0)  # 绑定牌库顶牌（本张结算完后才取下一张）
         self._quest_tick(player_index, "draw")  # 委托账本：抽牌张数（绑定即计一张）
         self.queue.append(_Pending(
             _DRAW_MOVE_BLOCK,
             ExecContext(controller=player_index, card=card,
                         event={"name": "on_draw_move", "draw_unit": unit}),
             horizon=unit))
-        ok = True
+        self._drain_horizon(unit)
+        if self.state.pending_choice is not None:
+            def resume() -> None:
+                if count > 1:
+                    self._draw_event(player_index, count - 1, reason, total)
+                else:
+                    self.emit("on_draw", player=player_index, count=total)
+            self._append_suspended_after(resume)
+            return True
         if count > 1:
-            ok = self._draw_event(player_index, count - 1, reason, units, drain=False)
-        if drain:
-            for current in units:
-                self._drain_horizon(current)
-                if self.state.pending_choice is not None:
-                    break
-        return ok
+            return self._draw_event(player_index, count - 1, reason, total)
+        self.emit("on_draw", player=player_index, count=total)
+        return True
 
     def _draw_terminate(self, player_index: int, reason: str | None) -> bool:
         """抽牌事件的"抽牌前"触发+终止（答复(4)；判定点在绑定步骤之前——此时牌库
@@ -7078,7 +7143,14 @@ class Game:
 
     def _resolve_pending(self, pend: _Pending) -> None:
         """结算一个待触发项；一次性临时触发结算后 uses-1，归零移除（按对象身份比较）。"""
+        bid = self._battle_pre_after_assault
+        if bid is not None and any(step.op == "launch_attack" for step in pend.block.steps):
+            self._battle_followups.setdefault(bid, []).append(("pending", pend))
+            return
         pend.ctx.block = pend.block  # 触发块自指（field_rebound"失去此能力"定位用）
+        if (pend.ctx.event or {}).get("awaken_target") \
+                and self._apply_switched_awaken_stats(pend):
+            return
         self._resolve_block(pend.block, pend.ctx)
         if pend.ctx.card is not None and str(pend.ctx.ability_uid or "").startswith("inv:"):
             # 抽牌灵咒的效果块已结束；即使满血没有治疗动画，也按序移除卡面标记。

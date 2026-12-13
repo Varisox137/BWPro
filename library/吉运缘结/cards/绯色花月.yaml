@@ -1,0 +1,14 @@
+type: 幻境
+name: 绯色花月
+level: 1
+rarity: R
+description: 每次你结附‘[[缘结]]’时多结附一张牌。
+shikigami: 缘结神
+durability: 5
+version_date: '20201224'
+id: '10050802'
+artwork:
+  images:
+  - path: 10050802.png
+    scale: 0.72
+    offset_y: -67

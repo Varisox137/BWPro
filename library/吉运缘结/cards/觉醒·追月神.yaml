@@ -1,0 +1,18 @@
+type: 法术
+name: 觉醒·追月神
+level: 2
+rarity: SR
+description: '使‘[[宵月]]’的效果改为‘己方所有式神的牌获得[[瞬发]]，使用后移除此灵咒’。
+
+  [[觉醒]]：当你抽到追月神的牌时，为追月神结附‘[[宵月]]’。'
+shikigami: 追月神
+version_date: '20201224'
+id: '10050305'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - path: 10050305.png
+    scale: 0.747
+    offset_y: -72

@@ -1,0 +1,15 @@
+type: 战斗
+name: 武士之心
+level: 1
+rarity: R
+description: '[[幽魂形态]]时获得[[瞬发]]。'
+shikigami: 武士之灵
+power+: 1
+shield+: 0
+version_date: '20201224'
+id: '10050101'
+artwork:
+  images:
+  - path: 10050101.png
+    scale: 0.711
+    offset_y: -74

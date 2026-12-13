@@ -1,0 +1,15 @@
+type: 形态
+name: 钱多不压身
+level: 2
+rarity: R
+description: '[[增强]]：当你使用‘[[幸运钱币]]’时，铁鼠获得1#ll和1#sm。'
+shikigami: 铁鼠
+power: 5
+health: 5
+version_date: '20201224'
+id: '10050406'
+artwork:
+  images:
+  - path: 10050406.png
+    scale: 0.711
+    offset_y: -70

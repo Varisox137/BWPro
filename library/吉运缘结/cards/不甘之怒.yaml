@@ -1,0 +1,15 @@
+type: 战斗
+name: 不甘之怒
+level: 2
+rarity: SR
+description: 若本次战斗中武士之灵气绝，再次使用此牌。
+shikigami: 武士之灵
+power+: 2
+shield+: 0
+version_date: '20201224'
+id: '10050104'
+artwork:
+  images:
+  - path: 10050104.png
+    scale: 0.711
+    offset_y: -70

@@ -1,0 +1,15 @@
+type: 战斗
+name: 嫉恨之心
+level: 2
+rarity: SR
+description: 攻击后将此牌置入牌库并洗牌库，且本局游戏内同名牌获得+2#ll。
+shikigami: 般若
+power+: 2
+shield+: 0
+version_date: '20201224'
+id: '10050705'
+artwork:
+  images:
+  - path: 10050705.png
+    scale: 0.72
+    offset_y: -72

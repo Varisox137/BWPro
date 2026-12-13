@@ -1,0 +1,14 @@
+type: 法术
+name: 觉醒·鬼童丸
+level: 2
+rarity: SR
+description: '[[觉醒]]：己方回合开始时，若你牌库顶牌是鬼童丸的牌，鬼童丸永久获得1#ll和1#sm，否则将该牌置入牌库底。'
+shikigami: 鬼童丸
+version_date: '20201224'
+id: '10050604'
+evolve: true
+artwork:
+  images:
+  - path: 10050604.png
+    scale: 0.784
+    offset_y: -90

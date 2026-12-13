@@ -10,6 +10,7 @@ versions:
       effects: {steps: []}
       triggers:
         - when: on_after_assault
+          timing: queue
           condition: {attacker_shikigami: 100507}
           steps:
             - {op: auto_use_deck_top, card_id: 10050703}

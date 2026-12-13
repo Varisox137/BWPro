@@ -1,0 +1,13 @@
+type: 法术
+name: 河中窥探
+level: 1
+rarity: R
+description: '[[占卜3]]，抽一张牌。'
+shikigami: 河童
+version_date: '20201224'
+id: '10050501'
+artwork:
+  images:
+  - path: 10050501.png
+    scale: 0.747
+    offset_y: -71

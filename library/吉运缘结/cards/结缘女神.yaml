@@ -1,0 +1,15 @@
+type: 形态
+name: 结缘女神
+level: 1
+rarity: SR
+description: 每回合一次，当你抽到结附‘[[缘结]]’的牌时，再抽一张牌。
+shikigami: 缘结神
+power: 2
+health: 5
+version_date: '20201224'
+id: '10050801'
+artwork:
+  images:
+  - path: 10050801.png
+    scale: 0.711
+    offset_y: -81

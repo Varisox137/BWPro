@@ -1,0 +1,13 @@
+type: 法术
+name: 无常鬼使
+level: 2
+rarity: R
+description: 切换为‘[[鬼使白]]’并使其[[倒计时]]变为1，并获得+3#ll和+1#sm，然后发起攻击。[[响应]]：当鬼使黑被攻击时，自动使用。
+shikigami: 鬼使黑
+version_date: '20210207'
+id: '10050906'
+artwork:
+  images:
+  - path: 10050906.png
+    scale: 0.747
+    offset_y: -70

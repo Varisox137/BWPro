@@ -1,0 +1,15 @@
+type: 形态
+name: 有鼠如宝
+level: 2
+rarity: R
+description: 你手牌中的‘[[幸运钱币]]’获得‘[[响应]]：当铁鼠受到伤害时，自动使用并免疫本次伤害。’
+shikigami: 铁鼠
+power: 5
+health: 4
+version_date: '20201224'
+id: '10050404'
+artwork:
+  images:
+  - path: 10050404.png
+    scale: 0.711
+    offset_y: -95

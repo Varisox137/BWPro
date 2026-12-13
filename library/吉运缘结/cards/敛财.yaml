@@ -1,0 +1,15 @@
+type: 战斗
+name: 敛财
+level: 1
+rarity: R
+description: 当对牌手造成战斗伤害时，将一张‘[[幸运钱币]]’置入手牌。
+shikigami: 铁鼠
+power+: 1
+shield+: 1
+version_date: '20201224'
+id: '10050401'
+artwork:
+  images:
+  - path: 10050401.png
+    scale: 0.711
+    offset_y: -74

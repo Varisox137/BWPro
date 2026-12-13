@@ -1,0 +1,15 @@
+type: 战斗
+name: 冥界之镰
+level: 1
+rarity: R
+description: '[[穿刺]]。[[爆能2]]：获得[[瞬发]]。'
+shikigami: 鬼使黑
+power+: 1
+shield+: 1
+version_date: '20210207'
+id: '10050901'
+artwork:
+  images:
+  - path: 10050901.png
+    scale: 0.711
+    offset_y: -70

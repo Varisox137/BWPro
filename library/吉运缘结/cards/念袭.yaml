@@ -1,0 +1,13 @@
+type: 法术
+name: 念袭
+level: 1
+rarity: R
+description: '[[移动]]一个式神。'
+shikigami: 百目鬼
+version_date: '20201224'
+id: '10050203'
+artwork:
+  images:
+  - path: 10050203.png
+    scale: 0.747
+    offset_y: -72

@@ -1,0 +1,15 @@
+type: 法术
+name: 月食
+level: 2
+rarity: R
+description: '敌方牌手本回合失去1点鬼火。
+
+  [[响应]]：当敌方鬼火变为1时，自动使用。'
+shikigami: 追月神
+version_date: '20201224'
+id: '10050304'
+artwork:
+  images:
+  - path: 10050304.png
+    scale: 0.747
+    offset_y: -72

@@ -1,0 +1,17 @@
+type: 战斗
+name: 鬼袭
+level: 1
+rarity: R
+description: '免疫战斗伤害。
+
+  当般若攻击或被攻击时，若此牌在你牌库顶，展示它并自动使用。'
+shikigami: 般若
+power+: 1
+shield+: 0
+version_date: '20201224'
+id: '10050701'
+artwork:
+  images:
+  - path: 10050701.png
+    scale: 0.711
+    offset_y: -102

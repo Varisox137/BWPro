@@ -1,0 +1,13 @@
+type: 法术
+name: 大河之歌
+level: 2
+rarity: SR
+description: 展示你的牌库顶牌，对敌方所有式神造成等同于此牌等级的伤害。
+shikigami: 河童
+version_date: '20201224'
+id: '10050506'
+artwork:
+  images:
+  - path: 10050506.png
+    scale: 0.747
+    offset_y: -74

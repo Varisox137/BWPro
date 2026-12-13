@@ -1,0 +1,15 @@
+type: 形态
+name: 嗜杀冲动
+level: 1
+rarity: SR
+description: 若本回合你抽到的第一张牌是鬼童丸的牌，自动发起攻击且本次攻击免疫战斗伤害。
+shikigami: 鬼童丸
+power: 3
+health: 6
+version_date: '20201224'
+id: '10050601'
+artwork:
+  images:
+  - path: 10050601.png
+    scale: 0.711
+    offset_y: -75

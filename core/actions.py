@@ -375,11 +375,11 @@ def draw(game, ctx, *, targets: list[Ref], count: int | dict = 1,
 def draw_move(game, ctx, *, targets: list[Ref]) -> None:
     """抽牌移动待结算项（引擎内部 op，数据不直接使用；targets 忽略）。
 
-    抽牌事件流程（严格递归结构，docs/rules.md 第十九章）按延时通道挂起到所属
+    抽牌事件流程（尾递归结构，docs/rules.md 第十九章）按延时通道挂起到所属
     抽牌事件单元的"牌库顶 1 张移至手牌"移动事件：牌在抽牌事件生成时已离库绑定
-    （ctx.card，移动结算前处悬置态），全部绑定后按牌库顶向下逐单元
-    （`_drain_horizon`）经 move_card 完整流程入手（from_zone="deck"、reason="draw"
-    ——爆牌上限检查与结附灵咒"抽到触发"同路径；灵咒触发记同单元 draw_unit）。
+    （ctx.card，移动结算前处悬置态），当前单元经 `_drain_horizon` 通过 move_card
+    完整流程入手（from_zone="deck"、reason="draw"——爆牌上限检查与结附灵咒
+    "抽到触发"同路径；灵咒触发记同单元 draw_unit），结算完后才递归下一张。
     """
     if ctx.card is None:
         return
@@ -2594,9 +2594,9 @@ def recast_recorded(game, ctx, *, targets: list[Ref]) -> None:
 def auto_use_deck_top(game, ctx, *, targets: list[Ref], card_id: int) -> None:
     """牌库顶 id 匹配时展示该原牌并免费自动使用（不耗鬼火/瞬发名额）。
 
-    使用前后事件分别为 play_from="deck"、triggered="auto"；法术与战斗牌分别
-    复用既有效果块和完整战斗管线，用后照常入墓。targets 忽略，来源按卡牌所属
-    式神确定，因而也可由游离卡牌触发器调用。
+    使用前后事件分别为 play_from="deck"、triggered="auto"，用后照常入墓。
+    战斗中的攻击时战斗牌走响应插入；攻击后的完整战斗登记到战斗终止后。
+    targets 忽略，来源按卡牌所属式神确定，因而也可由游离卡牌触发器调用。
     """
     p = game.state.players[ctx.controller]
     if not p.deck or p.deck[0].id != int(card_id):
@@ -2609,6 +2609,16 @@ def auto_use_deck_top(game, ctx, *, targets: list[Ref], card_id: int) -> None:
         return
     si = game._find_card_owner(p, cdef.shikigami) if cdef.shikigami is not None else None
     if cdef.card_type == "combat" and si is None:
+        return
+    event = ctx.event or {}
+    followup_bid = (game._battle_stack[-1] if game._battle_stack else
+                    event.get("battle") if event.get("battle")
+                    in game._battle_after_assault_pending else None)
+    if cdef.card_type == "combat" and followup_bid is not None \
+            and event.get("name") == "on_after_assault":
+        # 战斗结界：攻击后的完整战斗登记到当前战斗终止后，不继承本次战斗增益。
+        game._battle_followups.setdefault(followup_bid, []).append(
+            ("deck_top", ctx.controller, int(card_id)))
         return
     source = Ref(player=ctx.controller, shikigami=si) if si is not None else ctx.source
     card.mods["revealed"] = True
@@ -2626,8 +2636,15 @@ def auto_use_deck_top(game, ctx, *, targets: list[Ref], card_id: int) -> None:
             game._log(f"【{cdef.name}】的使用被无效化")
             return
         if cdef.card_type == "combat":
-            game._resolve_combat_card(p, si, card, cdef, None, [], from_reuse=True)
+            inserted = bool(game._battle_stack
+                            and (ctx.event or {}).get("name") == "on_before_assault")
+            if inserted:
+                # 牌库顶鬼袭同响应战斗牌：强化被插入的当前战斗，不另起战斗。
+                game._apply_response_combat(p, si, card, cdef)
+            else:
+                game._resolve_combat_card(p, si, card, cdef, None, [], from_reuse=True)
         else:
+            inserted = False
             game.move_card(p, card, "graveyard")
             game._resolve_block(game._played_block(p, cdef, card, None), ExecContext(
                 controller=ctx.controller, source=source, card=card))
@@ -2638,6 +2655,9 @@ def auto_use_deck_top(game, ctx, *, targets: list[Ref], card_id: int) -> None:
     game._account_card_played(p, cdef, card)
     game._emit_card_played(ctx.controller, card.uid, cdef, affected,
                            play_from="deck", triggered="auto")
+    if inserted and p.deck and p.deck[0].id == int(card_id):
+        # 同一攻击时点可连续展示牌库顶鬼袭；每张独立记账并叠加当前战斗增益。
+        auto_use_deck_top(game, ctx, targets=targets, card_id=card_id)
 
 
 @action("auto_use")

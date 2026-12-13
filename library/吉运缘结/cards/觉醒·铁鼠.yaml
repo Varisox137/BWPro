@@ -1,0 +1,18 @@
+type: 法术
+name: 觉醒·铁鼠
+level: 3
+rarity: SR
+description: '将一张‘[[幸运钱币]]’置入手牌。
+
+  [[觉醒]]：每回合第一次使用‘[[幸运钱币]]’时，不消耗鬼火。当你使用‘[[幸运钱币]]’时，铁鼠本回合获得+1#ll和[[迅捷]]。'
+shikigami: 铁鼠
+version_date: '20201224'
+id: '10050408'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - path: 10050408.png
+    scale: 0.747
+    offset_y: -70

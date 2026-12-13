@@ -1,0 +1,13 @@
+type: 法术
+name: 都要在一起
+level: 3
+rarity: R
+description: '[[瞬发]]。随机使你手中的至多3张牌结附‘[[缘结]]’，将它们置入牌库并洗牌库，抽三张牌。'
+shikigami: 缘结神
+version_date: '20201224'
+id: '10050807'
+artwork:
+  images:
+  - path: 10050807.png
+    scale: 0.747
+    offset_y: -104
