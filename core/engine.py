@@ -417,8 +417,9 @@ class Game:
         读取时叠加，见 model.ShikigamiState）。
 
         注册表 = PlayerState.ext["stat_auras"]（stat_aura 动作登记，元素
-        {"kind", "scope", "holder": [pi, si]}；scope="form" 条目形态离场时移除，
-        见 _destroy_form）。全量重算（先归零再逐项施加），在手牌数变化（move_card）、
+        {"kind", "scope", "holder": [pi, si]}；friendly_faction 以 source_id 定位来源，
+        scope="form" 条目形态离场时移除，见 _destroy_form）。全量重算（先归零再逐项施加），
+        在手牌数变化（move_card）、
         事件发出（emit）、战斗伤害快照前等读取点统一调用。动态上限降低时同步钳
         当前生命（不触发任何事件）。
         """
@@ -448,6 +449,15 @@ class Game:
                                 * int(aura.get("power", 1))
                         else:
                             s.ext["dyn_power"] += int(aura.get("power", 0))
+                    continue
+                if kind == "friendly_faction":
+                    src = next((s for s in pl.shikigami if s.id == aura.get("source_id")), None)
+                    if src is None or not src.in_play:
+                        continue
+                    for s in pl.shikigami:
+                        if s is not src and s.in_play and s.faction == aura.get("faction"):
+                            s.ext["dyn_power"] += int(aura.get("power", 0))
+                            s.ext["dyn_health"] += int(aura.get("health", 0))
                     continue
                 hp, hs = aura.get("holder", [None, None])
                 if hp is None:

@@ -12,10 +12,13 @@ versions:
       level: 2
       effects:
         steps:
-          - {op: buff_power, amount: 1,
-             target: {kind: all, pool: friendly_others, faction: 红莲}}
-          - {op: buff_health, amount: 1,
-             target: {kind: all, pool: friendly_others, faction: 红莲}}
+          - op: stat_aura
+            kind: friendly_faction
+            scope: game
+            faction: 红莲
+            power: 1
+            health: 1
+            once_key: awaken_faction
       abilities:
         - when: on_before_card_play
           condition: {player: self, card_faction: 红莲, faction_use_count: 2}

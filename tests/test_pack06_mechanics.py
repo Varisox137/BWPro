@@ -551,6 +551,26 @@ def test_friendly_other_stat_aura_threshold_count_and_faction(db, make_game):
     assert player.shikigami[0].max_health == 11
 
 
+def test_friendly_faction_stat_aura_tracks_source_id_after_seat_change(db, make_game):
+    """来源换座后仍按数据 id 找到原式神，且光环只作用于其他同派系式神。"""
+    db.cards[10010151] = F.card(
+        10010151, token=True,
+        steps=[Step(op="stat_aura", kind="friendly_faction", scope="game",
+                    faction="红莲", power=1, health=1, once_key="awaken_faction")],
+    )
+    game = make_game()
+    player, _ = F.battle_setup(game, {0: 1, 1: 1})
+    F.play(game, 0, 10010151)
+    source = player.shikigami[0]
+    other = player.shikigami[1]
+
+    player.shikigami[0], player.shikigami[1] = other, source
+    game._refresh_stat_auras()
+
+    assert (source.ext["dyn_power"], source.ext["dyn_health"]) == (0, 0)
+    assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (1, 1)
+
+
 def test_heal_overheal_converts_to_power_even_at_full_health(db, make_game):
     """本步治疗过量转力量：满血时全额转化，普通治疗事件仍照常发出。"""
     db.cards[10010151] = F.card(

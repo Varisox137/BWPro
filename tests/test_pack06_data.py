@@ -263,12 +263,47 @@ def test_second_faction_card_before_play_and_awaken(pack06_db, awaken):
     pa.shikigami[1].faction = "红莲"
     if awaken:
         F.play(game, 0, 10060306)
-        assert (pa.shikigami[1].temp_power, pa.shikigami[1].temp_health) == (1, 1)
+        assert (pa.shikigami[1].ext["dyn_power"], pa.shikigami[1].ext["dyn_health"]) == (1, 1)
     else:
         F.play(game, 0, 10060301)
     assert (pa.shikigami[0].temp_power, pa.shikigami[0].temp_health) == (0, 0)
     F.play(game, 0, 10010201)
     assert (pa.shikigami[0].temp_power, pa.shikigami[0].temp_health) == (1, 1)
+
+
+@pytest.mark.parametrize("awaken_id,team,faction,ally_index", [
+    (10060306, FIRE_TEAM, "红莲", 1),
+    (10060403, FOX_TEAM, "紫岩", 3),
+])
+def test_awakened_faction_aura_follows_revive_and_faction(
+        pack06_db, awaken_id, team, faction, ally_index):
+    game = _game(pack06_db, team)
+    own, _ = F.battle_setup(game, {0: 3, ally_index: 1})
+    other = own.shikigami[ally_index]
+    other.faction = faction
+
+    F.play(game, 0, awaken_id)
+    assert (other.perm_power, other.perm_health) == (0, 0)
+    assert (other.temp_power, other.temp_health) == (0, 0)
+    assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (1, 1)
+
+    other.defeated = True
+    game._refresh_stat_auras()
+    assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (0, 0)
+    game._revive(own, 0, ally_index)
+    assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (1, 1)
+
+    other.faction = "紫岩" if faction == "红莲" else "红莲"
+    game._refresh_stat_auras()
+    assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (0, 0)
+    other.faction = faction
+    game._refresh_stat_auras()
+    assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (1, 1)
+
+    F.play(game, 0, awaken_id)
+    auras = [a for a in own.ext["stat_auras"] if a.get("kind") == "friendly_faction"]
+    assert len(auras) == 1
+    assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (1, 1)
 
 
 def test_assault_boost_transfer_to_combat_card(pack06_db):
@@ -386,7 +421,7 @@ def test_other_faction_card_played_and_awaken(pack06_db, awaken):
     pa.shikigami[3].faction = "紫岩"
     if awaken:
         F.play(game, 0, 10060403)
-        assert (pa.shikigami[3].temp_power, pa.shikigami[3].temp_health) == (1, 1)
+        assert (pa.shikigami[3].ext["dyn_power"], pa.shikigami[3].ext["dyn_health"]) == (1, 1)
     else:
         F.play(game, 0, 10060401)
     assert pa.shikigami[0].temp_health == 0

@@ -931,7 +931,8 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
               ext: str | None = None, divisor: int = 1,
               name: str | None = None, keywords: list | None = None,
               faction: str | None = None, alive: bool = False,
-              min_power: int | None = None, cap: int | None = None) -> None:
+              min_power: int | None = None, cap: int | None = None,
+              once_key: str | None = None) -> None:
     """登记连续型动态身材光环（targets 忽略；闻世/火吻之蛇）——读取时求值的通用修饰：
     不写死数值，由 Game._refresh_stat_auras 在手牌数/破甲变化等读取点重算
     ext["dyn_power"]/["dyn_health"] 缓存通道（eff_power/max_health 读取时叠加）。
@@ -962,10 +963,13 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
     的牌，持有者 +1/+1（支配者"'梦魇'……此牌便获得1力量和1生命"——读取时求值）。
     kind="friendly_other_count"：按 faction/alive/min_power 统计其他己方式神，
     每个使持有者 +power/+health；cap 可把计数封顶（力量阈值存在性用 cap=1）。
+    kind="friendly_faction"：来源式神在场时，其他在场同派系己方式神 +power/+health；
+    scope=game 跨气绝保留，按来源数据 id 定位当前实体；once_key 防止同一来源重复登记。
     scope="form"（缺省）：绑定来源式神当前形态，形态离场时移除（气绝经
     _destroy_form 同路径）。登记时持有者当前生命按新上限回满（形态结附生命回满
     在光环登记之前，此处补齐动态上限部分）。
-    scope="game"（ids_power/ids_energy_power 可选）：本局游戏有效，不绑定形态、不清除。
+    scope="game"（ids_power/ids_energy_power/friendly_faction 可选）：本局游戏有效，
+    不绑定形态、不清除。
     scope="form"（ids_power/ids_energy_power 可选）：绑定来源形态、记 holder，形态离场
     经 _destroy_form 同路径移除（烟雾缭绕）。
     """
@@ -973,7 +977,7 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
     if kind not in ("self_hand_count", "enemy_fragile_power", "enemy_stunned_exists",
                     "ext_power", "ids_power", "energy_power", "ids_energy_power",
                     "field_count_stats", "friendly_invocation", "enemy_deck_invocation",
-                    "friendly_other_count") \
+                    "friendly_other_count", "friendly_faction") \
             and kind not in STAT_AURAS:
         raise ValueError(f"未知 stat_aura 类型: {kind}")
     if kind in ("ids_power", "ids_energy_power"):
@@ -994,6 +998,25 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
         p.ext.setdefault("stat_auras", []).append(entry)
         game._refresh_stat_auras()
         game._log(f"{p.name} 的召唤物光环生效（{sorted(int(i) for i in ids)} 力量 {int(power):+d}）")
+        return
+    if kind == "friendly_faction":
+        if scope != "game":
+            raise ValueError("stat_aura(kind=friendly_faction) 作用域须为 game")
+        if faction is None:
+            raise ValueError("stat_aura(kind=friendly_faction) 需要 faction")
+        if ctx.source is None or ctx.source.shikigami is None:
+            raise ValueError("stat_aura(kind=friendly_faction) 需要来源式神")
+        p = game.state.players[ctx.controller]
+        source_id = p.shikigami[ctx.source.shikigami].id
+        auras = p.ext.setdefault("stat_auras", [])
+        if once_key is not None and any(
+                a.get("once_key") == once_key and a.get("source_id") == source_id for a in auras):
+            return
+        auras.append({"kind": kind, "scope": scope, "source_id": source_id,
+                      "faction": faction, "power": int(power), "health": int(health),
+                      "once_key": once_key})
+        game._refresh_stat_auras()
+        game._log(f"{game.db.shikigami[source_id].name} 的同派系动态光环生效")
         return
     if scope != "form":
         raise ValueError(f"未知 stat_aura 作用域: {scope}")

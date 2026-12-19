@@ -12,10 +12,13 @@ versions:
       level: 2
       effects:
         steps:
-          - {op: buff_power, amount: 1,
-             target: {kind: all, pool: friendly_others, faction: 紫岩}}
-          - {op: buff_health, amount: 1,
-             target: {kind: all, pool: friendly_others, faction: 紫岩}}
+          - op: stat_aura
+            kind: friendly_faction
+            scope: game
+            faction: 紫岩
+            power: 1
+            health: 1
+            once_key: awaken_faction
       abilities:
         - when: on_card_played
           condition: {player: self, card_faction: 紫岩, card_not_belongs_to: self}
