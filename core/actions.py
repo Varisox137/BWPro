@@ -3606,6 +3606,16 @@ def reduce_damage(game, ctx, *, targets: list[Ref], amount: int = 0) -> None:
         game._visual_damage_zero(ev)
 
 
+@action("scale_damage")
+def scale_damage(game, ctx, *, targets: list[Ref], multiplier: int = 1,
+                 divisor: int = 1, rounding: str = "ceil") -> None:
+    """按 multiplier/divisor 缩放事件伤害；默认除法向上取整。"""
+    ev = (ctx.event or {}).get("damage")
+    if ev is not None:
+        value = ev.amount * multiplier
+        ev.amount = (value + divisor - 1) // divisor if rounding == "ceil" else value // divisor
+
+
 @action("cancel_damage")
 def cancel_damage(game, ctx, *, targets: list[Ref]) -> None:
     """终止当前伤害事件（同生共死"消耗3能量，终止当前伤害事件"；targets 忽略）：

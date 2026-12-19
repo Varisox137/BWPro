@@ -59,12 +59,14 @@ CORE_EVENTS: frozenset[str] = frozenset({
     # ---- 伤害事件时点批次（docs/rules.md 第五章；payload 含 damage 可变对象，监听者可改伤害值）----
     "on_before_damage",   # 造成伤害前 {damage, victim, source, amount, kind}（批次0=穿刺，引擎内建）
     "on_damage_start",      # 造成/受到伤害开始时 {damage, victim, source, amount, kind}
+    "on_pre_shield_0",      # 护甲计算前0 {damage, victim, source, amount, kind, piercing}
     "on_pre_shield_1",      # 护甲计算前1 {damage, victim, source, amount, kind, piercing}
     #                       （森罗之阵②"伤害改为护甲值"挂点；贯通溢出事件从护甲计算前2
     #                       进入会经过本批次，转移新事件从护甲计算前0 进入不经过）
     "on_before_shield",     # 护甲计算前 {damage, victim, source, amount, kind}（批次3=屏障，引擎内建）
     "on_after_shield",      # 护甲计算后 {damage, victim, source, amount, kind}
-    "on_before_health",     # 扣减生命前 {damage, victim, source, amount, kind}（此后伤害值锁定）
+    "on_before_health",     # 扣减生命前基础修正 {damage, victim, source, amount, kind}
+    "on_before_health_3",   # 扣减生命前3 {damage, victim, source, amount, kind}（此后伤害值锁定）
     "on_before_awaken",     # 觉醒前（能力替换前）{player, shikigami, uid}
     "on_awakened",          # 觉醒后（能力替换与法术本身效果结算后）{player, shikigami, uid}
     "on_before_heal",       # 治疗前 {target: Ref, amount, source, reason}
@@ -136,10 +138,12 @@ EVENT_TIMING: dict[str, str] = {
     "on_stun_released": "insert",    # 眩晕解除时：即时时机（同 on_stun 的变化点发）
     "on_before_damage": "insert",  # 造成伤害前：即时时机（穿刺生效点）
     "on_damage_start": "insert",     # 造成/受到伤害开始时：即时时机
+    "on_pre_shield_0": "insert",     # 护甲计算前0：即时时机
     "on_pre_shield_1": "insert",     # 护甲计算前1：即时时机（森罗之阵②挂点）
     "on_before_shield": "insert",    # 护甲计算前：即时时机
     "on_after_shield": "insert",     # 护甲计算后：即时时机
-    "on_before_health": "insert",    # 扣减生命前：即时时机
+    "on_before_health": "insert",    # 扣减生命前基础修正：即时时机
+    "on_before_health_3": "insert",  # 扣减生命前3：即时时机
     "on_before_heal": "insert",      # 治疗前：即时时机
     "on_before_defeat": "insert",    # 气绝前/消灭前 1：即时时机（响应挂此时机）
     "on_before_card_play": "insert",  # 使用手牌前：即时时机（魔音扰心；响应必发检查）

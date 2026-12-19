@@ -590,6 +590,12 @@ def _chosen(game, ctx) -> list[Ref]:
     return [r for r in refs if not is_veiled(game, r, ctx.controller)]
 
 
+def _ref_faction(game, ref: Ref | None) -> str | None:
+    if not isinstance(ref, Ref) or ref.shikigami is None:
+        return None
+    return game.state.players[ref.player].shikigami[ref.shikigami].faction
+
+
 def match_condition(game, condition: dict | None, event: dict, controller: int,
                     holder: Ref | None = None, chosen: list[Ref] | None = None) -> bool:
     """条件迷你语言（扩展点，后续按需加操作符）：
@@ -823,6 +829,17 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
         elif key == "friendly_all_faction":
             if not all(s.faction == want
                        for s in game.state.players[controller].shikigami if not s.despawned):
+                return False
+        elif key in ("source_faction", "victim_faction"):
+            if _ref_faction(game, event.get(key[:-8])) != want:
+                return False
+        elif key == "faction_relation":
+            left = _ref_faction(game, event.get(want.get("left")))
+            right = _ref_faction(game, event.get(want.get("right")))
+            relation = want.get("relation")
+            if left is None or right is None or relation not in ("same", "different"):
+                return False
+            if (left == right) != (relation == "same"):
                 return False
         elif key == "card_use_ge":
             spec = want or {}

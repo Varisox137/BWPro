@@ -1811,6 +1811,84 @@ def test_zero_damage_visual_emitted_once_per_event(db, make_game, with_shield):
     assert zero[0]["p"] == 1 and zero[0]["s"] == 0
 
 
+def test_pre_shield_0_and_before_health_3_event_order(db, make_game):
+    """同派系 4 伤先由守护减为 3，再由觉醒面灵气型能力减半向上取整为 2。"""
+    db.shikigami[SID].abilities = [
+        F.block(F.Step(op="reduce_damage", amount=1), when="on_before_health",
+                condition={"victim_shikigami": "self"}),
+        F.block(F.Step(op="scale_damage", divisor=2), when="on_before_health_3",
+                condition={"victim_shikigami": "self",
+                           "faction_relation": {"left": "source", "right": "victim",
+                                                "relation": "same"}}),
+    ]
+    g, pa, pb = _game(make_game)
+    target = pa.shikigami[IDX]
+    target.base_health = target.health = 20
+    events = []
+    original_emit = g.emit
+
+    def record_emit(name, **payload):
+        if name in {"on_pre_shield_0", "on_pre_shield_1", "on_before_health_3"}:
+            events.append(name)
+        return original_emit(name, **payload)
+
+    g.emit = record_emit
+    g.deal_to_shikigami(Ref(player=0, shikigami=IDX), 4, Ref(player=1, shikigami=0))
+
+    assert target.health == 18
+    assert events == ["on_pre_shield_0", "on_pre_shield_1", "on_before_health_3"]
+
+
+@pytest.mark.parametrize("piercing", [False, True])
+def test_before_health_3_after_critical_for_normal_and_piercing(db, make_game, piercing):
+    """普通与贯通路径均为 3 暴击至 6、基础减伤至 5、最终减半向上取整至 3。"""
+    db.shikigami[SID].abilities = [
+        F.block(F.Step(op="reduce_damage", amount=1), when="on_before_health",
+                condition={"victim_shikigami": "self"}),
+        F.block(F.Step(op="scale_damage", divisor=2), when="on_before_health_3",
+                condition={"victim_shikigami": "self"}),
+    ]
+    g, pa, pb = _game(make_game)
+    pa.shikigami[IDX].keywords.append("critical")
+    target = pb.shikigami[0]
+    target.base_health = target.health = 20
+
+    g.deal_to_shikigami(Ref(player=1, shikigami=0), 3, Ref(player=0, shikigami=IDX),
+                        piercing=piercing)
+
+    assert target.health == 17
+
+
+def test_pre_shield_0_double_precedes_combat_fragile_conversion(db, make_game):
+    """不同派系反击在护甲计算前 0 翻倍，随后仍由毒蚀转化为等量破甲。"""
+    db.shikigami[SID].abilities = [F.block(
+        F.Step(op="scale_damage", multiplier=2), when="on_pre_shield_0",
+        condition={"source_shikigami": "self",
+                   "faction_relation": {"left": "source", "right": "victim",
+                                        "relation": "different"}},
+    )]
+    db.cards[10010251] = F.card(
+        10010251, shikigami=100102, card_type="combat", token=True,
+        steps=[F.Step(op="convert_damage")],
+    )
+    g, pa, pb = _game(make_game)
+    defender = pa.shikigami[IDX]
+    attacker = pb.shikigami[1]
+    defender.base_health = defender.health = 20
+    attacker.base_power = 3
+    attacker.base_health = attacker.health = 20
+    attacker.level = 1
+    attacker.faction = "青岚"
+    pb.orb = 9
+    pa.combat_index = IDX
+    g.state.active = 1
+
+    play(g, 1, 10010251)
+
+    assert (defender.health, defender.shield) == (20, -3)
+    assert (attacker.health, attacker.shield) == (20, -6)
+
+
 @pytest.mark.parametrize("reason", ["piercing_shield", "segmented_protection"])
 def test_zero_damage_visual_piercing_and_segmented_protection(db, make_game, reason):
     """贯通护甲归零与森罗之阵分段保护归零均只向原受伤者发一个 -0。"""

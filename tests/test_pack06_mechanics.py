@@ -837,3 +837,32 @@ def test_field_choice_excludes_enemy_veil_by_candidate_owner(db, make_game):
     assert pending is not None
     assert len(pending["options"]) == 1
     assert pending["options"][0].startswith("0:")
+
+
+def test_faction_relation_and_event_endpoint_factions(db, make_game):
+    """事件来源/受伤者派系按当前式神派系读取；关系任一端为牌手即不成立。"""
+    game = make_game()
+    source = Ref(player=0, shikigami=0)
+    victim = Ref(player=1, shikigami=0)
+    event = {"source": source, "victim": victim}
+    same = {"left": "source", "right": "victim", "relation": "same"}
+    different = {"left": "source", "right": "victim", "relation": "different"}
+
+    assert targets.match_condition(game, {"source_faction": "红莲"}, event, 0)
+    assert targets.match_condition(game, {"victim_faction": "红莲"}, event, 0)
+    assert targets.match_condition(game, {"faction_relation": same}, event, 0)
+    assert not targets.match_condition(game, {"faction_relation": different}, event, 0)
+
+    game.state.players[1].shikigami[0].faction = "青岚"
+    assert not targets.match_condition(game, {"victim_faction": "红莲"}, event, 0)
+    assert targets.match_condition(game, {"victim_faction": "青岚"}, event, 0)
+    assert not targets.match_condition(game, {"faction_relation": same}, event, 0)
+    assert targets.match_condition(game, {"faction_relation": different}, event, 0)
+
+    for endpoint in ("source", "victim"):
+        player_event = dict(event)
+        player_event[endpoint] = Ref(player=event[endpoint].player)
+        assert not targets.match_condition(game, {"faction_relation": same}, player_event, 0)
+        assert not targets.match_condition(game, {"faction_relation": different}, player_event, 0)
+        assert not targets.match_condition(
+            game, {f"{endpoint}_faction": "红莲"}, player_event, 0)

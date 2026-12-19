@@ -214,6 +214,8 @@ CONDITION_KEYS: set[str] = set({
     "card_belongs_to", "card_not_belongs_to",  # 事件卡牌归属/非归属（self=持有者）
     "card_owner_has_keyword",  # 当前使用卡牌所属式神的实际座次具有指定关键词
     "card_faction", "faction_use_count",  # 使用牌所属式神当前派系/本回合第几张该派系牌
+    "source_faction", "victim_faction",  # 事件来源/受伤者式神的当前派系
+    "faction_relation",  # {left, right, relation=same|different}；任一端非式神则不成立
     "friendly_stat_max",  # 己方未气绝式神的力量/当前生命在双方未气绝式神中并列最大
     "last_drawn_belongs_to",  # 最近一次实际抽牌入手的卡牌归属（self=能力持有者）
     "deck_top_belongs_to",  # 控制者牌库顶牌归属（self=能力持有者，或数据 id）

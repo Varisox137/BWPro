@@ -145,8 +145,8 @@ class _DamageEvent:
         rules.md 第一章/第五章）："full"=完整流程（默认，从批次 0 伤害前开始）；
         "pre_shield_2"=从"护甲计算前2"（贯通修正批次）开始——贯通溢出产生的新事件
         （rules.md 第五章步骤3③），跳过批次 0/1（穿刺/on_damage_start）；
-        "pre_shield_0"=从"护甲计算前0"（on_before_shield 批次）开始——伤害目标转移
-        产生的新事件：穿刺/on_damage_start/贯通修正/翻倍修饰（护甲计算前1）均不判定
+        "pre_shield_0"=从"护甲计算前0"（on_pre_shield_0 批次）开始——伤害目标转移
+        产生的新事件：穿刺/on_damage_start/贯通修正/暴击与卡牌翻倍修饰均不判定
         （"无[贯通]"即贯通修正批次不执行；免疫判定已后移至护甲计算后
         优先级 3，新事件对最终受伤者照常判定；事件生成点的转化与气绝保护仍先行，
         定案"转移链"）。
@@ -5918,11 +5918,10 @@ class Game:
         """伤害事件队列：并行伤害、贯通溢出、伤害合并都在同一队列结算（rules.md 第五章）。
         返回本队列实际造成的伤害合计（扣减生命口径，巨浪"每造成 1 点伤害"统计用）。
 
-        每个事件依次经过时点批次：造成伤害前（穿刺）→ 伤害开始时 → 贯通修正 → 护甲计算前（屏障）→ 护甲计算 →
-        护甲计算后 → 扣减生命前 → 合并 → 扣减生命（不屈）→ 伤害后。队列清空后按受伤顺序
+        每个事件依次经过时点批次：造成伤害前（穿刺）→ 伤害开始时 → 贯通修正 → 护甲计算前0/1（屏障）→
+        护甲计算 → 护甲计算后 → 扣减生命前/前3 → 合并 → 扣减生命（不屈）→ 伤害后。队列清空后按受伤顺序
         生成气绝事件（rules.md 第五章步骤11）；defer_defeats 给出时改为把受伤者追加到该列表、
         由调用方延后统一结算（随机分配伤害：气绝事件按延时时机在效果结束后结算）。
-        子优先级批次（0/1/2/3）暂不拆事件名，待首个有优先级需求的监听者出现再拆。
         """
         if visual_group is None:
             self._visual_group_seq += 1
@@ -5994,6 +5993,12 @@ class Game:
             if has_crit:
                 ev.amount *= 2
                 self._log(f"暴击：本次伤害翻倍至 {ev.amount} 点")
+
+    def _damage_before_health_batches(self, ev: _DamageEvent) -> None:
+        """翻倍、基础修正与最终修正；普通和贯通提前结算共用本次序。"""
+        self._damage_double_modifiers(ev)
+        self._emit_damage_batch("on_before_health", ev)
+        self._emit_damage_batch("on_before_health_3", ev)
 
     def _spawn_redirect(self, ev: _DamageEvent, new_victim: Ref, uid: str) -> None:
         """伤害目标转移（定案"转移链"；redirect_damage_to_self 动作调用）：生成等量、
@@ -6110,8 +6115,7 @@ class Game:
                 if ev.amount == 0:
                     self._visual_damage_zero(ev)
             # 提前结算"扣减生命前"批次，后续不再结算该批次
-            self._emit_damage_batch("on_before_health", ev)
-            self._damage_double_modifiers(ev)
+            self._damage_before_health_batches(ev)
             skip_before_health = True
             if ev.amount <= 0:
                 return
@@ -6128,6 +6132,10 @@ class Game:
                                        is_counter=ev.is_counter,
                                        start="pre_shield_2", card=ev.card,
                                        visual_group=ev.visual_group))
+        # 护甲计算前0：面灵气基础/觉醒的派系增减伤锚点；转移新事件由此进入。
+        self._emit_damage_batch("on_pre_shield_0", ev)
+        if ev.amount <= 0:
+            return
         # 护甲计算前1（汤盆冲撞[增强]"此牌伤害翻倍"时机锚点，terminology.md 登记）：
         # ①森罗之阵贯通分段保护归零（pre_shield_zero 标记，裁决(4)：贯通修正在前的
         # 额外护甲计算已扣护甲、翻倍后口径的贯通分配已生成溢出事件，此处将命中式神
@@ -6252,8 +6260,7 @@ class Game:
             return
         # 批次 6：扣减生命前（已被贯通修正提前结算则跳过）；此刻起视为造成/受到过伤害，伤害值锁定
         if not skip_before_health:
-            self._emit_damage_batch("on_before_health", ev)
-            self._damage_double_modifiers(ev)
+            self._damage_before_health_batches(ev)
         if ev.amount <= 0:
             return
         # 批次 7：合并——队列中 (来源, 受伤者, 伤害分类) 均相同的伤害事件合并进最前者
