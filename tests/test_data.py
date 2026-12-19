@@ -488,7 +488,7 @@ def test_storm_lord_enemy_shikigami_only(real_game):
 def test_awaken_replace_and_initial_one(real_game):
     """觉醒（维护者答复(10)+法术觉醒流程）：替换在法术效果之前——继承原能力记录的
     动态倒计时并变为倒计时 1，[倒计时]-1 随之归零 → 自动使用记录的法术；
-    记录不随替换丢失（气绝才清）；+1/+1 随"觉醒后"延时时机授予。"""
+    记录不随替换丢失（气绝才清）；+2/+2 随"觉醒后"延时时机授予。"""
     g, pa, pb = _game(real_game, DT_TEAM, {IDX: 3})
     s = pa.shikigami[IDX]
     play(g, 0, KAZAMI)
@@ -497,8 +497,8 @@ def test_awaken_replace_and_initial_one(real_game):
     play(g, 0, DT_AWAKEN)
     assert s.awakened == DT_AWAKEN
     assert g.history.index("on_before_awaken") < g.history.index("on_awakened")
-    assert s.perm_power == 1 and s.perm_health == 1
-    assert s.max_health == 5 and s.health == 5
+    assert s.perm_power == 2 and s.perm_health == 2
+    assert s.max_health == 6 and s.health == 6
     assert pb.health == 26                    # 继承的倒计时 1 → -1 归零：自动复用风神一扇
     assert s.ext["recorded_card"] == KAZAMI   # 觉醒继承原能力记录的法术
     assert s.countdown == 1                   # 自动使用再次触发觉醒能力[倒计时1]

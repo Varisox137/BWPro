@@ -19,3 +19,26 @@ versions:
           steps:
             - {op: buff_power, amount: {event: amount}, target: {kind: self}}
       text: "[觉醒]：{每当酒吞童子受到伤害时，每受1点伤害获得1力量。}"
+    - date: 20210520
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 3
+      rarity: SR
+      level: 3
+      effects:
+        steps: []
+      abilities:
+        - when: on_awakened
+          condition: {target_shikigami: self}
+          steps:
+            - {op: grant_keyword, keyword: piercing, target: {kind: self}}
+        - when: on_damage
+          condition: {victim_shikigami: self}
+          steps:
+            - {op: buff_power, amount: {event: amount}, target: {kind: self}}
+        - when: on_shikigami_revived
+          condition: {shikigami_shikigami: self}
+          steps:
+            - {op: grant_keyword, keyword: piercing, target: {kind: self}}
+      text: "[觉醒]：{[贯通]。每当酒吞童子受到伤害时，每受1点伤害获得1力量。}"

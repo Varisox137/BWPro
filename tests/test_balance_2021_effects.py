@@ -140,3 +140,113 @@ def test_damage_auto_use_has_once_per_turn_gate(gdb):
     assert ability.condition["turn_mark_not"] == "soul_hunt"
     assert ability.steps[0].op == "turn_mark"
     assert ability.steps[1].op == "auto_use"
+
+
+def test_reveal_top_scales_damage_and_empty_deck_is_noop(gdb):
+    for top_id, expected_health in ((10010101, 4), (10010407, 0)):
+        game, own, enemy = _game(gdb, 100502, 20210422, level=2)
+        top = own.deck[0]
+        top.id = top_id
+        deck_size = len(own.deck)
+        enemy.shikigami[1].base_health = 6
+        enemy.shikigami[1].health = 6
+
+        play(game, 0, 10050206, target=Ref(player=1, shikigami=1))
+
+        assert enemy.shikigami[1].health == expected_health
+        assert len(own.deck) == deck_size and own.deck[0] is top
+
+    game, own, enemy = _game(gdb, 100502, 20210422, level=2)
+    enemy.shikigami[1].base_health = 6
+    enemy.shikigami[1].health = 6
+    own.deck.clear()
+    play(game, 0, 10050206, target=Ref(player=1, shikigami=1))
+    assert enemy.shikigami[1].health == 6
+    assert 10050206 in [card.id for card in own.graveyard]
+    assert not any("展示" in line for line in game.state.log)
+
+
+def test_combat_power_applies_to_active_and_response(gdb):
+    game, own, enemy = _game(gdb, 100206, 20210422, level=2)
+    play(game, 0, 10020603)
+    assert sum(s.max_health - s.health for s in enemy.shikigami) + 30 - enemy.health == 5
+    assert own.shikigami[0].temp_power == 0
+
+    game, own, enemy = _game(gdb, 100206, 20210422, level=2)
+    own.combat_index = 0
+    give(game, 0, 10020603)
+    pass_turns(game, 1)
+    game.apply({"op": "assault", "index": 0})
+    assert sum(s.max_health - s.health for s in enemy.shikigami) + 30 - enemy.health == 5
+    assert own.shikigami[0].temp_power == 0
+
+
+def test_transformed_spell_loses_new_fast_keyword(gdb):
+    game, own, _ = _game(gdb, 100104, 20210520, level=1)
+    definition = gdb.at_date(20210520).cards[10010408]
+    card = give(game, 0, 10010408)
+
+    assert game._effective_cost(own, definition, card=card) == 0
+    own.card_mods[10010408] = {"transformed": 1}
+    assert game._effective_cost(own, definition, card=card) == 1
+
+
+def test_awaken_keyword_recovers_after_revive(gdb):
+    game, own, _ = _game(gdb, 100109, 20210520)
+    shikigami = own.shikigami[0]
+    play(game, 0, 10010906)
+    assert "piercing" in shikigami.keywords
+
+    game.deal_to_shikigami(Ref(player=0, shikigami=0), 99, None)
+    assert shikigami.defeated and "piercing" not in shikigami.keywords
+    game._revive(own, 0, 0)
+    game._drain_queue()
+    assert not shikigami.defeated and "piercing" in shikigami.keywords
+
+
+def test_enter_combat_response_requires_holder_in_combat(gdb):
+    for holder_in_combat, expected_countdown in ((True, 2), (False, 6)):
+        game, own, _ = _game(gdb, 100307, 20210520, level=1)
+        own.shikigami[0].countdown = 6
+        own.combat_index = 0 if holder_in_combat else None
+        give(game, 0, 10030702)
+        pass_turns(game, 1)
+
+        F.move(game, 1, 1)
+        game._drain_queue()
+
+        assert own.shikigami[0].countdown == expected_countdown
+        assert (10030702 in [card.id for card in own.graveyard]) is holder_in_combat
+
+
+def test_removed_followup_immunity_allows_counter_damage(gdb):
+    game, own, enemy = _game(gdb, 100602, 20210422, level=2)
+    own.combat_index = 0
+    enemy.shikigami[0].base_power = 10
+    enemy.shikigami[0].base_health = 20
+    enemy.shikigami[0].health = 20
+    give(game, 0, 10060205)
+    pass_turns(game, 1)
+
+    game.apply({"op": "assault", "index": 0})
+
+    assert not own.shikigami[0].defeated
+    assert len(own.shikigami[0].invocations) == 2
+    assert enemy.shikigami[0].health == 13
+
+
+def test_revive_bonus_is_unconditional_and_enhancement_moves(gdb):
+    for all_purple, expected_combat in ((False, None), (True, 1)):
+        game, own, _ = _game(gdb, 100604, 20210422, level=2)
+        own.shikigami[1].level = 1
+        if all_purple:
+            for shikigami in own.shikigami:
+                shikigami.faction = "紫岩"
+        ally = own.shikigami[1]
+        ally.health = 0
+        game.check_defeated(Ref(player=0, shikigami=1))
+
+        play(game, 0, 10060405, target=Ref(player=0, shikigami=1))
+
+        assert ally.in_play and own.combat_index == expected_combat
+        assert (ally.temp_power, ally.temp_health) == (1, 1)

@@ -129,3 +129,71 @@ def test_20210304_defeat_switch_energy_cost(balance_db):
     ]
     excluded = {"version", "abilities", "text"}
     assert current.model_dump(exclude=excluded) == previous.model_dump(exclude=excluded)
+
+
+@pytest.mark.parametrize(
+    ("card_id", "previous_date", "date"),
+    [
+        (10011102, 20191212, 20210422),
+        (10011104, 20191212, 20210422),
+        (10020502, 20200327, 20210422),
+        (10020505, 20200327, 20210422),
+        (10020603, 20200327, 20210422),
+        (10020604, 20200327, 20210422),
+        (10050206, 20201224, 20210422),
+        (10060205, 20210330, 20210422),
+        (10060206, 20210330, 20210422),
+        (10060405, 20210330, 20210422),
+        (10010407, 20191212, 20210520),
+        (10010408, 20200423, 20210520),
+        (10010903, 20200120, 20210520),
+        (10010906, 20191212, 20210520),
+        (10030702, 20200624, 20210520),
+    ],
+)
+def test_balance_snapshot_versions(balance_db, card_id, previous_date, date):
+    assert _card_at(balance_db, card_id, previous_date).version == previous_date
+    assert _card_at(balance_db, card_id, date).version == date
+
+
+@pytest.mark.parametrize(
+    ("card_id", "date", "level"),
+    [(10011102, 20210422, 2), (10011104, 20210422, 1),
+     (10020603, 20210422, 2), (10020604, 20210422, 1)],
+)
+def test_20210422_card_levels(balance_db, card_id, date, level):
+    assert _card_at(balance_db, card_id, date).level == level
+
+
+def test_20210520_awaken_and_form_stats(balance_db):
+    awaken = _card_at(balance_db, 10010407, 20210520)
+    form = _card_at(balance_db, 10010903, 20210520)
+
+    assert (awaken.awaken_power, awaken.awaken_health) == (2, 2)
+    assert (form.form_power, form.form_health) == (6, 10)
+
+
+@pytest.mark.parametrize(
+    ("card_id", "date", "amount"),
+    [(10020603, 20210422, 2), (10060206, 20210422, 0)],
+)
+def test_combat_power_snapshots(balance_db, card_id, date, amount):
+    card = _card_at(balance_db, card_id, date)
+    power_steps = [step for step in card.effects.steps if step.op == "buff_power"]
+
+    assert len(power_steps) == 1
+    assert power_steps[0].amount == amount
+
+
+@pytest.mark.parametrize("card_id", [10020502, 10020505])
+def test_20210422_form_energy_costs(balance_db, card_id):
+    card = _card_at(balance_db, card_id, 20210422)
+
+    assert card.abilities[0].steps[0].op == "spend_energy"
+    assert card.abilities[0].steps[0].amount == 3
+
+
+def test_form_versions_have_no_entry_effect(balance_db):
+    for date in (20200327, 20210422):
+        card = _card_at(balance_db, 10020505, date)
+        assert card.effects.steps == []

@@ -20,3 +20,18 @@ versions:
             - {op: spend_energy, amount: 4, gate: true}
             - {op: draw, count: 1}
       text: "己方回合结束时，消耗4能量，抽一张牌。"
+    - date: 20210422
+      card_type: form
+      rarity: R
+      level: 1
+      form_power: 1
+      form_health: 7
+      effects:
+        steps: []
+      abilities:
+        - when: on_turn_end
+          condition: {active: self}
+          steps:
+            - {op: spend_energy, amount: 3, gate: true}
+            - {op: draw, count: 1}
+      text: "己方回合结束时，消耗3能量，抽一张牌。"

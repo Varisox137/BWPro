@@ -24,3 +24,13 @@ versions:
         steps:
           - {op: damage, amount: 4, target: {kind: self}}
       text: 进场时对酒吞童子造成4点伤害。
+    - date: 20210520
+      card_type: form
+      rarity: R
+      level: 2
+      form_power: 6
+      form_health: 10
+      effects:
+        steps:
+          - {op: damage, amount: 4, target: {kind: self}}
+      text: 进场时对酒吞童子造成4点伤害。

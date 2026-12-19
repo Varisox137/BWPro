@@ -442,7 +442,7 @@ def test_combat_damage_fragile_and_self_shield(pack06_db):
 
 
 def test_revive_move_all_faction_bonus(pack06_db):
-    game = _game(pack06_db, FOX_TEAM)
+    game = _game(pack06_db.at_date(20210422), FOX_TEAM)
     pa, pb = F.battle_setup(game, levels={0: 2, 1: 1})
     for shiki in pa.shikigami:
         shiki.faction = "紫岩"
@@ -451,7 +451,7 @@ def test_revive_move_all_faction_bonus(pack06_db):
     game.check_defeated(Ref(player=0, shikigami=1))
     F.play(game, 0, 10060405, target=Ref(player=0, shikigami=1))
     assert ally.in_play and pa.combat_index == 1
-    assert (ally.temp_power, ally.temp_health) == (2, 2)
+    assert (ally.temp_power, ally.temp_health) == (1, 1)
 
 
 def test_stackable_game_aura_permanent_faction_buffs(pack06_db):

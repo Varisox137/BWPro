@@ -19,4 +19,19 @@ versions:
         steps:
           - {op: countdown_delta, shikigami: 100307, amount: -2}
           - {op: countdown_delta, shikigami: 100307, amount: -2}
-      text: "使山风[倒计时]-2。[响应]：{当山风被攻击时，自动使用此牌并重复一次该效果。}"
+      text: "使山风[倒计时]-2。[响应]：{当山风被攻击时，自动使用并重复一次该效果。}"
+    - date: 20210520
+      card_type: spell
+      rarity: SR
+      level: 1
+      keywords: [trigger]
+      effects:
+        steps:
+          - {op: countdown_delta, shikigami: 100307, amount: -2}
+      response:
+        when: on_enter_combat
+        condition: {player: opponent, shikigami_in_combat: 100307}
+        steps:
+          - {op: countdown_delta, shikigami: 100307, amount: -2}
+          - {op: countdown_delta, shikigami: 100307, amount: -2}
+      text: "使山风[倒计时]-2。[响应]：{当敌方式神进入战斗区时若山风在战斗区，自动使用并重复一次该效果。}"

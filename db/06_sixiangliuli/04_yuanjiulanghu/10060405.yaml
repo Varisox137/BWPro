@@ -15,3 +15,15 @@ versions:
           - {op: buff_power, amount: 2, condition: {friendly_all_faction: 紫岩}}
           - {op: buff_health, amount: 2, condition: {friendly_all_faction: 紫岩}}
       text: "复活一个己方式神，并使其[移动]。[增强]：{若己方式神都为紫岩派系，再使该式神获得2力量和2生命。}"
+    - date: 20210422
+      card_type: spell
+      rarity: SR
+      level: 2
+      target: {kind: choose, pool: friendly_defeated}
+      effects:
+        steps:
+          - {op: revive}
+          - {op: buff_power, amount: 1}
+          - {op: buff_health, amount: 1}
+          - {op: move, into_combat: true, condition: {friendly_all_faction: 紫岩}}
+      text: "复活一个己方式神，并使其获得1力量和1生命。[增强]：{若己方式神都为紫岩派系，再[移动]该式神。}"

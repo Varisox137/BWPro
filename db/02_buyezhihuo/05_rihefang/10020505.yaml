@@ -10,10 +10,7 @@ versions:
       form_power: 2
       form_health: 7
       effects:
-        # 进场同样消耗 4 能量获得 1 点鬼火（gate：付不起则不获得）
-        steps:
-          - {op: spend_energy, amount: 4, gate: true}
-          - {op: gain_orb, amount: 1}
+        steps: []
       abilities:
         # 己方回合开始时消耗 4 能量获得 1 点鬼火
         - when: on_turn_start
@@ -21,4 +18,19 @@ versions:
           steps:
             - {op: spend_energy, amount: 4, gate: true}
             - {op: gain_orb, amount: 1}
-      text: "进场和己方回合开始时，消耗4能量，获得1点鬼火。"
+      text: "己方回合开始时，消耗4能量，获得1点鬼火。"
+    - date: 20210422
+      card_type: form
+      rarity: SR
+      level: 2
+      form_power: 2
+      form_health: 7
+      effects:
+        steps: []
+      abilities:
+        - when: on_turn_start
+          condition: {player: self}
+          steps:
+            - {op: spend_energy, amount: 3, gate: true}
+            - {op: gain_orb, amount: 1}
+      text: "己方回合开始时，消耗3能量，获得1点鬼火。"

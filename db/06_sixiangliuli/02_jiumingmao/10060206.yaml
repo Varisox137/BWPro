@@ -15,3 +15,15 @@ versions:
           - {op: pre_battle_attack, at: chosen, skip_if_target_defeated: true,
              continue_on_defeat: true}
       text: "[追猎]。攻击两次。（此效果不因九命猫气绝而中断。）"
+    - date: 20210422
+      card_type: combat
+      rarity: SR
+      level: 2
+      keywords: [hunt]
+      target: {kind: choose, pool: enemy_shikigami}
+      effects:
+        steps:
+          - {op: buff_power, amount: 0, target: {kind: self}}
+          - {op: pre_battle_attack, at: chosen, skip_if_target_defeated: true,
+             continue_on_defeat: true}
+      text: "[追猎]。攻击两次。（此效果不因九命猫气绝而中断。）"

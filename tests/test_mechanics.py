@@ -1738,7 +1738,7 @@ def test_method_keywords_grant_fast_for_this_play(db, make_game):
 
 
 def test_charge_form_timing(real_game):
-    """祈晴在己方回合结束抽牌；滋养进场及己方回合开始获得鬼火；
+    """祈晴在己方回合结束抽牌；滋养在己方回合开始获得鬼火；
     晴雨在每个回合开始时消耗能量并治疗其他己方角色。"""
     team = [100205, 100101, 100102, 100125]
 
@@ -1749,7 +1749,7 @@ def test_charge_form_timing(real_game):
     F.play(g, 0, 10020502)
     hand0 = len(pa.hand)
     F.pass_turns(g, 1)
-    assert s.energy == 0 and len(pa.hand) == hand0 + 1
+    assert s.energy == 1 and len(pa.hand) == hand0 + 1
 
     g = real_game(team, check_deck=False)
     pa, pb = F.battle_setup(g, {0: 2})
@@ -1757,9 +1757,9 @@ def test_charge_form_timing(real_game):
     s.energy = 8
     pa.orb = 1
     F.play(g, 0, 10020505)
-    assert s.energy == 4 and pa.orb == 1  # 支付出牌1火后，进场获得1火
+    assert s.energy == 8 and pa.orb == 0  # 无进场效果，仅支付出牌1火
     F.pass_turns(g, 2)
-    assert s.energy == 1  # 基础能力充能1，形态效果消耗4
+    assert s.energy == 6  # 基础能力充能1，形态效果消耗3
 
     g = real_game(team, check_deck=False)
     pa, pb = F.battle_setup(g, {0: 3, 1: 1})

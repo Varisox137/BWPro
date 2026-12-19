@@ -28,3 +28,25 @@ versions:
               steps:
                 - {op: recast_recorded}
       text: 使大天狗的[倒计时]-1。[觉醒]：{大天狗使用法术后，[倒计时1]：{再次使用该法术}。}
+    - date: 20210520
+      card_type: spell
+      subtype: awaken
+      awaken_power: 2
+      awaken_health: 2
+      rarity: SSR
+      level: 3
+      effects:
+        steps:
+          - {op: countdown_delta, amount: -1, target: {kind: self}}
+      abilities:
+        - when: on_card_played
+          condition: {player: self, card_type: spell, subtype: null, shikigami: 100104}
+          steps:
+            - op: set_countdown
+              target: {kind: self}
+              initial: 1
+              once: true
+              record: true
+              steps:
+                - {op: recast_recorded}
+      text: 使大天狗的[倒计时]-1。[觉醒]：{大天狗使用法术后，[倒计时1]：{再次使用该法术}。}

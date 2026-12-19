@@ -31,3 +31,23 @@ versions:
           - {op: grant_immunity, kind: combat_damage, scope: next_battle, target: {kind: self}}
           - {op: launch_attack, at: other_enemy}
       text: "镰鼬本次的交战目标改为另一个随机敌方角色并免疫战斗伤害。[响应]：{当镰鼬被攻击时，自动使用此牌。}"
+    - date: 20210422
+      card_type: combat
+      rarity: R
+      level: 2
+      keywords: [trigger]
+      play_condition: {enemy_alive_exists: true}
+      effects:
+        steps:
+          - {op: buff_power, amount: 2, scope: battle, target: {kind: self}}
+          - {op: battle_retarget, target: {kind: self}}
+          - {op: battle_immunity, target: {kind: self}}
+      response:
+        when: on_before_assault
+        condition: {victim_side: friendly, victim_shikigami: 100206}
+        steps:
+          - {op: cancel_attack}
+          - {op: buff_power, amount: 2, scope: battle, target: {kind: self}}
+          - {op: grant_immunity, kind: combat_damage, scope: next_battle, target: {kind: self}}
+          - {op: launch_attack, at: other_enemy}
+      text: "镰鼬本次的交战目标改为另一个随机敌方角色并免疫战斗伤害。[响应]：{当镰鼬被攻击时，自动使用此牌。}"
