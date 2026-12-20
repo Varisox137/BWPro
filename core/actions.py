@@ -349,7 +349,8 @@ def draw(game, ctx, *, targets: list[Ref], count: int | dict = 1,
 
     count 支持 {"memo": key}：读块内暂存 ctx.memo[key]（射怪鸟事"弃多少抽多少"，与
     discard 写入的 discarded_count 组合）；{"hand_to": n}：抽至手牌 n 张（福满乾坤
-    "抽手牌直至十张"）。side="self"/"opponent"：改由指定方抽牌（福满乾坤依次对双方）。
+    "抽手牌直至十张"）；{"faction_count": {"scope": "any"|"friendly"}}：按双方/己方
+    未气绝式神的派系种数抽牌。side="self"/"opponent"：改由指定方抽牌（福满乾坤依次对双方）。
     invocation 指定时逐次从结附该灵咒的牌中随机抽一张；无候选则跳过，不判空库。
     """
     pi = ctx.controller if side in (None, "self") else 1 - ctx.controller
@@ -357,6 +358,9 @@ def draw(game, ctx, *, targets: list[Ref], count: int | dict = 1,
     if isinstance(count, dict):
         if count.get("hand_to") is not None:
             n = max(0, int(count["hand_to"]) - len(p.hand))
+        elif count.get("faction_count") is not None:
+            spec = count["faction_count"] or {}
+            n = target_rules.faction_count(game, pi, spec.get("scope", "friendly"))
         else:
             n = int((ctx.memo or {}).get(count.get("memo"), 0))
     else:
@@ -1157,6 +1161,34 @@ def reveal(game, ctx, *, targets: list[Ref], mode: str = "event",
         _show(c)
 
 
+@action("change_faction")
+def change_faction(game, ctx, *, targets: list[Ref], faction: str | None = None,
+                   random_other: bool = False, permanent: bool = False) -> None:
+    """改变目标式神当前派系；永久变更同时改写 perm_faction。"""
+    from db.schema import FACTIONS
+
+    if (faction is None) == (not random_other):
+        raise ValueError("change_faction 须且只须指定 faction 或 random_other=True")
+    if faction is not None and faction not in FACTIONS:
+        raise ValueError(f"未知派系: {faction}")
+    for ref in targets:
+        if ref.shikigami is None:
+            continue
+        s = game.state.players[ref.player].shikigami[ref.shikigami]
+        old = s.faction
+        new = (game.rng.choice(sorted(FACTIONS - {"无相", old}))
+               if random_other else faction)
+        if permanent:
+            s.perm_faction = new
+        if new == old:
+            continue
+        if s.form is not None:
+            game._remove_faction_keyword_grants(s, s.form.uid)
+        s.faction = new
+        game._visual_stat(ref)
+        game.emit("on_faction_changed", target=ref, old=old, new=new, source=ctx.source)
+
+
 @action("grant_keyword")
 def grant_keyword(game, ctx, *, targets: list[Ref], keyword: str,
                   scope: str | None = None, cls: str | None = None) -> None:
@@ -1174,7 +1206,9 @@ def grant_keyword(game, ctx, *, targets: list[Ref], keyword: str,
     scope="turn"：当回合结束移除（惊鸿之舞"所有己方式神本回合获得[帷幕]和[不屈]"——
     触发发生在哪方回合就在那方回合结束点移除，引擎 _remove_turn_keyword_grants 按
     授予时回合号比对；一次性关键字（[不屈]）被正常消耗后不到回合结束即已移除）。
-    scope="form"：绑定目标当前形态，形态离场按实例移除；cls 可覆盖天然持久性类别。"""
+    scope="form"：绑定目标当前形态，形态离场按实例移除；cls 可覆盖天然持久性类别。
+    scope="faction"：绑定目标当前形态及其当前派系，实际切换派系或形态离场时按来源
+    实例移除；一次性关键词被消耗时同步核销来源账本。"""
     for ref in targets:
         if ref.shikigami is None:
             continue
@@ -1187,16 +1221,25 @@ def grant_keyword(game, ctx, *, targets: list[Ref], keyword: str,
             continue
         if scope == "form" and s.form is None:
             raise ValueError("grant_keyword(scope=form) 需要目标当前结附形态")
+        if scope == "faction" and (s.form is None or ctx.card is None
+                                   or ctx.card.uid != s.form.uid):
+            raise ValueError("grant_keyword(scope=faction) 需要来源为目标当前结附形态")
         actual_cls = game._grant_keyword(s, keyword, cls)
+        instance_index = game._keyword_values(s, actual_cls).count(keyword) - 1
         if scope == "battle" and game._battle_stack:
             bid = game._battle_stack[-1]
             game._battle_grants.setdefault(bid, []).append((ref, keyword, actual_cls))
         if scope == "turn":
             game.state.players[ref.player].ext.setdefault(
                 "turn_keyword_grants", []).append(
-                {"ref": ref, "keyword": keyword, "cls": actual_cls, "turn": game.state.turn})
+                {"ref": ref, "keyword": keyword, "cls": actual_cls,
+                 "turn": game.state.turn, "index": instance_index})
         if scope == "form":
             s.form.mods.setdefault("granted_keywords", []).append([keyword, actual_cls])
+        if scope == "faction":
+            s.ext.setdefault("faction_keyword_grants", []).append(
+                {"uid": ctx.card.uid, "keyword": keyword, "cls": actual_cls,
+                 "index": instance_index})
         game._visual_stat(ref)  # 关键字/边框更新跟随本次效果，而非提前合并到上一帧
 
 
@@ -2260,10 +2303,12 @@ def draw_until(game, ctx, *, targets: list[Ref], level_sum_ge: int = 1,
             sid = game.db.cards[top.id].shikigami
             idx = (game._find_shikigami(p, sid) if sid is not None else None)
             if idx is not None and p.shikigami[idx].in_play:
-                cls = game._grant_keyword(p.shikigami[idx], "haste")
+                s = p.shikigami[idx]
+                cls = game._grant_keyword(s, "haste")
                 p.ext.setdefault("turn_keyword_grants", []).append(
                     {"ref": Ref(player=ctx.controller, shikigami=idx),
-                     "keyword": "haste", "cls": cls, "turn": game.state.turn})
+                     "keyword": "haste", "cls": cls, "turn": game.state.turn,
+                     "index": game._keyword_values(s, cls).count("haste") - 1})
 
 
 @action("nullify_card_play")
@@ -3683,7 +3728,8 @@ def repeat(game, ctx, *, targets: list[Ref], count: int | dict,
     ctx.memo[key] 的实际计数（缺省 0）；{"field_intensity": "self"} = 触发来源幻境
     当前耐久（星陨"重复耐久次"——幻境能力块专用，开始时一次性取值）；
     {"event_base_power": key} = 触发事件 key 所指式神的当前基础力量（落英缤纷类，
-    开始时一次性取值）。
+    开始时一次性取值）；{"faction_count": {"scope": "any"|"friendly"}} =
+    双方/己方未气绝式神的当前派系种数。
     子步骤在同一块上下文（共享 ctx.memo）中逐轮顺序执行。clear_orb=True 时先一次性
     清空控制者鬼火（2→0 不经过 1）、再执行 X+1 次子步骤（全卡盘点(1) 裁决：
     "失去所有剩余 X 点鬼火，执行 X+1 次"——次数按清空前剩余鬼火取值）。
@@ -3703,6 +3749,9 @@ def repeat(game, ctx, *, targets: list[Ref], count: int | dict,
         if ctx.field is None:
             raise ValueError("repeat(count={field_intensity}) 需要幻境能力来源（ctx.field）")
         n = int(ctx.field.intensity)
+    elif isinstance(count, dict) and count.get("faction_count") is not None:
+        spec = count["faction_count"] or {}
+        n = target_rules.faction_count(game, ctx.controller, spec.get("scope", "friendly"))
     else:
         n = _orb_count(count, p, 0)
     sub = [Step.model_validate(st) for st in steps]

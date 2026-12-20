@@ -124,6 +124,333 @@ def test_faction_dynamic_count_and_current_stat_sum(db, make_game):
     assert game._step_amount(step, None, player.shikigami[0], game=game, controller=0) == 12
 
 
+def test_faction_change_event_permanence_and_random_other(db, make_game):
+    """只有实际改变才发即时事件；临时/永久字段分离，随机另一派系不含旧派系。"""
+    db.cards[10010151] = F.card(
+        10010151, token=True,
+        steps=[Step(op="change_faction", faction="青岚", target=T(kind="self"))],
+    )
+    db.cards[10010152] = F.card(
+        10010152, token=True,
+        steps=[Step(op="change_faction", faction="苍叶", permanent=True,
+                    target=T(kind="self"))],
+    )
+    db.cards[10010153] = F.card(
+        10010153, token=True,
+        steps=[Step(op="change_faction", random_other=True, target=T(kind="self"))],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 99
+    monk = player.shikigami[0]
+    events = []
+    original_emit = game.emit
+
+    def record_emit(name, **payload):
+        if name == "on_faction_changed":
+            events.append(payload)
+        return original_emit(name, **payload)
+
+    game.emit = record_emit
+    F.play(game, 0, 10010151)
+    assert monk.faction == "青岚" and monk.perm_faction == "红莲"
+    assert events == [{
+        "target": Ref(player=0, shikigami=0), "old": "红莲", "new": "青岚",
+        "source": Ref(player=0, shikigami=0),
+    }]
+
+    F.play(game, 0, 10010151)
+    assert len(events) == 1
+    F.play(game, 0, 10010152)
+    assert monk.faction == "苍叶" and monk.perm_faction == "苍叶"
+    assert events[-1]["old"] == "青岚" and events[-1]["new"] == "苍叶"
+
+    for _ in range(12):
+        previous = monk.faction
+        F.play(game, 0, 10010153)
+        assert monk.faction in {"红莲", "紫岩", "青岚", "苍叶"} - {previous}
+        assert monk.perm_faction == "苍叶"
+    assert len(events) == 14
+
+
+def test_faction_change_same_current_permanence_across_forms(db, make_game):
+    """当前派系相同仍更新永久派系且不发事件，跨形态替换与离场均保持。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=5, form_health=5, token=True)
+    db.cards[10010152] = F.card(
+        10010152, card_type="form", form_power=4, form_health=6, token=True)
+    db.cards[10010153] = F.card(
+        10010153, token=True,
+        steps=[Step(op="change_faction", faction="青岚", permanent=True,
+                    target=T(kind="self"))],
+    )
+    db.cards[10010154] = F.card(
+        10010154, token=True,
+        steps=[Step(op="switch_form", into=10010152, target=T(kind="self"))],
+    )
+    db.cards[10010155] = F.card(
+        10010155, token=True,
+        steps=[Step(op="destroy_form", target=T(kind="self"))],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    monk = player.shikigami[0]
+    monk.faction = "青岚"
+
+    F.play(game, 0, 10010151)
+    F.play(game, 0, 10010153)
+    assert monk.faction == "青岚" and monk.perm_faction == "青岚"
+    assert "on_faction_changed" not in game.history
+
+    F.play(game, 0, 10010154)
+    assert monk.form.id == 10010152
+    assert monk.faction == "青岚" and monk.perm_faction == "青岚"
+    F.play(game, 0, 10010155)
+    assert monk.form is None
+    assert monk.faction == "青岚" and monk.perm_faction == "青岚"
+    assert "on_faction_changed" not in game.history
+
+
+def test_faction_keyword_form_entry_switch_and_leave(db, make_game):
+    """形态进场不补发；切换与离场仅撤销该形态来源的旧关键词实例。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=5, form_health=5, token=True,
+        abilities=[F.block(
+            Step(op="grant_keyword", keyword="piercing", scope="faction",
+                 target=T(kind="self")),
+            when="on_faction_changed",
+            condition={"target_shikigami": "self", "new": "红莲"},
+        )],
+    )
+    db.cards[10010152] = F.card(
+        10010152, token=True,
+        steps=[Step(op="change_faction", faction="红莲", target=T(kind="self"))],
+    )
+    db.cards[10010153] = F.card(
+        10010153, token=True,
+        steps=[Step(op="change_faction", faction="青岚", target=T(kind="self"))],
+    )
+    db.cards[10010154] = F.card(
+        10010154, token=True,
+        steps=[Step(op="destroy_form", target=T(kind="self"))],
+    )
+    db.cards[10010155] = F.card(
+        10010155, card_type="form", form_power=4, form_health=6, token=True)
+    db.cards[10010156] = F.card(
+        10010156, token=True,
+        steps=[Step(op="switch_form", into=10010155, target=T(kind="self"))],
+    )
+    game = make_game()
+    game.state.players[0].orb = 99
+    monk = game.state.players[0].shikigami[0]
+    monk.faction = "青岚"
+
+    F.play(game, 0, 10010151)
+    assert not game._has_keyword(monk, "piercing")
+    F.play(game, 0, 10010152)
+    assert monk.keywords.count("piercing") == 1
+    form_uid = monk.form.uid
+    assert monk.ext["faction_keyword_grants"] == [
+        {"uid": form_uid, "keyword": "piercing", "cls": "continuous", "index": 0},
+    ]
+
+    game._grant_keyword(monk, "piercing")  # 其他来源的同名持续关键词
+    F.play(game, 0, 10010153)
+    assert monk.keywords.count("piercing") == 1
+    assert monk.ext.get("faction_keyword_grants", []) == []
+
+    F.play(game, 0, 10010152)
+    F.play(game, 0, 10010156)  # switch_form 替换同样只清理旧形态来源
+    assert monk.form.id == 10010155
+    assert monk.keywords.count("piercing") == 1
+    assert monk.ext.get("faction_keyword_grants", []) == []
+    F.play(game, 0, 10010154)
+    assert monk.form is None and monk.keywords.count("piercing") == 1
+
+
+def test_faction_keyword_consumed_instance_does_not_remove_other_source(db, make_game):
+    """本形态的一次性迅捷消耗后，下次切换不把其他来源的同名实例误删。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=5, form_health=5, token=True,
+        abilities=[F.block(
+            Step(op="grant_keyword", keyword="haste", scope="faction",
+                 target=T(kind="self")),
+            when="on_faction_changed",
+            condition={"target_shikigami": "self", "new": "苍叶"},
+        )],
+    )
+    db.cards[10010152] = F.card(
+        10010152, token=True,
+        steps=[Step(op="change_faction", faction="苍叶", target=T(kind="self"))],
+    )
+    db.cards[10010153] = F.card(
+        10010153, token=True,
+        steps=[Step(op="change_faction", faction="红莲", target=T(kind="self"))],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 99
+    monk = player.shikigami[0]
+
+    F.play(game, 0, 10010151)
+    F.play(game, 0, 10010152)
+    game._grant_keyword(monk, "haste")  # 其他来源的同名一次性关键词
+    assert monk.one_shot_keywords.count("haste") == 2
+    game.apply({"op": "assault", "index": 0})
+    assert monk.one_shot_keywords.count("haste") == 1
+    assert monk.ext.get("faction_keyword_grants", []) == []
+
+    F.play(game, 0, 10010153)
+    assert monk.one_shot_keywords.count("haste") == 1
+
+
+@pytest.mark.parametrize("order", ["faction_first", "turn_first"])
+def test_faction_keyword_mixed_turn_haste_consumes_one_source(db, make_game, order):
+    """派系迅捷与回合迅捷混合时，一次出击只核销实际消耗实例的来源。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=5, form_health=5, token=True,
+        abilities=[F.block(
+            Step(op="grant_keyword", keyword="haste", scope="faction",
+                 target=T(kind="self")),
+            when="on_faction_changed",
+            condition={"target_shikigami": "self", "new": "苍叶"},
+        )],
+    )
+    db.cards[10010152] = F.card(
+        10010152, token=True,
+        steps=[Step(op="change_faction", faction="苍叶", target=T(kind="self"))],
+    )
+    db.cards[10010153] = F.card(
+        10010153, token=True,
+        steps=[Step(op="change_faction", faction="红莲", target=T(kind="self"))],
+    )
+    db.cards[10010154] = F.card(
+        10010154, token=True,
+        steps=[Step(op="grant_keyword", keyword="haste", scope="turn",
+                    target=T(kind="self"))],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    monk = player.shikigami[0]
+    ref = Ref(player=0, shikigami=0)
+
+    F.play(game, 0, 10010151)
+    if order == "turn_first":
+        F.play(game, 0, 10010154)
+    F.play(game, 0, 10010152)
+    if order == "faction_first":
+        F.play(game, 0, 10010154)
+    assert monk.one_shot_keywords.count("haste") == 2
+
+    game.apply({"op": "assault", "index": 0})
+    faction_entries = monk.ext.get("faction_keyword_grants", [])
+    turn_entries = [e for e in player.ext.get("turn_keyword_grants", [])
+                    if e["ref"] == ref and e["keyword"] == "haste"]
+    assert monk.one_shot_keywords.count("haste") == 1
+    assert (len(faction_entries), len(turn_entries)) == (
+        (0, 1) if order == "faction_first" else (1, 0))
+
+    F.play(game, 0, 10010153)
+    game.apply({"op": "end_turn"})
+    assert monk.one_shot_keywords.count("haste") == 0
+    assert monk.ext.get("faction_keyword_grants", []) == []
+    assert not [e for e in player.ext.get("turn_keyword_grants", [])
+                if e["ref"] == ref and e["keyword"] == "haste"]
+
+
+@pytest.mark.parametrize("mode", ["remove", "remove_all", "pierce"])
+def test_faction_keyword_all_removal_paths_sync_ledger(db, make_game, mode):
+    """通用移除、全量移除与穿刺清屏障均同步来源，后续切换不误删新来源。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=5, form_health=5, token=True,
+        abilities=[F.block(
+            Step(op="grant_keyword", keyword="barrier", scope="faction",
+                 target=T(kind="self")),
+            when="on_faction_changed",
+            condition={"target_shikigami": "self", "new": "红莲"},
+        )],
+    )
+    db.cards[10010152] = F.card(
+        10010152, token=True,
+        steps=[Step(op="change_faction", faction="红莲", target=T(kind="self"))],
+    )
+    db.cards[10010153] = F.card(
+        10010153, token=True,
+        steps=[Step(op="change_faction", faction="青岚", target=T(kind="self"))],
+    )
+    db.cards[10010154] = F.card(
+        10010154, token=True,
+        steps=[Step(op="remove_keyword", keyword="barrier", cls="one_shot",
+                    all=mode == "remove_all", target=T(kind="self"))],
+    )
+    game = make_game()
+    player, enemy = game.state.players
+    player.orb = 9
+    monk = player.shikigami[0]
+    monk.faction = "青岚"
+
+    F.play(game, 0, 10010151)
+    F.play(game, 0, 10010152)
+    game._grant_keyword(monk, "barrier")
+    if mode == "pierce":
+        enemy.shikigami[0].level = 1
+        enemy.shikigami[0].perm_keywords.append("pierce")
+        game.deal_to_shikigami(Ref(player=0, shikigami=0), 1,
+                               Ref(player=1, shikigami=0), kind="effect")
+        game._drain_queue()
+    else:
+        F.play(game, 0, 10010154)
+    remaining = 1 if mode == "remove" else 0
+    assert monk.one_shot_keywords.count("barrier") == remaining
+    assert monk.ext.get("faction_keyword_grants", []) == []
+
+    game._grant_keyword(monk, "barrier")
+    F.play(game, 0, 10010153)
+    assert monk.one_shot_keywords.count("barrier") == remaining + 1
+
+
+def test_faction_count_damage_draw_and_repeat(db, make_game):
+    """自欺/禁断之面型动态种数只计未气绝式神，并通用于伤害、抽牌与重复次数。"""
+    any_count = {"faction_count": {"scope": "any"}, "per": 2}
+    friendly_count = {"faction_count": {"scope": "friendly"}}
+    db.cards[10010151] = F.card(
+        10010151, token=True, target=T(kind="choose", pool="enemy_shikigami"),
+        steps=[Step(op="damage", amount=any_count)],
+    )
+    db.cards[10010152] = F.card(
+        10010152, token=True, steps=[Step(op="draw", count=friendly_count)],
+    )
+    db.cards[10010153] = F.card(
+        10010153, token=True,
+        steps=[Step(op="repeat", count=friendly_count,
+                    steps=[Step(op="draw", count=1)])],
+    )
+    game = make_game()
+    player, enemy = game.state.players
+    player.orb = 9
+    player.shikigami[1].level = 1
+    player.shikigami[2].level = 1
+    player.shikigami[2].defeated = True  # 紫岩不计
+    player.shikigami[3].level = 1
+    player.shikigami[3].faction = "青岚"
+    for shiki in enemy.shikigami:
+        shiki.level = 1
+    enemy.shikigami[2].defeated = True
+    victim = enemy.shikigami[0]
+
+    F.play(game, 0, 10010151, target=Ref(player=1, shikigami=0))
+    assert victim.defeated and victim.ext["damage_taken_game"] == 6  # 三种派系 ×2
+
+    hand_before = len(player.hand)
+    F.play(game, 0, 10010152)
+    assert len(player.hand) == hand_before + 2  # 己方红莲/青岚两种
+    hand_before = len(player.hand)
+    F.play(game, 0, 10010153)
+    assert len(player.hand) == hand_before + 2
+
+
 def test_damage_redirect_preserves_original_shield_but_not_piercing(db, make_game):
     """己方牌手战斗伤害转移：牌手护甲先吸收，新事件无贯通且不会再次转移。"""
     db.cards[10010151] = F.card(

@@ -108,6 +108,15 @@ def is_veiled(game, ref: Ref, controller: int) -> bool:
     return _veiled_state(game.state.players[ref.player].shikigami[ref.shikigami])
 
 
+def faction_count(game, controller: int, scope: str) -> int:
+    """统计未离场、已进场且未气绝式神的当前派系种数。"""
+    if scope not in ("any", "friendly"):
+        raise ValueError(f"未知 faction_count.scope: {scope}")
+    players = game.state.players if scope == "any" else [game.state.players[controller]]
+    return len({s.faction for p in players for s in p.shikigami
+                if not s.defeated and not s.despawned and s.level >= 1})
+
+
 def pool_refs(game, pool: str, controller: int, *, targeted: bool = False) -> list[Ref]:
     """列出 pool 中当前全部合法目标（仅在场式神：存活、未离场、非濒死、等级 >= 1）。
 

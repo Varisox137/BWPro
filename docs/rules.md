@@ -470,7 +470,7 @@
 - **历史峰值力量 max_power**：`ShikigamiState.ext["max_power"]` 记录本局曾有最高力量（基础+永久+临时，不含战力；只增不减，跨气绝保留；`Game._record_max_power` 在力量变化点更新）——断臂"力量变为本局游戏的最大值"以 `{max_power_gap: self}` 补差值实现。
 - **"本回合"类增益**：buff_power 的 `scope="turn"`（武士之笛）与 player_aura 的 `scope="turn"`（鼓舞）——临时力量记账 `ext["turn_power"]`、牌手监听存 `PlayerState.auras`，均于己方回合开始统一清除（与 delayed 的 scope="turn" 同批次）。`turn_power` 在气绝时随临时力量直接清账：减力等负值不会在气绝后的回合开始被反向核销成复活后加成。
 - **护甲 shield**：被伤害优先消耗；己方回合开始阶段清除（可因效果改变）。**破甲 fragile**：独立"给与破甲"流程（见专节），非简单负护甲。
-- **派系 faction**：红莲/紫岩/青岚/苍叶/无相（red/purple/blue/green/white）；对局中可被效果改变（构筑规则仅校验时检查，对局中改变不受限）。
+- **派系 faction**：红莲/紫岩/青岚/苍叶/无相（red/purple/blue/green/white）；对局中可被效果改变（构筑规则仅校验时检查，对局中改变不受限）。`change_faction(faction=None, random_other=False, permanent=False)` 仅改变 `faction`，永久变更同时写 `perm_faction`；随机另一派系从四种有色派系中排除旧派系。只有实际改变才发即时事件 `on_faction_changed{target, old, new, source}`；同派系变更不发事件，但 permanent=True 仍更新永久派系。动态数值 `{"faction_count": {"scope": "any"|"friendly"}}` 统计双方/己方未离场、已进场且未气绝式神的当前派系种数，支持 amount、draw.count 与 repeat.count。
 - **免疫 immune**：免疫某类伤害/效果。【战斗伤害免疫已实现：战斗牌授予绑定本次战斗上下文（可声明覆盖嵌套战斗）、回合级按回合号记账（grant_immunity，unique=True 时"若不具有该能力则获得"——不可饶恕多次使用黄金羽不重复授予）；**非战斗伤害免疫已实现**：grant_immunity 的 kind="effect" + from_side 参数（from_side="enemy" 只免疫敌方来源，scope="perm" 持续在场期间、气绝清除、复活重新授予——觉醒·山童"免疫敌方非战斗伤害"）；**消耗式免疫已实现**：scope="once" + kind="all" 命中任意一类伤害即免疫一次并移除（桃红簇簇"免疫此次伤害"）；通用免疫（免疫效果/指定）未实现】
 - 弃牌 discard = 进入墓地；移除 remove = 移出游戏（如孟婆），二者区分。
 - **变形 transform**：式神本身或其结附的形态可被变形，身材数据可能变化，视作原能力离场、新能力进场，不视为气绝；可能导致无法使用专属牌等限制；结束条件依来源而定，一般在气绝时解除。【已实现：流程见「十七、变形事件流程」；变形物 kind=transform、快照还原与所属式神、气绝前2 解除、纸人/小纸人均已落地，事件交互存在已知缺口（见第十七章末）】
@@ -1101,6 +1101,11 @@ reason="turn_start"）在 `_start_turn` 内经 drain 结算完才进升级阶段
   `ShikigamiState.faction` 改写（`perm_faction` 不动），形态离场经
   `_destroy_form` 还原为永久派系（诅咒之木"被变为此形态的式神会临时变为
   紫岩派系"）。
+- **派系来源关键词**（`grant_keyword(scope="faction")`）：来源须为目标当前形态，
+  在 `ShikigamiState.ext["faction_keyword_grants"]` 记录形态实例 uid、关键词、实际类别
+  及同类别同名实例序号。形态进场不补发派系变化；下次实际切换或形态离场只移除该 uid
+  的旧实例，其他来源的同名实例保留。普通移除、消耗、穿刺和气绝清除均按实际实例序号
+  同步派系/回合账本；来源到期时也按序号移除对应实例，不再各自独立核销。
 
 ### 二、身材/战斗伤害覆写
 

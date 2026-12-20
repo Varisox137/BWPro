@@ -70,6 +70,7 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     "next_battle_keywords": ("shikigami", CLEAR_ON_DEFEAT),   # 战斗开始消费 + 气绝清
     "next_battle_immunities": ("shikigami", CLEAR_ON_DEFEAT),
     "damage_redirects": ("shikigami", CLEAR_ON_DEFEAT),       # 血蝠之盾转移挂账
+    "faction_keyword_grants": ("shikigami", CLEAR_FORM_LEAVE),  # 当前形态来源的派系关键词
     "dice_force_six_once": ("shikigami", CLEAR_CONSUME),      # 投掷时消耗
     "dyn_power": ("shikigami", CLEAR_RECOMPUTE),              # 动态身材光环缓存
     "dyn_health": ("shikigami", CLEAR_RECOMPUTE),
@@ -335,6 +336,7 @@ DYNAMIC_VALUE_KEYS: frozenset[str] = frozenset({
     "card_use_game_count",  # 本局全部使用事件计数：{"tag": 标记} 或 {"card_id": id}
     "energy_of",  # 来源式神当前能量：{"energy_of": "self"|"source"}
     "faction_stats",  # 派系统计：{faction, scope, alive?, include_defeated?, value}
+    "faction_count",  # 未气绝式神当前派系种数：{scope: any|friendly}
 })
 
 # 次数参数字典（count/times）白名单：draw/generate/repeat/deck_top_pick/
@@ -344,4 +346,5 @@ COUNT_VALUE_KEYS: frozenset[str] = frozenset({
     "hand_to", "hand_count_half",
     "event_base_power",  # 事件 Ref 所指式神的当前基础力量（落英缤纷/晚樱之意
                          # "重复该式神基础力量的次数"；{"event_base_power": "shikigami"}）
+    "faction_count",  # 未气绝式神当前派系种数：{scope: any|friendly}
 })

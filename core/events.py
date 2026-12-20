@@ -56,6 +56,7 @@ CORE_EVENTS: frozenset[str] = frozenset({
     # 分身同步眩晕"当己方烟烟罗解除眩晕时移除"挂点，全卡盘点(9)）
     "on_orb_changed",       # 鬼火变化 {player, old, new, reason}
     "on_assaults_changed",  # 出击次数变化 {player, old, new, reason}
+    "on_faction_changed",   # 式神派系实际改变时 {target: Ref, old, new, source}
     # ---- 伤害事件时点批次（docs/rules.md 第五章；payload 含 damage 可变对象，监听者可改伤害值）----
     "on_before_damage",   # 造成伤害前 {damage, victim, source, amount, kind}（批次0=穿刺，引擎内建）
     "on_damage_start",      # 造成/受到伤害开始时 {damage, victim, source, amount, kind}
@@ -130,6 +131,7 @@ EVENT_TIMING: dict[str, str] = {
     "on_game_start": "insert",       # 游戏开始时：即时时机
     "on_orb_changed": "insert",      # 鬼火变化时：即时时机
     "on_assaults_changed": "insert", # 出击次数变化时：即时时机
+    "on_faction_changed": "insert",  # 派系实际改变时：即时时机
     "on_turn_end": "insert",         # 回合结束时：即时时机
     "on_before_assault": "insert",   # （被）攻击时：同时机能力全部触发后依次执行
     "on_after_assault": "insert",    # 攻击后：清除战力等，需即时完成

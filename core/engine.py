@@ -32,6 +32,7 @@ from core import actions, debug, targets
 from core.events import CORE_EVENTS, EVENT_TIMING
 from core.registry import (
     CLEAR_ANY_TURN_START,
+    CLEAR_FORM_LEAVE,
     CLEAR_ON_DEFEAT,
     CLEAR_OWN_TURN_START,
     EXT_KEYS,
@@ -334,30 +335,85 @@ class Game:
                     return k.split(":", 1)[1]
         return None
 
+    @staticmethod
+    def _keyword_values(s: ShikigamiState, cls: str) -> list[str]:
+        return {"one_shot": s.one_shot_keywords, "perm": s.perm_keywords}.get(cls, s.keywords)
+
     def _grant_keyword(self, s: ShikigamiState, keyword: str, cls: str | None = None) -> str:
         """授予一个关键字实例，返回实际入列的类别（one_shot/continuous/perm）。
 
         cls 缺省按关键字天然类别：ONE_SHOT_KEYWORDS 内为一次性，其余为持续性。
         """
         cls = cls or ("one_shot" if keyword in ONE_SHOT_KEYWORDS else "continuous")
-        target = {"one_shot": s.one_shot_keywords, "perm": s.perm_keywords}.get(cls, s.keywords)
-        target.append(keyword)
+        self._keyword_values(s, cls).append(keyword)
         return cls
 
-    @staticmethod
-    def _remove_keyword(s: ShikigamiState, keyword: str, cls: str | None = None) -> None:
-        """按实例移除一个关键字（不存在则跳过，兼容气绝已清空的场景）。"""
-        lists = {"one_shot": [s.one_shot_keywords], "perm": [s.perm_keywords],
-                 "continuous": [s.keywords]}.get(cls, [s.one_shot_keywords, s.keywords, s.perm_keywords])
-        for lst in lists:
-            if keyword in lst:
-                lst.remove(keyword)
+    def _sync_keyword_removal(self, s: ShikigamiState, keyword: str,
+                              cls: str, index: int) -> None:
+        groups = [(s.ext, "faction_keyword_grants", None)]
+        for pi, p in enumerate(self.state.players):
+            for si, candidate in enumerate(p.shikigami):
+                if candidate is s:
+                    groups.append((p.ext, "turn_keyword_grants", Ref(player=pi, shikigami=si)))
+                    break
+        for store, key, ref in groups:
+            entries = store.get(key, [])
+            matched = [e for e in entries if e.get("keyword") == keyword
+                       and e.get("cls") == cls and (ref is None or e.get("ref") == ref)]
+            grant = next((e for e in matched if e.get("index") == index), None)
+            if grant is not None:
+                entries.remove(grant)
+            for entry in matched:
+                if entry.get("index", 0) > index:
+                    entry["index"] -= 1
+            if not entries:
+                store.pop(key, None)
+
+    def _remove_keyword_at(self, s: ShikigamiState, keyword: str,
+                           cls: str, index: int) -> bool:
+        values = self._keyword_values(s, cls)
+        positions = [i for i, value in enumerate(values) if value == keyword]
+        if index < 0 or index >= len(positions):
+            return False
+        values.pop(positions[index])
+        self._sync_keyword_removal(s, keyword, cls, index)
+        return True
+
+    def _remove_keyword(self, s: ShikigamiState, keyword: str, cls: str | None = None) -> None:
+        """移除首个匹配实例，并同步该实例的作用域来源账本。"""
+        classes = (cls,) if cls is not None else ("one_shot", "continuous", "perm")
+        for actual_cls in classes:
+            if keyword in self._keyword_values(s, actual_cls):
+                self._remove_keyword_at(s, keyword, actual_cls, 0)
                 return
 
-    @staticmethod
-    def _remove_keyword_all(s: ShikigamiState, keyword: str) -> None:
-        for values in (s.one_shot_keywords, s.keywords, s.perm_keywords):
-            values[:] = [value for value in values if value != keyword]
+    def _remove_keyword_all(self, s: ShikigamiState, keyword: str) -> None:
+        for cls in ("one_shot", "continuous", "perm"):
+            while keyword in self._keyword_values(s, cls):
+                self._remove_keyword(s, keyword, cls)
+
+    def _remove_faction_keyword_grants(self, s: ShikigamiState, uid: int) -> None:
+        entries = list(s.ext.get("faction_keyword_grants", []))
+        for entry in entries:
+            if entry.get("uid") != uid:
+                continue
+            self._remove_keyword_at(s, entry["keyword"], entry["cls"], entry["index"])
+            current = s.ext.get("faction_keyword_grants", [])
+            if entry in current:
+                current.remove(entry)
+            if not current:
+                s.ext.pop("faction_keyword_grants", None)
+
+    def _consume_one_shot_keyword(self, s: ShikigamiState, keyword: str, *, all: bool = False) -> None:
+        if all:
+            while keyword in s.one_shot_keywords:
+                self._remove_keyword(s, keyword, "one_shot")
+        else:
+            self._remove_keyword(s, keyword, "one_shot")
+
+    def _ext_clear_faction_keyword_grants(self, s: ShikigamiState) -> None:
+        if s.form is not None:
+            self._remove_faction_keyword_grants(s, s.form.uid)
 
     @staticmethod
     def _record_max_power(s: ShikigamiState) -> None:
@@ -1167,6 +1223,8 @@ class Game:
         - {"card_use_game_count": {"tag": 标记} | {"card_id": id}}：本局全部使用事件
           计数；当前使用实例读取使用前的次数，手牌展示读取当前活账本。
         - {"energy_of": "self"|"source"}：来源式神当前能量。
+        - {"faction_count": {"scope": "any"|"friendly"}}：双方/己方未气绝式神的
+          当前派系种数（targets.faction_count 统一口径）。
         - {"enemy_stunned_count": true}：场上眩晕的敌方角色数（霜天之织[增强]
           "每有一个[眩晕]的敌方角色便+1力量"；活局面量，engine._enemy_stunned_count）。
         - {"hand_count_half": "controller"}：效果归属玩家当前手牌数的一半（向上取整，
@@ -1276,6 +1334,9 @@ class Game:
                     "card_use_game", {}).get(use_key, 0)))
             if raw.get("energy_of") in ("self", "source") and s is not None:
                 dyn += s.energy
+            if raw.get("faction_count") is not None and game is not None and controller is not None:
+                spec = raw["faction_count"] or {}
+                dyn += targets.faction_count(game, controller, spec.get("scope", "friendly"))
             if raw.get("faction_stats") and game is not None and controller is not None:
                 spec = raw["faction_stats"] or {}
                 holders = [x for x in game.state.players[controller].shikigami
@@ -4670,14 +4731,7 @@ class Game:
         # 迅捷：出击事件的鬼火消耗处不消耗鬼火，随后失去一个一次性迅捷（永久迅捷不移除）
         elif self._has_haste(s):
             if "haste" in s.one_shot_keywords:
-                s.one_shot_keywords.remove("haste")
-                entries = p.ext.get("turn_keyword_grants", [])
-                ref = Ref(player=self.state.active, shikigami=i)
-                grant = next((e for e in entries if e["ref"] == ref
-                              and e["keyword"] == "haste" and e["cls"] == "one_shot"
-                              and e["turn"] == self.state.turn), None)
-                if grant is not None:
-                    entries.remove(grant)
+                self._consume_one_shot_keyword(s, "haste")
             self._log(f"{self.db.shikigami[s.id].name} 的【迅捷】生效，本次出击不消耗鬼火")
         else:
             # 跳跳妹妹基础能力（先天伪关键字 extra_orb_cost）：出击额外消耗 1 点鬼火；
@@ -5182,6 +5236,7 @@ class Game:
         self.emit("on_form_destroyed", player=pi, shikigami=i,
                   uid=old.uid, reason=reason, card_id=old.id,
                   target=Ref(player=pi, shikigami=i), card=old)
+        self._clear_ext(s, CLEAR_FORM_LEAVE)
         s.form = None
         s.ability_entry.pop("form", None)  # 形态能力离场（进场序号一并失效）
         # 形态离场仅清除该形态授予的倒计时（rules.md ch10 消灭流程）；
@@ -5336,18 +5391,19 @@ class Game:
     def _remove_turn_keyword_grants(self) -> None:
         """移除本回合授予的 scope="turn" 关键字（惊鸿之舞"所有己方式神本回合获得
         [帷幕]和[不屈]"）：触发发生在哪方回合就在那方回合结束点移除（双方扫描、
-        按授予时回合号比对；已被消耗/气绝清除的实例由 _remove_keyword 安全跳过）。"""
+        按授予时回合号与实例序号比对；已被消耗/气绝清除的条目只核销账本）。"""
         for pl in self.state.players:
             entries = pl.ext.get("turn_keyword_grants")
             if not entries:
                 continue
-            kept = [e for e in entries if e["turn"] != self.state.turn]
-            for e in entries:
+            for e in list(entries):
                 if e["turn"] == self.state.turn:
-                    self._remove_keyword(
-                        pl.shikigami[e["ref"].shikigami], e["keyword"], e["cls"])
-            if len(kept) != len(entries):
-                pl.ext["turn_keyword_grants"] = kept
+                    s = pl.shikigami[e["ref"].shikigami]
+                    self._remove_keyword_at(s, e["keyword"], e["cls"], e["index"])
+                    if e in entries:
+                        entries.remove(e)  # 实例已先行消耗/清除时仅核销陈旧账本
+            if not entries:
+                pl.ext.pop("turn_keyword_grants", None)
 
     def _remove_expired_stuns(self, p: PlayerState) -> None:
         """己方回合结束批次（契约 §1）：移除"非本回合施加"的普通眩晕（turn != 当前
@@ -6178,7 +6234,7 @@ class Game:
         if s is not None and ev.amount > 0 and "barrier" in s.one_shot_keywords \
                 and not s.ext.get("damage_redirects"):
             ev.amount = 0
-            s.one_shot_keywords.remove("barrier")
+            self._consume_one_shot_keyword(s, "barrier")
             self._log(f"{self.db.shikigami[s.id].name} 的屏障抵消了伤害")
             self._visual_damage_zero(ev)
         if ev.amount <= 0:
@@ -6279,7 +6335,7 @@ class Game:
             if (ev.kind == "spell" and ev.source is not None
                     and ev.source.player != ev.victim.player
                     and "blessing" in s.one_shot_keywords):
-                s.one_shot_keywords.remove("blessing")
+                self._consume_one_shot_keyword(s, "blessing")
                 self._log(f"{self.db.shikigami[s.id].name} 的【庇佑】抵消了本次伤害")
                 return
             # 不屈：生命 > 1 且伤害 >= 当前生命 → 保留 1 点生命，消耗全部一次性不屈
@@ -6287,7 +6343,7 @@ class Game:
             health_loss = ev.amount
             if ev.amount >= s.health > 1 and self._has_keyword(s, "unyielding"):
                 health_loss = min(ev.amount, s.health - 1)
-                s.one_shot_keywords[:] = [k for k in s.one_shot_keywords if k != "unyielding"]
+                self._consume_one_shot_keyword(s, "unyielding", all=True)
                 self._log(f"{self.db.shikigami[s.id].name} 的【不屈】生效，保留 1 点生命")
             s.health -= health_loss
             # 狂啸"本回合生命不会降到 1 以下"（ext["min_health_turn"]，半回合作用域；
@@ -6686,8 +6742,12 @@ class Game:
         s.ext.pop("turn_power", None)
         s.temp_health = 0
         s.stat_mods[:] = [entry for entry in s.stat_mods if entry.get("perm")]
-        s.keywords.clear()  # 持续/一次性关键字与免疫条目气绝时清除；永久关键字保留（复活自动重新获得）
-        s.one_shot_keywords.clear()
+        # 持续/一次性关键字气绝时清除；逐实例移除以同步派系/回合来源账本，永久关键字保留。
+        for cls in ("continuous", "one_shot"):
+            values = self._keyword_values(s, cls)
+            for keyword in set(values):
+                while keyword in values:
+                    self._remove_keyword(s, keyword, cls)
         self._remove_keyword_all(s, "enraged")  # 激怒在气绝时清除全部类别的全部实例
         s.immunities.clear()
         s.attack_buffs.clear()  # 攻击后到期强化挂账随临时修正一并清空（keep_shield/awakened 保留）

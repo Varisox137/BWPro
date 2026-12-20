@@ -331,6 +331,8 @@
 | 己方伤害口径 | `source_side: friendly` + 自伤 source=己方牌手自身 | 火照之路/彼岸归航/觉醒·彼岸花效果等对己方牌手的自伤以己方牌手自身为伤害来源（非 None），计入"己方式神/卡牌/牌手效果造成的伤害"链；ext `self_damage_taken` 记账——conditional_mods 算子 `self_damage_taken_ge` 打出装配时求值（死亡之花[增强]）；牌手受伤挂 `on_player_damaged`（payload player=下标）与式神受伤 `on_damage`（victim=Ref）区分 | ✅ |
 | 幻境条件键 | `friendly_field` / `friendly_field_intensity_ge` / `hand_card_type` / `field_summon_distinct_ge` / `_le`（通用后缀） | {friendly_field: true}=控制者有任一在场幻境（曜断/鱼鳞之备门控、conditional_keywords 算子同名）；{friendly_field_intensity_ge: n 或 {ge, shikigami:"self"\|id}}=存在耐久 ≥n 的幻境（shikigami 限定所属式神——竹取物语"若辉夜姬的幻境耐久>=20"，定案(14)）；{hand_card_type: <主类型>}=手牌中有该主类型的牌（余辉 play_condition 使用前提，定案(9)）；{field_summon_distinct_ge: n 或 {count, shikigami:"self"\|id}}=本局召唤过的不同名幻境数（ext `field_summon_ids` 记账——觉醒·辉夜姬五幻境增强）；`_le` 后缀=事件 payload/控制者 ext 值 ≤n（黄泉花境 amount_le: -1"耐久降低时"，与既有 `_ge` 对偶）；幻境能力收集器键 `field_self`（该幻境自身）/ `field_intensity_ge`（耐久 ≥n 才生效——"若此牌耐久>=10"系）；**步级专用键 `field_intensity_ge`**（执行器消费：读触发来源幻境 ctx.field 当前耐久，同块内多次判定共享首次判定快照（ctx.memo）——月坠"然后若耐久>=30"收窄判定，定案(13)）；conditional_keywords 算子 `deck_field_distinct_ge`=牌库不同名幻境牌数 ≥n（五道难题[瞬发]） | ✅ |
 | 四相琉璃机制键 | `faction` / `friendly_all_faction` / `friendly_stat_max` / `faction_stats` / `card_faction` / `faction_use_count` / `source_faction` / `victim_faction` / `faction_relation` / `card_not_belongs_to` / `card_owner_has_keyword` / `damage_taken_game_ge` / `damage_taken_game_le` / `invocation_count_ge` / `transformed` / `transformed_not` / `assault_boosts_nonzero` | faction=TargetSpec 当前派系过滤（牌手滤除）；friendly_all_faction=己方全部未离场式神（含气绝/未升级）均为指定派系；friendly_stat_max={stat: power\|health}=己方未气绝者在双方未气绝式神中并列最大；faction_stats={faction, scope, alive?, include_defeated?, value=count\|power\|health}=派系统计；card_faction/faction_use_count=使用事件载荷与同名条件，表示所属式神当前派系/本回合第几张该派系牌；source_faction/victim_faction=事件来源/受伤者式神的当前派系；faction_relation={left, right, relation=same\|different}=两个事件 Ref 的派系关系，任一端非式神则不成立；card_not_belongs_to=事件牌不属于 self/指定式神；card_owner_has_keyword=所属式神实际座次持指定关键词；damage_taken_game_ge/le=持有者本局实际受伤阈值；invocation_count_ge={name, count}=持有者具名灵咒数量；transformed/transformed_not=气绝事件是否变形；assault_boosts_nonzero=出击加成力量/护甲 >0 或有关键词 | ✅ |
+| 派系变更事件 | `change_faction` / `on_faction_changed` | change_faction{faction, random_other, permanent} 改变当前派系，permanent 同时改写永久派系；random_other 从四种有色派系中排除旧派系。仅实际改变发 insert 事件 {target, old, new, source}；同当前派系时 permanent 仍更新永久派系，形态进场本身不补发 | ✅ |
+| 派系种数 | `{"faction_count": {"scope": "any"\|"friendly"}}` | 双方/己方未离场、已进场且未气绝式神的当前派系去重种数；支持伤害等 amount、draw.count 与 repeat.count，可配 base/per | ✅ |
 | 四相琉璃通用动作 | `pre_battle_attack` / `remove_exclusive_cards` / `remove_keyword` / `pierce_damage` | pre_battle_attack=战斗牌在原战斗前发起独立攻击，可配置原目标气绝跳过原战斗、攻击者气绝继续时无牌力量；remove_exclusive_cards=将目标全区域专属牌移出游戏，except_ids 保留指定 id；remove_keyword=按类别移除一个同名关键词，all=true 清除全部类别全部实例；pierce_damage=令当前伤害事件获得[贯通] | ✅ |
 
 **ext 约定键登记表**（少数卡专用数据不进 State 底层字段，统一收纳于 `ext`）。
@@ -354,6 +356,7 @@
 | `damage_taken_turn` | `ShikigamiState.ext` | 本回合所受伤害之和（伤害"扣减生命"处按实际伤害值累加；任一回合开始双方清除——百鬼夜行 X 用） |
 | `damage_taken_game` | `ShikigamiState.ext` | 本局实际受伤累计（伤害"扣减生命"处按实际伤害值累加；跨气绝保留、本局不清除——怒目金刚增强阈值用） |
 | `faction_card_use_turn` | `PlayerState.ext` | 按卡牌所属式神当前派系记录本回合使用数（使用前记账；任一回合开始双方清除——火取魔基础/觉醒能力用） |
+| `faction_keyword_grants` | `ShikigamiState.ext` | 派系来源关键词账本：条目 {uid, keyword, cls, index}，uid 为来源当前形态实例，index 为同类别同名实例序号；实际切换或形态离场仅移除同 uid 对应实例，所有移除/消耗路径同步核销同一实际实例的来源记录 |
 | `lianmo_used_game` | `PlayerState.ext` | 本局'心身炼磨'（tags lianmo）使用计数（记账时机 = 预使用小步骤 `_emit_before_card_play`，全卡盘点(8)，无效化不计；心技一体 card_aura power_ext/shield_ext 数值通道读取） |
 | `draw_cancel_once` | `PlayerState.ext` | 明心一次性终止旗标（全卡盘点(13)：形态能力 on_turn_start 授予；`_draw_terminate` 对回合开始抽牌 pop 消费并终止该次抽牌；己方回合开始清除） |
 | `deck_out_burn` | `PlayerState.ext` | 觉醒·书翁牌手级永久旗标（全卡盘点(16)：值=书翁座次，觉醒落点按觉醒牌 tags 写入；空库抽牌改为对敌方牌手 10 点伤害并终止，书翁不在场则无来源照烧；CLEAR_NEVER 不清除） |
@@ -551,5 +554,6 @@
 | 扩展注册 | `register_action` / `register_pool` / `register_condition` / `register_stat_aura` / `register_event` | 同一实现重复注册幂等；同名不同实现或事件时机冲突报错。条件名同步进入 `CONDITION_KEYS`，事件默认时机进入 `EVENT_TIMING` |
 | 攻击目标改写 | `victim_override`（on_before_assault 可变标记） | 在（被）攻击时把本次战斗的被攻击者改为指定 Ref；改写后按有目标战斗处理，不再随战斗区重读原目标 |
 | 形态作用域关键字 | `grant_keyword(scope="form", cls=...)` | 授予目标当前形态期间的关键字，可覆盖天然持久性类别；形态离场按实例移除 |
+| 派系来源关键字 | `grant_keyword(scope="faction")` | 来源须为目标当前形态；按形态 uid 记录授予实例，实际切换或形态离场只撤销该来源旧关键词，不影响其他来源同名实例；一次性消耗同步清账 |
 | 块内计数重复 | `repeat(count={"memo": key})` | 按当前效果块 `ctx.memo[key]` 的实际计数重复子步骤，缺省 0 |
 | 战斗区条件关键字 | `conditional_keywords` 的 `shikigami_in_combat` | 控制者指定数据 id 的式神当前在战斗区时授予对应卡牌关键字，与条件迷你语言同名算子同义 |
