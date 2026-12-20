@@ -85,8 +85,9 @@ def damage(game, ctx, *, targets: list[Ref], amount: int | dict = 0,
     """对目标（式神或牌手）造成 amount 点伤害；护甲优先吸收。
 
     实例修饰 damage_boost（鎏金幻羽给手牌黄金羽的"伤害+1"）在卡牌效果伤害上累加。
-    贯通：piercing 显式指定优先（牌面明确"贯通伤害"的卡牌效果）；缺省时仅当伤害
-    来自式神能力且来源式神具有贯通才继承——卡牌效果伤害不因式神持有贯通而贯通
+    贯通：piercing 显式指定优先（牌面明确"贯通伤害"的卡牌效果）；实例修饰
+    effect_piercing 供条件装配显式赋予该卡牌效果贯通。缺省时仅当伤害来自式神能力
+    且来源式神具有贯通才继承——卡牌效果伤害不因式神持有贯通而贯通
     （terminology.md「贯通」）。
     amount_ctx / amount_ext / amount_ext_source：数值扩展（契约 §3.4，见 _luck_amount）。
     amount 为字典（{"health_of"/"half_health_of": "target"}）时是逐目标动态数值
@@ -127,6 +128,8 @@ def damage(game, ctx, *, targets: list[Ref], amount: int | dict = 0,
         cdef = game.db.cards[ctx.card.id]
         amount += sum(int(a.get("damage_boost", 0))
                       for a in game._match_auras(game.state.players[ctx.controller], cdef))
+    if piercing is None and ctx.card is not None and ctx.card.mods.get("effect_piercing"):
+        piercing = True
     pierce = piercing if piercing is not None else game._ability_piercing(ctx)
     spell = game._spell_damage(ctx)  # 法术伤害标记（庇佑判定用，答复(7)）
     src = (game.state.players[ctx.source.player].shikigami[ctx.source.shikigami]
@@ -895,15 +898,20 @@ def card_aura(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
 def snapshot_form(game, ctx, *, targets: list[Ref], power: int = 0,
                   health: int = 0, faction: str | None = None,
                   alive: bool = False, include_defeated: bool = False,
-                  copy_keywords: list[str] | None = None) -> None:
-    """形态结附前把实时数值/其他派系式神的关键词固化为当前卡牌实例修饰。"""
+                  copy_keywords: list[str] | None = None,
+                  accumulate: bool = False) -> None:
+    """形态结附前把实时数值/其他派系式神的关键词固化为当前卡牌实例修饰。
+
+    accumulate=True 时力量/生命在既有实例修饰上累加，不回撤上次快照。"""
     if ctx.card is None or ctx.source is None or ctx.source.shikigami is None:
         raise ValueError("snapshot_form 需要来源式神与当前形态牌实例")
     previous = ctx.card.mods.get("_snapshot_form", {})
-    ctx.card.mods["form_power_delta"] = (int(ctx.card.mods.get("form_power_delta", 0))
-                                               - int(previous.get("power", 0)) + int(power))
-    ctx.card.mods["form_health_delta"] = (int(ctx.card.mods.get("form_health_delta", 0))
-                                                - int(previous.get("health", 0)) + int(health))
+    previous_power = 0 if accumulate else int(previous.get("power", 0))
+    previous_health = 0 if accumulate else int(previous.get("health", 0))
+    ctx.card.mods["form_power_delta"] = (
+        int(ctx.card.mods.get("form_power_delta", 0)) - previous_power + int(power))
+    ctx.card.mods["form_health_delta"] = (
+        int(ctx.card.mods.get("form_health_delta", 0)) - previous_health + int(health))
     if copy_keywords:
         copied = list(ctx.card.mods.get("keywords_add", []))
         for keyword in previous.get("keywords", []):
@@ -2403,29 +2411,46 @@ def player_aura(game, ctx, *, targets: list[Ref], when: str,
 
 
 @action("random_enhance")
-def random_enhance(game, ctx, *, targets: list[Ref], card_id: int,
-                   tiers: list[dict], max_count: int = 3) -> None:
-    """手牌同名卡各实例随机强化一次（targets 忽略；罗生门之鬼）。
+def random_enhance(game, ctx, *, targets: list[Ref], card_id: int | None = None,
+                   tiers: list[dict], selection: str = "hand_same_id",
+                   dedupe: str = "history", max_count: int = 3) -> None:
+    """随机强化卡牌实例（targets 忽略；罗生门之鬼/明澈/吞天）。
 
-    "仅在手牌时可触发增强"：只作用于控制者手牌中的同 card_id 实例。每实例
-    独立计数——本次强化序号 = len(mods["enhance_got"]) + 1，已达 max_count
-    次的实例跳过；候选 = tiers 中 min（缺省 1）≤ 序号 ≤ max（缺省 max_count）
-    且 key 未获得的项，rng.choice 一项并记录 key（"不会出现已有的强化"）。
-    强化写入实例 mods：keywords_add 并入集合排序、form_power_delta /
-    form_health_delta 累加、其余键直写（playable_when_defeated /
-    revive_on_play 等开关）。
+    selection="hand_same_id"：控制者手牌中每个同 id 实例各强化一次；
+    selection="current_card"：只强化 ctx.card 当前实例。
+    dedupe="history"/"own_keyword_history"：按本动作写入该实例的 enhance_got
+    历史去重并受 max_count 限制；dedupe="current_keywords"：按卡牌当前实际关键词
+    去重，不使用次数上限。强化写入实例 mods：keywords_add 并入集合排序、
+    form_power_delta/form_health_delta 累加、其余键直写。
     """
+    if selection not in ("hand_same_id", "current_card"):
+        raise ValueError(f"未知 random_enhance 选择范围: {selection}")
+    if dedupe not in ("history", "current_keywords", "own_keyword_history"):
+        raise ValueError(f"未知 random_enhance 去重方式: {dedupe}")
     p = game.state.players[ctx.controller]
-    for c in p.hand:
-        if c.id != card_id:
-            continue
+    cid = card_id or ctx.card_id or (ctx.card.id if ctx.card is not None else None)
+    if selection == "current_card":
+        if ctx.card is None:
+            raise ValueError("random_enhance(selection=current_card) 需要当前卡牌实例")
+        cards = [ctx.card]
+    else:
+        if cid is None:
+            raise ValueError("random_enhance(selection=hand_same_id) 需要 card_id")
+        cards = [c for c in p.hand if c.id == cid]
+    for c in cards:
         got = c.mods.setdefault("enhance_got", [])
         n = len(got) + 1
-        if n > max_count:
+        if dedupe != "current_keywords" and n > max_count:
             continue
-        pool = [t for t in tiers
-                if int(t.get("min", 1)) <= n <= int(t.get("max", max_count))
-                and t["key"] not in got]
+        if dedupe == "current_keywords":
+            actual = game._card_keywords(p, game.db.cards[c.id], c)
+            pool = [t for t in tiers
+                    if t["key"] not in actual
+                    and not any(k in actual for k in t.get("keywords_add", []))]
+        else:
+            pool = [t for t in tiers
+                    if int(t.get("min", 1)) <= n <= int(t.get("max", max_count))
+                    and t["key"] not in got]
         if not pool:
             continue
         t = game.rng.choice(pool)
@@ -3349,7 +3374,8 @@ def grant_immunity(game, ctx, *, targets: list[Ref], scope: str = "turn",
     scope="turn"：免疫到当前回合结束——以回合号记账（{"turn": 当前回合}），
     按回合号比对，跨回合自然过期，无需清理；scope="perm"：无过期键，
     持续在场期间有效，随气绝清除（immunities 气绝清空，复活需重新授予）；
-    scope="once"：消耗式，命中任意一类伤害即免疫一次并移除（桃红簇簇）；
+    scope="once"：消耗式，命中匹配类别即免疫一次并移除（桃红簇簇）；在伤害时点
+    临时授予时绑定当前伤害事件，事件结束清理未被消耗的条目；
     scope="form"：形态作用域——条目带 form 标记，随形态离场经 _destroy_form 清除
     （霸主为形态牌；气绝清空 immunities 的既有通道同样生效）。
     scope="next_battle"：战斗外授予、绑定目标下一次作为攻击者发起的战斗——挂账
@@ -3375,6 +3401,10 @@ def grant_immunity(game, ctx, *, targets: list[Ref], scope: str = "turn",
             entry["turn"] = game.state.turn
         if scope == "once":
             entry["once"] = True  # 消耗式免疫：命中即移除（_combat_immune/_effect_immune）
+            damage_event = (ctx.event or {}).get("damage")
+            if damage_event is not None:
+                # 伤害时点临时授予只服务当前事件；屏障等提前终止时由队列清理未消耗项。
+                entry["damage_event"] = id(damage_event)
         if scope == "form":
             entry["form"] = True  # 形态作用域：形态离场经 _destroy_form 清除（霸主）
         if ref.shikigami is None:
@@ -3523,7 +3553,7 @@ def pre_battle_attack(game, ctx, *, targets: list[Ref], at: str = "chosen",
 def launch_attack(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
                   at: str | None = None, at_index: int = 0,
                   keywords: list[str] | None = None,
-                  ignore_veil: bool = False) -> None:
+                  ignore_veil: bool = False, random_order: bool = False) -> None:
     """令指定式神发起一次额外攻击（协战/崩山/来打我呀类；除 "target" 外 targets 忽略）。
 
     不耗鬼火、不耗出击次数；在准备区则自动进战斗区（沿用 _battle_flow 现有行为）；
@@ -3545,7 +3575,16 @@ def launch_attack(game, ctx, *, targets: list[Ref], shikigami: int | str = "self
     ext["next_battle_keywords"] 挂账，战斗开始消费（同 next_battle 通道）。
     ignore_veil=True：战斗目标持帷幕也照常发起（灵咒效果不受帷幕限制，定案(4)，
     友切）；缺省 False 走 _battle_flow 帷幕再校验。
+    random_order=True：把本步已解析目标集合作为攻击者，随机排序后各发起一次；
+    轮到已气绝或离场者时由单目标路径跳过。缺省 False 保持原有单目标接口。
     """
+    if random_order:
+        refs = list(targets)
+        game.rng.shuffle(refs)
+        for ref in refs:
+            launch_attack(game, ctx, targets=[ref], shikigami="target", at=at,
+                          at_index=at_index, keywords=keywords, ignore_veil=ignore_veil)
+        return
     if shikigami == "self":
         if ctx.source is None or ctx.source.shikigami is None:
             raise ValueError("launch_attack(shikigami=self) 需要来源式神")

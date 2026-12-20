@@ -1,0 +1,23 @@
+id: 10060505
+name: 双生
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: SR
+      level: 2
+      form_power: 6
+      form_health: 5
+      countdown: 3
+      effects:
+        steps: []
+      countdown_effects:
+        steps:
+          - {op: launch_attack, shikigami: self, keywords: [direct]}
+      abilities:
+        - when: on_luck_success
+          condition: {judge: self}
+          steps:
+            - {op: countdown_delta, amount: -1, target: {kind: self}}
+      text: "[倒计时3]：{发起攻击，本次攻击获得[直击]}。每当你[运势]判定成功时，净琉璃御前[倒计时]-1。"

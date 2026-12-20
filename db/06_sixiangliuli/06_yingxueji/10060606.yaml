@@ -1,0 +1,27 @@
+id: 10060606
+name: 觉醒·樱雪姬
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 2
+      effects:
+        steps:
+          - op: stat_aura
+            kind: friendly_faction
+            scope: game
+            faction: 青岚
+            power: 1
+            health: 1
+            once_key: awaken_faction
+      abilities:
+        - when: on_before_card_play
+          condition: {player: self, card_faction: 青岚, faction_use_count: 2}
+          steps:
+            - {op: damage, amount: 2, target: {kind: all, pool: projectile}}
+      text: "[觉醒]：{己方所有其他青岚式神获得1力量和1生命。每回合当你使用第二张青岚式神的牌时，[投射]：{造成2点伤害。}}"

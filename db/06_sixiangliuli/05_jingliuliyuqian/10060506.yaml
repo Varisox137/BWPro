@@ -1,0 +1,27 @@
+id: 10060506
+name: 觉醒·净琉璃御前
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 2
+      effects:
+        steps:
+          - op: stat_aura
+            kind: friendly_faction
+            scope: game
+            faction: 苍叶
+            power: 1
+            health: 1
+            once_key: awaken_faction
+      abilities:
+        - when: on_card_played
+          condition: {player: self, card_faction: 苍叶, card_not_belongs_to: self}
+          steps:
+            - {op: buff_power, amount: 1, target: {kind: self}}
+      text: "[觉醒]：{己方所有其他苍叶式神获得1力量和1生命。当你使用其他苍叶式神的牌时，净琉璃御前本回合获得1力量。}"

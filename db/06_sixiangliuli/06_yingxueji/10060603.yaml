@@ -1,0 +1,14 @@
+id: 10060603
+name: 勾勒
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 2
+      effects:
+        steps:
+          - {op: divine, count: 3, side: self, condition: {friendly_all_faction: 青岚}}
+          - {op: draw, count: 2}
+      text: "抽两张牌。[增强]：{若己方式神都为青岚派系，额外先[占卜3]。}"

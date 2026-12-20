@@ -1,0 +1,18 @@
+id: 10060501
+name: 无染
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: R
+      level: 1
+      form_power: 3
+      form_health: 5
+      keywords: [haste]
+      effects:
+        steps:
+          - op: snapshot_form
+            power: {faction_stats: {faction: 苍叶, scope: friendly_others,
+                                    alive: true, value: count}}
+      text: "[迅捷]。[增强]：{你每有一个未气绝的其他苍叶式神，此牌便获得1力量。}"

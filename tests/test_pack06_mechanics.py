@@ -1410,3 +1410,65 @@ def test_actual_removal_deck_type_memo_overwrites_empty_result(db, make_game):
     assert player.ext["removal_counts_game"] == {100101: 1}
     assert player.shikigami[0].temp_power == 2
     assert game.history.count("on_target_removed") == 1
+
+
+def test_random_enhance_current_card_uses_only_own_keyword_history(db, make_game, monkeypatch):
+    """current_card 只强化当前实例；自身历史去重不受外来关键词或当前关键词变化影响。"""
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=2, form_health=5, token=True,
+        steps=[Step(op="random_enhance", selection="current_card",
+                    dedupe="own_keyword_history", max_count=2,
+                    tiers=[{"key": "haste", "keywords_add": ["haste"]},
+                           {"key": "direct", "keywords_add": ["direct"]}])],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    monkeypatch.setattr(game.rng, "choice", lambda pool: pool[0])
+    card = F.give(game, 0, 10010151)
+    card.mods["keywords_add"] = ["haste"]  # 外来关键词不占自身强化历史
+
+    game.apply({"op": "play_card", "uid": card.uid})
+    assert card.mods["enhance_got"] == ["haste"]
+    game._destroy_form(player, 0, "测试回手")
+    game.move_card(player, card, "hand")
+    card.mods["keywords_add"] = []
+    game.apply({"op": "play_card", "uid": card.uid})
+    assert card.mods["enhance_got"] == ["haste", "direct"]
+    assert card.mods["keywords_add"] == ["direct"]
+
+    game._destroy_form(player, 0, "测试回手")
+    game.move_card(player, card, "hand")
+    game.apply({"op": "play_card", "uid": card.uid})
+    assert card.mods["enhance_got"] == ["haste", "direct"]
+    assert card.mods["keywords_add"] == ["direct"]
+
+
+def test_form_snapshot_accumulate_preserves_previous_instance_bonus(db, make_game):
+    """accumulate=True 回手再用时累加本次动态快照；默认覆盖模式由既有测试守护。"""
+    amount = {"faction_stats": {"faction": "红莲", "scope": "friendly_others",
+                                "alive": True, "value": "count"}}
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=2, form_health=5, token=True,
+        steps=[Step(op="snapshot_form", power=amount, health=amount, accumulate=True)],
+    )
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 9
+    player.shikigami[1].level = 1
+
+    F.play(game, 0, 10010151)
+    shiki = player.shikigami[0]
+    card = shiki.form
+    assert (shiki.base_power, shiki.base_health) == (3, 6)
+
+    game._destroy_form(player, 0, "测试回手")
+    game.move_card(player, card, "hand")
+    player.shikigami[2].level = 1
+    player.shikigami[2].faction = "红莲"
+    game.apply({"op": "play_card", "uid": card.uid})
+
+    assert shiki.form is card
+    assert (shiki.base_power, shiki.base_health) == (5, 8)
+    assert card.mods["form_power_delta"] == 3
+    assert card.mods["form_health_delta"] == 3

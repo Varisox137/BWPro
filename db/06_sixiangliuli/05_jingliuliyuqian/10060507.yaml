@@ -1,0 +1,14 @@
+id: 10060507
+name: 暗羽
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 3
+      effects:
+        steps:
+          - {op: grant_keyword, keyword: direct,
+             target: {kind: all, pool: friendly_shikigami}}
+      text: "你的所有式神获得[直击]。"

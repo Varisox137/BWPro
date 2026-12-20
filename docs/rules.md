@@ -435,7 +435,7 @@
 
 1. **使用手牌前**（时机）：（各能力）。【已实现：双即时时机——`on_before_hand_play`（仅手牌来源的使用发出：主动出牌/响应触发/流霰 from_hand 自动使用；魔音扰心响应挂点，全卡盘点(19)）先于 `on_before_card_play`（任意方式/任意位置的使用均发）发出，付费/打出装配后、类型分支前 emit；两事件共享同一可变 dict 标记 `nullified`，`nullify_card_play` 动作置位后该次使用终止——牌移至墓地、跳过效果与 on_card_played；`on_before_card_play` payload 另带 `already_nullified`（手牌前时机是否已无效化——魔音扰心延迟能力以此门控不再重复消耗）与 `play_from`（hand/void）；（响应牌同样占用时机名额；魔音扰心类"一次性无效化"用 `delay_grant(scope="turn", unique=True)` 表达——[唯一]重复登记替换旧条目不叠加，己方回合开始清除；裁决③：主动使用登记在**己方牌手**身上（`bind: player`，`PlayerState.delayed`），来源式神气绝/离场不清除）】
 2. **使用前**（时机）：（各能力）。【相关通道已实现：`on_before_card_play` 携带 `card_faction`（所属式神当前派系）与 `faction_use_count`（本回合第几张该派系牌），未被无效化时写入 `faction_card_use_turn`；火取魔基础/觉醒能力在第二张红莲牌的效果结算前获得临时 +1/+1】
-3. **预使用**：待使用的卡牌从此刻开始视作已经被使用（主要影响卡牌的"增强"）。【相关通道已实现：付费后、效果结算前装配实例修饰；形态牌可以 `snapshot_form` 在使用时固化白字身材/关键词，每次使用覆盖上次快照】
+3. **预使用**：待使用的卡牌从此刻开始视作已经被使用（主要影响卡牌的"增强"）。【相关通道已实现：付费后、效果结算前装配实例修饰；形态牌可以 `snapshot_form` 在使用时固化白字身材/关键词，默认每次使用覆盖上次快照；`accumulate=True` 时力量/生命不回撤上次快照，而是在既有实例修饰上累加】
 4. **检测目标合法性**（"使用前"时点之后）：取消所有不合法的目标（例如关键字"帷幕"产生影响）。若该牌需要目标而目标均被取消，则不执行该牌效果中**目标相关的内容**（可能导致该牌变为无效果或残缺效果，但消耗已经支付）。【已实现（帷幕）：choose 目标在使用合法性处过滤持帷幕的敌方式神（targets.pool_refs targeted）；已确定目标在效果结算时持帷幕则取消目标相关效果（targets.resolve 再校验）；全体/随机效果不取对象，不受帷幕影响】
 5. （花括号部分）
    - **执行效果前**（时机）：（各能力）。【未实现】
@@ -458,7 +458,7 @@
 
 - **玩家回合内的主动操作**：在自己回合的空闲点，当前回合玩家可进行的主动操作只有两种——**主动使用卡牌**和**使一名式神出击**。多个合法操作可在任意空闲点按任意顺序穿插执行（受鬼火、出击次数等消耗限制）。
 - **出击 assault**：耗 1 鬼火 + 每回合玩家唯一出击次数（常规为 1，在自己回合开始时重置；进入敌方回合不重置也不消耗剩余次数；另计出击增减益，鼓舞已实现、压制 Phase 5）；出击后驻留战斗区；回合开始阶段战斗区非召唤物式神移回准备区。**额外鬼火已实现**（先天伪关键字 `extra_orb_cost`——跳跳妹妹基础能力）：其出击需额外消耗 1 点鬼火（共 2 点；[迅捷]出击完全不耗，含额外的 1 火）；使用其战斗牌同样额外 +1 火（[瞬发]/[不消耗鬼火]时全免）。**不能攻击已实现**：定义 `no_attack` 的召唤物（冰墙"不能发动攻击"）不能出击（出击校验拦截）。
-- **效果发起的攻击 launch_attack**：卡牌/能力效果令式神发起的额外攻击——不是玩家主动操作，不耗鬼火、不耗出击次数；在准备区则自动移入战斗区；走正常战斗事件流程（战斗前/后时机、反击照常，无战斗牌加成）；气绝/未在场为空操作（鲁莽"己方回合开始自动攻击"、刃影叠岚羁绊）。**定向攻击已实现**：`at="chosen"` 时战斗目标取本效果的卡牌选择目标（冰封[羁绊]"雪童子对其发动一次攻击"）；`no_attack` 召唤物为空操作。
+- **效果发起的攻击 launch_attack**：卡牌/能力效果令式神发起的额外攻击——不是玩家主动操作，不耗鬼火、不耗出击次数；在准备区则自动移入战斗区；走正常战斗事件流程（战斗前/后时机、反击照常，无战斗牌加成）；气绝/未在场为空操作（鲁莽"己方回合开始自动攻击"、刃影叠岚羁绊）。**定向攻击已实现**：`at="chosen"` 时战斗目标取本效果的卡牌选择目标（冰封[羁绊]"雪童子对其发动一次攻击"）；`random_order=True` 把本步已解析目标集合作为攻击者随机排序并逐个攻击，轮到已气绝/离场者时跳过；`no_attack` 召唤物为空操作。
 - **移动 move**：移动**不是**玩家的主动操作，而是卡牌或能力产生的效果。式神从准备区移至战斗区，或从战斗区移至准备区，均视为进行了「移动」（生成移动事件）；移动入战斗区不消耗鬼火/出击次数。【已实现为 `move` 动作（不夜之火批次）：战斗区↔准备区 toggle——气绝/离场不行、眩晕不拦；`force=True` 可强制敌方式神入战斗区（过尘缚锁定校验）；进出各计一次（`ext["move_count_turn"]`，半回合清除；召唤物进场算、气绝离场不算）——见「三十、能量与爆能·移动·鼓舞扩展」】Phase 1 为调试方便提供 `debug_move` 指令（见「调试指令」），不作为正常对战中的玩家操作。
 - **升级 upgrade**：标准规则 lowest——只能升未满级且等级同为己方最低的式神；部分卡牌可打破限制；召唤物（kind="summon"）不可升级。变形物/替换物（kind="transform"）可正常升级——纳入候选与最低等级比较，与正式式神一视同仁（2026-08 定案；升至 1 级时能力进场 `_register_ability_countdown` 同通道照常工作）。升级在回合开始阶段的「式神升级阶段」进行；具有额外升级次数的回合，该阶段连续进行多次（每次的触发能力结算完成后再进行下一次）。
 - **瞬发 fast**：每个半回合双方各自第一张瞬发卡免费（仅免鬼火，其余条件照常；可改"前 x 张"）；双方回合都可瞬发（0 火可响应瞬发）。
@@ -477,7 +477,7 @@
 - **"本回合"类增益**：buff_power 的 `scope="turn"`（武士之笛）与 player_aura 的 `scope="turn"`（鼓舞）——临时力量记账 `ext["turn_power"]`、牌手监听存 `PlayerState.auras`，均于己方回合开始统一清除（与 delayed 的 scope="turn" 同批次）。`turn_power` 在气绝时随临时力量直接清账：减力等负值不会在气绝后的回合开始被反向核销成复活后加成。
 - **护甲 shield**：被伤害优先消耗；己方回合开始阶段清除（可因效果改变）。**破甲 fragile**：独立"给与破甲"流程（见专节），非简单负护甲。
 - **派系 faction**：红莲/紫岩/青岚/苍叶/无相（red/purple/blue/green/white）；对局中可被效果改变（构筑规则仅校验时检查，对局中改变不受限）。`change_faction(faction=None, random_other=False, permanent=False)` 仅改变 `faction`，永久变更同时写 `perm_faction`；随机另一派系从四种有色派系中排除旧派系。只有实际改变才发即时事件 `on_faction_changed{target, old, new, source}`；同派系变更不发事件，但 permanent=True 仍更新永久派系。动态数值 `{"faction_count": {"scope": "any"|"friendly"}}` 统计双方/己方未离场、已进场且未气绝式神的当前派系种数，支持 amount、draw.count 与 repeat.count。
-- **免疫 immune**：免疫某类伤害/效果。【战斗伤害免疫已实现：战斗牌授予绑定本次战斗上下文（可声明覆盖嵌套战斗）、回合级按回合号记账（grant_immunity，unique=True 时"若不具有该能力则获得"——不可饶恕多次使用黄金羽不重复授予）；**非战斗伤害免疫已实现**：grant_immunity 的 kind="effect" + from_side 参数（from_side="enemy" 只免疫敌方来源，scope="perm" 持续在场期间、气绝清除、复活重新授予——觉醒·山童"免疫敌方非战斗伤害"）；**消耗式免疫已实现**：scope="once" + kind="all" 命中任意一类伤害即免疫一次并移除（桃红簇簇"免疫此次伤害"）；通用免疫（免疫效果/指定）未实现】
+- **免疫 immune**：免疫某类伤害/效果。【战斗伤害免疫已实现：战斗牌授予绑定本次战斗上下文（可声明覆盖嵌套战斗）、回合级按回合号记账（grant_immunity，unique=True 时"若不具有该能力则获得"——不可饶恕多次使用黄金羽不重复授予）；**非战斗伤害免疫已实现**：grant_immunity 的 kind="effect" + from_side 参数（from_side="enemy" 只免疫敌方来源，scope="perm" 持续在场期间、气绝清除、复活重新授予——觉醒·山童"免疫敌方非战斗伤害"）；**消耗式免疫已实现**：scope="once" 命中匹配类别即免疫一次并移除，kind="all" 可免疫任意类别（桃红簇簇"免疫此次伤害"），kind="combat_damage" 可只免疫战斗伤害（山之石雪之雫在伤害开始时按当前回合方与派系动态授予）。伤害时点临时授予的 once 条目绑定当前伤害事件，若屏障等提前终止而未消耗，事件结束即清理，不残留到后续事件；通用免疫（免疫效果/指定）未实现】
 - 弃牌 discard = 进入墓地；移除 remove = 移出游戏（如孟婆），二者区分。
 - **变形 transform**：式神本身或其结附的形态可被变形，身材数据可能变化，视作原能力离场、新能力进场，不视为气绝；可能导致无法使用专属牌等限制；结束条件依来源而定，一般在气绝时解除。【已实现：流程见「十七、变形事件流程」；变形物 kind=transform、快照还原与所属式神、气绝前2 解除、纸人/小纸人均已落地，事件交互存在已知缺口（见第十七章末）】
 
@@ -704,8 +704,9 @@ reason="turn_start"）在 `_start_turn` 内经 drain 结算完才进升级阶段
   - **卡牌触发器（triggers）**：游离触发块（when/condition/steps），游戏开始按数据库全量注册；【已实现：emit 时全库扫描匹配，为第三收集来源（式神能力之后、响应牌之前）】
   - **实时监测（monitors）**：状态谓词 + 修饰（关键词/数值倍率/追加块/临时触发），读取与打出装配时实时求值，不存储。【主通道已落地：读取时谓词求值=`conditional_keywords`、打出装配注入修饰=`conditional_mods`；monitors 字段本体（数值倍率/追加块/临时触发通道）未实现】
 - **写入三目标**：`hand`（手牌各复制实例）/ `persistent`（(玩家, card_id) 持久）/ `turn`（回合开始清空），由写入原语的 `to` 参数分派。【已实现 hand/persistent（add_mod 原语）；turn store 未实现——"本回合"类需求目前由 card_auras（scope="turn"）、buff_power/player_aura 的 scope="turn" 通道（武士之笛/鼓舞）覆盖】
-- **随机强化**：`random_enhance`（罗生门之鬼"仅在手牌时可触发增强"）：只对控制者手牌中同卡 id 实例各自随机赋予一项强化（每实例独立计数——强化序号 = len(`mods["enhance_got"]`)+1，达 max_count（缺省 3）次跳过；tiers 按 min/max 档位门控、实例 enhance_got 去重）；强化写入 mods——keywords_add 并入、form_power_delta/form_health_delta 于 `_attach_form` 结附时叠加形态身材、playable_when_defeated+revive_on_play 使气绝中可用该形态并先复活（`_play_form_card` 读取）。【已实现】
+- **随机强化**：`random_enhance` 默认 `selection="hand_same_id", dedupe="history", max_count=3`：控制者手牌中同卡 id 实例各自随机赋予一项强化，每实例按 `enhance_got` 独立计数、历史去重，tiers 按 min/max 档位门控。`selection="current_card"` 只强化当前卡牌实例；`dedupe="own_keyword_history"` 只按自身已获得的强化历史去重，不受外来关键词影响；`dedupe="current_keywords"` 按该实例当前实际关键词（定义、实例修饰、光环与条件关键词）去重且不使用次数上限，池空时只跳过随机项。强化写入 mods——keywords_add 并入、form_power_delta/form_health_delta 于 `_attach_form` 结附时叠加形态身材、playable_when_defeated+revive_on_play 使气绝中可用该形态并先复活（`_play_form_card` 读取）。【已实现】
 - **即时装配模型**：结算效果 = 定义块 ⊕ 活跃修饰（打出/读取时装配，用完即弃）；效果块永远共享不可变，块间唯一耦合是事件总线。【已实现：打出装配 _materialize（persistent→实例快照）、enhance 数值参数（{"enhance": true, "base": n}）、卡牌光环 card_auras（关键词/cost_zero 读取时求值）、战斗绑定一次性触发 temp_grants】
+- **条件效果贯通**：`conditional_mods` 可写入实例修饰 `effect_piercing=true`，使该卡牌的效果伤害显式获得贯通；与伤害值 `damage_boost` 一样由 `damage` 动作读取，不要求来源式神持有贯通。
 - **架构不变式**：CardInstance 是对局卡牌唯一身份（区域/形态转换传递同一实例及 mods）；战斗上下文对象化；额外攻击 `launch_attack` 走正常战斗流程（不耗鬼火/出击次数、无战斗牌加成）；`on_card_played` 携带使用位置/方式（play_from/play_method/triggered）。【已实现：play_from ∈ hand/deck/void、triggered ∈ active/response/auto】
 
 ## 二十七、运势判定事件流程（已实现）

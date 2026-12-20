@@ -1,0 +1,14 @@
+id: 10060607
+name: 写意
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: SR
+      level: 3
+      effects:
+        steps:
+          - {op: stun, target: {kind: all, pool: enemy_shikigami, random: 1}}
+          - {op: destroy, target: {kind: all, pool: any_shikigami, stunned: true}}
+      text: "随机[眩晕]一个敌方式神，然后消灭所有[眩晕]的式神。"

@@ -1,0 +1,25 @@
+id: 10060602
+name: 窥秘之瞳
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: SR
+      level: 1
+      form_power: 2
+      form_health: 5
+      keywords: [charge]
+      effects:
+        steps: []
+      abilities:
+        - when: on_turn_end
+          condition: {active: self}
+          steps:
+            - {op: spend_energy, amount: 4, gate: true}
+            - {op: stun, target: {kind: all, pool: projectile}}
+        - when: on_before_card_play
+          condition: {player: self, card_type: spell}
+          steps:
+            - {op: gain_energy, amount: 1, target: {kind: self}}
+      text: "[充能]。己方回合结束时，消耗4能量，[投射]：{[眩晕]该角色}。每当己方式神使用法术牌时，获得1能量。"

@@ -11,10 +11,18 @@ MONK = 100601
 CAT = 100602
 FIRE = 100603
 FOX = 100604
+GLASS = 100605
+SNOW = 100606
 MONK_TEAM = [MONK, 100102, 100103, 100104]
 CAT_TEAM = [CAT, 100102, 100103, 100104]
 FIRE_TEAM = [FIRE, 100102, 100101, 100103]
 FOX_TEAM = [FOX, 100102, 100103, 100104]
+GLASS_TEAM = [GLASS, 100102, 100103, 100104]
+SNOW_TEAM = [SNOW, 100102, 100103, 100104]
+HAND_KEYWORDS = [
+    "haste", "piercing", "combo", "remote", "initiative", "direct", "hunt",
+    "pierce", "unyielding", "critical", "lethal", "lifesteal", "veil", "barrier",
+]
 
 
 @pytest.fixture
@@ -515,3 +523,363 @@ def test_form_full_heal_on_both_turn_ends(pack06_db):
         monk.health = 1
         game.apply({"op": "end_turn"})
         assert monk.health == monk.max_health
+
+
+@pytest.mark.parametrize("awaken", [False, True])
+def test_other_faction_card_played_power_and_awakened_aura(pack06_db, awaken):
+    """净琉璃基础/觉醒在使用其他苍叶牌后获得本回合力量，觉醒光环持续修饰其他苍叶。"""
+    game = _game(pack06_db, GLASS_TEAM)
+    pa, _pb = F.battle_setup(game, levels={0: 3, 1: 1})
+    ally = pa.shikigami[1]
+    ally.faction = "苍叶"
+    if awaken:
+        F.play(game, 0, 10060506)
+        assert (ally.ext["dyn_power"], ally.ext["dyn_health"]) == (1, 1)
+    else:
+        F.play(game, 0, 10060501)
+    assert pa.shikigami[0].temp_power == 0  # 自己的牌不触发
+
+    F.play(game, 0, 10010201)
+    assert pa.shikigami[0].temp_power == 1
+
+
+def test_hand_luck_enhance_dedupes_current_keywords(pack06_db, monkeypatch):
+    """明澈每张手牌独立增强；外来关键词从当前池剔除，池空仍逐次增加力量。"""
+    game = _game(pack06_db, GLASS_TEAM)
+    pa, _pb = F.battle_setup(game)
+    first = F.give(game, 0, 10060502)
+    second = F.give(game, 0, 10060502)
+    pa.card_auras.append({"shikigami": GLASS, "keywords": ["haste"]})
+    pools = []
+
+    def choose(pool):
+        pools.append([tier["key"] for tier in pool])
+        return pool[0] if len(pools) == 1 else pool[-1]
+
+    monkeypatch.setattr(game.rng, "choice", choose)
+    game.emit("on_luck_success", judge=0)
+    game._drain_queue()
+
+    assert len(pools) == 2
+    assert all("haste" not in pool for pool in pools)
+    assert first.mods["enhance"] == second.mods["enhance"] == 1
+    assert first.mods["keywords_add"] != second.mods["keywords_add"]
+    assert game._card_keywords(pa, pack06_db.cards[first.id], first) >= {"haste"}
+
+    pa.card_auras.clear()
+    full = F.give(game, 0, 10060502)
+    full.mods["keywords_add"] = list(HAND_KEYWORDS)
+    game.emit("on_luck_success", judge=0)
+    game.emit("on_luck_success", judge=0)
+    game._drain_queue()
+    assert full.mods["enhance"] == 2
+    assert full.mods["keywords_add"] == HAND_KEYWORDS
+
+
+@pytest.mark.parametrize("all_faction", [False, True])
+def test_conditional_effect_damage_and_piercing(pack06_db, all_faction):
+    """启示全苍叶时同一段效果伤害由 3 增至 4 并贯通，非全苍叶不贯通。"""
+    game = _game(pack06_db, GLASS_TEAM)
+    pa, pb = F.battle_setup(game)
+    if all_faction:
+        for shiki in pa.shikigami:
+            shiki.faction = "苍叶"
+    target = pb.shikigami[1]
+    if all_faction:
+        target.base_health = target.health = 2
+
+    F.play(game, 0, 10060503, target=Ref(player=1, shikigami=1))
+
+    if all_faction:
+        assert target.defeated and pb.health == 28  # 4 点贯通，溢出 2
+    else:
+        assert target.health == 3 and pb.health == 30
+
+
+@pytest.mark.parametrize("cid,team,faction,expected", [
+    (10060501, GLASS_TEAM, "苍叶", (5, 5)),
+    (10060604, SNOW_TEAM, "青岚", (5, 6)),
+])
+def test_other_alive_faction_power_only_form_snapshot(
+        pack06_db, cid, team, faction, expected):
+    """无染/画境苏生仅按其他未气绝同派系式神数量固化力量，生命保持各自白字。"""
+    game = _game(pack06_db, team)
+    pa, _pb = F.battle_setup(game, levels={0: 3, 1: 1, 2: 1, 3: 1})
+    for index in (1, 2, 3):
+        pa.shikigami[index].faction = faction
+    pa.shikigami[2].defeated = True
+
+    F.play(game, 0, cid)
+    assert (pa.shikigami[0].base_power, pa.shikigami[0].base_health) == expected
+
+
+def test_field_damage_boost_any_kind_and_both_players(pack06_db):
+    """琉璃光境只看当前来源为己方苍叶式神，任意伤害类型与双方牌手均 +1。"""
+    game = _game(pack06_db, GLASS_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 2})
+    F.play(game, 0, 10060504)
+    source = Ref(player=0, shikigami=0)
+
+    game.deal_to_player(0, 2, source)
+    game._drain_queue()
+    assert pa.health == 27
+    game.deal_to_player(1, 2, source, kind="combat")
+    game._drain_queue()
+    assert pb.health == 27
+
+    pa.shikigami[0].faction = "红莲"
+    game.deal_to_player(1, 2, source)
+    game._drain_queue()
+    assert pb.health == 25
+
+
+def test_countdown_luck_reduction_and_direct_attack(pack06_db):
+    """双生运势成功减倒计时；归零攻击带一次性直击，越过敌方战斗区。"""
+    game = _game(pack06_db, GLASS_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 2})
+    F.play(game, 0, 10060505)
+    shiki = pa.shikigami[0]
+    assert shiki.countdown == 3
+
+    game.emit("on_luck_success", judge=0)
+    game._drain_queue()
+    assert shiki.countdown == 2
+    shiki.countdown = 1
+    F.move(game, 1, 0)
+    defender_health = pb.shikigami[0].health
+    F.pass_turns(game, 2)
+
+    assert pb.health == 24  # 形态 6 力量直击牌手
+    assert pb.shikigami[0].health == defender_health
+    assert shiki.countdown == 3
+
+
+def test_continuous_direct_grant_survives_attack(pack06_db):
+    """暗羽授予所有己方式神持续直击，攻击后不移除，也不攻击交战式神。"""
+    game = _game(pack06_db, GLASS_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 3, 1: 1, 2: 1, 3: 1})
+    F.play(game, 0, 10060507)
+    assert all(game._has_keyword(shiki, "direct") for shiki in pa.shikigami)
+
+    F.move(game, 1, 0)
+    defender_health = pb.shikigami[0].health
+    game.apply({"op": "assault", "index": 0})
+    assert pb.health == 28
+    assert pb.shikigami[0].health == defender_health
+    assert game._has_keyword(pa.shikigami[0], "direct")
+
+
+def test_random_order_effect_attacks_then_combat_card(pack06_db, monkeypatch):
+    """净琉璃固定逆序让全部苍叶各攻击一次，随后本牌来源再执行正常战斗。"""
+    game = _game(pack06_db, GLASS_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 3, 1: 1, 2: 1, 3: 1})
+    pa.shikigami[1].faction = pa.shikigami[2].faction = "苍叶"
+    pa.shikigami[3].faction = "红莲"
+    monkeypatch.setattr(game.rng, "shuffle", lambda values: values.reverse())
+    attackers = []
+    original_emit = game.emit
+
+    def record_emit(name, **payload):
+        if name == "on_before_assault":
+            attackers.append(payload["attacker"].shikigami)
+        return original_emit(name, **payload)
+
+    game.emit = record_emit
+    F.play(game, 0, 10060508)
+
+    assert attackers == [2, 1, 0, 0]
+    assert pb.health == 22  # 三次效果攻击 + 来源战斗牌攻击，各 2 点
+    for index in (0, 1, 2):
+        assert any(entry.get("kind") == "combat_damage"
+                   for entry in pa.shikigami[index].immunities)
+    assert not pa.shikigami[3].immunities
+
+
+@pytest.mark.parametrize("awaken", [False, True])
+def test_second_faction_card_projectile_precedes_effect_and_awaken(pack06_db, awaken):
+    """樱雪姬基础/觉醒在使用前第二张青岚牌投射 2，早于该牌眩晕；觉醒光环另生效。"""
+    game = _game(pack06_db, SNOW_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 3, 1: 1})
+    ally = pa.shikigami[1]
+    ally.faction = "青岚"
+    if awaken:
+        F.play(game, 0, 10060606)
+        assert (ally.ext["dyn_power"], ally.ext["dyn_health"]) == (1, 1)
+        pa.ext["faction_card_use_turn"].clear()
+    F.play(game, 0, 10060603)  # 非全青岚：只抽牌，作为第一张
+    game.history.clear()
+
+    F.play(game, 0, 10060601, target=Ref(player=1, shikigami=1))
+
+    assert pb.health == 28
+    assert pb.shikigami[1].is_stunned
+    assert game.history.index("on_player_damaged") < game.history.index("on_stun")
+
+
+def test_stun_generate_and_token_damage(pack06_db):
+    """意临眩晕任一式神并生成俱利伽罗丸；衍生牌瞬发且只伤害眩晕敌方式神。"""
+    game = _game(pack06_db, SNOW_TEAM)
+    pa, pb = F.battle_setup(game)
+    F.play(game, 0, 10060601, target=Ref(player=1, shikigami=1))
+    token = next(card for card in pa.hand if card.id == 10060651)
+    assert pb.shikigami[1].is_stunned and token.generated
+    pb.shikigami[2].stuns.append({"kind": "normal", "turn": pb.turn_count})
+    wounded = [pb.shikigami[1].health, pb.shikigami[2].health]
+    healthy = pb.shikigami[3].health
+    pa.orb = 0
+
+    _play(game, 10060651, card=token)
+
+    assert pa.fast_used and pa.orb == 0
+    assert pb.shikigami[1].health == wounded[0] - 2
+    assert pb.shikigami[2].health == wounded[1] - 2
+    assert pb.shikigami[3].health == healthy
+
+
+def test_spell_before_play_energy_and_form_leave_inheritance(pack06_db):
+    """窥秘之瞳法术使用前充能、回合末支付 4 投射眩晕；形态离场能量保留并继承。"""
+    game = _game(pack06_db, SNOW_TEAM)
+    pa, pb = F.battle_setup(game)
+    F.play(game, 0, 10060602)
+    shiki = pa.shikigami[0]
+    assert game._has_keyword(shiki, "charge")
+
+    F.play(game, 0, 10060601, target=Ref(player=1, shikigami=1))
+    assert shiki.energy == 1
+    shiki.energy = 4
+    F.move(game, 1, 2)
+    game.apply({"op": "end_turn"})
+    assert shiki.energy == 0 and pb.shikigami[2].is_stunned
+
+    game.state.active = 0
+    shiki.energy = 3
+    game._destroy_form(pa, 0, "测试")
+    assert shiki.energy == 3 and not game._has_keyword(shiki, "charge")
+    F.play(game, 0, 10060602)
+    assert shiki.energy == 3 and game._has_keyword(shiki, "charge")
+
+
+def test_divine_before_draw_all_faction(pack06_db):
+    """勾勒全青岚时先挂起占卜 3，作答后才抽两张；其他局面直接抽两张。"""
+    game = _game(pack06_db, SNOW_TEAM)
+    pa, _pb = F.battle_setup(game, levels={0: 2})
+    for shiki in pa.shikigami:
+        shiki.faction = "青岚"
+    before = len(pa.hand) + 1  # 计入即将给出的勾勒
+
+    F.play(game, 0, 10060603)
+    pending = game.state.pending_choice
+    assert pending is not None and pending["kind"] == "divine" and pending["count"] == 3
+    assert len(pa.hand) == before - 1
+    game.apply({"op": "choose", "player": 0, "confirm": True,
+                "placements": [{"uid": uid, "zone": "top"} for uid in pending["options"]]})
+    assert game.state.pending_choice is None
+    assert len(pa.hand) == before + 1
+
+
+def test_second_faction_card_field_draw_on_both_turns(pack06_db):
+    """红染之樱只统计控制者每回合青岚牌，双方回合均可在第二张时抽牌且可叠加。"""
+    game = _game(pack06_db, SNOW_TEAM)
+    pa, _pb = F.battle_setup(game, levels={0: 2})
+    F.play(game, 0, 10060605)
+    F.play(game, 0, 10060605)
+    pa.hand.clear()  # 隔离手牌上限，只观察本测试直接发牌与幻境抽牌
+    expected = len(pa.hand)
+
+    for active in (0, 1):
+        game.state.active = active
+        for count in (1, 2):
+            card = F.give(game, 0, 10060603)
+            game.emit("on_before_card_play", player=0, card=card, card_type="spell",
+                      shikigami=SNOW, card_faction="青岚", faction_use_count=count)
+            game._drain_queue()
+        expected += 4  # 两张测试手牌 + 两个幻境各抽一张
+        assert len(pa.hand) == expected
+
+
+def test_random_stun_then_destroy_all_stunned(pack06_db, monkeypatch):
+    """写意先随机眩晕一个敌方式神，再消灭双方所有当前眩晕式神。"""
+    game = _game(pack06_db, SNOW_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 3, 3: 1})
+    pa.shikigami[3].stuns.append({"kind": "normal", "turn": pa.turn_count})
+    pb.shikigami[2].stuns.append({"kind": "normal", "turn": pb.turn_count})
+    monkeypatch.setattr(game.rng, "sample", lambda pool, count: list(pool)[:count])
+
+    F.play(game, 0, 10060607)
+
+    assert pb.shikigami[0].defeated and pb.shikigami[2].defeated
+    assert pa.shikigami[3].defeated
+    assert pa.shikigami[0].in_play and pb.shikigami[1].in_play
+
+
+def test_field_combat_immunity_and_dynamic_faction_stun(pack06_db):
+    """山之石雪之雫只在己方回合按当前青岚派系免疫战斗伤害并眩晕受伤角色。"""
+    game = _game(pack06_db, SNOW_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 3})
+    F.play(game, 0, 10060608)
+    source = pa.shikigami[0]
+    source.faction = "青岚"
+    ally = pa.shikigami[1]
+    ally.faction = "青岚"
+
+    game.deal_to_shikigami(Ref(player=1, shikigami=1), 2, Ref(player=0, shikigami=0),
+                           kind="combat")
+    game._drain_queue()
+    assert pb.shikigami[1].is_stunned
+    game.deal_to_player(1, 2, Ref(player=0, shikigami=0), kind="combat")
+    game._drain_queue()
+    assert pb.is_stunned
+
+    game.state.active = 1
+    game.deal_to_shikigami(Ref(player=0, shikigami=1), 2, Ref(player=1, shikigami=0),
+                           kind="combat")
+    game._drain_queue()
+    assert ally.health == ally.max_health - 2
+
+
+def test_field_combat_immunity_after_armor_barrier_and_visual_order(pack06_db):
+    """山之石雪之雫走真实免疫：护甲/屏障先结算，免疫呈现随后；屏障未消耗免疫不得残留。"""
+    for protection in ("shield", "barrier"):
+        game = _game(pack06_db, SNOW_TEAM)
+        pa, pb = F.battle_setup(game, levels={0: 3, 1: 1})
+        F.play(game, 0, 10060608)
+        pa.hand.clear()
+        pb.hand.clear()  # 排除镜像卡组中响应牌对反击次序的干扰
+        ally = pa.shikigami[1]
+        ally.faction = "青岚"
+        if protection == "shield":
+            ally.shield = 2
+        else:
+            ally.one_shot_keywords.append("barrier")
+        pb.shikigami[0].base_power = 5
+        F.move(game, 1, 0)  # 让攻击交战并吃到 5 点反击，而非直击牌手
+        game.state.timeline.clear()
+
+        game.apply({"op": "assault", "index": 1})
+
+        assert ally.health == ally.max_health
+        assert not ally.immunities  # 命中即消耗；屏障提前终止也在事件末清理
+        if protection == "shield":
+            assert ally.shield == 0
+            armor = next(i for i, entry in enumerate(game.state.timeline)
+                         if entry.get("v") == "stat" and entry.get("p") == 0
+                         and entry.get("s") == 1 and entry.get("r", {}).get("shield") == 0
+                         and str(entry.get("g", "")).endswith(":shield"))
+            immune = next(i for i, entry in enumerate(game.state.timeline)
+                          if entry.get("v") == "immune" and entry.get("p") == 0
+                          and entry.get("s") == 1)
+            assert armor < immune
+        else:
+            assert "barrier" not in ally.one_shot_keywords
+            assert any(entry.get("v") == "damage" and entry.get("amount") == 0
+                       and entry.get("p") == 0 and entry.get("s") == 1
+                       for entry in game.state.timeline)
+            assert not any(entry.get("v") == "immune" and entry.get("p") == 0
+                           and entry.get("s") == 1 for entry in game.state.timeline)
+
+            game.state.active = 1
+            pb.assaults_left = 1
+            pb.orb = 1
+            pb.shikigami[0].stuns.clear()
+            game.apply({"op": "assault", "index": 0})
+            assert ally.health == ally.max_health - 5  # 上回合屏障后无免疫残留

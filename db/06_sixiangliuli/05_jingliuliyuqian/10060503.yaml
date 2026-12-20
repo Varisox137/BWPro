@@ -1,0 +1,18 @@
+id: 10060503
+name: 启示
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: SR
+      level: 1
+      target: {kind: choose, pool: any_shikigami}
+      conditional_mods:
+        - friendly_all_faction: 苍叶
+          exclusive_group: all_faction
+          mods: {damage_boost: 1, effect_piercing: true}
+      effects:
+        steps:
+          - {op: damage, amount: 3}
+      text: "对一个式神造成3点伤害。[增强]：{若己方式神都为苍叶派系，此牌获得+1伤害和[贯通]。}"

@@ -1,0 +1,16 @@
+id: 10060508
+name: 净琉璃
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: combat
+      rarity: SSR
+      level: 3
+      effects:
+        steps:
+          - {op: grant_immunity, kind: combat_damage, scope: turn,
+             target: {kind: all, pool: friendly_shikigami, faction: 苍叶}}
+          - {op: launch_attack, random_order: true,
+             target: {kind: all, pool: friendly_shikigami, faction: 苍叶}}
+      text: "使己方所有苍叶式神本回合获得免疫战斗伤害，然后随机顺序各发动一次攻击。"

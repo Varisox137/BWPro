@@ -1,0 +1,30 @@
+id: 10060608
+name: 山之石雪之雫
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: field
+      rarity: SSR
+      level: 3
+      intensity: 10
+      effects:
+        steps: []
+      abilities:
+        - when: on_damage_start
+          condition: {active: self, victim_side: friendly, victim_faction: 青岚,
+                      kind: combat}
+          steps:
+            - {op: grant_immunity, kind: combat_damage, scope: once,
+               target: {kind: context, key: victim}}
+        - when: on_damage
+          condition: {active: self, source_side: friendly, source_faction: 青岚,
+                      kind: combat}
+          steps:
+            - {op: stun, target: {kind: context, key: victim}}
+        - when: on_player_damaged
+          condition: {active: self, source_side: friendly, source_faction: 青岚,
+                      kind: combat}
+          steps:
+            - {op: stun, target: {kind: context, key: damaged_player}}
+      text: "己方回合时己方所有青岚式神获得免疫战斗伤害以及[眩晕]被他造成战斗伤害的角色。"

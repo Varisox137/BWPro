@@ -1,0 +1,38 @@
+id: 10060502
+name: 明澈
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 1
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - {op: gain_shield, amount: 1, target: {kind: self}}
+      triggers:
+        - when: on_luck_success
+          condition: {judge: self, card_in_hand: true}
+          steps:
+            - {op: add_mod, to: hand, card_id: 10060502, key: enhance, amount: 1}
+            - op: random_enhance
+              card_id: 10060502
+              selection: hand_same_id
+              dedupe: current_keywords
+              tiers:
+                - {key: haste, keywords_add: [haste]}
+                - {key: piercing, keywords_add: [piercing]}
+                - {key: combo, keywords_add: [combo]}
+                - {key: remote, keywords_add: [remote]}
+                - {key: initiative, keywords_add: [initiative]}
+                - {key: direct, keywords_add: [direct]}
+                - {key: hunt, keywords_add: [hunt]}
+                - {key: pierce, keywords_add: [pierce]}
+                - {key: unyielding, keywords_add: [unyielding]}
+                - {key: critical, keywords_add: [critical]}
+                - {key: lethal, keywords_add: [lethal]}
+                - {key: lifesteal, keywords_add: [lifesteal]}
+                - {key: veil, keywords_add: [veil]}
+                - {key: barrier, keywords_add: [barrier]}
+      text: "[增强]：{本回合当你的[运势]判定成功时，此牌获得+1力量并随机强化一次。}"

@@ -1,0 +1,18 @@
+id: 10060605
+name: 红染之樱
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: field
+      rarity: R
+      level: 2
+      intensity: 6
+      effects:
+        steps: []
+      abilities:
+        - when: on_before_card_play
+          condition: {player: self, card_faction: 青岚, faction_use_count: 2}
+          steps:
+            - {op: draw, count: 1}
+      text: "每回合当你使用第二张青岚式神的牌时，抽一张牌。"

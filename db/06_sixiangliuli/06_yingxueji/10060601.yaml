@@ -1,0 +1,15 @@
+id: 10060601
+name: 意临
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 1
+      target: {kind: choose, pool: any_shikigami}
+      effects:
+        steps:
+          - {op: stun}
+          - {op: generate, card_id: 10060651}
+      text: "[眩晕]一个式神。将一张‘俱利伽罗丸’置入手牌。"

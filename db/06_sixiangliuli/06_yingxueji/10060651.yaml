@@ -1,0 +1,15 @@
+id: 10060651
+name: 俱利伽罗丸
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      token: true
+      level: 1
+      keywords: [fast]
+      effects:
+        steps:
+          - {op: damage, amount: 2,
+             target: {kind: all, pool: enemy_shikigami, stunned: true}}
+      text: "[瞬发]。对所有[眩晕]的敌方式神造成2点伤害。"

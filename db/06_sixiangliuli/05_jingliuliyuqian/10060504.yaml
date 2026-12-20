@@ -1,0 +1,18 @@
+id: 10060504
+name: 琉璃光境
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: field
+      rarity: R
+      level: 2
+      intensity: 6
+      effects:
+        steps: []
+      abilities:
+        - when: on_damage_start
+          condition: {source_side: friendly, source_faction: 苍叶, victim_kind: player}
+          steps:
+            - {op: boost_damage, amount: 1}
+      text: "己方苍叶式神对牌手造成的伤害+1。"

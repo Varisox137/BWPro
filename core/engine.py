@@ -2840,10 +2840,15 @@ class Game:
         finally:
             affected = self._affected_stack.pop()["refs"]
             card.mods.pop("burst_x", None)  # 爆能 X 快照仅本次结算有效（弹回回手不残留）
-            if old_kw_add is None:
-                card.mods.pop("keywords_add", None)  # 方式授予关键字仅本次使用有效
+            # 只撤销使用方式临时追加的关键词实例；效果期间写入的新实例修饰须保留。
+            remaining_kw_add = list(card.mods.get("keywords_add", []))
+            for kw in (method.keywords if method is not None else []):
+                if kw in remaining_kw_add:
+                    remaining_kw_add.remove(kw)
+            if remaining_kw_add:
+                card.mods["keywords_add"] = remaining_kw_add
             else:
-                card.mods["keywords_add"] = old_kw_add
+                card.mods.pop("keywords_add", None)
         if si is not None:
             self._clear_play_delayed(p.shikigami[si])  # "本次使用期间"延迟能力窗口结束
         self._account_card_played(p, cdef, card)  # 出牌统一记账（黄金羽等按 tags 计数）
@@ -6013,7 +6018,14 @@ class Game:
         try:
             while dq:
                 ev = dq.popleft()
-                self._damage_event_flow(ev, dq, victims, visual_stats)
+                try:
+                    self._damage_event_flow(ev, dq, victims, visual_stats)
+                finally:
+                    if ev.victim.shikigami is not None:
+                        shiki = self.state.players[ev.victim.player].shikigami[ev.victim.shikigami]
+                        shiki.immunities[:] = [
+                            entry for entry in shiki.immunities
+                            if entry.get("damage_event") != id(ev)]
                 if self._redirect_spawned:
                     # 转移类能力（redirect_damage_to_self）在 on_after_shield 批次生成的
                     # 新事件：原事件已终止（amount 归零），新事件插入队列最前优先结算
