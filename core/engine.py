@@ -690,6 +690,18 @@ class Game:
         n = sum(1 for s in d.shikigami if s.in_play and s.is_stunned)
         return n + (1 if d.is_stunned else 0)
 
+    def _note_target_removed(self, source: Ref | None, controller: int,
+                             target_kind: str, target: Any, amount: int = 1) -> None:
+        """实际移除统一入口：先累计来源式神的本局次数，再发延时事件。"""
+        if amount <= 0:
+            return
+        if source is not None and source.shikigami is not None:
+            source_id = self.state.players[source.player].shikigami[source.shikigami].id
+            ledger = self.state.players[controller].ext.setdefault("removal_counts_game", {})
+            ledger[source_id] = ledger.get(source_id, 0) + int(amount)
+        self.emit("on_target_removed", player=controller, source=source,
+                  target_kind=target_kind, target=target, amount=int(amount))
+
     def _kill_count(self, pi: int, spec: dict) -> int:
         """玩家 pi 的击杀账本计数（_step_amount {"kill_count": spec} 统一读取点）：
 
@@ -1198,6 +1210,7 @@ class Game:
         - {"power_of": "self"|"source"}：来源式神 eff_power（援护）；
         - {"perm_power": "self"}：来源式神当前永久力量修正快照（崩山"使用时按永久力量
           值增伤"——按使用时快照而非计数器；怪力/怒吼的 perm buff 是既有 buff_power）；
+        - {"removal_count": "self"}：来源式神 id 在控制者本局实际移除账本中的次数；
         - {"ext": key}：来源式神 ext 计数（鸩觉醒"每触发过一次…额外+1"的 x）；
         - {"event": key}：触发事件 payload 中的数值（寂寥心象"获得等量破甲"）；
           可叠加 "cap": n 上限截断（觉醒·铃鹿御前"至多获得3点破甲"）与 "half": true
@@ -1286,6 +1299,10 @@ class Game:
                 dyn += s.eff_power
             if raw.get("perm_power") and s is not None:
                 dyn += s.perm_power
+            if raw.get("removal_count") == "self" and s is not None \
+                    and game is not None and controller is not None:
+                dyn += int(game.state.players[controller].ext.get(
+                    "removal_counts_game", {}).get(s.id, 0))
             if raw.get("ext") and s is not None:
                 dyn += int(s.ext.get(raw["ext"], 0))
             if raw.get("event") and event is not None:
@@ -6930,11 +6947,13 @@ class Game:
         return None
 
     def _change_field_intensity(self, pi: int, idx: int, amount: int,
-                                   source: Ref | None, reason: str) -> None:
+                                   source: Ref | None, reason: str,
+                                   removal_controller: int | None = None) -> None:
         """幻境耐久变化事件流程（规范第四条）：变化前（即时 on_before_field_
         intensity，监听者可改可变 change["amount"]）→ 变化量为负则修正为
         max(变化量, -剩余耐久) → 耐久 += 变化量（下限 0）→ 耐久 0 生成（延时的）
-        幻境消灭事件 → 变化后（延时 on_field_intensity_changed）。变化量 0 终止。"""
+        幻境消灭事件 → 变化后（延时 on_field_intensity_changed）。变化量 0 终止。
+        removal_controller 仅由显式移除操作传入并随待结算项传递；伤害降耐久为空。"""
         p = self.state.players[pi]
         ph = p.fields[idx]
         change = {"amount": amount}
@@ -6959,7 +6978,8 @@ class Game:
                 EffectBlock(steps=[Step(op="field_destroy")]),
                 ExecContext(controller=pi,
                             event={"field_obj": ph, "source": source,
-                                   "reason": reason})))
+                                   "reason": reason,
+                                   "removal_controller": removal_controller})))
         self.emit("on_field_intensity_changed", player=pi, field=idx,
                   card_id=ph.card.id, old=old, new=ph.intensity, amount=amt,
                   source=source, reason=reason)
@@ -6972,7 +6992,8 @@ class Game:
             self._change_field_intensity(pi, 0, -amount, source, "伤害")
 
     def _destroy_field(self, pi: int, ph: FieldState,
-                         source: Ref | None, reason: str) -> None:
+                         source: Ref | None, reason: str,
+                         removal_controller: int | None = None) -> None:
         """幻境消灭事件流程后半段（规范第四条）：从所属牌手幻境队列移除（其能力
         同时从牌手移除——收集器按队列实况读取）→ 原牌入墓 → "幻境消灭后"（延时）。
         消灭前已回手的原牌不再次移动。"""
@@ -6986,6 +7007,8 @@ class Game:
         self._settle(f"【幻境】{p.name} 的幻境【{self.db.cards[ph.card.id].name}】被消灭")
         self.emit("on_field_destroyed", player=pi, card_id=ph.card.id,
                   source=source, reason=reason)
+        if removal_controller is not None:
+            self._note_target_removed(source, removal_controller, "field", ph)
 
     def _collect_fields(self, event: dict, pi: int) -> list[_Pending]:
         """收集牌手幻境队列的幻境能力（在场期间牌手拥有——规范"零"条；按队列顺序）。
@@ -8067,6 +8090,12 @@ class Game:
                         return
                     cond = {k: v for k, v in cond.items()
                             if k != "memo_ge"} or None
+                if cond is not None and "memo_card_type" in cond:
+                    # 最近一次 remove_deck 的实际牌实例主类型；空库写入 None。
+                    if (ctx.memo or {}).get("removed_card_type") != cond["memo_card_type"]:
+                        return
+                    cond = {k: v for k, v in cond.items()
+                            if k != "memo_card_type"} or None
                 if cond is not None and not self._match(
                         cond, ctx.event or {}, ctx.controller,
                         holder=ctx.source, chosen=ctx.chosen):

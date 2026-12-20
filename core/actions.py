@@ -1288,7 +1288,11 @@ def destroy_form(game, ctx, *, targets: list[Ref]) -> None:
     for ref in targets:
         if ref.shikigami is None:
             continue
-        game._destroy_form(game.state.players[ref.player], ref.shikigami, reason="effect")
+        player = game.state.players[ref.player]
+        if player.shikigami[ref.shikigami].form is None:
+            continue
+        game._destroy_form(player, ref.shikigami, reason="effect")
+        game._note_target_removed(ctx.source, ctx.controller, "form", ref)
 
 @action("switch_form")
 def switch_form(game, ctx, *, targets: list[Ref], into: int) -> None:
@@ -1982,13 +1986,14 @@ def field_destroy(game, ctx, *, targets: list[Ref]) -> None:
 
     耐久归零时由 _change_field_intensity 生成（延时）：执行幻境消灭事件流程的
     "从幻境队列移除 → 幻境消灭后（延时）"半段；"消灭前"（延时）已在生成点发出。
-    幻境对象/来源/原因经 ctx.event 传递（field_obj 身份比对，已出队则跳过）。
+    幻境对象/来源/原因/显式移除控制者经 ctx.event 传递（field_obj 身份比对，已出队则跳过）。
     """
     ev = ctx.event or {}
     ph = ev.get("field_obj")
     if ph is not None:
         game._destroy_field(ctx.controller, ph, ev.get("source"),
-                              ev.get("reason") or "耐久归零")
+                              ev.get("reason") or "耐久归零",
+                              removal_controller=ev.get("removal_controller"))
 
 
 def _field_candidates(game, ctx, side):
@@ -2009,7 +2014,8 @@ def apply_field_operation(game, ctx, pi: int, ph, *, action: str,
         if int(amount) != 0:
             game._change_field_intensity(pi, idx, int(amount), ctx.source, "效果")
     elif action == "destroy":
-        game._change_field_intensity(pi, idx, -ph.intensity, ctx.source, "消灭")
+        game._change_field_intensity(pi, idx, -ph.intensity, ctx.source, "消灭",
+                                     removal_controller=ctx.controller)
     elif action == "grant_keyword":
         if keyword and keyword not in ph.keywords:
             ph.keywords.append(keyword)
@@ -4811,13 +4817,15 @@ def form_death_play(game, ctx, *, targets: list[Ref], energy: int = 3) -> None:
 
 @action("remove_deck")
 def remove_deck(game, ctx, *, targets: list[Ref], position: str = "bottom",
-                count: int | dict = 1, side: str | None = None) -> None:
+                count: int | dict = 1, side: str | None = None,
+                memo: str | None = None) -> None:
     """磨牌（孟婆类）：把指定方牌库顶/底的 N 张牌移入 exiled（移除游戏，不进墓地）。
 
     目标：有选择目标（孟婆汤"选择一个牌手"）时按 targets[0].player；否则按 side
     （"self"/"opponent"，缺省 opponent；天降之物用两次调用各磨一方）。position
     = bottom（牌库底，缺省）/ top（牌库顶——牌库顶为列表头部，draw_cards 同口径）。
-    count 支持动态值 {"memo": key}（读块内暂存，同 draw）。
+    count 支持动态值 {"memo": key}（读块内暂存，同 draw）。memo 指定块内键时，
+    每次调用先覆盖为 None，再写入本次实际移除实例的主类型（多张时保留最后一张）。
     """
     if targets:
         sides = [targets[0].player]
@@ -4827,6 +4835,8 @@ def remove_deck(game, ctx, *, targets: list[Ref], position: str = "bottom",
         sides = [1 - ctx.controller]
     for pi in sides:
         p = game.state.players[pi]
+        if memo is not None and ctx.memo is not None:
+            ctx.memo[memo] = None
         if isinstance(count, dict):
             n = int((ctx.memo or {}).get(count.get("memo"), 0))
         else:
@@ -4837,8 +4847,11 @@ def remove_deck(game, ctx, *, targets: list[Ref], position: str = "bottom",
             cards = list(p.deck[-n:]) if n > 0 else []
         for c in cards:
             game.move_card(p, c, "exiled")
+            if memo is not None and ctx.memo is not None:
+                ctx.memo[memo] = game.db.cards[c.id].card_type
             game._log(f"{p.name} 牌库{'顶' if position == 'top' else '底'}的"
                       f"【{game.db.cards[c.id].name}】被移除")
+            game._note_target_removed(ctx.source, ctx.controller, "deck_card", c)
 
 
 @action("return_to_deck")
@@ -4974,14 +4987,16 @@ def purge_named_card(game, ctx, *, targets: list[Ref]) -> None:
 
 
 @action("strip_shield")
-def strip_shield(game, ctx, *, targets: list[Ref]) -> None:
+def strip_shield(game, ctx, *, targets: list[Ref], only: str | None = None) -> None:
     """整值移除目标角色（式神或牌手）的护甲或破甲（骚声/妖怪屋的醒转/汇聚共用）。
 
     shield > 0 清零（按失去护甲走 _change_shield，发 on_shield_changed）；
-    shield < 0 清零（按失去破甲）；为 0 跳过。实际移除量（绝对值合计）写入
-    块内暂存 ctx.memo["stripped_shield"]（供后续 step 以 {"memo": "stripped_shield"}
-    动态数值引用——骚声"使手牌中的'灵力'增强等量的效果"）。
+    shield < 0 清零（按失去破甲）；为 0 跳过。only="shield"/"fragile" 限定方向。
+    实际移除量（绝对值合计）写入块内暂存 ctx.memo["stripped_shield"]（供后续
+    step 以 {"memo": "stripped_shield"} 动态数值引用）。每个实际移除目标计一次移除。
     """
+    if only not in (None, "shield", "fragile"):
+        raise ValueError(f"未知 strip_shield 方向: {only}")
     total = 0
     for ref in targets:
         pl = game.state.players[ref.player]
@@ -4990,10 +5005,41 @@ def strip_shield(game, ctx, *, targets: list[Ref]) -> None:
             continue
         old = holder.shield
         kind = "shield" if old > 0 else "fragile"
+        if only is not None and kind != only:
+            continue
         game._change_shield(ref, -abs(old), "strip_shield", kind=kind)
         total += abs(old)
+        game._note_target_removed(ctx.source, ctx.controller, "shield", ref)
     if ctx.memo is not None:
         ctx.memo["stripped_shield"] = total
+
+
+@action("transfer_positive_perm_bonus")
+def transfer_positive_perm_bonus(game, ctx, *, targets: list[Ref]) -> None:
+    """把其他未气绝式神两项永久修正各自的正数部分转移给来源式神。
+
+    目标负修正原样保留；0/0、自身、气绝或离场目标为空操作。每个实际转移目标
+    只记一次移除，不因力量和生命两项均为正而重复计数。
+    """
+    if ctx.source is None or ctx.source.shikigami is None:
+        raise ValueError("transfer_positive_perm_bonus 需要来源式神")
+    for ref in targets:
+        if ref.shikigami is None or ref == ctx.source:
+            continue
+        target = game.state.players[ref.player].shikigami[ref.shikigami]
+        if not target.in_play:
+            continue
+        power = max(0, target.perm_power)
+        health = max(0, target.perm_health)
+        if power == 0 and health == 0:
+            continue
+        if power:
+            buff_power(game, ctx, targets=[ref], amount=-power, perm=True)
+            buff_power(game, ctx, targets=[ctx.source], amount=power, perm=True)
+        if health:
+            buff_health(game, ctx, targets=[ref], amount=-health, perm=True)
+            buff_health(game, ctx, targets=[ctx.source], amount=health, perm=True)
+        game._note_target_removed(ctx.source, ctx.controller, "perm_bonus", ref)
 
 
 @action("consolidate_shields")

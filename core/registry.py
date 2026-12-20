@@ -163,6 +163,7 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     "switch_back_count": ("player", CLEAR_NEVER),              # 鬼使白倒计时切回鬼使黑次数
     "card_use_game": ("player", CLEAR_NEVER),                  # 全部使用事件的卡牌 id/tag 本局计数
     "card_transforms": ("player", CLEAR_NEVER),                # 本局同名卡 id 永久转化表
+    "removal_counts_game": ("player", CLEAR_NEVER),             # 按来源式神 id 累计实际移除次数
 }
 
 # ---------- 条件迷你语言键白名单 ----------
@@ -231,6 +232,7 @@ CONDITION_KEYS: set[str] = set({
     "memo_ge",  # 步级执行器专用键（同 field_intensity_ge 通道，engine._run_step 消费）：
     # {"key": k, "ge": n} = 块内暂存 ctx.memo[k] ≥ n 才执行该步（百闻一得"若弃了牌
     # 才升级/抽牌"，全卡盘点(2)）
+    "memo_card_type",  # 步级执行器专用键：ctx.memo["removed_card_type"] 与指定主类型相等
     # —— 事件字段等值/通用后缀具名实例（现行数据全集）——
     "player", "kind", "card_type", "subtype", "reason", "shikigami",
     "card_id", "invocation",
@@ -284,7 +286,7 @@ CONDITIONAL_KEYWORD_KEYS: frozenset[str] = frozenset({
 TARGET_EXTRA_KEYS: frozenset[str] = frozenset({
     "random", "memo", "include_defeated", "power_le", "has_fragile", "stunned",
     "dealt_damage_turn", "keyword", "highest_power", "shield_nonzero",
-    "strippable", "exclude_shikigami", "shikigami", "exclude_victim",
+    "strippable", "perm_gain_positive", "exclude_shikigami", "shikigami", "exclude_victim",
     "optional",  # choose 目标可空（无合法目标则无目标结算，天翔鹤斩）
     "any_state",  # choose 池任一状态：不论在场/气绝/未升级，未离场即入池
     #             （裁决(4)，读心"选择一个敌方式神"）
@@ -318,7 +320,7 @@ TARGET_EXTRA_KEYS: frozenset[str] = frozenset({
 DYNAMIC_VALUE_KEYS: frozenset[str] = frozenset({
     "base", "per", "negate",
     "enhance", "burst_x", "memo",
-    "shield_of", "fragile_of", "half_shield_of", "power_of", "perm_power",
+    "shield_of", "fragile_of", "half_shield_of", "power_of", "perm_power", "removal_count",
     "ext", "event", "cap", "half", "half_health_of", "health_of", "orb",
     "max_power_gap", "missing_health", "countdown_holders",
     "max_shield_or_fragile", "hand_count_half",

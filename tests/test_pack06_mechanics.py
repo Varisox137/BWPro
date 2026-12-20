@@ -1193,3 +1193,220 @@ def test_faction_relation_and_event_endpoint_factions(db, make_game):
         assert not targets.match_condition(game, {"faction_relation": different}, player_event, 0)
         assert not targets.match_condition(
             game, {f"{endpoint}_faction": "红莲"}, player_event, 0)
+
+
+def _count_removals_as_temp_power(db, sid=100101):
+    db.shikigami[sid].ability = F.block(
+        Step(op="buff_power", amount={"removal_count": "self"}, target=T(kind="self")),
+        when="on_target_removed", condition={"source_shikigami": "self"},
+    )
+
+
+def test_actual_removal_shield_only_and_ledger(db, make_game):
+    """仅正护甲的实际移除计入一次；零护甲与破甲均不触发，动态值读取累计次数。"""
+    _count_removals_as_temp_power(db)
+    db.cards[10010151] = F.card(
+        10010151, token=True, target=T(kind="choose", pool="any_character"),
+        steps=[Step(op="strip_shield", only="shield")],
+    )
+    game = make_game()
+    player, enemy = F.battle_setup(game)
+    source = player.shikigami[0]
+    victim = enemy.shikigami[0]
+    target = Ref(player=1, shikigami=0)
+    removed_events = []
+    original_emit = game.emit
+
+    def record_emit(name, **payload):
+        if name == "on_target_removed":
+            removed_events.append(payload)
+        return original_emit(name, **payload)
+
+    game.emit = record_emit
+    F.play(game, 0, 10010151, target=target)
+    assert player.ext.get("removal_counts_game", {}) == {}
+    victim.shield = -3
+    F.play(game, 0, 10010151, target=target)
+    assert victim.shield == -3
+    assert player.ext.get("removal_counts_game", {}) == {}
+
+    victim.shield = 3
+    F.play(game, 0, 10010151, target=target)
+    assert victim.shield == 0
+    assert player.ext["removal_counts_game"] == {100101: 1}
+    assert source.temp_power == 1
+    assert game.history.count("on_target_removed") == 1
+    assert len(removed_events) == 1
+    event = removed_events[0]
+    assert event["source"] == Ref(player=0, shikigami=0)
+    assert event["target_kind"] == "shield" and event["target"] == target
+    assert event["amount"] == 1
+
+
+def test_actual_removal_form_runs_leave_chain(db, make_game):
+    """无形态为空操作；实际移除形态先走完整离场能力，再计一次移除。"""
+    _count_removals_as_temp_power(db)
+    db.cards[10010151] = F.card(
+        10010151, token=True, target=T(kind="choose", pool="any_shikigami"),
+        steps=[Step(op="destroy_form")],
+    )
+    db.cards[10010251] = F.card(
+        10010251, shikigami=100102, card_type="form", form_power=2, form_health=5,
+        token=True,
+        abilities=[F.block(
+            Step(op="buff_power", amount=1, target=T(kind="self")),
+            when="on_form_destroyed", condition={"target_shikigami": "self"},
+        )],
+    )
+    game = make_game()
+    player, _enemy = F.battle_setup(game)
+    player.shikigami[1].level = 1
+    target = Ref(player=0, shikigami=1)
+
+    F.play(game, 0, 10010151, target=target)
+    assert player.ext.get("removal_counts_game", {}) == {}
+    F.play(game, 0, 10010251)
+    form = player.shikigami[1].form
+    F.play(game, 0, 10010151, target=target)
+
+    assert player.shikigami[1].form is None
+    assert form in player.graveyard
+    assert player.shikigami[1].temp_power == 1
+    assert player.ext["removal_counts_game"] == {100101: 1}
+    assert game.history.count("on_form_destroyed") == 1
+    assert game.history.count("on_target_removed") == 1
+
+
+def test_actual_removal_field_runs_full_destroy_chain(db, make_game):
+    """无合法幻境不记账；显式移除完整触发消灭前后事件与消灭前能力。"""
+    _count_removals_as_temp_power(db)
+    db.cards[10010151] = F.card(
+        10010151, token=True,
+        steps=[Step(op="field_op", side="enemy", pick="first", action="destroy")],
+    )
+    db.cards[10010251] = F.card(
+        10010251, shikigami=100102, card_type="field", intensity=2, token=True,
+        abilities=[F.block(
+            Step(op="buff_power", amount=1, target=T(kind="self")),
+            when="on_before_field_destroy",
+        )],
+    )
+    game = make_game()
+    player, enemy = F.battle_setup(game)
+
+    F.play(game, 0, 10010151)
+    assert player.ext.get("removal_counts_game", {}) == {}
+    field_card = F.CardInstance(uid=game.state.next_uid, id=10010251)
+    game.state.next_uid += 1
+    game._summon_field(1, field_card, db.cards[10010251], None, "测试")
+    F.play(game, 0, 10010151)
+
+    assert enemy.fields == [] and field_card in enemy.graveyard
+    assert enemy.shikigami[1].temp_power == 1
+    assert player.ext["removal_counts_game"] == {100101: 1}
+    before = game.history.index("on_before_field_destroy")
+    after = game.history.index("on_field_destroyed")
+    removed = game.history.index("on_target_removed")
+    assert before < after < removed
+
+
+def test_damage_defeat_does_not_count_as_actual_removal(db, make_game):
+    """普通伤害造成气绝不是移除，不触发事件或累计账本。"""
+    _count_removals_as_temp_power(db)
+    game = make_game()
+    player, enemy = F.battle_setup(game)
+    enemy.shikigami[0].health = 1
+
+    game.deal_to_shikigami(
+        Ref(player=1, shikigami=0), 1, Ref(player=0, shikigami=0))
+    game._drain_queue()
+
+    assert enemy.shikigami[0].defeated
+    assert player.ext.get("removal_counts_game", {}) == {}
+    assert "on_target_removed" not in game.history
+
+
+def test_positive_perm_gain_filter_and_transfer(db, make_game):
+    """觉醒型双方目标排除自身、气绝及 0/0；正增益分别转移且每个目标只记一次。"""
+    db.shikigami[100608] = F.shiki(100608)
+    for n in range(1, 9):
+        cid = 10060800 + n
+        db.cards[cid] = F.card(cid, shikigami=100608, level=(n - 1) % 3 + 1)
+    _count_removals_as_temp_power(db, 100608)
+    db.cards[10060851] = F.card(
+        10060851, shikigami=100608, token=True,
+        target=T(kind="choose", pool="any_shikigami", exclude_shikigami=100608,
+                 perm_gain_positive=True, optional=True),
+        steps=[Step(op="transfer_positive_perm_bonus")],
+    )
+    game = make_game(team=[100608, 100102, 100103, 100104])
+    player, enemy = F.battle_setup(game)
+    for shiki in player.shikigami[1:]:
+        shiki.level = 1
+    source = player.shikigami[0]
+    mixed = player.shikigami[1]
+    mixed.perm_power, mixed.perm_health = 2, -1
+    player.shikigami[2].perm_power = 4
+    player.shikigami[2].defeated = True
+    enemy_target = enemy.shikigami[1]
+    enemy_target.perm_power, enemy_target.perm_health = 3, -2
+    card = F.give(game, 0, 10060851)
+
+    assert game.legal_targets(0, card) == [
+        Ref(player=0, shikigami=1), Ref(player=1, shikigami=1),
+    ]
+    with pytest.raises(IllegalAction):
+        F.play(game, 0, 10060851, target=Ref(player=0, shikigami=3))
+    assert player.ext.get("removal_counts_game", {}) == {}
+
+    game.apply({"op": "play_card", "uid": card.uid,
+                "target": Ref(player=0, shikigami=1)})
+    assert (mixed.perm_power, mixed.perm_health) == (0, -1)
+    assert (source.perm_power, source.perm_health) == (2, 0)
+    assert player.ext["removal_counts_game"] == {100608: 1}
+    assert source.temp_power == 1
+
+    both = player.shikigami[3]
+    both.perm_power, both.perm_health = 1, 2
+    F.play(game, 0, 10060851, target=Ref(player=0, shikigami=3))
+    assert (both.perm_power, both.perm_health) == (0, 0)
+    assert (source.perm_power, source.perm_health) == (3, 2)
+    assert player.ext["removal_counts_game"] == {100608: 2}
+    assert source.temp_power == 3
+
+    F.play(game, 0, 10060851, target=Ref(player=1, shikigami=1))
+    assert (enemy_target.perm_power, enemy_target.perm_health) == (0, -2)
+    assert (source.perm_power, source.perm_health) == (6, 2)
+    assert player.ext["removal_counts_game"] == {100608: 3}
+    assert source.temp_power == 6
+
+
+def test_actual_removal_deck_type_memo_overwrites_empty_result(db, make_game):
+    """同一效果连续磨牌时，空库覆盖上一轮类型；后续类型条件不得复用旧 memo。"""
+    _count_removals_as_temp_power(db)
+    db.cards[10010151] = F.card(
+        10010151, token=True,
+        steps=[
+            Step(op="remove_deck", side="self", position="top",
+                 memo="removed_card_type"),
+            Step(op="buff_power", amount=1, target=T(kind="self"),
+                 condition={"memo_card_type": "spell"}),
+            Step(op="remove_deck", side="self", position="top",
+                 memo="removed_card_type"),
+            Step(op="buff_power", amount=1, target=T(kind="self"),
+                 condition={"memo_card_type": "spell"}),
+        ],
+    )
+    game = make_game()
+    player, _enemy = F.battle_setup(game)
+    player.deck.clear()
+    top = F.CardInstance(uid=game.state.next_uid, id=10010101)
+    game.state.next_uid += 1
+    player.deck.append(top)
+
+    F.play(game, 0, 10010151)
+
+    assert player.deck == [] and player.zones["exiled"] == [top]
+    assert player.ext["removal_counts_game"] == {100101: 1}
+    assert player.shikigami[0].temp_power == 2
+    assert game.history.count("on_target_removed") == 1

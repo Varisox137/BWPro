@@ -39,6 +39,7 @@
 | 除外区 | `exiled` | 标准区域之一（放逐/移出游戏；协战主牌使用后亦进入此区） | ✅ |
 | 弃牌 | `discard` | `discard` 动作：弃掉手牌中谓词匹配的牌（所属式神/全部，可限张数），进入墓地 | ✅ |
 | 移除 | `remove` | 移出游戏（入 exiled 区域），与弃牌区分——已落地：`remove_deck`（磨牌，牌库顶/底 N 张入 exiled，孟婆系）/`purge_copies`（同名牌手牌+牌库移除，奈何桥头）/`purge_named_card`（命名清除，忘忧的旋律）/`transform_hand_card`（转化原牌 exiled） | ✅ |
+| 实际移除事件 | `on_target_removed` / `Game._note_target_removed` | 显式移除实际成功后发出的延时事件，payload `{player, source, target_kind, target, amount}`；控制者 ext `removal_counts_game` 按来源式神 id 记本局次数，动态数值 `{"removal_count": "self"}` 读取。普通伤害消灭与空移除不触发；形态/幻境移除分别走完整离场/消灭链 | ✅ |
 
 ## 属性与修正
 
@@ -51,6 +52,7 @@
 | 战力 | `combat_power` | 后续大版本主题机制，尚未按独立卡面术语实装；在此之前**鼓舞/出击加成统一描述为“力量”**（持续窗口见「鼓舞/压制」）。战斗牌的“+力量”为临时力量，现与出击加成共用战斗终止点核销通道（响应插入经 `_battle_power` 挂账） | 🔧 |
 | 乏力 | `weak` | 战力的负向对应 | 🔧 |
 | 永久修正 | `perm_power` / `perm_health` | 气绝后复活保留 | ✅ |
+| 永久正增益转移 | `transfer_positive_perm_bonus`（动作） | 目标须为其他未气绝式神，配合 `perm_gain_positive` 排除 0/0；力量与生命分别仅转移 `max(0, 永久修正)`，负修正保留，来源获得等量永久增益，每个实际目标只记一次移除 | ✅ |
 | 临时修正 | `temp_power` | 气绝时清除（临时/永久的区分 = 复活能否保留）；光环类 Phase 5 | ✅ |
 | 攻击后到期强化 | `attack_buffs` / `attack_buff`（动作） | 挂账式临时强化（临时力量 + 授予关键字）：自身作为攻击者的战斗终止点核销（rules.md 第四章战斗步骤"直到攻击后"）；气绝清空 | ✅ |
 | 护甲保留 | `keep_shield` | `ShikigamiState.keep_shield`：护甲不再于己方回合开始移除（觉醒·兵俑） | ✅ |
@@ -318,7 +320,7 @@
 | 目标池与过滤扩展 | `friendly_combat` / `enemy_fragile_or_combat`（池）/ `power_le` / `has_fragile` / `highest_power`（TargetSpec 过滤键） | friendly_combat=己方战斗区式神；enemy_fragile_or_combat=敌方有破甲的在场式神或敌方战斗区式神（或关系——无往）；power_le=n 过滤力量 ≤ n、has_fragile 过滤持破甲者（spec_pool_refs 统一校验/展示——判官夺命/勾魂索）；highest_power=true 按力量最高过滤（读 eff_power，并列全保留交由 random 键均等取——惊鸿之舞"力量最高"项）；exclude_shikigami=<式神 id> 从池中排除指定式神（白骨之盾"其他友方式神"排除久次良本人）；prefer_alive=true=random 取样优先未气绝式神、不足再补气绝者（惊鸿之舞"优先赋予未气绝的己方式神"——在 resolve() 随机取样点实现，不收窄过滤池以保留回补，全卡盘点） | ✅ |
 | 随机取样复用 / 气绝纳入 | `memo` / `include_defeated` / `include_defeated_kw`（TargetSpec 键） | memo=<key>：kind=all+random:n+memo 时同块后续步骤复用首次取样 refs（惊鸿之舞分支 13 力量与[贯通]落同一式神、分支 14 力量与生命落同一组——维护者定案）；include_defeated=true：friendly/enemy/any_shikigami 池纳入未离场气绝式神（惊鸿之舞分支 14"随机两名己方式神无论是否气绝"等无条件口径）；include_defeated_kw=true：樱花妖气绝入池门控（定案(2)——己方气绝 iff 在场 heal_defeated_countdown、敌方气绝 iff 在场 damage_defeated_countdown，choose 校验与 all/随机解析同口径、随机池每次重算；适用池另含 friendly_character/enemy_character/any_character）；`include_player`=true：friendly_injured 池追加受伤的己方牌手（"己方受伤角色"含牌手——答复(4)，落英缤纷羁绊） | ✅ |
 | 任意状态目标池 | `any_state`（TargetSpec 扩展键） | friendly/enemy/any_shikigami 池放宽为"未离场即入池"——含气绝/未升级/濒死式神（裁决(4) 读心"选择一个敌方式神"不受升级/气绝限制）；在 refs 求值后、include_defeated 之前整体替换 | ✅ |
-| 护甲/破甲目标过滤 | `shield_nonzero` / `strippable`（TargetSpec 过滤键） | shield_nonzero=true：仅持有护甲或破甲的角色可选（骚声"移除一个角色上的护甲或破甲"）；strippable=true：醒转目标口径——己方持护甲**或**敌方持破甲的角色可选（妖怪屋的醒转"移除一个己方角色上的护甲或敌方角色上的破甲"） | ✅ |
+| 护甲/破甲目标过滤 | `shield_nonzero` / `strippable` / `perm_gain_positive`（TargetSpec 过滤键） | shield_nonzero=true：仅持有护甲或破甲的角色可选（骚声"移除一个角色上的护甲或破甲"）；strippable=true：醒转目标口径——己方持护甲**或**敌方持破甲的角色可选（妖怪屋的醒转"移除一个己方角色上的护甲或敌方角色上的破甲"）；perm_gain_positive=true：仅永久力量或生命修正至少一项严格为正的式神 | ✅ |
 | 条件算子扩展 | `shikigami_has_form` / `card_transformed` / `combat_nonempty` | {shikigami_has_form: <式神id>}=控制者的式神（按数据 id）结附着形态；{card_transformed: <卡牌id>}=控制者持久 store 中该同名卡已"变为"；combat_nonempty 为 conditional_keywords 判定键（己方战斗区有人时获得关键字——闪烁"战斗区有式神时得[瞬发]"，engine:284 行，式神未出战不满足） | ✅ |
 | 语境目标扩展 | `damaged_player`（TargetSpec context 键） | 事件中受到伤害的牌手（on_player_damaged payload 的 player 下标 → Ref；夺命"消灭受到判官战斗伤害的角色"的牌手分支） | ✅ |
 | 数值键扩展 | `{"hand_count_half": "controller"}`（动态数值） | 效果归属玩家当前手牌数的一半（**向上取整**，全卡盘点(14)：墨染——执行时此牌已离手不计入，范围 0-12 对应伤害 0-6；判官"手牌数的一半"类 X） | ✅ |
@@ -357,6 +359,7 @@
 | `damage_taken_game` | `ShikigamiState.ext` | 本局实际受伤累计（伤害"扣减生命"处按实际伤害值累加；跨气绝保留、本局不清除——怒目金刚增强阈值用） |
 | `faction_card_use_turn` | `PlayerState.ext` | 按卡牌所属式神当前派系记录本回合使用数（使用前记账；任一回合开始双方清除——火取魔基础/觉醒能力用） |
 | `faction_keyword_grants` | `ShikigamiState.ext` | 派系来源关键词账本：条目 {uid, keyword, cls, index}，uid 为来源当前形态实例，index 为同类别同名实例序号；实际切换或形态离场仅移除同 uid 对应实例，所有移除/消耗路径同步核销同一实际实例的来源记录 |
+| `removal_counts_game` | `PlayerState.ext` | 本局实际移除账本：以来源式神当前数据 id 为键累计次数，跨气绝、座次变化与形态替换保留；`_note_target_removed` 唯一写入点，`{"removal_count": "self"}` 读取 |
 | `lianmo_used_game` | `PlayerState.ext` | 本局'心身炼磨'（tags lianmo）使用计数（记账时机 = 预使用小步骤 `_emit_before_card_play`，全卡盘点(8)，无效化不计；心技一体 card_aura power_ext/shield_ext 数值通道读取） |
 | `draw_cancel_once` | `PlayerState.ext` | 明心一次性终止旗标（全卡盘点(13)：形态能力 on_turn_start 授予；`_draw_terminate` 对回合开始抽牌 pop 消费并终止该次抽牌；己方回合开始清除） |
 | `deck_out_burn` | `PlayerState.ext` | 觉醒·书翁牌手级永久旗标（全卡盘点(16)：值=书翁座次，觉醒落点按觉醒牌 tags 写入；空库抽牌改为对敌方牌手 10 点伤害并终止，书翁不在场则无来源照烧；CLEAR_NEVER 不清除） |
@@ -458,11 +461,11 @@
 | 运势数值扩展 | `amount_ctx` / `amount_ext` / `amount_ext_source` / `amount_sign` | 伤害类（damage/random_damage/distribute_damage）与 buff 类（buff_power/buff_health）数值扩展：amount_ctx 累加效果上下文变量（luck_dice——骰子炸弹）；amount_ext 累加 ext 计数——默认读来源式神所属牌手 ext（谁还不听话 dice_six_count），amount_ext_source="shikigami" 改读来源式神 ext（聚气 yaohu_dmg_bonus）；amount_sign=-1 转 debuff（来打我呀减力量） | ✅ |
 | 逐次随机分配 | `sequential`（random_damage 参数） | sequential=True：每次独立随机（有放回）、插入结算——逐次单独伤害队列（狂风刃卷）；默认保持并行无放回语义 | ✅ |
 | 随机分支 | `random_branch`（动作） | branches=[{condition, steps}]：逐项求值 condition（复用条件迷你语言、事件上下文为触发事件、缺省/null 恒真），从通过者中均等随机一项执行其 steps；无满足分支空操作（惊鸿之舞"每个回合开始时，随机触发一个效果"——on_turn_start 无 condition，双方回合开始均触发） | ✅ |
-| 磨牌 | `remove_deck`（动作） | 指定方牌库顶/底 N 张移入 exiled（移除游戏、不进墓地）：position=bottom（缺省）/top，count 支持 {"memo": key}；side=self/opponent（缺省 opponent），有选择目标时按 targets[0].player（孟婆基础能力/孟婆汤/天降之物/觉醒·孟婆） | ✅ |
+| 磨牌 | `remove_deck`（动作） | 指定方牌库顶/底 N 张移入 exiled（移除游戏、不进墓地）：position=bottom（缺省）/top，count 支持 {"memo": key}；side=self/opponent（缺省 opponent），有选择目标时按 targets[0].player（孟婆基础能力/孟婆汤/天降之物/觉醒·孟婆）；memo="removed_card_type" 时每次调用先覆盖为 None，再写实际牌实例主类型，步级条件 `memo_card_type` 匹配该值 | ✅ |
 | 同名牌移除 | `purge_copies` / `purge_named_card`（动作） | purge_copies：指定数据 id 同名牌在指定方手牌+牌库的全部复制移入 exiled（card_id 缺省读事件 on_card_played 的 card_id——刚使用的那张已离手不在范围，side=event_player/opponent；在场同名实体不受影响——奈何桥头）；purge_named_card：忘忧的旋律两级交互（pending_choice kind="card_name"：先选敌方式神、再选其可构筑牌池中的一张牌名，作答键 choice）后移除 | ✅ |
 | 交互弃牌 | `discard_pick`（动作） | 结算中交互弃牌（pending_choice kind="discard_pick"）：控制者从手牌选 count 张弃置；card_type 可按主类型过滤候选，连续选择沿用同一过滤；无候选不挂起并续跑后续步骤（意外之喜"弃一张牌"、余辉"弃一张幻境牌"） | ✅ |
 | 伤害转移（转移链） | `grant_redirect` / `redirect_damage_to_self`（动作）/ `_DamageEvent.start` / `_DamageEvent.redirect_chain` / `ExecContext.ability_uid` | 2026-08 定案「转移链」统一语义：原伤害值 >0 时原事件立即终止结算，生成等量、同来源、同原因、同属性（**无[贯通]**）的新伤害事件，跳过早期步骤从"护甲计算前0"（on_before_shield 批次）开始（`start="pre_shield_0"`——穿刺/on_damage_start/贯通修正/double_damage 均不判定；免疫判定后移至护甲计算后优先级 3，新事件对最终受伤者照常判定（修正定案"免疫只看最终受伤者"）；事件生成点的伤害转化与气绝/濒死保护仍先行）。**转移链**：`redirect_chain` 记录本链已触发的转移能力实例身份（`ability_uid`：式神基础/觉醒/形态能力="shk:{pi}:{si}:{id(block)}"、TempGrant="grant:{seq}"、幻境能力块="field:{pi}:{下标}:{id(block)}"，其余通道按块对象身份兜底），每个转移能力在同一链上只执行一次、每次只单个触发（op 归零原事件→归零断点跳过后续 priority≥2 块）、新事件继承并延长链、并行伤害各自独立成链；转移新目标已濒死（延时气绝未结算）时原事件仍终止、新事件入口拦截不造成实际伤害。grant_redirect：授予"下一次将受到的伤害改由其牌手承受"，挂账 `ext["damage_redirects"]`（每层独立、多张可叠加，气绝清除），消耗式天然有界、不占链身份（血蝠之盾；式神自身屏障/免疫不随转移消耗，牌手护甲/破甲照常参与）。redirect_damage_to_self：挂 on_after_shield 批次**优先级 2**（「伤害目标转移」类）的式神能力块——"改由本能力持有者承受"（金刚经/无欲则刚已落地；受伤者匹配由能力 condition 负责） | ✅ |
-| 护甲/破甲整值移除与归集 | `strip_shield` / `consolidate_shields`（动作） | strip_shield：目标角色（式神或牌手）护甲/破甲整值清零（按失去流程走 _change_shield 发 on_shield_changed），实际移除量合计写入块内暂存 `stripped_shield`（骚声/妖怪屋的醒转共用）；consolidate_shields：目标以外双方所有角色（在场式神+双方牌手）的护甲/破甲逐一清零、代数和加算到目标式神（正=护甲/负=破甲；目标自身原值不经移除——汇聚，维护者定案） | ✅ |
+| 护甲/破甲整值移除与归集 | `strip_shield` / `consolidate_shields`（动作） | strip_shield：目标角色（式神或牌手）护甲/破甲整值清零（按失去流程走 _change_shield 发 on_shield_changed），only="shield"/"fragile" 可限定方向；实际移除量合计写入块内暂存 `stripped_shield`，每个实际目标另计一次 `on_target_removed`（骚声/妖怪屋的醒转共用）；consolidate_shields：目标以外双方所有角色（在场式神+双方牌手）的护甲/破甲逐一清零、代数和加算到目标式神（正=护甲/负=破甲；目标自身原值不经移除——汇聚，维护者定案） | ✅ |
 | 手牌转化 | `transform_hand_card`（动作） | 控制者手牌中所有 from_id 实例移入 exiled（原牌去向暂定——questions.md (11)），各生成一张 into_id 新实例入手并复制原实例修饰（shield_boost 等实例增强随牌转移；_mat 装配记账键不复制——觉醒·天井下口径） | ✅ |
 | 卡牌触发器扩展 | `card_in_hand`（条件键）/ `shield_boost`（实例修饰键） | card_in_hand=true：CardDef.triggers 游离触发块门控——控制者手牌中须有本卡实例才触发（血怒/灵力[增强]；engine 收集时剥除该键再求值其余条件）；shield_boost：gain_shield 结算读取的卡牌实例增强（灵力/灵力之泉[增强]"此牌效果+1"——on_shield_changed reason="turn_start_clear" + gained=false + kind/target_side 定向双块记账，骚声按 stripped_shield memo 量写入两 id 手牌实例） | ✅ |
 | 召唤身材覆写 | `stats_memo`（summon 参数） | 召唤物基础力量/生命覆写为块内暂存 ctx.memo[key] 的数值（妖怪屋的醒转"使其力量和生命等同于被移除的护甲或破甲"——基础值口径：复活后按该基础值保留、非一次性增益，维护者定案） | ✅ |

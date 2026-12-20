@@ -49,6 +49,8 @@ CORE_EVENTS: frozenset[str] = frozenset({
     "on_summon",            # 召唤物进场 {shikigami: Ref}
     "on_form_attached",     # 形态牌结附 {player, shikigami, uid}
     "on_form_destroyed",    # 形态牌消灭 {player, shikigami, uid, reason}
+    "on_target_removed",    # 显式效果实际移除目标后 {player, source, target_kind, target, amount}
+    #                       （延时时机；普通伤害消灭与空移除不发）
     "on_shield_changed",    # 式神/牌手护甲或破甲数值变化后 {target: Ref, old, new, reason}
     "on_stun",              # 角色被眩晕后 {victim: Ref, source}（雪女"当你眩晕敌方式神时"）
     "on_stun_released",     # 角色的眩晕解除后 {target: Ref}（回合结束批次/持续眩晕

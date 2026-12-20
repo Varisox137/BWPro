@@ -239,7 +239,8 @@ def _spec_filtered(game, refs: list[Ref], extra: dict,
     highest_power（力量最高过滤——读 eff_power，并列全部保留交由后续 random 键均等取，
     惊鸿之舞"力量最高的式神"）；shield_nonzero（持有护甲或破甲的角色——骚声"移除一个
     角色上的护甲或破甲"，shield != 0）；strippable（醒转目标口径，需 controller：
-    己方角色须有护甲 shield > 0、敌方角色须有破甲 shield < 0）；
+    己方角色须有护甲 shield > 0、敌方角色须有破甲 shield < 0）；perm_gain_positive
+    （永久力量/生命修正至少一项严格为正，牌手滤除）；
     exclude_shikigami（排除指定数据 id 的式神——白骨之盾"己方其他式神"排除久次良本人）。
     不匹配 true 语义的目标被滤除。"""
     pw = extra.get("power_le")
@@ -309,6 +310,13 @@ def _spec_filtered(game, refs: list[Ref], extra: dict,
             holder = pl.shikigami[r.shikigami] if r.shikigami is not None else pl
             return holder.shield > 0 if r.player == controller else holder.shield < 0
         refs = [r for r in refs if _strippable(r)]
+    perm_gain = extra.get("perm_gain_positive")
+    if perm_gain is not None:
+        # 至少一项永久修正严格为正；牌手目标不参与该过滤。
+        refs = [r for r in refs if r.shikigami is not None and (
+            (game.state.players[r.player].shikigami[r.shikigami].perm_power > 0
+             or game.state.players[r.player].shikigami[r.shikigami].perm_health > 0)
+            == bool(perm_gain))]
     ex_sid = extra.get("exclude_shikigami")
     if ex_sid is not None:
         # 排除指定数据 id 的式神（白骨之盾"一个己方其他式神"——choose 池排除久次良

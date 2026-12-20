@@ -321,6 +321,12 @@
 
 备注：即使气绝者在执行当前气绝事件前已气绝，当前事件也不会终止，只影响"是否认定是当前事件将其击杀"。
 
+### 实际移除事件与账本
+
+显式移除效果只在实际操作成功后调用 `Game._note_target_removed`，发出延时事件 `on_target_removed`（payload `{player, source, target_kind, target, amount}`），并在控制者 `PlayerState.ext["removal_counts_game"]` 中按来源式神当前数据 id 累计。零护甲、无形态、无合法幻境、两项永久修正均非正数、空库均不触发；普通伤害造成气绝不自动视作移除。
+
+形态移除复用完整 `on_form_destroyed` 离场链；幻境移除复用完整耐久归零与消灭前后链，仅显式 `field_op(action="destroy")` 携带移除标记，伤害降耐久不携带。永久增益转移分别取 `max(0, perm_power)` 与 `max(0, perm_health)`，只清零并转移正值，每个目标计一次。
+
 ## 八、复活事件流程
 
 要素：**来源、被复活者、原因**。
