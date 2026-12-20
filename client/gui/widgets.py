@@ -113,7 +113,9 @@ class CardWidget(QFrame):
         layout.addWidget(self.stats_label)
         suffix = (description_suffix if description_suffix is not None
                   else (art_options or {}).get("description_suffix"))
-        text = (cdef.text or "（无效果文本）") + (suffix or "")
+        override = (art_options or {}).get("description_override")
+        base_text = override if override is not None else (cdef.text or "（无效果文本）")
+        text = base_text + (suffix or "")
         self.text_label = QLabel(text)
         self.text_label.setObjectName("cardText")
         self.text_label.setWordWrap(True)

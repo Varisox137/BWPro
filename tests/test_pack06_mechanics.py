@@ -878,23 +878,41 @@ def test_friendly_other_stat_aura_threshold_count_and_faction(db, make_game):
     assert player.shikigami[0].max_health == 11
 
 
-def test_friendly_faction_stat_aura_tracks_source_id_after_seat_change(db, make_game):
-    """来源换座后仍按数据 id 找到原式神，且光环只作用于其他同派系式神。"""
-    db.cards[10010151] = F.card(
-        10010151, token=True,
-        steps=[Step(op="stat_aura", kind="friendly_faction", scope="game",
-                    faction="红莲", power=1, health=1, once_key="awaken_faction")],
-    )
+def test_friendly_faction_stat_aura_tracks_sources_and_once_key(db, make_game):
+    """同 once_key 按来源独立；来源换座、气绝与复活均正确重算其他同派系式神。"""
+    for card_id in (10010151, 10010251):
+        db.cards[card_id] = F.card(
+            card_id, shikigami=card_id // 100, token=True,
+            steps=[Step(op="stat_aura", kind="friendly_faction", scope="game",
+                        faction="红莲", power=1, health=1, once_key="awaken_faction")],
+        )
     game = make_game()
-    player, _ = F.battle_setup(game, {0: 1, 1: 1})
+    player, _ = F.battle_setup(game, {0: 1, 1: 1, 2: 1})
+    for shiki in player.shikigami[:3]:
+        shiki.faction = "红莲"
     F.play(game, 0, 10010151)
+    F.play(game, 0, 10010251)
     source = player.shikigami[0]
     other = player.shikigami[1]
+    target = player.shikigami[2]
+
+    assert len(player.ext["stat_auras"]) == 2
+    assert (target.ext["dyn_power"], target.ext["dyn_health"]) == (2, 2)
+    assert (source.ext["dyn_power"], source.ext["dyn_health"]) == (1, 1)
+    assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (1, 1)
 
     player.shikigami[0], player.shikigami[1] = other, source
     game._refresh_stat_auras()
+    assert (target.ext["dyn_power"], target.ext["dyn_health"]) == (2, 2)
 
-    assert (source.ext["dyn_power"], source.ext["dyn_health"]) == (0, 0)
+    source.health = 0
+    game.check_defeated(Ref(player=0, shikigami=1))
+    game._drain_queue()
+    assert (target.ext["dyn_power"], target.ext["dyn_health"]) == (1, 1)
+    assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (0, 0)
+
+    game._revive(player, 0, 1)
+    assert (target.ext["dyn_power"], target.ext["dyn_health"]) == (2, 2)
     assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (1, 1)
 
 
@@ -1410,38 +1428,6 @@ def test_actual_removal_deck_type_memo_overwrites_empty_result(db, make_game):
     assert player.ext["removal_counts_game"] == {100101: 1}
     assert player.shikigami[0].temp_power == 2
     assert game.history.count("on_target_removed") == 1
-
-
-def test_random_enhance_current_card_uses_only_own_keyword_history(db, make_game, monkeypatch):
-    """current_card 只强化当前实例；自身历史去重不受外来关键词或当前关键词变化影响。"""
-    db.cards[10010151] = F.card(
-        10010151, card_type="form", form_power=2, form_health=5, token=True,
-        steps=[Step(op="random_enhance", selection="current_card",
-                    dedupe="own_keyword_history", max_count=2,
-                    tiers=[{"key": "haste", "keywords_add": ["haste"]},
-                           {"key": "direct", "keywords_add": ["direct"]}])],
-    )
-    game = make_game()
-    player = game.state.players[0]
-    player.orb = 9
-    monkeypatch.setattr(game.rng, "choice", lambda pool: pool[0])
-    card = F.give(game, 0, 10010151)
-    card.mods["keywords_add"] = ["haste"]  # 外来关键词不占自身强化历史
-
-    game.apply({"op": "play_card", "uid": card.uid})
-    assert card.mods["enhance_got"] == ["haste"]
-    game._destroy_form(player, 0, "测试回手")
-    game.move_card(player, card, "hand")
-    card.mods["keywords_add"] = []
-    game.apply({"op": "play_card", "uid": card.uid})
-    assert card.mods["enhance_got"] == ["haste", "direct"]
-    assert card.mods["keywords_add"] == ["direct"]
-
-    game._destroy_form(player, 0, "测试回手")
-    game.move_card(player, card, "hand")
-    game.apply({"op": "play_card", "uid": card.uid})
-    assert card.mods["enhance_got"] == ["haste", "direct"]
-    assert card.mods["keywords_add"] == ["direct"]
 
 
 def test_form_snapshot_accumulate_preserves_previous_instance_bonus(db, make_game):

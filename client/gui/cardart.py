@@ -46,6 +46,8 @@ _ICON_NAMES = {"力量": "ll", "生命": "sm", "护甲": "hj", "破甲": "pj",
 _KEYWORD_RE = re.compile(r"(?<!\[)\[([^\[\]\n]+)\](?!\])")
 _ICON_RE = re.compile("|".join(_ICON_NAMES))
 _RENDER_LOCK = threading.RLock()  # 仅保护兼容包装的一次性安装
+_FONT_LOAD_LOCK = threading.Lock()
+_THREAD_FONTS = threading.local()
 _RENDER_LIBRARY = ContextVar("bwpro_render_library", default=None)
 _RENDER_COMPAT_READY = False
 _TRANSPARENT_ART = "__BWPRO_TRANSPARENT__"
@@ -145,7 +147,8 @@ def _placeholder_artwork(card: dict, *, entity: bool) -> Image.Image:
     font_size = max(12, round(height / 5))
     name = card["name"]
     while True:
-        font = ImageFont.truetype(str(font_path), font_size)
+        with _FONT_LOAD_LOCK:
+            font = ImageFont.truetype(str(font_path), font_size)
         bounds = draw.textbbox((0, 0), name, font=font)
         text_width = bounds[2] - bounds[0]
         if text_width <= width or font_size <= 8:
@@ -506,7 +509,7 @@ def _install_render_compat() -> None:
     with _RENDER_LOCK:
         if _RENDER_COMPAT_READY:
             return
-        from bwpdiy.render import entity, pipeline
+        from bwpdiy.render import assets, entity, pipeline
 
         original_pipeline_get_library = pipeline.get_library
         original_entity_get_library = entity.get_library
@@ -515,6 +518,17 @@ def _install_render_compat() -> None:
         original_scale_layout = pipeline.scale_layout
         original_render_element = pipeline.render_element
 
+        def load_font_locked(path, size):
+            cache = getattr(_THREAD_FONTS, "cache", None)
+            if cache is None:
+                cache = _THREAD_FONTS.cache = {}
+            key = (path, size)
+            if key not in cache:
+                with _FONT_LOAD_LOCK:
+                    cache[key] = assets.ImageFont.truetype(path, size)
+            return cache[key]
+
+        assets._load_font = load_font_locked
         pipeline.get_library = lambda assets_dir: _context_library(
             original_pipeline_get_library, assets_dir)
         entity.get_library = lambda assets_dir: _context_library(
@@ -952,12 +966,15 @@ def card_pixmap(cdef, db, *, library_dir: Path | None = None,
                 status: str | None = None, cache_context: dict | None = None,
                 height: int | None = None, frame_variant: str | None = None,
                 description_suffix: str | None = None,
+                description_override: str | None = None,
                 image_only: bool = False,
                 appearance_source: int | None = None) -> QPixmap | QImage | None:
     """按无状态标框高合成；静态卡面使用磁盘缓存，后台任务可取 QImage。"""
     # BWPDIY 的原生卡图高度即 512，显式请求该尺寸时复用同一份缓存。
     target_height = None if height == 512 else height
     overrides = {"level_color": level_color} if level_color is not None else {}
+    if description_override is not None:
+        overrides["description"] = _description(description_override, db)
     if burst is not None:
         overrides["burst"] = burst
     if status is not None:

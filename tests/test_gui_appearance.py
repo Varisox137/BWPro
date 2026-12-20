@@ -118,6 +118,9 @@ def test_cardart_uses_current_appearance_for_payload_and_layout(
     cardart.card_pixmap(cdef, database, library_dir=library_dir,
                         cache_dir=tmp_path / "cache", appearance_source=100101)
     assert seen["payload"]["frame_variant"] == "blue"
+    cardart.card_pixmap(cdef, database, library_dir=library_dir,
+                        cache_dir=tmp_path / "cache", description_override="变为#hl派系")
+    assert seen["payload"]["description"] == "变为#hl派系"
 
 
 def test_prewarm_tracks_only_selected_appearance(tmp_path, monkeypatch):

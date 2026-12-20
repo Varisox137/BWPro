@@ -2,9 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 实装四相琉璃其余五式神及衍生牌，录入 20210422/20210520 平衡性，修正指定旧卡面与四领主觉醒光环。
+**Goal:** 实装四相琉璃其余五式神及衍生牌，录入 20210422/20210520/20210605 平衡性，修正指定旧卡面与四领主觉醒光环。
 
 **Architecture:** 继续使用 CardInstance、事件总线和原子 op 注册表。伤害时点、派系变更、实际移除账本集中在引擎与通用动作中实现，正式卡牌只组合 YAML；测试分为合成机制测试与真实 YAML 接线测试。
+
+追加范围：20210605 共三项完整快照——御先狐 3/6、自欺改为派系种数 +2、黑暗之子 2/6且每回合一次；御先狐首发同步修正为 4/7。前两项随 Task 7 验证，黑暗之子随 Task 9 验证。
 
 **Tech Stack:** Python 3.14、Pydantic、PyYAML、pytest、PySide6（仅状态刷新回归）、Windows Git Bash、项目 `.venv`。
 
@@ -349,6 +351,7 @@ Commit: `feat(四相琉璃): 实装阿修罗己方伤害体系`，随后 `git pu
 
 **Interfaces:**
 - Consumes: 前九任务全部事件、条件、op 与正式数据。
+- Produces: `repeat(count=..., mode="atomic"|"interleaved")`；atomic 默认保持整体重复，interleaved 每轮后排水。盛开与狂风刃卷使用参数化 interleaved，不为不同 X 新增 op。
 
 - [ ] **Step 1: 检查界面与文档完整性**
 

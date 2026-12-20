@@ -569,6 +569,24 @@ def test_unyielding_entity_overlay_changes_art_and_cache_identity(qapp, tmp_path
         assert changed.toImage() != base.toImage()
 
 
+def test_shikigami_pixmap_runtime_faction_changes_rendered_badge(qapp, tmp_path):
+    """大卡派系标实际消费 card.faction；运行时改派系必须改变最终图像。"""
+    from client.gui import cardart
+
+    definition = factories.shiki(100101, power=3, health=4, faction="红莲")
+    database = factories.db_of([definition], [])
+    values = dict(id=100101, awakened=None, level=1, eff_power=3,
+                  perm_power=0, perm_health=0, health=4)
+    red = cardart.shikigami_pixmap(
+        SimpleNamespace(**values, faction="红莲"), database,
+        library_dir=tmp_path / "empty")
+    blue = cardart.shikigami_pixmap(
+        SimpleNamespace(**values, faction="青岚"), database,
+        library_dir=tmp_path / "empty")
+    assert red is not None and blue is not None
+    assert red.toImage() != blue.toImage()
+
+
 def test_shikigami_card_art_uses_shikigami_config(qapp, tmp_path):
     from client.gui import cardart
 

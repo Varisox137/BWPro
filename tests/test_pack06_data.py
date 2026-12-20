@@ -1410,6 +1410,7 @@ def test_form_entry_removal_accumulation_and_keyword_cap(pack06_db, monkeypatch)
     monkeypatch.setattr(game.rng, "choice", lambda pool: pool[0])
     pa.ext["removal_counts_game"] = {EGUI: 2}
     card = F.give(game, 0, 10060808)
+    card.mods["keywords_add"] = [HAND_KEYWORDS[0]]  # 外来关键词不占吞天自身强化历史
     game.apply({"op": "play_card", "uid": card.uid})
     egui = pa.shikigami[0]
 
@@ -1433,6 +1434,7 @@ def test_form_entry_removal_accumulation_and_keyword_cap(pack06_db, monkeypatch)
     assert (egui.base_power, egui.base_health) == (32, 32)
     assert card.mods["enhance_got"] == HAND_KEYWORDS
     assert set(card.mods["keywords_add"]) == set(HAND_KEYWORDS)
+    assert len(card.mods["enhance_got"]) == len(set(card.mods["enhance_got"]))
     assert all(game._has_keyword(egui, kw) for kw in HAND_KEYWORDS)
 
 

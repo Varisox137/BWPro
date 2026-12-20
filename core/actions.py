@@ -3784,7 +3784,7 @@ def _orb_count(value: int | dict, p: PlayerState, base_default: int) -> int:
 
 @action("repeat")
 def repeat(game, ctx, *, targets: list[Ref], count: int | dict,
-           steps: list, clear_orb: bool = False) -> None:
+           steps: list, clear_orb: bool = False, mode: str = "atomic") -> None:
     """重复执行一组子步骤（吸魂灯"你每有 1 点鬼火便重复一次"；targets 忽略）。
 
     count 为整数或 {"orb": true}（解析见 _orb_count）；{"memo": key} = 当前块
@@ -3794,11 +3794,15 @@ def repeat(game, ctx, *, targets: list[Ref], count: int | dict,
     {"event_base_power": key} = 触发事件 key 所指式神的当前基础力量（落英缤纷类，
     开始时一次性取值）；{"faction_count": {"scope": "any"|"friendly"}} =
     双方/己方未气绝式神的当前派系种数。
-    子步骤在同一块上下文（共享 ctx.memo）中逐轮顺序执行。clear_orb=True 时先一次性
-    清空控制者鬼火（2→0 不经过 1）、再执行 X+1 次子步骤（全卡盘点(1) 裁决：
-    "失去所有剩余 X 点鬼火，执行 X+1 次"——次数按清空前剩余鬼火取值）。
+    子步骤在同一块上下文（共享 ctx.memo）中逐轮顺序执行。mode="atomic"（默认）表示
+    整体重复，整组期间不排水；mode="interleaved" 表示多个独立效果，每轮子步骤组完成后
+    排水再进入下一轮。clear_orb=True 时先一次性清空控制者鬼火（2→0 不经过 1）、再执行
+    X+1 次子步骤（全卡盘点(1) 裁决："失去所有剩余 X 点鬼火，执行 X+1 次"——次数按
+    清空前剩余鬼火取值）。
     """
     from db.schema import Step
+    if mode not in ("atomic", "interleaved"):
+        raise ValueError(f"未知 repeat 结算模式: {mode}")
     p = game.state.players[ctx.controller]
     if isinstance(count, dict) and count.get("memo") is not None:
         n = int(count.get("base", 0)) + int((ctx.memo or {}).get(count["memo"], 0))
@@ -3830,6 +3834,8 @@ def repeat(game, ctx, *, targets: list[Ref], count: int | dict,
     for _ in range(max(0, n)):
         for st in sub:
             game._run_step(st, ctx)
+        if mode == "interleaved":
+            game._drain_queue()
 
 
 @action("deck_top_pick")

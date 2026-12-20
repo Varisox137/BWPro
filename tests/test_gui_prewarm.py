@@ -815,3 +815,80 @@ def test_prewarm_uses_bounded_parallel_workers(qapp, tmp_path, monkeypatch):
     assert all(daemon_states)  # 关闭主窗口后不得由预热工作线程阻止进程退出
     assert [entry["id"] for entry in entries] == [10010101, 10010102]
     assert progress == [(1, 2), (2, 2)]
+
+
+def test_placeholder_artwork_serializes_native_font_loading(monkeypatch):
+    """占位合成可并行排队，但原生字体加载必须串行；探针替代 FreeType 防止测试崩解释器。"""
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+    from PIL import Image, ImageFont
+    from client.gui import cardart
+
+    rendezvous = threading.Barrier(2)
+    state_lock = threading.Lock()
+    default_font = ImageFont.load_default()
+    active = 0
+    max_active = 0
+
+    def font_load_probe(*_args, **_kwargs):
+        nonlocal active, max_active
+        with state_lock:
+            active += 1
+            max_active = max(max_active, active)
+        try:
+            try:
+                rendezvous.wait(timeout=0.2)
+            except threading.BrokenBarrierError:
+                pass
+            return default_font
+        finally:
+            with state_lock:
+                active -= 1
+
+    monkeypatch.setattr(cardart.ImageFont, "truetype", font_load_probe)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        images = list(pool.map(
+            lambda entity: cardart._placeholder_artwork({"name": "测试"}, entity=entity),
+            [False, True],
+        ))
+
+    assert max_active == 1
+    assert all(isinstance(image, Image.Image) and image.getbbox() is not None
+               for image in images)
+
+
+def test_font_cache_does_not_share_freetype_objects_across_threads(monkeypatch):
+    """共享缓存不得让两个线程拿到同一原生字体对象；原生创建仍由专用锁串行化。"""
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+    from client.gui import cardart
+
+    cardart._install_render_compat()
+    from bwpdiy.render import assets
+    state_lock = threading.Lock()
+    active = 0
+    max_active = 0
+
+    def font_probe(*_args, **_kwargs):
+        nonlocal active, max_active
+        with state_lock:
+            active += 1
+            max_active = max(max_active, active)
+        try:
+            return object()
+        finally:
+            with state_lock:
+                active -= 1
+
+    monkeypatch.setattr(assets.ImageFont, "truetype", font_probe)
+    rendezvous = threading.Barrier(2)
+
+    def load_on_worker(_):
+        rendezvous.wait(timeout=2)
+        return assets._load_font("thread-probe.ttf", 987)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        fonts = list(pool.map(load_on_worker, range(2)))
+
+    assert len({id(font) for font in fonts}) == 2
+    assert max_active == 1

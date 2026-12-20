@@ -1965,8 +1965,18 @@ def test_scene_unchanged_render_signature_reuses_only_stable_art(
     shiki = view.game.current.shikigami[0]
     for attribute, value in (("health", shiki.health - 1),
                              ("form", CardInstance(uid=10000, id=form.id)),
-                             ("level", shiki.level + 1)):
+                             ("level", shiki.level + 1),
+                             ("faction", "青岚")):
         setattr(shiki, attribute, value)
+        clear_render_calls(render_calls)
+        view.refresh()
+        settle(view)
+        assert [call[0][0] for call in render_calls["entity"]] == [shiki]
+        assert not render_calls["card"] and not render_calls["cardback"]
+
+    for mutate in (lambda: shiki.keywords.append("piercing"),
+                   lambda: shiki.ext.update(dyn_power=2)):
+        mutate()
         clear_render_calls(render_calls)
         view.refresh()
         settle(view)
@@ -1985,6 +1995,11 @@ def test_scene_unchanged_render_signature_reuses_only_stable_art(
     settle(view)
     assert [call[0][0].id for call in render_calls["card"]] == [card.id]
     assert not render_calls["entity"] and not render_calls["cardback"]
+
+    runtime[card.uid]["usage"] = [dict(option, ok=False) for option in usage]
+    view.refresh()
+    settle(view)
+    assert not view.battle_scene.cards[("hand", card.uid)].playable
 
 
 def test_scene_unchanged_render_signature_invalidates_snapshot_view_and_reset(
@@ -4053,6 +4068,29 @@ def test_burst_choice_aligns_card_axes_and_cancel_has_no_animation(qapp, db, vie
     assert view.usage_dialog is None
     assert instance in view.game.current.hand
     assert not any(entry.get("k") == "a" for entry in view.game.state.timeline[before:])
+
+
+def test_faction_usage_options_render_inline_icons(qapp, db, view, monkeypatch):
+    methods = [F.method(code, text=f"变为#{code}派系", required=True)
+               for code in ("hl", "zy", "ql", "cy")]
+    db.cards[10010151] = F.card(10010151, token=True, methods=methods)
+    start(view, mulligan=False)
+    card = F.give(view.game, 0, 10010151)
+    seen = []
+
+    def capture(_cdef, _db, **kwargs):
+        seen.append(kwargs.get("description_override"))
+        return None
+
+    monkeypatch.setattr("client.gui.widgets.card_pixmap", capture)
+    assert view.play_card(card.uid)
+    options = view.usage_dialog.option_view.options
+    labels = [f"变为#{code}派系" for code in ("hl", "zy", "ql", "cy")]
+    assert [option.answer for option in options] == ["hl", "zy", "ql", "cy"]
+    assert seen == labels
+    assert [widget.text_label.text()
+            for widget in view.usage_dialog.option_view.option_widgets] == labels
+    view.cancel_targeting()
 
 
 def test_usage_option_keeps_main_instance_and_live_burst(qapp, view):

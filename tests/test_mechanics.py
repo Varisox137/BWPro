@@ -254,6 +254,32 @@ def test_interleaved_vs_atomic(db, make_game):
     assert i_dmg2 < i_draw2 < i_resp2                       # 响应推迟到整卡结算完
 
 
+@pytest.mark.parametrize("mode,expected", [
+    ("atomic", ["on_damage", "on_damage", "on_draw", "on_draw"]),
+    ("interleaved", ["on_damage", "on_draw", "on_damage", "on_draw"]),
+])
+def test_repeat_mode_controls_inter_round_queue_drain(db, make_game, mode, expected):
+    """repeat 默认整体重复；interleaved 则每轮子步骤组后排水，再进入下一轮。"""
+    db.cards[10010151] = F.card(
+        10010151, cost=0, target=CHOOSE_ENEMY, token=True, block_kw={"mode": "atomic"},
+        steps=[F.Step(op="repeat", count=2, mode=mode, steps=[
+            F.Step(op="damage", amount=1),
+        ])])
+    db.shikigami[100102].ability = F.block(
+        F.Step(op="draw", count=1), when="on_damage", timing="queue")
+    game = make_game()
+    game.state.players[1].shikigami[1].level = 1
+    card = give(game, 0, 10010151)
+    start = len(game.history)
+
+    game.apply({"op": "play_card", "uid": card.uid,
+                "target": Ref(player=1, shikigami=1)})
+
+    observed = [name for name in game.history[start:]
+                if name in {"on_damage", "on_draw"}]
+    assert observed == expected
+
+
 def _add_wall(db):
     """召唤物墙：0/3。"""
     db.shikigami[10010199] = F.shiki(10010199, kind="summon", power=0, health=3)

@@ -770,6 +770,28 @@ def test_reuse_card_counts_as_second_play(gdb, monkeypatch):
     assert pa.ext["yaohu_damage_count"] == 4   # 两段 + 能力两次伤害事件
 
 
+@pytest.mark.parametrize("enhanced,hits", [(False, 5), (True, 10)])
+def test_random_damage_repeat_base_and_enhanced_groups(gdb, monkeypatch, enhanced, hits):
+    """狂风刃卷基础段 5 次；增强在整卡结算前满足条件时追加独立 5 次。"""
+    g, pa, pb = _game(gdb, YH_TEAM, levels={IDX: 3})
+    for shiki in pb.shikigami:
+        shiki.level = 1
+        shiki.base_health = shiki.health = 50
+    if enhanced:
+        pa.ext["yaohu_damage_count"] = 25
+    _force_dice(monkeypatch, g, [1])
+    before = _enemy_total(pb)
+    start = len(g.history)
+
+    play(g, 0, KUANGFENG)
+
+    assert before - _enemy_total(pb) == hits * 2
+    damage_events = sum(g.history[start:].count(name)
+                        for name in ("on_damage", "on_player_damaged"))
+    assert damage_events == hits
+    assert pa.ext["yaohu_damage_count"] == (25 if enhanced else 0) + hits
+
+
 def test_awaken_triggers_on_spell_and_luck_success(gdb, monkeypatch):
     """觉醒·妖狐：你使用法术牌或运势判定成功时随机打一敌方角色 2
     （使用法术牌分支不依赖判定结果）。"""

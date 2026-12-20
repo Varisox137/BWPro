@@ -9,10 +9,17 @@ versions:
       level: 3
       effects:
         steps:
-          # sequential：每次独立随机、插入结算、有放回（契约 §3.4）
-          - {op: random_damage, amount: 2, pool: enemy_character, sequential: true, count: 5}
-          # 增强（妖狐造成过25次伤害，牌手 ext yaohu_damage_count）：额外重复5次；
-          # yaohu_damage_count_ge 为契约外牌手 ext 条件算子，需引擎侧支持（同 §3.7 通道）
-          - {op: random_damage, amount: 2, pool: enemy_character, sequential: true, count: 5,
-             condition: {yaohu_damage_count_ge: 25}}
+          # 每轮独立随机并插入结算，触发结算后再进入下一轮。
+          - op: repeat
+            count: 5
+            mode: interleaved
+            steps:
+              - {op: random_damage, amount: 2, pool: enemy_character, sequential: true}
+          # 增强（妖狐造成过25次伤害，牌手 ext yaohu_damage_count）：额外重复5次。
+          - op: repeat
+            count: 5
+            mode: interleaved
+            condition: {yaohu_damage_count_ge: 25}
+            steps:
+              - {op: random_damage, amount: 2, pool: enemy_character, sequential: true}
       text: "随机对一个敌方角色造成2点伤害，重复5次。[增强]：{若本局游戏妖狐造成过25次伤害，额外重复5次。}"
