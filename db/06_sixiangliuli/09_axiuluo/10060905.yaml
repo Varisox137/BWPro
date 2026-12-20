@@ -1,0 +1,15 @@
+id: 10060905
+name: 狱渊魔神
+versions:
+  best: 20210526
+  history:
+    - date: 20210526  # 发布日期
+      card_type: form
+      rarity: R
+      level: 2
+      form_power: 6
+      form_health: 7
+      effects:
+        steps:
+          - {op: damage, amount: 5, target: {kind: all, pool: self_player}}
+      text: "进场时，对你造成5点伤害。"

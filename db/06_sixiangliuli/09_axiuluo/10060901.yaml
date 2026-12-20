@@ -1,0 +1,34 @@
+id: 10060901
+name: 黑暗之子
+versions:
+  best: 20210526
+  history:
+    - date: 20210526  # 发布日期
+      card_type: form
+      rarity: SR
+      level: 1
+      form_power: 2
+      form_health: 7
+      effects:
+        steps: []
+      abilities:
+        - when: on_before_assault
+          condition: {attacker_shikigami: self}
+          steps:
+            - {op: damage, amount: 1, target: {kind: all, pool: self_player}}
+      text: "当阿修罗攻击时，对你造成1点伤害。"
+    - date: 20210605
+      card_type: form
+      rarity: SR
+      level: 1
+      form_power: 2
+      form_health: 6
+      effects:
+        steps: []
+      abilities:
+        - when: on_before_assault
+          condition: {attacker_shikigami: self, turn_mark_not: dark_child}
+          steps:
+            - {op: turn_mark, key: dark_child}
+            - {op: damage, amount: 1, target: {kind: all, pool: self_player}}
+      text: "每回合一次，当阿修罗攻击时，对你造成1点伤害。"

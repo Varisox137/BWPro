@@ -110,6 +110,7 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     "lianmo_used_game": ("player", CLEAR_NEVER),
     "snowball_used_game": ("player", CLEAR_NEVER),
     "self_damage_taken": ("player", CLEAR_NEVER),
+    "self_damage_taken_turn": ("player", CLEAR_ANY_TURN_START),  # 本回合受到过己方伤害
     "yaohu_damage_count": ("player", CLEAR_NEVER),
     "field_summon_ids": ("player", CLEAR_NEVER),
     "countdown_history": ("player", CLEAR_NEVER),

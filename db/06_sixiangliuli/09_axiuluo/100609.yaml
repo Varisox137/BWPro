@@ -1,0 +1,15 @@
+id: 100609
+name: 阿修罗
+versions:
+  best: 20210526
+  history:
+    - date: 20210526  # 发布日期
+      faction: 红莲
+      power: 2
+      health: 5
+      abilities:
+        - when: on_player_damaged
+          condition: {player: self, source_side: friendly}
+          steps:
+            - {op: buff_power, amount: 1, target: {kind: self}}
+      text: "当你受到己方伤害时，阿修罗获得1力量。"

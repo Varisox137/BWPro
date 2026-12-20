@@ -3801,7 +3801,7 @@ def repeat(game, ctx, *, targets: list[Ref], count: int | dict,
     from db.schema import Step
     p = game.state.players[ctx.controller]
     if isinstance(count, dict) and count.get("memo") is not None:
-        n = int((ctx.memo or {}).get(count["memo"], 0))
+        n = int(count.get("base", 0)) + int((ctx.memo or {}).get(count["memo"], 0))
     elif isinstance(count, dict) and count.get("removal_count") == "self":
         if ctx.source is None or ctx.source.shikigami is None:
             raise ValueError("repeat(count={removal_count:self}) 需要来源式神")
@@ -3975,16 +3975,19 @@ def level_up(game, ctx, *, targets: list[Ref], amount: int = 1,
 
 
 @action("revive")
-def revive(game, ctx, *, targets: list[Ref]) -> None:
+def revive(game, ctx, *, targets: list[Ref], memo: str | None = None) -> None:
     """复活目标式神（不灭之火"返回场上"前若气绝先复活；走 Game._revive 复活流程：
     生命回满、重注册倒计时能力、emit on_shikigami_revived，source=效果来源、
     reason="effect"——桃花妖"由桃花妖复活时"类触发以 source_shikigami 匹配）。
+    memo 给出时，在复活前把气绝倒计时写入 ctx.memo（未气绝为 0）。
     未气绝/已离场为空操作。"""
     for ref in targets:
         if ref.shikigami is None:
             continue
         p = game.state.players[ref.player]
         s = p.shikigami[ref.shikigami]
+        if memo is not None and ctx.memo is not None:
+            ctx.memo[memo] = s.revive_countdown if s.defeated and not s.despawned else 0
         if not s.defeated or s.despawned:
             continue
         game._revive(p, ref.player, ref.shikigami, source=ctx.source, reason="effect")

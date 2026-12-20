@@ -1,0 +1,18 @@
+id: 10060906
+name: 破渊
+versions:
+  best: 20210526
+  history:
+    - date: 20210526  # 发布日期
+      card_type: combat
+      rarity: SSR
+      level: 2
+      playable_when_defeated: true
+      effects:
+        steps:
+          - {op: revive, memo: revive_before, target: {kind: self}}
+          - op: repeat
+            count: {base: 1, memo: revive_before}
+            steps:
+              - {op: damage, amount: 2, target: {kind: all, pool: self_player}}
+      text: "气绝时可用。复活阿修罗；对你造成2点伤害，每有1点气绝[倒计时]额外重复一次。"

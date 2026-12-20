@@ -1,0 +1,27 @@
+id: 10060907
+name: 觉醒·阿修罗
+versions:
+  best: 20210526
+  history:
+    - date: 20210526  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 2
+      effects:
+        steps: []
+      abilities:
+        - when: on_player_damaged
+          condition: {player: self, source_side: friendly}
+          steps:
+            - {op: buff_power, amount: {event: amount}, target: {kind: self}}
+        - when: on_after_shield
+          priority: 1
+          condition: {victim_shikigami: self, kind: combat, turn_mark_not: asura_awaken}
+          steps:
+            - {op: turn_mark, key: asura_awaken}
+            - {op: cancel_damage}
+            - {op: damage, amount: {event: amount}, target: {kind: all, pool: self_player}}
+      text: "[觉醒]：{当你受到己方伤害时，阿修罗获得等量力量。每回合一次，阿修罗受到战斗伤害时改为对你造成等量伤害。}"

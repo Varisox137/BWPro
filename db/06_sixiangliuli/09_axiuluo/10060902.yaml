@@ -1,0 +1,15 @@
+id: 10060902
+name: 浴血
+versions:
+  best: 20210526
+  history:
+    - date: 20210526  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 1
+      conditional_keywords:
+        - {keyword: fast, player_ext: self_damage_taken_turn}
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+      text: "[增强]：{本回合若你受到过己方伤害，获得[瞬发]。}"

@@ -15,6 +15,7 @@ GLASS = 100605
 SNOW = 100606
 MASK = 100607
 EGUI = 100608
+ASURA = 100609
 MONK_TEAM = [MONK, 100102, 100103, 100104]
 CAT_TEAM = [CAT, 100102, 100103, 100104]
 FIRE_TEAM = [FIRE, 100102, 100101, 100103]
@@ -25,6 +26,7 @@ MASK_TEAM = [MASK, 100101, 100103, 100115]
 MASK_RESPONSE_TEAM = [MASK, 100120, 100103, 100115]
 MASK_HIGEKIRI_TEAM = [MASK, 100409, 100101, 100103]
 EGUI_TEAM = [EGUI, 100102, 100103, 100104]
+ASURA_TEAM = [ASURA, 100102, 100103, 100104]
 FACTION_METHODS = [("hl", "红莲", "#hl"), ("zy", "紫岩", "#zy"),
                    ("ql", "青岚", "#ql"), ("cy", "苍叶", "#cy")]
 HAND_KEYWORDS = [
@@ -40,6 +42,10 @@ def pack06_db():
 
 def _game(db, team):
     return F.mk_game(db, team=team, check_deck=False)
+
+
+def _asura_game(date=20210526):
+    return _game(CardDatabase.load("db").at_date(date), ASURA_TEAM)
 
 
 def _play(game, cid, target=None, method=None, player=0, card=None):
@@ -1428,3 +1434,204 @@ def test_form_entry_removal_accumulation_and_keyword_cap(pack06_db, monkeypatch)
     assert card.mods["enhance_got"] == HAND_KEYWORDS
     assert set(card.mods["keywords_add"]) == set(HAND_KEYWORDS)
     assert all(game._has_keyword(egui, kw) for kw in HAND_KEYWORDS)
+
+
+def test_friendly_player_damage_ledger_and_turn_conditional_fast():
+    """浴血只读本半回合的己方伤害；基础能力按受伤事件获得 1 力量。"""
+    game = _asura_game()
+    pa, _pb = F.battle_setup(game)
+    asura_ref = Ref(player=0, shikigami=0)
+    card = F.give(game, 0, 10060902)
+    cdef = game.db.cards[card.id]
+    assert "fast" not in game._card_keywords(pa, cdef, card)
+
+    game.deal_to_player(0, 2, Ref(player=1, shikigami=0))
+    game._drain_queue()
+    assert pa.shikigami[0].temp_power == 0
+    assert "fast" not in game._card_keywords(pa, cdef, card)
+
+    game.deal_to_player(0, 2, asura_ref)
+    game._drain_queue()
+    assert pa.shikigami[0].temp_power == 1
+    assert pa.ext["self_damage_taken_turn"] is True
+    assert "fast" in game._card_keywords(pa, cdef, card)
+
+    F.pass_turns(game, 1)
+    assert "self_damage_taken_turn" not in pa.ext
+    assert "fast" not in game._card_keywords(pa, cdef, card)
+
+
+@pytest.mark.parametrize("date,form_health,expected_triggers", [
+    (20210526, 7, 2),
+    (20210605, 6, 1),
+])
+def test_attack_self_damage_form_versions(date, form_health, expected_triggers):
+    """黑暗之子旧版每次攻击自伤；20210605 改为 2/6 且每回合一次。"""
+    game = _asura_game(date)
+    pa, pb = F.battle_setup(game)
+    pb.combat_index = None
+    F.play(game, 0, 10060901)
+    asura = pa.shikigami[0]
+    assert (asura.base_power, asura.base_health) == (2, form_health)
+
+    for _ in range(2):
+        pa.assaults_left = 1
+        game.apply({"op": "assault", "index": 0})
+
+    assert pa.health == 30 - expected_triggers
+    assert asura.temp_power == expected_triggers
+
+
+def test_friendly_character_damage_heals_shikigami_and_player():
+    """无生炼狱分别处理式神与牌手受伤，只恢复己方来源造成的实际伤害。"""
+    game = _asura_game()
+    pa, _pb = F.battle_setup(game, levels={0: 1, 1: 1})
+    F.play(game, 0, 10060903)
+    ally_ref = Ref(player=0, shikigami=1)
+    friendly_source = Ref(player=0, shikigami=0)
+    enemy_source = Ref(player=1, shikigami=0)
+
+    game.deal_to_shikigami(ally_ref, 3, friendly_source)
+    game.deal_to_player(0, 4, friendly_source)
+    game._drain_queue()
+    assert pa.shikigami[1].health == pa.shikigami[1].max_health
+    assert pa.health == 30
+
+    game.deal_to_shikigami(ally_ref, 2, enemy_source)
+    game.deal_to_player(0, 2, enemy_source)
+    game._drain_queue()
+    assert pa.shikigami[1].health == pa.shikigami[1].max_health - 2
+    assert pa.health == 28
+
+
+def test_combat_redirect_preserves_source_kind_and_expires():
+    """征伐先消耗阿修罗护甲，再把保留来源与战斗类型的余量转移给牌手。"""
+    game = _asura_game()
+    pa, pb = F.battle_setup(game, levels={0: 2})
+    asura = pa.shikigami[0]
+    asura.base_health = asura.health = 20
+    asura.shield = 3
+    defender = pb.shikigami[0]
+    defender.base_power = 5
+    defender.base_health = defender.health = 20
+    F.move(game, 1, 0)
+    damaged = []
+    original_emit = game.emit
+
+    def observe(name, **payload):
+        if name == "on_player_damaged" and payload["player"] == 0:
+            damaged.append(payload)
+        return original_emit(name, **payload)
+
+    game.emit = observe
+    F.play(game, 0, 10060904)
+
+    assert asura.health == 20 and asura.shield == 0
+    assert pa.health == 28
+    assert len(damaged) == 1
+    assert damaged[0]["source"] == Ref(player=1, shikigami=0)
+    assert damaged[0]["kind"] == "combat" and damaged[0]["amount"] == 2
+
+    game.deal_to_shikigami(Ref(player=0, shikigami=0), 2,
+                           Ref(player=1, shikigami=0), kind="combat")
+    game._drain_queue()
+    assert asura.health == 18 and pa.health == 28
+
+
+def test_form_entry_friendly_damage_and_stats():
+    """狱渊魔神以 6/7 进场并对己方牌手造成 5 点己方伤害。"""
+    game = _asura_game()
+    pa, _pb = F.battle_setup(game, levels={0: 2})
+    F.play(game, 0, 10060905)
+    asura = pa.shikigami[0]
+    assert (asura.base_power, asura.base_health) == (6, 7)
+    assert pa.health == 25
+    assert asura.temp_power == 1
+
+
+@pytest.mark.parametrize("defeated,countdown,expected_hits", [
+    (False, 0, 1),
+    (True, 2, 3),
+])
+def test_revive_countdown_snapshot_adds_damage_repeats(defeated, countdown, expected_hits):
+    """破渊未气绝仍伤害一次；气绝时先快照倒计时，再复活并追加等量次数。"""
+    game = _asura_game()
+    pa, _pb = F.battle_setup(game, levels={0: 2})
+    asura = pa.shikigami[0]
+    if defeated:
+        asura.health = 0
+        game.check_defeated(Ref(player=0, shikigami=0))
+        game._drain_queue()
+        asura.revive_countdown = countdown
+
+    F.play(game, 0, 10060906)
+
+    assert asura.in_play
+    assert pa.health == 30 - 2 * expected_hits
+    assert asura.temp_power == expected_hits
+
+
+def test_awaken_cancel_replaces_combat_damage_before_redirect():
+    """觉醒取消原战斗伤害并另造非战斗己方伤害；同场征伐不再转移，且每回合一次。"""
+    game = _asura_game()
+    pa, pb = F.battle_setup(game, levels={0: 2})
+    asura = pa.shikigami[0]
+    defender = pb.shikigami[0]
+    defender.base_power = 5
+    defender.base_health = defender.health = 20
+    F.move(game, 1, 0)
+    F.play(game, 0, 10060907)
+    asura.base_health = asura.health = 20
+    asura.shield = 2
+    damaged = []
+    original_emit = game.emit
+
+    def observe(name, **payload):
+        if name == "on_player_damaged" and payload["player"] == 0:
+            damaged.append(payload)
+        return original_emit(name, **payload)
+
+    game.emit = observe
+    F.play(game, 0, 10060904)
+
+    assert asura.health == 20 and asura.shield == 0
+    assert pa.health == 27
+    assert asura.temp_power == 3  # 新伤害触发觉醒第一段，获得等量力量
+    assert len(damaged) == 1
+    assert damaged[0]["source"] == Ref(player=0, shikigami=0)
+    assert damaged[0]["kind"] == "effect" and damaged[0]["amount"] == 3
+
+    game.deal_to_shikigami(Ref(player=0, shikigami=0), 2,
+                           Ref(player=1, shikigami=0), kind="combat")
+    game._drain_queue()
+    assert asura.health == 18 and pa.health == 27
+    assert len(damaged) == 1
+
+
+def test_all_character_parallel_damage_before_combat(monkeypatch):
+    """无尽业火把双方八个未气绝式神与双方牌手放进同一并行伤害队列。"""
+    game = _asura_game()
+    pa, pb = F.battle_setup(game, levels={0: 3, 1: 1, 2: 1, 3: 1})
+    pb.combat_index = None
+    for player in (pa, pb):
+        for shiki in player.shikigami:
+            shiki.base_health = shiki.health = 20
+    expected = {(pi, si) for pi in (0, 1) for si in range(4)} | {(0, None), (1, None)}
+    groups = []
+    original = game._run_damage_queue
+
+    def observe(events, *args, **kwargs):
+        groups.append([(event.victim, event.kind, event.amount) for event in events])
+        return original(events, *args, **kwargs)
+
+    monkeypatch.setattr(game, "_run_damage_queue", observe)
+    F.play(game, 0, 10060908)
+
+    wave = next(events for events in groups if len(events) == 10)
+    assert {(victim.player, victim.shikigami) for victim, _kind, _amount in wave} == expected
+    assert all(kind == "effect" and amount == 2 for _victim, kind, amount in wave)
+    assert pa.health == 28
+    assert pb.health == 22  # 全体伤害 2，随后 5+1 力量的战斗牌直击牌手
+    assert pa.shikigami[0].health == 20 and pa.shikigami[0].shield == 1
+    assert all(shiki.health == 18 for player in (pa, pb) for shiki in player.shikigami
+               if shiki is not pa.shikigami[0])

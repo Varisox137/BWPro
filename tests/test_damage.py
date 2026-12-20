@@ -1976,3 +1976,27 @@ def test_real_awakened_faction_double_precedes_combat_fragile(real_game):
     assert (defender.health, defender.shield) == (20, -8)  # 觉醒 4 力量先翻倍至 8
     assert attacker.health == attacker.max_health
     assert attacker.shield == -6  # 鸩基础 2 + 毒蚀响应 4，反击同样转化为破甲
+
+
+def test_revive_countdown_memo_and_repeat_base_addition(db, make_game):
+    """revive 在复活清倒计时前写 memo；repeat 的 memo 次数可与基础一次相加。"""
+    cid = 10010173
+    db.cards[cid] = F.card(
+        cid, shikigami=SID, level=1, token=True, playable_when_defeated=True,
+        steps=[
+            F.Step(op="revive", memo="revive_before", target=T(kind="self")),
+            F.Step(op="repeat", count={"base": 1, "memo": "revive_before"}, steps=[
+                F.Step(op="damage", amount=2, target=T(kind="all", pool="self_player")),
+            ]),
+        ])
+    g, pa, _pb = _game(make_game)
+    shiki = pa.shikigami[IDX]
+    shiki.health = 0
+    g.check_defeated(Ref(player=0, shikigami=IDX))
+    g._drain_queue()
+    shiki.revive_countdown = 2
+
+    play(g, 0, cid)
+
+    assert shiki.in_play
+    assert pa.health == 24

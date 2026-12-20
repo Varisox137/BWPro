@@ -1,0 +1,16 @@
+id: 10060908
+name: 无尽业火
+versions:
+  best: 20210526
+  history:
+    - date: 20210526  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 3
+      effects:
+        steps:
+          - {op: buff_power, amount: 3, target: {kind: self}}
+          - {op: gain_shield, amount: 3, target: {kind: self}}
+          - {op: damage, amount: 2, parallel: true,
+             target: {kind: all, pool: any_character}}
+      text: "对所有角色造成2点伤害。"

@@ -1,0 +1,23 @@
+id: 10060903
+name: 无生炼狱
+versions:
+  best: 20210526
+  history:
+    - date: 20210526  # 发布日期
+      card_type: field
+      rarity: R
+      level: 1
+      keywords: [fast]
+      intensity: 7
+      effects:
+        steps: []
+      abilities:
+        - when: on_damage
+          condition: {victim_side: friendly, source_side: friendly}
+          steps:
+            - {op: heal, amount: {event: amount}, target: {kind: context, key: victim}}
+        - when: on_player_damaged
+          condition: {player: self, source_side: friendly}
+          steps:
+            - {op: heal, amount: {event: amount}, target: {kind: context, key: damaged_player}}
+      text: "[瞬发]。当己方角色受到己方伤害时，恢复等量生命。"

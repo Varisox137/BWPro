@@ -1,0 +1,21 @@
+id: 10060904
+name: 征伐
+versions:
+  best: 20210526
+  history:
+    - date: 20210526  # 发布日期
+      card_type: combat
+      rarity: SR
+      level: 2
+      keywords: [piercing]
+      effects:
+        steps:
+          - {op: buff_power, amount: 2, target: {kind: self}}
+      temp_grants:
+        - when: on_after_shield
+          priority: 2
+          uses: 99
+          condition: {victim_shikigami: self, kind: combat}
+          steps:
+            - {op: grant_redirect, target: {kind: self}}
+      text: "[贯通]。本次战斗阿修罗受到的战斗伤害由你承担。"

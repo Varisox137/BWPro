@@ -6488,6 +6488,7 @@ class Game:
             ev.dealt = ev.amount  # 实际造成：扣减生命批次锁定（巨浪统计口径）
             if ev.source is not None and ev.source.player == ev.victim.player:
                 p.ext["self_damage_taken"] = True  # 本局受到过己方伤害记账
+                p.ext["self_damage_taken_turn"] = True
                 # （彼岸花基础/觉醒"每当你受到己方伤害时"的条件谓词见 source_side；
                 # 死亡之花[增强]"本局游戏你受到过一次己方伤害"读此键）
             self._account_yaohu_damage(ev)  # 妖狐伤害计数（每次伤害事件计 1）

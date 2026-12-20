@@ -234,7 +234,7 @@
 | 变为（卡牌） | `transformed`（card_mods/mods 键） | 同名牌视为新牌：打出装配改读 `alt_effects`、关键字减 `alt_remove_keywords`（正义之必胜类"本局每……变为"用 triggers + add_mod(to=persistent, key=transformed) 表达） | ✅ |
 | 动态免费 | `cost_zero_if`（CardDef） | 满足条件时不耗鬼火：`{"ext": key}` 读 `PlayerState.ext`（黄金羽"本回合首次"用）；`{"level_ge": n}` 卡牌所属式神当前等级 ≥ n（心身炼磨"犬神 3 级不耗鬼火"，未出战不满足） | ✅ |
 | 黄金羽计数 | `golden_feather`（tags） | 出牌统一记账：tags 含此标记的牌使用时 `PlayerState.ext["feather_used_game"/"feather_used_turn"]` +1（回合开始清 turn 键）；on_card_played payload 携带 `golden_feather` 供触发条件判等（风之舞/不可饶恕/流浪之羽） | ✅ |
-| 块内暂存 | `memo` / `last_damage_victims` | ExecContext 块内步骤间暂存（_resolve_block 初始化）：damage 动作记录本步受伤者，后续 step 以 context 目标引用；另记 `last_damage_total`（本步实际伤害合计，巨浪 X）、`last_heal_targets`（heal 动作本步治疗目标，佛光池 side_of_last_heal） | ✅ |
+| 块内暂存 | `memo` / `last_damage_victims` | ExecContext 块内步骤间暂存（_resolve_block 初始化）：damage 动作记录本步受伤者，后续 step 以 context 目标引用；另记 `last_damage_total`（本步实际伤害合计，巨浪 X）、`last_heal_targets`（heal 动作本步治疗目标，佛光池 side_of_last_heal）；revive 可用 `memo=<key>` 在复活清倒计时前记录原气绝倒计时（未气绝为 0，破渊用） | ✅ |
 | 受影响者 | `affected_refs`（on_card_played payload） | 该次出牌效果实际伤害过的敌方式神列表（出牌/响应/自动使用结算期间由伤害管线记录；答复(7)：只计敌方式神、去重，牌手与己方式神不计）；on_card_played payload 同时携带 card_type/subtype/shikigami 供条件匹配（暴风之主、大天狗基础能力） | ✅ |
 | 条件写入 | `require`（add_mod 参数） | {"key": k, "ge": n}：同一 store 中键 k ≥ n 才执行写入（吾即正义"使用过 10 次法术则变为"：先计数再置位 transformed） | ✅ |
 | ext 计数 | `bump_ext`（动作） | 目标式神/牌手 ext[key] 累加：倒计时能力的"每触发一次 +1"以块内 step 表达（鸩 x=zhen_proc）；ext 不随气绝清除。参数扩展：value=直接写入旗标/名值；host="controller" 写入控制者牌手 ext（"结附己方牌手"类，干扰投掷定案(7)）；append=True 同键列表追加；with_ref=True 追加条目记 {"value", "ref": [player, 座次]}（牌手结附但限定具体式神身份） | ✅ |
@@ -283,12 +283,12 @@
 | 战斗牌数值不提取 | `no_extract`（step 参数） | 战斗牌的 buff_power/gain_shield(self) step 缺省提取为战力/一次性护甲在效果步之前结算；标 no_extract 则不提取、按步骤顺序执行（醉酒当歌"先自伤 3 再获得等量护甲"——前置结算会被自己的自伤消耗） | ✅ |
 | 鬼火上限 / 储存 | `orb_cap` / `orb_store`（tags） | 双方鬼火统一上限 4 点，回合开始与 `gain_orb` 等临时获得均封顶（`GameConfig.orb_cap` 默认 4；GUI 不显示超上限 ×N）。觉醒·青行灯：己方在场有已觉醒且觉醒牌含 `orb_store` 的式神时，回合开始鬼火不清零、改为累加并同样封顶 4 点（`_orb_stored` 扫在场式神觉醒牌 tags；结算见 rules.md 回合流程步骤 5 注记） | ✅ |
 | 结算中交互选择 | `pending_choice` / `choose`（指令） / `deck_top_pick`（动作） | 效果结算中挂起等待玩家作答：deck_top_pick 检视牌库顶 count 张选 1 入手再洗牌、重复 times 次（times 可为 {"orb": true} = **1 + 效果结算时剩余鬼火**，0 火仍执行基础 1 次——维护者答复；青灯夜谈——**clear_orb=True 时先清火再执行，次数按清空前取值**，全卡盘点(1)）；挂起点存 `_suspended` 续点（内存态，随服务端房间的 Game 实例存活——客户端断线不丢，重连 resync 全量 state 带 pending_choice 可续答）、`GameState.pending_choice` 记 {kind, options, remaining}；pending 期间 apply() 只接受 choose 指令；触发式（triggered）块不挂起、空发即弃；联机 sanitize 对非选择方把 options 脱敏为等长占位（room.py），GUI 以卡图选择视图作答；`field_summon_pick`（残阳无影"选择召唤一个幻境"：候选=读牌者场上幻境牌，>1 只挂起、单只自动，作答键 choice=卡牌数据 id，GUI 各有交互分支，超时随机作答并结束回合）；回合超时先随机作答到底再走常规超时流程（否则回合无法收尾、计时器不重启——room._on_timeout） | ✅ |
-| 重复执行 | `repeat`（动作） | 子步骤组重复 count 次（int 或 {"orb": true} = **1 + 效果结算时控制者剩余鬼火**：基础 1 次 + 每点剩余鬼火重复 1 次，0 火仍执行基础 1 次——维护者答复；吸魂灯；**或 {"ext": key, "base": n} = base + 控制者 `PlayerState.ext[key]` 计数**——流霰"本局每从手牌使用过一张'雪球'额外重复一次"，读 snowball_used_game；repeat/deck_top_pick/generate 次数形式共用 `_orb_count`），同块上下文共享 ctx.memo；clear_orb=True **先一次性清空控制者鬼火再执行**（全卡盘点(1)：次数按清空前剩余鬼火取值，2→0 不经过 1；青灯夜谈/吸魂灯"重复，清空你的鬼火"= 失去所有剩余 X 点鬼火、执行 X+1 次） | ✅ |
+| 重复执行 | `repeat`（动作） | 子步骤组重复 count 次（int 或 {"orb": true} = **1 + 效果结算时控制者剩余鬼火**：基础 1 次 + 每点剩余鬼火重复 1 次，0 火仍执行基础 1 次——维护者答复；吸魂灯；**或 {"ext": key, "base": n} = base + 控制者 `PlayerState.ext[key]` 计数**——流霰"本局每从手牌使用过一张'雪球'额外重复一次"，读 snowball_used_game；repeat 另支持 {"memo": key, "base": n} = base + 块内暂存计数（破渊读复活前倒计时）；repeat/deck_top_pick/generate 次数形式共用 `_orb_count`），同块上下文共享 ctx.memo；clear_orb=True **先一次性清空控制者鬼火再执行**（全卡盘点(1)：次数按清空前剩余鬼火取值，2→0 不经过 1；青灯夜谈/吸魂灯"重复，清空你的鬼火"= 失去所有剩余 X 点鬼火、执行 X+1 次） | ✅ |
 | 鬼火消耗/清空 | `consume_orb` / `clear_orb`（动作） | consume_orb：扣控制者鬼火 amount（不灭之火；不视作使用牌）；clear_orb：一次性清空一方鬼火（side="self"/"opponent"，月食类"清空敌方的鬼火"——月食卡不入数据，机制可用）；均 emit on_orb_changed（old→new 单事件，清空不经过中间值） | ✅ |
 | 鬼火变化事件 | `on_orb_changed` / `_pay_orb` | 即时时机（insert），payload {player, old, new, reason}；每处变化点发出：回合开始获得、使用牌/出击/响应付费（付费点先于效果结算，响应可插入效果前）、gain_orb/consume_orb/clear_orb/清空。条件通道示例："当敌方鬼火变为 1 时" = {player: opponent, new: 1}（月食类响应，合成卡测试） | ✅ |
 | 生命设置 | `set_health`（动作） | 目标牌手生命直接设为 amount、钳制 [1, max_health]（轮回"生命变为 10"——X=0 按原文仍可使用；非治疗非伤害、不触发对应事件） | ✅ |
 | 直接升级 | `level_up`（动作） | 目标式神等级 +amount（不走升级次数/不受升级阶段限制、封顶 3；百闻一得）；overflow_draw=True 时已 3 级改为抽 1；0 级未进场/已离场/濒死空操作，气绝与变形不影响目标资格或升级；实际升级后 emit `on_upgrade`（与指令升级同事件——犬神"升级时"类触发两来源均生效；on_upgrade payload 含 `target`=Ref 供 {target_shikigami: self} 匹配） | ✅ |
-| 复活（动作） | `revive`（动作） | 复活目标气绝式神（走 `Game._revive` 完整复活流程；不灭之火"返回场上"前置步骤） | ✅ |
+| 复活（动作） | `revive`（动作） | 复活目标气绝式神（走 `Game._revive` 完整复活流程；不灭之火"返回场上"前置步骤）；`memo=<key>` 在复活前快照气绝倒计时，未气绝写 0 | ✅ |
 | 形态重新结附 | `reattach_form`（动作） | on_form_destroyed 事件中被消灭的形态**同一实例**从墓地找回重新结附（不灭之火；实例不在墓地/来源离场或气绝空操作，配合 revive 使用） | ✅ |
 | 弃牌指定 | `card_id`（discard 参数） | 按数据 id 定向弃手牌（百闻一得"弃一张明灯"——无明灯不弃但后续升级仍执行，维护者答复） | ✅ |
 | 延迟能力绑定选择目标 | `bind="chosen"` / `bind="player"`（delay_grant 参数） | 延迟能力改登记到本次选择目标式神上（默认登记在来源式神；沧海之盾"使一个己方式神获得……当他造成伤害时"）；bind="player"=登记到控制者牌手（`PlayerState.delayed`，魔音扰心"己方牌手获得"，裁决③）——来源式神气绝/离场不清除，收集时 holder=None（条件不得含 self 基准键），scope="turn" 己方回合开始同口径清除 | ✅ |
@@ -389,6 +389,7 @@
 | `form_death_play` | `PlayerState.ext` | 形态牌气绝使用旗标（{holder, energy}；form_death_play 动作登记，觉醒·小鹿男）：持有者气绝时其形态牌可用——耗 energy 能量、先复活再结附（觉醒常驻、跨气绝保留） |
 | `burst_x` | `CardInstance.mods` | 爆能X 能量快照（energy_cost="all" 出牌时写入当前能量；步骤数值 {"burst_x": true} 读取，memo 同名键优先；本次结算后清除，弹回回手不残留） |
 | `self_damage_taken` | `PlayerState.ext` | 本局受到过己方来源伤害标记/计数（己方来源对己方牌手造成伤害时引擎记账——含自伤 source=牌手自身；死亡之花 conditional_mods self_damage_taken_ge 读取） |
+| `self_damage_taken_turn` | `PlayerState.ext` | 本回合受到过己方来源伤害标记（与上键同一记账点；任一回合开始双方清除；浴血条件[瞬发]读取） |
 | `field_summon_ids` | `PlayerState.ext` | 本局召唤过的幻境数据 id 列表（_summon_field 记账；条件键 field_summon_distinct_ge 按去重数/所属式神读取——觉醒·辉夜姬"召唤五个不同幻境"） |
 | `quest_clues_seen` | `PlayerState.ext` | 本局已获得过的'线索'数据 id 列表（pick_generate unique_ext 记账/剔除——觉醒·三目"（不可重复）"；CLEAR_NEVER 跨回合不清） |
 | `drew_invocation_turn` | `PlayerState.ext` | 惊梦账本：本回合抽到过结附灵咒的牌的灵咒名列表（_proc_invocations_on_move 抽到触发时记账；任一回合开始清除——半回合作用域；enemy_drew_invocation 条件键/conditional_keywords 算子读取） |
