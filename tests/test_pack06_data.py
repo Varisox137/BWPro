@@ -1087,6 +1087,76 @@ def test_form_faction_change_effects_and_keyword_lifecycle(pack06_db, monkeypatc
     assert mask.ext.get("faction_keyword_grants", []) == []
 
 
+@pytest.mark.parametrize("keyword,aura_card", [("veil", 10040505), ("unyielding", 10040508)])
+@pytest.mark.parametrize("order", ["faction_first", "aura_first"])
+def test_invocation_aura_keyword_removal_preserves_faction_instance(
+        pack06_db, keyword, aura_card, order):
+    """灵咒光环与派系来源同名时按实际实例撤销，两种授予顺序后续切换均不残留。"""
+    game = _game(pack06_db, [MASK, 100405, 100102, 100103])
+    pa, _pb = F.battle_setup(game, levels={0: 3, 1: 3})
+    pa.orb = 99
+    mask = pa.shikigami[0]
+    mask_ref = Ref(player=0, shikigami=0)
+    mask.faction = "红莲"
+    F.play(game, 0, 10060706)
+
+    def grant_aura():
+        if aura_card == 10040505:
+            game.attach_invocation("鸮之守护", player=0, target=mask_ref)
+            F.play(game, 0, aura_card)
+        else:
+            F.play(game, 0, aura_card, target=mask_ref)
+
+    def keyword_count():
+        return sum(values.count(keyword) for values in (
+            mask.keywords, mask.one_shot_keywords, mask.perm_keywords))
+
+    method = "ql" if keyword == "veil" else "zy"
+    if order == "aura_first":
+        grant_aura()
+        _play(game, 10060701, target=mask_ref, method=method)
+    else:
+        _play(game, 10060701, target=mask_ref, method=method)
+        grant_aura()
+    assert keyword_count() == 2
+
+    game._destroy_form(pa, 1, "测试")
+    assert keyword_count() == 1
+    assert not mask.ext.get("inv_aura_kw")
+    assert [entry for entry in mask.ext.get("faction_keyword_grants", [])
+            if entry["keyword"] == keyword]
+
+    _play(game, 10060701, target=mask_ref, method="hl")
+    assert not game._has_keyword(mask, keyword)
+    assert not [entry for entry in mask.ext.get("faction_keyword_grants", [])
+                if entry["keyword"] == keyword]
+
+
+@pytest.mark.parametrize("path", ["source_defeat", "faction_change"])
+def test_faction_aura_health_loss_checks_defeat_without_recursive_refresh(pack06_db, path):
+    """动态生命降至不大于 0 时必须气绝；来源气绝与目标改派系均不递归刷新。"""
+    game = _game(pack06_db, FIRE_TEAM)
+    pa, _pb = F.battle_setup(game, levels={0: 3, 1: 1})
+    pa.shikigami[1].faction = "红莲"
+    F.play(game, 0, 10060306)
+    target = pa.shikigami[1]
+    target.base_health = 0
+    target.health = target.max_health
+    assert target.max_health == 1
+
+    if path == "source_defeat":
+        source = pa.shikigami[0]
+        source.health = 0
+        game.check_defeated(Ref(player=0, shikigami=0))
+    else:
+        target.faction = "紫岩"
+        game._refresh_stat_auras()
+
+    assert target.max_health == 0
+    assert target.health == 0 and target.defeated
+    assert target.revive_countdown == game.config.revive_countdown
+
+
 def test_repeat_recalculates_source_faction_without_intermediate_drain(pack06_db, monkeypatch):
     """妒心为一个三轮整体：每轮重算同派系存活数、再切换，轮间不排水。"""
     game = _game(pack06_db, MASK_TEAM)

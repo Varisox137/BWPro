@@ -43,12 +43,23 @@ def view(qapp, db, tmp_path):
     qapp.processEvents()
 
 
+def advance_visual_animations(scene, animations=None):
+    """推进一轮测试动画；事件处理可能删除同批其他对象，每次访问前重查成员资格。"""
+    active = scene._visual_animations if animations is None else animations
+    for animation in list(active):
+        if animation not in scene._visual_animations:
+            continue
+        duration = animation.duration()
+        if animation not in scene._visual_animations:
+            continue
+        animation.setCurrentTime(duration)
+        QApplication.processEvents()
+
+
 def settle_visuals(view):
     scene = view.battle_scene
     while scene._visual_queue or scene._visual_animations:
-        for animation in list(scene._visual_animations):
-            animation.setCurrentTime(animation.duration())
-            QApplication.processEvents()
+        advance_visual_animations(scene)
 
 
 def settle(view):
@@ -1965,8 +1976,7 @@ def test_scene_unchanged_render_signature_reuses_only_stable_art(
     shiki = view.game.current.shikigami[0]
     for attribute, value in (("health", shiki.health - 1),
                              ("form", CardInstance(uid=10000, id=form.id)),
-                             ("level", shiki.level + 1),
-                             ("faction", "青岚")):
+                             ("level", shiki.level + 1)):
         setattr(shiki, attribute, value)
         clear_render_calls(render_calls)
         view.refresh()
@@ -2016,9 +2026,7 @@ def test_scene_unchanged_render_signature_invalidates_snapshot_view_and_reset(
     scene.play_visual_event({"k": "v", "v": "stat", "p": 0, "s": 0, "r": snapshot})
     assert [call[0][0] for call in render_calls["entity"]] == [shiki]
     clear_render_calls(render_calls)
-    for animation in list(scene._visual_animations):
-        animation.setCurrentTime(animation.duration())
-        qapp.processEvents()
+    advance_visual_animations(scene)
     assert [call[0][0] for call in render_calls["entity"]] == [shiki]
 
     clear_render_calls(render_calls)
@@ -3767,9 +3775,7 @@ def test_hotseat_result_waits_visual_busy(qapp, view):
     assert view.result_banner.isHidden()
 
     while scene.visual_busy:
-        for animation in list(scene._visual_animations):
-            animation.setCurrentTime(animation.duration())
-            qapp.processEvents()
+        advance_visual_animations(scene)
     assert not view.result_banner.isHidden()
 
 
@@ -4673,9 +4679,7 @@ def test_nested_draw_animations_keep_center_and_spacing(qapp, gdb, tmp_path):
     for _ in range(20):
         if item in scene._move_animations:
             break
-        for current in list(scene._visual_animations):
-            current.setCurrentTime(current.duration())
-        qapp.processEvents()
+        advance_visual_animations(scene)
     animation = scene._move_animations[item]
     center = scene._visual_events[animation]["_center"]
     animation.setCurrentTime(500)
@@ -4684,9 +4688,7 @@ def test_nested_draw_animations_keep_center_and_spacing(qapp, gdb, tmp_path):
     for _ in range(30):
         if not scene.visual_busy:
             break
-        for current in list(scene._visual_animations):
-            current.setCurrentTime(current.duration())
-        qapp.processEvents()
+        advance_visual_animations(scene)
     positions = sorted(item.x() for item in scene.cards.values()
                        if item.key[0] == "hand" and item.player == 0 and item.isVisible())
     assert len(positions) == len(set(positions))
@@ -4752,9 +4754,7 @@ def test_hand_animation_multiple_draws_are_fifo_and_leave_single_items(qapp, vie
     for _ in range(10):
         if not scene.visual_busy:
             break
-        for animation in list(scene._visual_animations):
-            animation.setCurrentTime(animation.duration())
-        qapp.processEvents()
+        advance_visual_animations(scene)
     assert not scene.visual_busy
     for item in (first, second):
         assert item.isVisible()
@@ -5566,9 +5566,7 @@ def test_handoff_visual_confirmation_replays_retreat_and_turn_banner(qapp, view,
     assert banners == []
     while not view._handoff_pending:
         assert scene.visual_busy
-        for animation in list(scene._visual_animations):
-            animation.setCurrentTime(animation.duration())
-            qapp.processEvents()
+        advance_visual_animations(scene)
     assert banners == []
     assert not scene._move_animations
 
@@ -5727,9 +5725,7 @@ def test_animation_groups_only_parallelize_same_effect(qapp, view):
     assert len(scene._visual_animations) == 2
     while scene._visual_animations and all(
             event["v"] != "damage" for event in scene._visual_events.values()):
-        for animation in list(scene._visual_animations):
-            animation.setCurrentTime(animation.duration())
-            qapp.processEvents()
+        advance_visual_animations(scene)
     assert len(scene._visual_animations) == 1
     assert scene._visual_events[scene._visual_animations[0]]["v"] == "damage"
 
@@ -5751,9 +5747,7 @@ def test_movement_damage_defeat_and_return_share_linear_queue(qapp, view):
     first_move.setCurrentTime(first_move.duration())
     qapp.processEvents()
     assert len(scene._visual_animations) == 2
-    for animation in list(scene._visual_animations):
-        animation.setCurrentTime(animation.duration())
-        qapp.processEvents()
+    advance_visual_animations(scene)
     assert len(scene._visual_animations) == 1
     assert scene._visual_events[scene._visual_animations[0]]["v"] == "defeated"
     scene._visual_animations[0].setCurrentTime(scene._visual_animations[0].duration())
@@ -5977,9 +5971,7 @@ def test_form_art_waits_for_card_use_and_preserves_pre_form_stat(
         while not started():
             animations = list(scene._visual_animations)
             assert animations or scene._visual_queue
-            for animation in animations:
-                animation.setCurrentTime(animation.duration())
-                qapp.processEvents()
+            advance_visual_animations(scene, animations)
 
     finish_until(snapshot=old_stat["r"])
     assert [form for current, form, snapshot in rendered
@@ -6066,27 +6058,19 @@ def test_form_summon_waits_for_retreat_before_appearing(qapp, db, view):
     assert not summoned.isVisible()
 
     scene.play_visual_event(stat)
-    for animation in list(scene._visual_animations):
-        animation.setCurrentTime(animation.duration())
-    qapp.processEvents()
+    advance_visual_animations(scene)
     assert not summoned.isVisible()
     scene.play_visual_event(retreat)
-    for animation in list(scene._visual_animations):
-        animation.setCurrentTime(animation.duration())
-    qapp.processEvents()
+    advance_visual_animations(scene)
     assert not summoned.isVisible()
     scene.play_visual_event(combat)
     for _ in range(20):
         if any(event.get("v") == "move" and event.get("zone") == "combat"
                for event in scene._visual_events.values()):
             break
-        for animation in list(scene._visual_animations):
-            animation.setCurrentTime(animation.duration())
-        qapp.processEvents()
+        advance_visual_animations(scene)
     assert summoned.isVisible()
-    for animation in list(scene._visual_animations):
-        animation.setCurrentTime(animation.duration())
-    qapp.processEvents()
+    advance_visual_animations(scene)
     assert summoned.pos() == combat_position(scene.layout_width, False)
 
 
@@ -6257,9 +6241,7 @@ def test_combat_visual_defeat_snapshot(qapp, view, monkeypatch):
         animations = [animation for animation, event in scene._visual_events.items()
                       if event.get("v") == kind]
         assert animations
-        for animation in animations:
-            animation.setCurrentTime(animation.duration())
-            qapp.processEvents()
+        advance_visual_animations(scene, animations)
 
     finish("assault")
     assert [event["v"] for event in scene._visual_events.values()] == ["_move"]
@@ -6323,6 +6305,8 @@ def test_revive_zero_render_animation_chain(qapp, view):
     played = []
     while scene._visual_queue or scene._visual_animations:
         for animation in list(scene._visual_animations):
+            if animation not in scene._visual_animations:
+                continue
             event = scene._visual_events[animation]
             target_event = (event.get("v") in ("countdown", "revive")
                             and (event.get("p"), event.get("s")) == (0, 0))
@@ -6334,6 +6318,8 @@ def test_revive_zero_render_animation_chain(qapp, view):
                 assert animation.duration() == 200
                 assert item.pixmap is not None and not item.pixmap.isNull()
                 assert item.size == expected_size
+            if animation not in scene._visual_animations:
+                continue
             animation.setCurrentTime(animation.duration())
             qapp.processEvents()
             if target_event:
@@ -6416,9 +6402,7 @@ def test_piercing_overflow_damage_and_stat_waves_play_in_parallel(qapp, view):
     assert [event["v"] for event in scene._visual_events.values()] == ["damage", "damage"]
     assert len({event["g"] for event in scene._visual_events.values()}) == 1
     group = next(iter(scene._visual_events.values()))["g"]
-    for animation in list(scene._visual_animations):
-        animation.setCurrentTime(animation.duration())
-    qapp.processEvents()
+    advance_visual_animations(scene)
     for entry in entries:
         if entry["v"] == "stat" and entry.get("g") == f"{group}:stat":
             scene.play_visual_event(entry)

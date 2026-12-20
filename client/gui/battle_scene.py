@@ -64,7 +64,6 @@ def _entity_render_signature(shiki, form, seat: int, show_defeated_countdown: bo
                              theme: str) -> tuple:
     return (
         shiki.id, shiki.awakened, form.id if form is not None else None, shiki.level,
-        shiki.faction,
         shiki.base_power, shiki.base_health, shiki.perm_power, shiki.perm_health,
         shiki.temp_power, shiki.temp_health, shiki.eff_power, shiki.health,
         shiki.max_health, shiki.shield, shiki.combat_power, shiki.energy,

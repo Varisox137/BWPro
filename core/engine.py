@@ -350,7 +350,8 @@ class Game:
 
     def _sync_keyword_removal(self, s: ShikigamiState, keyword: str,
                               cls: str, index: int) -> None:
-        groups = [(s.ext, "faction_keyword_grants", None)]
+        groups = [(s.ext, "faction_keyword_grants", None),
+                  (s.ext, "inv_aura_kw", None)]
         for pi, p in enumerate(self.state.players):
             for si, candidate in enumerate(p.shikigami):
                 if candidate is s:
@@ -477,8 +478,10 @@ class Game:
         scope="form" 条目形态离场时移除，见 _destroy_form）。全量重算（先归零再逐项施加），
         在手牌数变化（move_card）、
         事件发出（emit）、战斗伤害快照前等读取点统一调用。动态上限降低时同步钳
-        当前生命（不触发任何事件）。
+        当前生命；上限不大于 0 时走气绝检查，并抑制检查期间的刷新重入。
         """
+        if getattr(self, "_refreshing_stat_auras", False):
+            return
         holders = [s for pl in self.state.players for s in pl.shikigami]
         previous = {(pi, i): (int(s.ext.get("dyn_power", 0)), int(s.ext.get("dyn_health", 0)))
                     for pi, pl in enumerate(self.state.players)
@@ -623,11 +626,19 @@ class Game:
                 for s in pl.shikigami:
                     if s.in_play and s.id == _QINGWA_SHIKIGAMI:
                         s.ext["dyn_power"] += 2
-        for s in holders:
-            # 动态上限降低时钳当前生命（仅动态通道实际变小时钳——不触碰正常超出
-            # 上限的当前生命，如测试/调试直改的健康值）
-            if s.ext["dyn_health"] < old_dyn[id(s)] and s.health > s.max_health:
-                s.health = s.max_health
+        for pi, pl in enumerate(self.state.players):
+            for si, s in enumerate(pl.shikigami):
+                # 仅动态通道实际变小时钳生命；降低至不大于 0 同样进入正常气绝流程。
+                if s.ext["dyn_health"] >= old_dyn[id(s)]:
+                    continue
+                if s.health > s.max_health:
+                    s.health = s.max_health
+                if s.max_health <= 0:
+                    self._refreshing_stat_auras = True
+                    try:
+                        self.check_defeated(Ref(player=pi, shikigami=si), reason="动态生命上限")
+                    finally:
+                        self._refreshing_stat_auras = False
         changed = []
         for pi, player in enumerate(self.state.players):
             for i, shiki in enumerate(player.shikigami):
@@ -643,7 +654,8 @@ class Game:
         """friendly_invocation 身材光环的关键字部分（薰 鸮之警惕[帷幕]/鸮之庇佑
         [不屈]）：读取时求值的持续授予——全量重算期望集合（光环持有者在场 + 目标
         为己方在场且结附指定灵咒的式神），与式神 ext["inv_aura_kw"] 已授记录比对
-        多退少补。形态离场/灵咒移除/持有者气绝后条目在下一次刷新自动撤销
+        多退少补，inv_aura_kw 按 {keyword, cls, index} 记录实际实例并统一走
+        _remove_keyword_at。形态离场/灵咒移除/持有者气绝后条目在下一次刷新自动撤销
         （本方法挂 _refresh_stat_auras 尾部，refresh 挂在 emit/手牌数/能量变化/
         战斗快照等读取点）。以 continuous 类授予：不屈不被消耗移除（光环持续期间
         回血后可再次触发），与形态牌 keywords 授予类别一致。"""
@@ -666,15 +678,17 @@ class Game:
                         desired.setdefault(id(s), set()).update(aura["keywords"])
         for pl in self.state.players:
             for s in pl.shikigami:
-                cur: list[str] = s.ext.get("inv_aura_kw", [])
+                cur: list[dict] = s.ext.get("inv_aura_kw", [])
                 want = desired.get(id(s), set())
-                for kw in [k for k in cur if k not in want]:
-                    self._remove_keyword(s, kw, "continuous")
-                    cur.remove(kw)
+                for entry in [e for e in cur if e["keyword"] not in want]:
+                    self._remove_keyword_at(
+                        s, entry["keyword"], entry["cls"], entry["index"])
+                current_keywords = {entry["keyword"] for entry in cur}
                 for kw in sorted(want):
-                    if kw not in cur:
+                    if kw not in current_keywords:
                         self._grant_keyword(s, kw, "continuous")
-                        cur.append(kw)
+                        index = self._keyword_values(s, "continuous").count(kw) - 1
+                        cur.append({"keyword": kw, "cls": "continuous", "index": index})
                 if cur:
                     s.ext["inv_aura_kw"] = cur
                 else:
