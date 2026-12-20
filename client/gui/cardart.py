@@ -26,8 +26,8 @@ from client.gui.portrait import library_root
 from client.gui.renderlog import (
     clear_render_log_dedup, log_cache_failure, log_render_failure)
 
-__all__ = ["library_root", "card_pixmap", "shikigami_pixmap", "entity_pixmap",
-           "seat_level_color", "clear_cardart_caches"]
+__all__ = ["library_root", "card_pixmap", "field_pixmap", "shikigami_pixmap",
+           "entity_pixmap", "seat_level_color", "clear_cardart_caches"]
 
 
 class CardArtPixmap(QPixmap):
@@ -636,6 +636,38 @@ def _render_entity_pixmap(payload_json: str, state_json: str, layout_json: str,
         return None
 
 
+def _render_field_pixmap(art_json: str, layout_json: str, root_text: str,
+                         durability: int, height: int | None = None, *,
+                         with_frame: bool = True) -> QImage | None:
+    try:
+        art = json.loads(art_json)
+        layout = json.loads(layout_json)
+        assets, _shared_library, _render = _renderer(root_text)
+        from bwpdiy.render import duo
+        _install_render_compat()
+        library = _asset_library(assets)
+        elements = layout["elements"]
+        if art is not None:
+            portrait._preflight_artwork(library, elements["duo_frame"], art)
+        token = _RENDER_LIBRARY.set(library)
+        try:
+            options = {} if height is None else {"height": height}
+            image = duo.render_field_portrait(
+                library, elements["duo_frame"], art, durability,
+                elements["durability"], with_frame=with_frame, **options)
+        finally:
+            _RENDER_LIBRARY.reset(token)
+        buffer = BytesIO()
+        image.save(buffer, "PNG")
+        output = QImage()
+        if not output.loadFromData(buffer.getvalue(), "PNG"):
+            raise ValueError("幻境小图 PNG 解码失败")
+        return output
+    except Exception as error:
+        log_render_failure("field", "unknown", root_text, error)
+        return None
+
+
 def _card_cache_key(payload_json: str, layout_json: str, config_sha256: str,
                     art_path: str, renderer_resources: str,
                     root_text: str, cache_context: dict | None = None,
@@ -767,6 +799,16 @@ def _cached_entity_pixmap(cache_key: str, payload_json: str, state_json: str,
                           height: int | None = None) -> QImage | None:
     del cache_key
     return _render_entity_pixmap(payload_json, state_json, layout_json, root_text, height)
+
+
+@_cache_successful_pixmap
+def _cached_field_pixmap(cache_key: str, art_json: str, layout_json: str,
+                         root_text: str, durability: int,
+                         height: int | None = None, *,
+                         with_frame: bool = True) -> QImage | None:
+    del cache_key
+    return _render_field_pixmap(
+        art_json, layout_json, root_text, durability, height, with_frame=with_frame)
 
 
 @_cache_successful_pixmap
@@ -1014,6 +1056,70 @@ def card_pixmap(cdef, db, *, library_dir: Path | None = None,
         image_only=image_only, appearance_source=appearance_source)
 
 
+def field_pixmap(field, db, *, library_dir: Path | None = None,
+                 cache_dir: Path | None = None,
+                 cache_context: dict | None = None, height: int | None = None,
+                 image_only: bool = False) -> QPixmap | QImage | None:
+    """以 FieldState 当前耐久合成幻境小图；运行时变体只使用内存缓存。"""
+    del cache_dir
+    path = None
+    try:
+        cdef = db.cards[field.card.id]
+        library_dir = library_dir or library_root()
+        if cache_context is None:
+            fingerprint = _card_config_fingerprint(library_dir)
+        elif "config_fingerprint" not in cache_context:
+            cache_context["config_fingerprint"] = _card_config_fingerprint(library_dir)
+            fingerprint = cache_context["config_fingerprint"]
+        else:
+            fingerprint = cache_context["config_fingerprint"]
+        config, path, config_sha256 = _card_config_snapshot(
+            library_dir, cdef, fingerprint)
+        config = config or {}
+        art, _faction_style = (portrait._artwork_from_config(
+            config, path, cdef.name, use_portrait=True) if config else (None, None))
+        portrait_config = config.get("portrait")
+        portrait_config = portrait_config if isinstance(portrait_config, dict) else {}
+        if art is not None and "scale" not in portrait_config:
+            art["scale"] = 2.0
+        with_frame = portrait_config.get("frame", True) is not False
+        appearance_def = cdef
+        if field.card.appearance_source is not None:
+            appearance_def = (db.cards.get(field.card.appearance_source)
+                              or db.shikigami.get(field.card.appearance_source) or cdef)
+        appearance = definition_appearance(appearance_def)
+        cache_art = art or _transparent_art()
+        payload = {
+            "id": cdef.id,
+            "appearance": appearance,
+            "artwork": {"images": [cache_art]},
+            "durability": field.intensity,
+            "with_frame": with_frame,
+        }
+        root_text = str(portrait.bwpdiy_root().resolve())
+        assets, _library, _render = _renderer(root_text)
+        layout = _layouts(root_text, _layout_fingerprint(assets))["幻境小图"]
+        _validate_layout(layout)
+        resources = _entity_renderer_resources(assets, cache_context)
+        payload_json = json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                                  separators=(",", ":"), allow_nan=False)
+        layout_json = json.dumps(layout, ensure_ascii=False, sort_keys=True,
+                                 separators=(",", ":"), allow_nan=False)
+        art_json = json.dumps(art, ensure_ascii=False, sort_keys=True,
+                              separators=(",", ":"), allow_nan=False)
+        cache_key = _card_cache_key(
+            payload_json, layout_json, config_sha256 or "fallback", cache_art["path"],
+            resources, root_text, cache_context, height)
+        size_args = () if height is None else (height,)
+        image = _cached_field_pixmap(
+            cache_key, art_json, layout_json, root_text, field.intensity, *size_args,
+            with_frame=with_frame)
+        return image if image_only else _as_pixmap(image)
+    except Exception as error:
+        log_render_failure("field", field.card.id, portrait.bwpdiy_root(), error, path)
+        return None
+
+
 def entity_pixmap(shiki, db, *, seat: int | None = None, form=None,
                   library_dir: Path | None = None, cache_dir: Path | None = None,
                   cache_context: dict | None = None, height: int | None = None,
@@ -1200,6 +1306,7 @@ def clear_cardart_caches() -> None:
     _cached_card_pixmap.cache_clear()
     _cached_runtime_card_pixmap.cache_clear()
     _cached_entity_pixmap.cache_clear()
+    _cached_field_pixmap.cache_clear()
     _cached_static_entity_pixmap.cache_clear()
     _card_config_index.cache_clear()
     _layouts.cache_clear()

@@ -12,7 +12,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import (
     QBrush, QColor, QFont, QFontDatabase, QIcon, QImage, QLinearGradient, QPainter,
-    QPainterPath, QPen, QPixmap, QRegion, QTransform,
+    QPainterPath, QPen, QPixmap, QPolygonF, QRegion, QTransform,
 )
 from PySide6.QtWidgets import (
     QApplication, QGraphicsObject, QGraphicsPathItem, QGraphicsPixmapItem,
@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 
 from client.gui import opening
 from client.gui.card_appearance import entity_appearance, instance_appearance
-from client.gui.cardart import card_pixmap, entity_pixmap, seat_level_color
+from client.gui.cardart import card_pixmap, entity_pixmap, field_pixmap, seat_level_color
 from client.gui.loading import LoadingIndicator
 from client.gui.portrait import bwpdiy_root
 from client.gui.ui_assets import (
@@ -52,8 +52,13 @@ DECK_BACK_SIZE = QSizeF(_DECK_CARD_WIDTH * _DECK_SCALE, _DECK_CARD_HEIGHT * _DEC
 _DECK_HORIZONTAL_SHIFT = 0.0
 SHIKI_SIZE = QSizeF(148, 210)
 PLAYER_SIZE = QSizeF(210, 130)
+FIELD_HEAD_SIZE = 128
+FIELD_SIZE = 88
+FIELD_SPACING = 8
+FIELD_ITEM_SPACING = -52
 HAND_Z = 40
 SHIKI_Z = 10
+FIELD_Z = SHIKI_Z + 1
 FOCUS_Z = 80
 DRAG_Z = 100
 ENEMY_HAND_Y = -178  # 手牌放大后保持原下缘，避免遮住敌方式神
@@ -169,6 +174,22 @@ def deck_back_layout(player: int, index: int, viewer: int,
     return position, rotation, 22 - index if top else 20 + index
 
 
+def field_queue_layout(player: int, viewer: int, index: int,
+                       width: float, height: float) -> QPointF:
+    right = 196
+    x = right - width
+    if player != viewer:
+        y = (4 + PLAYER_SIZE.height() + FIELD_SPACING if index == 0 else
+             4 + PLAYER_SIZE.height() + FIELD_SPACING + FIELD_HEAD_SIZE
+             + FIELD_ITEM_SPACING + (index - 1) * (FIELD_SIZE + FIELD_ITEM_SPACING))
+    else:
+        bottom = (766 - FIELD_SPACING if index == 0 else
+                  766 - FIELD_SPACING - FIELD_HEAD_SIZE - FIELD_ITEM_SPACING
+                  - (index - 1) * (FIELD_SIZE + FIELD_ITEM_SPACING))
+        y = bottom - height
+    return QPointF(x, y)
+
+
 def layout_positions(game=None, viewer: int = 0,
                      scene_width: float = SCENE_WIDTH,
                      excluded_hand: set[int] | None = None) -> dict[tuple, QPointF]:
@@ -210,6 +231,10 @@ def layout_positions(game=None, viewer: int = 0,
     ready_positions = list(zip(ready_x, arc))
     for pi, player in enumerate(game.state.players):
         top = pi != viewer
+        for index in range(min(5, len(player.fields))):
+            size = FIELD_HEAD_SIZE if index == 0 else FIELD_SIZE
+            positions[("field", pi, index)] = field_queue_layout(
+                pi, viewer, index, size, size)
         if (pi == viewer and player.deck
                 and any("deck_top_play" in field.keywords for field in player.fields)):
             top_index = max(0, min(3, len(player.deck)) - 1)
@@ -508,6 +533,47 @@ class BattleCardItem(QGraphicsObject):
         else:
             self.scene().drag_controller.release(event.scenePos())
         event.accept()
+
+
+class FieldOverflowItem(QGraphicsObject):
+    def __init__(self, key, size=QSizeF(FIELD_SIZE, FIELD_SIZE)):
+        super().__init__()
+        self.key = key
+        self.size = QSizeF(size)
+        self.player = key[1]
+        self.index = key[2]
+        self.payload = None
+        self.playable = False
+        self.text_color = QColor("#26221c")
+        self.setAcceptedMouseButtons(Qt.NoButton)
+        self.setZValue(FIELD_Z)
+
+    def boundingRect(self):
+        return QRectF(QPointF(0, 0), self.size)
+
+    def paint(self, painter: QPainter, option, widget=None):
+        del option, widget
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        rect = self.boundingRect().adjusted(3, 3, -3, -3)
+        diamond = QPolygonF([
+            QPointF(rect.center().x(), rect.top()),
+            QPointF(rect.right(), rect.center().y()),
+            QPointF(rect.center().x(), rect.bottom()),
+            QPointF(rect.left(), rect.center().y()),
+        ])
+        gradient = QLinearGradient(rect.topLeft(), rect.bottomRight())
+        gradient.setColorAt(0, QColor("#8b8192"))
+        gradient.setColorAt(1, QColor("#514b5b"))
+        painter.setPen(QPen(QColor("#b8a9bf"), 1.5))
+        painter.setBrush(QBrush(gradient))
+        painter.drawPolygon(diamond)
+        radius = max(3.0, self.size.width() / 18)
+        spacing = radius * 3.2
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor("#e5dbe8"))
+        for offset in (-spacing, 0, spacing):
+            center = self.boundingRect().center() + QPointF(offset, 0)
+            painter.drawEllipse(center, radius, radius)
 
 
 class BattleVisualItem(QGraphicsObject):
@@ -2170,10 +2236,11 @@ class BattleScene(QGraphicsScene):
         self._loading_done = 0
         self._loading_total = sum(
             sum(not shiki.despawned for shiki in player.shikigami) + len(player.hand)
+            + min(5, len(player.fields))
             for player in game.state.players)
         self.loading.set_progress(0, self._loading_total)
         expected = {key for key in positions
-                    if key[0] in ("hand", "shiki", "player", "deck_top")}
+                    if key[0] in ("hand", "shiki", "player", "deck_top", "field")}
         expected |= {("hand", uid) for uid in self._hand_animation_layouts}
         for key in set(self.cards) - expected:
             item = self.cards.pop(key)
@@ -2203,6 +2270,42 @@ class BattleScene(QGraphicsScene):
                     self.addItem(back)
                     self.deck_backs[deck_key] = back
                 self._sync_deck_back(deck_key, back)
+            for index, field in enumerate(player.fields[:5]):
+                key = ("field", pi, index)
+                overflow = len(player.fields) > 5 and index == 4
+                item = self.cards.get(key)
+                if item is not None and isinstance(item, FieldOverflowItem) != overflow:
+                    self.removeItem(item)
+                    item = None
+                size = FIELD_SIZE if index else FIELD_HEAD_SIZE
+                if item is None:
+                    item = (FieldOverflowItem(key) if overflow else
+                            BattleCardItem(key, size=QSizeF(size, size)))
+                    item.setZValue(FIELD_Z)
+                    item.setAcceptedMouseButtons(Qt.NoButton)
+                    self.addItem(item)
+                    self.cards[key] = item
+                item.player = pi
+                item.index = index
+                item.payload = field
+                if not overflow:
+                    item.cdef = self.db.cards[field.card.id]
+                    item.uid = field.card.uid
+                    item.playable = item.targetable = False
+                    signature = (
+                        field.card.uid, field.card.id, field.intensity,
+                        field.card.appearance_source, field.card.origin_id,
+                    )
+                    if getattr(item, "_render_signature", None) != signature:
+                        pixmap = field_pixmap(
+                            field, self.db, cache_context=art_context, height=size)
+                        item.set_art(pixmap)
+                        item._render_signature = (
+                            signature if pixmap is not None and not pixmap.isNull() else None)
+                position = positions[key]
+                item.setPos(position + QPointF(size - item.size.width(), 0))
+                item.update()
+                self.loading_tick()
             top_key = ("deck_top", pi)
             if top_key in positions:
                 item = self.cards.get(top_key)

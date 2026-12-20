@@ -279,6 +279,128 @@ def test_perspective_reuses_slots_and_continuous_ellipse(qapp, view):
     assert scene.cards[("player", 0)].y() < scene.cards[("player", 1)].y()
 
 
+def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
+    from client.gui import battle_scene
+    from client.gui.battle_scene import FieldOverflowItem, field_queue_layout
+    from core.model import FieldState
+
+    assert field_queue_layout(0, 0, 0, 128, 128) == QPointF(68, 630)
+    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(108, 594)
+    assert field_queue_layout(1, 0, 0, 128, 128) == QPointF(68, 142)
+    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(108, 218)
+    assert field_queue_layout(0, 1, 0, 128, 128) == QPointF(68, 142)
+    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(108, 486)
+    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 414
+
+    def fake_field_pixmap(field, _db, *, height=None, **_kwargs):
+        pixmap = QPixmap(height, height)
+        pixmap.fill(QColor("#735a91"))
+        return pixmap
+
+    monkeypatch.setattr(battle_scene, "field_pixmap", fake_field_pixmap)
+    view.db.cards[10010151] = F.card(
+        10010151, card_type="field", token=True, intensity=6)
+    start(view, mulligan=False)
+    for pi, count in ((0, 6), (1, 1)):
+        view.game.state.players[pi].fields = [
+            FieldState(card=CardInstance(uid=pi * 10 + i + 1, id=10010151), intensity=6)
+            for i in range(count)
+        ]
+    scene = view.battle_scene
+    scene.sync_state(view.game, 0, {}, True)
+    keys = [key for key in scene.cards if key[0] == "field" and key[1] == 0]
+    assert sorted(key[2] for key in keys) == [0, 1, 2, 3, 4]
+    assert isinstance(scene.cards[("field", 0, 4)], FieldOverflowItem)
+    assert not isinstance(scene.cards[("field", 1, 0)], FieldOverflowItem)
+    first = scene.cards[("field", 0, 0)]
+    assert first.pos().y() + first.size.height() == 758
+    assert first.pos() == QPointF(68, 630)
+    assert first.zValue() > scene.cards[("shiki", 0, 0)].zValue()
+    assert scene.cards[("field", 1, 0)].pos() == QPointF(68, 142)
+    assert all(item.acceptedMouseButtons() == Qt.NoButton
+               for key, item in scene.cards.items() if key[0] == "field")
+    for key, item in scene.cards.items():
+        if key[0] != "field":
+            continue
+        shiki = scene.cards[("shiki", key[1], 0)]
+        assert item.sceneBoundingRect().right() == 196
+        assert item.sceneBoundingRect().right() <= shiki.pos().x()
+
+    view.game.state.players[0].fields = []
+    view.game.state.players[1].fields = [
+        FieldState(card=CardInstance(uid=20 + i, id=10010151), intensity=6)
+        for i in range(5)
+    ]
+    scene.sync_state(view.game, 0, {}, True)
+    assert not [key for key in scene.cards if key[0] == "field" and key[1] == 0]
+    enemy_items = [scene.cards[("field", 1, index)] for index in range(5)]
+    assert all(not isinstance(item, FieldOverflowItem) for item in enemy_items)
+    assert [item.pos() for item in enemy_items] == [
+        QPointF(68, 142), QPointF(108, 218), QPointF(108, 254),
+        QPointF(108, 290), QPointF(108, 326),
+    ]
+
+
+def test_field_queue_sync_reuses_items_and_refreshes_durability(qapp, view, monkeypatch):
+    from client.gui import battle_scene
+    from client.gui.battle_scene import FieldOverflowItem
+    from core.model import FieldState
+
+    calls = []
+
+    def fake_field_pixmap(field, _db, *, height=None, **_kwargs):
+        calls.append((field.card.uid, field.intensity, height,
+                      field.card.appearance_source))
+        pixmap = QPixmap(height, height)
+        pixmap.fill(QColor("#735a91"))
+        return pixmap
+
+    monkeypatch.setattr(battle_scene, "field_pixmap", fake_field_pixmap)
+    view.db.cards[10010151] = F.card(
+        10010151, card_type="field", token=True, intensity=6)
+    start(view, mulligan=False)
+    player = view.game.state.players[0]
+    player.fields = [
+        FieldState(card=CardInstance(uid=i + 1, id=10010151), intensity=6)
+        for i in range(6)
+    ]
+    scene = view.battle_scene
+    scene.sync_state(view.game, 0, {}, True)
+    original = {key: item for key, item in scene.cards.items() if key[0] == "field"}
+    assert len(calls) == 4
+
+    calls.clear()
+    scene.sync_state(view.game, 0, {}, True)
+    assert calls == []
+    assert all(scene.cards[key] is item for key, item in original.items())
+
+    player.fields[0].intensity = 9
+    scene.sync_state(view.game, 0, {}, True)
+    assert calls == [(1, 9, 128, None)]
+    assert scene.cards[("field", 0, 0)] is original[("field", 0, 0)]
+
+    calls.clear()
+    player.fields[0].card.appearance_source = 10010151
+    scene.sync_state(view.game, 0, {}, True)
+    assert calls == [(1, 9, 128, 10010151)]
+    assert scene.cards[("field", 0, 0)] is original[("field", 0, 0)]
+
+    calls.clear()
+    removed = player.fields.pop(0)
+    assert removed.card.uid == 1
+    scene.sync_state(view.game, 0, {}, True)
+    assert [scene.cards[("field", 0, index)].payload.card.uid
+            for index in range(5)] == [2, 3, 4, 5, 6]
+    assert scene.cards[("field", 0, 0)] is original[("field", 0, 0)]
+    assert scene.cards[("field", 0, 1)] is original[("field", 0, 1)]
+    assert not isinstance(scene.cards[("field", 0, 4)], FieldOverflowItem)
+    assert len(calls) == 5
+
+    player.fields.clear()
+    scene.sync_state(view.game, 0, {}, True)
+    assert not [key for key in scene.cards if key[0] == "field"]
+
+
 def test_hand_status_badges():
     from client.gui.battle_scene import hand_card_status
 

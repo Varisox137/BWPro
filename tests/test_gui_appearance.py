@@ -295,3 +295,31 @@ def test_choice_selection_preserves_size_without_yellow_glow(qapp, db, monkeypat
     assert view.minimumHeight() >= 475
     assert view.verticalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
     view.close()
+
+
+def test_field_portrait_uses_runtime_durability(monkeypatch, gdb):
+    from PIL import Image
+    from bwpdiy.render import duo
+    from client.gui.cardart import field_pixmap
+    from core.model import CardInstance, FieldState
+
+    seen = {}
+
+    def fake_render(lib, elem, art_ref, durability, durability_elem, **kwargs):
+        seen.update(durability=durability, height=kwargs.get("height"))
+        return Image.new("RGBA", (88, 88))
+
+    monkeypatch.setattr(duo, "render_field_portrait", fake_render)
+    field = FieldState(card=CardInstance(uid=1, id=10030301), intensity=7)
+    db = gdb.at_date(20200624)
+    image = field_pixmap(field, db, height=88, image_only=True)
+    assert image is not None and not image.isNull()
+    assert seen == {"durability": 7, "height": 88}
+    assert field_pixmap(field, db, height=88, image_only=True) is image
+
+    field.intensity = 0
+    zero = field_pixmap(field, db, height=88, image_only=True)
+    assert zero is not None and not zero.isNull() and zero is not image
+    assert seen == {"durability": 0, "height": 88}
+    field.intensity = 7
+    assert field_pixmap(field, db, height=88, image_only=True) is image
