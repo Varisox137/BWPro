@@ -1,0 +1,25 @@
+id: 10060704
+name: 自欺
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 2
+      target: {kind: choose, pool: any_shikigami}
+      effects:
+        steps:
+          - op: damage
+            amount: {faction_count: {scope: any}, per: 2}
+      text: "对一个式神造成X点伤害，X为场上未气绝式神的所属派系数量总和的2倍。"
+    - date: 20210605
+      card_type: spell
+      rarity: R
+      level: 2
+      target: {kind: choose, pool: any_shikigami}
+      effects:
+        steps:
+          - op: damage
+            amount: {base: 2, faction_count: {scope: any}}
+      text: "对一个式神造成X点伤害，X为场上未气绝式神的所属派系数量总和+2。"

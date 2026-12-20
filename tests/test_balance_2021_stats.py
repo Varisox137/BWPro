@@ -197,3 +197,15 @@ def test_form_versions_have_no_entry_effect(balance_db):
     for date in (20200327, 20210422):
         card = _card_at(balance_db, 10020505, date)
         assert card.effects.steps == []
+
+
+def test_20210605_form_stats_preserve_rules(balance_db):
+    previous = _card_at(balance_db, 10060404, 20210330)
+    current = _card_at(balance_db, 10060404, 20210605)
+
+    assert previous.version == 20210330
+    assert current.version == 20210605
+    assert (previous.form_power, previous.form_health) == (4, 7)
+    assert (current.form_power, current.form_health) == (3, 6)
+    excluded = {"version", "form_power", "form_health"}
+    assert current.model_dump(exclude=excluded) == previous.model_dump(exclude=excluded)

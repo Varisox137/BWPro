@@ -337,7 +337,8 @@ DYNAMIC_VALUE_KEYS: frozenset[str] = frozenset({
     "card_use_count",  # 本回合使用计数：{"tag": 标记} 或 {"card_id": id}
     "card_use_game_count",  # 本局全部使用事件计数：{"tag": 标记} 或 {"card_id": id}
     "energy_of",  # 来源式神当前能量：{"energy_of": "self"|"source"}
-    "faction_stats",  # 派系统计：{faction, scope, alive?, include_defeated?, value}
+    "faction_stats",  # 派系统计：{faction=派系|self, scope=friendly|friendly_others|any,
+                      # alive?, include_defeated?, value=count|power|health}
     "faction_count",  # 未气绝式神当前派系种数：{scope: any|friendly}
 })
 

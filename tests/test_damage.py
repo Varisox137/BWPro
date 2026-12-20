@@ -1907,3 +1907,72 @@ def test_zero_damage_visual_piercing_and_segmented_protection(db, make_game, rea
     assert len(zero) == 1
     assert zero[0]["p"] == 1 and zero[0]["s"] == 0
     assert target.health == 4 and target.shield == 0
+
+
+@pytest.mark.parametrize("awakened,relation,outgoing,incoming", [
+    (False, "same", 3, 2),
+    (False, "different", 4, 3),
+    (True, "same", 3, 2),
+    (True, "different", 6, 3),
+])
+def test_real_faction_damage_base_and_awakened_replacement(
+        real_game, awakened, relation, outgoing, incoming):
+    """正式面灵气基础/觉醒按当前派系增减或缩放伤害，觉醒替换而非叠加基础能力。"""
+    game = real_game([100607, 100101, 100103, 100115], check_deck=False)
+    pa, pb = F.battle_setup(game, levels={0: 3})
+    other = pb.shikigami[1]
+    other.faction = "青岚" if relation == "same" else "红莲"
+    other.base_health = other.health = 20
+    mask = pa.shikigami[0]
+    if awakened:
+        card = give(game, 0, 10060707)
+        game.apply({"op": "play_card", "uid": card.uid, "play_method": "ql"})
+    mask.base_health = mask.health = 20
+
+    game.deal_to_shikigami(Ref(player=1, shikigami=1), 3, Ref(player=0, shikigami=0))
+    game.deal_to_shikigami(Ref(player=0, shikigami=0), 3, Ref(player=1, shikigami=1))
+
+    assert other.health == 20 - outgoing
+    assert mask.health == 20 - incoming
+
+
+def test_real_awakened_faction_half_after_guard_and_rounds_up(real_game):
+    """觉醒面灵气同派系受伤：4 先由鸮之守护减至 3，再最终减半向上取整为 2。"""
+    game = real_game([100607, 100101, 100103, 100115], check_deck=False)
+    pa, pb = F.battle_setup(game, levels={0: 3})
+    mask = pa.shikigami[0]
+    card = give(game, 0, 10060707)
+    game.apply({"op": "play_card", "uid": card.uid, "play_method": "ql"})
+    mask.base_health = mask.health = 20
+    game.attach_invocation("鸮之守护", player=0, target=Ref(player=0, shikigami=0))
+    pb.shikigami[1].faction = "青岚"
+
+    game.deal_to_shikigami(Ref(player=0, shikigami=0), 4, Ref(player=1, shikigami=1))
+
+    assert mask.health == 18
+
+
+def test_real_awakened_faction_double_precedes_combat_fragile(real_game):
+    """不同派系攻击在护甲计算前 0 翻倍，再被响应毒蚀转化为等量破甲。"""
+    game = real_game([100607, 100128, 100101, 100103], check_deck=False)
+    pa, pb = F.battle_setup(game)
+    attacker = pb.shikigami[0]
+    attacker.level = 3
+    pb.orb = 9
+    pb.assaults_left = 1
+    game.state.active = 1
+    card = give(game, 1, 10060707)
+    game.apply({"op": "play_card", "uid": card.uid, "play_method": "ql"})
+    defender = pa.shikigami[1]
+    defender.level = 2
+    defender.faction = "红莲"
+    defender.base_health = defender.health = 20
+    give(game, 0, 10012804)
+    move(game, 0, 1)
+
+    game.apply({"op": "assault", "index": 0})
+
+    assert any(item.id == 10012804 for item in pa.graveyard)
+    assert (defender.health, defender.shield) == (20, -8)  # 觉醒 4 力量先翻倍至 8
+    assert attacker.health == attacker.max_health
+    assert attacker.shield == -6  # 鸩基础 2 + 毒蚀响应 4，反击同样转化为破甲

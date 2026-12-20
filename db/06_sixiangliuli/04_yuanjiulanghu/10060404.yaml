@@ -8,7 +8,7 @@ versions:
       rarity: SR
       level: 2
       form_power: 4
-      form_health: 6
+      form_health: 7
       effects:
         steps: []
       abilities:
@@ -23,5 +23,31 @@ versions:
           steps:
             - {op: gain_shield, amount: 3, kind: fragile,
                target: {kind: context, key: damaged_player}}
+            - {op: gain_shield, amount: 3, target: {kind: self}}
+      text: "己方回合当源九郎狐对敌方角色造成战斗伤害时，使该角色获得3破甲，自己获得3护甲。"
+    - date: 20210605
+      card_type: form
+      rarity: SR
+      level: 2
+      form_power: 3
+      form_health: 6
+      effects:
+        steps: []
+      abilities:
+        - when: on_damage
+          condition: {source_shikigami: self, victim_side: enemy, kind: combat, active: self}
+          steps:
+            - op: gain_shield
+              amount: 3
+              kind: fragile
+              target: {kind: context, key: victim}
+            - {op: gain_shield, amount: 3, target: {kind: self}}
+        - when: on_player_damaged
+          condition: {source_shikigami: self, player: opponent, kind: combat, active: self}
+          steps:
+            - op: gain_shield
+              amount: 3
+              kind: fragile
+              target: {kind: context, key: damaged_player}
             - {op: gain_shield, amount: 3, target: {kind: self}}
       text: "己方回合当源九郎狐对敌方角色造成战斗伤害时，使该角色获得3破甲，自己获得3护甲。"

@@ -1238,6 +1238,8 @@ class Game:
         - {"energy_of": "self"|"source"}：来源式神当前能量。
         - {"faction_count": {"scope": "any"|"friendly"}}：双方/己方未气绝式神的
           当前派系种数（targets.faction_count 统一口径）。
+        - {"faction_stats": spec}：派系统计；faction="self" 取来源式神当前派系，
+          scope="any" 统计双方，其余口径沿用友好/其他友方式神统计。
         - {"enemy_stunned_count": true}：场上眩晕的敌方角色数（霜天之织[增强]
           "每有一个[眩晕]的敌方角色便+1力量"；活局面量，engine._enemy_stunned_count）。
         - {"hand_count_half": "controller"}：效果归属玩家当前手牌数的一半（向上取整，
@@ -1356,9 +1358,16 @@ class Game:
                 dyn += targets.faction_count(game, controller, spec.get("scope", "friendly"))
             if raw.get("faction_stats") and game is not None and controller is not None:
                 spec = raw["faction_stats"] or {}
-                holders = [x for x in game.state.players[controller].shikigami
+                faction = spec.get("faction")
+                if faction == "self":
+                    if s is None:
+                        raise ValueError("faction_stats(faction=self) 需要来源式神")
+                    faction = s.faction
+                players = (game.state.players if spec.get("scope") == "any"
+                           else [game.state.players[controller]])
+                holders = [x for p_ in players for x in p_.shikigami
                            if not x.despawned and x.level >= 1
-                           and x.faction == spec.get("faction")
+                           and x.faction == faction
                            and (spec.get("scope") != "friendly_others" or x is not s)]
                 if spec.get("alive"):
                     holders = [x for x in holders if x.in_play]
@@ -2794,7 +2803,7 @@ class Game:
                     # 气绝形态使用（觉醒·小鹿男）：使用效果前先复活持有者，再正常结附
                     self._revive(p, self.state.active, si, reason="气绝形态使用")
                 self._play_form_card(p, si, card, cdef, self.state.active, chosen,
-                                     pre_play_form=pre_play_form)
+                                     pre_play_form=pre_play_form, method=method)
             elif eff_type == "combat":
                 # 战斗牌：以完整战斗事件流程结算（移入战斗区、战力/一次性护甲、
                 # 战斗前/后时机、战斗伤害），结算完后进入墓地。
@@ -4104,8 +4113,8 @@ class Game:
 
         战斗上下文：压栈新 battle id。grant_keywords 为战斗牌等授予攻击者的关键字实例
         （终止点按实例移除，不误删式神原有同名关键字），元素为 (keyword, condition)——
-        condition 以 {"defender": 被攻击者} 在战斗步骤"确定战斗目标后"求值（（被）
-        攻击时响应结算后按实际交战另一方判定，全卡盘点(4)(7) 鸩羽/致命诱惑；无条件
+        condition 以 {"attacker": 攻击者, "defender": 被攻击者} 在战斗步骤"确定战斗目标后"
+        求值（响应与最终改换目标结算后按实际交战另一方判定，全卡盘点(4)(7) 鸩羽/致命诱惑；无条件
         条目在战斗开始时即授）；immunities 为作用域战斗伤害免疫，元素为 (nested,
         condition, kind)——kind 缺省 "combat_damage"（鸩羽的条件免疫），"all" 为免疫
         所有伤害（二帚流）；nested = 是否覆盖本战斗内的嵌套战斗）；temp_grants 为战斗牌
@@ -4150,10 +4159,10 @@ class Game:
             attacker.immunities.append({"kind": e.get("kind", "combat_damage"),
                                         "battle": bid, "nested": bool(e.get("nested", True))})
         # 条件授予/免疫（鸩羽/致命诱惑"若攻击有破甲的角色"，Step.condition 以
-        # {"defender": 被攻击者} 求值）：不在战斗开始求值——全卡盘点(4)(7) 定案为
-        # 战斗步骤"确定战斗目标后"（（被）攻击时响应结算完、被攻击者按实际交战
-        # 另一方重读后）判定，挂账延后（_battle_flow 读取；响应获护甲失去破甲/
-        # 甜蜜的负担换人按响应后状态判定）。无条件条目（cond=None）照常即授。
+        # {"attacker": 攻击者, "defender": 被攻击者} 求值）：不在战斗开始求值——
+        # 全卡盘点(4)(7) 定案为战斗步骤"确定战斗目标后"（响应结算、被攻击者重读与最终
+        # 改换目标后）判定，挂账延后（_battle_flow 读取；响应获护甲失去破甲/换人按
+        # 响应后状态判定）。无条件条目（cond=None）照常即授。
         pend_kw: list[tuple[str, dict]] = []
         pend_im: list[tuple[bool, dict, str]] = []
         for kw, cond in grant_keywords:
@@ -4395,13 +4404,32 @@ class Game:
             if vic_idx is not None and getattr(
                     self.db.shikigami[d.shikigami[vic_idx].id], "cannot_block", False):
                 vic_idx = None
-        # 战斗牌条件授予/免疫的"确定战斗目标后"求值（全卡盘点(4)(7)：鸩羽条件免疫/
-        # 致命诱惑条件吸血——白骨之盾响应获护甲失去破甲则不免疫；甜蜜的负担换人按
-        # 实际交战另一方判定）
+        # 交战目标改换：默认排除原交战目标；乱流可选择让原目标留在随机池。
+        # 攻击者的最终目标只解析一次，既供延迟条件求值，也供全部攻击段复用。
+        retargets = self._battle_retarget.get(self._battle_stack[-1], [])
+
+        def _retarget(src_ref: Ref, original: Ref) -> Ref | None:
+            victim = original
+            for ref, include, immediate, saved in retargets:
+                if ref != src_ref:
+                    continue
+                if immediate:
+                    victim = saved
+                    continue
+                pool = [r for r in targets.pool_refs(self, "enemy_character", src_ref.player)
+                        if include or r != original]
+                victim = self.rng.choice(pool) if pool else None
+            return victim
+
+        attack_retargeted = any(r == atk_ref for r, _include, _immediate, _saved in retargets)
+        attack_victim = Ref(player=def_pi, shikigami=vic_idx)
+        if attack_retargeted:
+            attack_victim = _retarget(atk_ref, attack_victim)
+        # 战斗牌条件授予/免疫在最终改换目标确定后求值；条件事件提供 attacker/defender。
         bid0 = self._battle_stack[-1]
         pend = self._battle_cond_pending.get(bid0)
         if pend:
-            def_event = {"defender": Ref(player=def_pi, shikigami=vic_idx)}
+            def_event = {"attacker": atk_ref, "defender": attack_victim}
             for kw, cond in pend[0]:
                 if self._match(cond, def_event, atk_ref.player, holder=atk_ref):
                     cls = self._grant_keyword(attacker, kw)
@@ -4418,29 +4446,12 @@ class Game:
         initiative = self._has_keyword(attacker, "initiative")
         self._refresh_stat_auras()
 
-        # 交战目标改换：默认排除原交战目标；乱流可选择让原目标留在随机池。
-        retargets = self._battle_retarget.get(self._battle_stack[-1], [])
-
-        def _retarget(src_ref: Ref, original: Ref) -> Ref | None:
-            victim = original
-            for ref, include, immediate, saved in retargets:
-                if ref != src_ref:
-                    continue
-                if immediate:
-                    victim = saved
-                    continue
-                pool = [r for r in targets.pool_refs(self, "enemy_character", src_ref.player)
-                        if include or r != original]
-                victim = self.rng.choice(pool) if pool else None
-            return victim
-
         def attack_event() -> _DamageEvent | None:
-            victim = Ref(player=def_pi, shikigami=vic_idx)
-            if any(r == atk_ref for r, _include, _immediate, _saved in retargets):
-                victim = _retarget(atk_ref, victim)
-                if victim is None:
-                    self._log("交战目标改换：无另一个敌方角色，攻击落空")
-                    return None
+            victim = (attack_victim if attack_retargeted
+                      else Ref(player=def_pi, shikigami=vic_idx))
+            if victim is None:
+                self._log("交战目标改换：无另一个敌方角色，攻击落空")
+                return None
             self._quest_tick(atk_ref.player, "attack")  # 委托账本：攻击次数（每段计 1）
             amount = (attacker.health
                       if self._has_keyword(attacker, "combat_base_health")
@@ -4470,6 +4481,16 @@ class Game:
                 return None
             return _DamageEvent(source=atk_ref, victim=victim,
                                 amount=amount, kind="combat", piercing=piercing)
+
+        def _advance_retargeted_victim() -> None:
+            nonlocal attack_victim
+            if not (attack_retargeted and piercing) or attack_victim is None \
+                    or attack_victim.shikigami is None:
+                return
+            victim_state = self.state.players[attack_victim.player].shikigami[
+                attack_victim.shikigami]
+            if victim_state.defeated:
+                attack_victim = Ref(player=attack_victim.player)
 
         def counter_event() -> _DamageEvent | None:
             vs = d.shikigami[vic_idx]
@@ -4520,6 +4541,8 @@ class Game:
                 self._run_damage_queue(events)
                 if self.state.pending_end:
                     return
+                # 显式改换的最终目标气绝：贯通同步推进为其牌手，不重新随机。
+                _advance_retargeted_victim()
                 # 被攻击者气绝：贯通改为对方牌手；先攻（非连击）无贯通终止。
                 # 连击仍执行第二段并以原角色为目标，气绝拦截/倒计时转化照常。
                 if vic_idx is not None and d.shikigami[vic_idx].defeated:
@@ -4558,6 +4581,7 @@ class Game:
                     return
                 if attacker.despawned or (attacker.defeated and not self._defeated_actionable(attacker)):
                     break
+                _advance_retargeted_victim()
                 if vic_idx is not None and d.shikigami[vic_idx].defeated:
                     if piercing:
                         vic_idx = None
@@ -5216,10 +5240,10 @@ class Game:
 
     def _play_form_card(self, p: PlayerState, si: int, card: CardInstance,
                         cdef: CardDef, controller: int, chosen: list[Ref],
-                        pre_play_form: bool = False) -> None:
+                        pre_play_form: bool = False, method: PlayMethod | None = None) -> None:
         """形态牌结附（主动使用与响应插入使用共用）：从手牌/原区域移除（不进入任何区域），
         以该卡牌数据给式神结附形态；形态离场时变为卡牌并置入墓地。此过程不是“卡牌移动事件”。
-        随后结算形态牌的进场时效果（effects 块；可用打出时的选择目标，如尘缚之阵授予激怒）。
+        随后结算实际使用方式的进场效果（可用打出时的选择目标，如尘缚之阵授予激怒）。
         pre_play_form = 打出前来源式神已结附形态（主动使用路径快照；全卡盘点(11)
         福寿双全[增强]"座敷童子结附形态牌时…使用时抽一张牌"按使用时状态判定——
         形态牌先结附后结算效果，执行时已结附本形态恒真）——经 ctx.event 供
@@ -5233,13 +5257,14 @@ class Game:
         ctx = ExecContext(
             controller=controller, source=Ref(player=controller, shikigami=si),
             card=card, chosen=chosen, event={"pre_play_form": pre_play_form})
-        for step in cdef.effects.steps:
+        block = self._played_block(p, cdef, card, method)
+        for step in block.steps:
             if step.op == "snapshot_form":
                 self._run_step(step, ctx)
         self._attach_form(p, si, card, cdef)
-        if cdef.effects.steps and cdef.effects.when == "on_play":
-            remaining = [step for step in cdef.effects.steps if step.op != "snapshot_form"]
-            self._resolve_block(cdef.effects.model_copy(update={"steps": remaining}), ctx)
+        if block.steps and block.when == "on_play":
+            remaining = [step for step in block.steps if step.op != "snapshot_form"]
+            self._resolve_block(block.model_copy(update={"steps": remaining}), ctx)
 
     def _destroy_form(self, p: PlayerState, i: int, reason: str) -> None:
         """消灭式神当前结附的形态牌：形态牌进入墓地，基础身材恢复为式神原本身材。

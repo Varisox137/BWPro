@@ -1,0 +1,22 @@
+id: 10060702
+name: 心生七面
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: combat
+      rarity: SR
+      level: 1
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - op: grant_keyword
+            keyword: lethal
+            target: {kind: self}
+            condition:
+              faction_relation: {left: attacker, right: defender, relation: same}
+          - op: battle_immunity
+            target: {kind: self}
+            condition:
+              faction_relation: {left: attacker, right: defender, relation: different}
+      text: "若交战式神为同派系，本次战斗获得[必杀]；若交战式神为不同派系，本次战斗免疫战斗伤害。"

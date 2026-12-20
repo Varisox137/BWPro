@@ -1,0 +1,24 @@
+id: 10060708
+name: 妒心
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: SR
+      level: 3
+      effects:
+        steps:
+          - op: repeat
+            count: 3
+            steps:
+              - op: damage
+                amount:
+                  faction_stats: {faction: self, scope: any, alive: true, value: count}
+                condition: {holder_defeated: false}
+                target: {kind: all, pool: projectile}
+              - op: change_faction
+                random_other: true
+                target: {kind: self}
+                condition: {holder_defeated: false}
+      text: "[投射]：{造成X点伤害}，X为与面灵气相同派系未气绝式神的数量，然后使面灵气随机变为另一种派系。将此效果额外重复2次。"

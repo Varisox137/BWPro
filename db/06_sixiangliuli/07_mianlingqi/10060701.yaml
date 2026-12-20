@@ -1,0 +1,46 @@
+id: 10060701
+name: 新生双面
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 1
+      keywords: [fast]
+      effects:
+        steps: []
+      methods:
+        - id: hl
+          required: true
+          text: 变为#hl派系
+          target: {kind: choose, pool: any_shikigami}
+          effects:
+            steps:
+              - {op: change_faction, faction: 红莲}
+              - {op: draw, count: 1}
+        - id: zy
+          required: true
+          text: 变为#zy派系
+          target: {kind: choose, pool: any_shikigami}
+          effects:
+            steps:
+              - {op: change_faction, faction: 紫岩}
+              - {op: draw, count: 1}
+        - id: ql
+          required: true
+          text: 变为#ql派系
+          target: {kind: choose, pool: any_shikigami}
+          effects:
+            steps:
+              - {op: change_faction, faction: 青岚}
+              - {op: draw, count: 1}
+        - id: cy
+          required: true
+          text: 变为#cy派系
+          target: {kind: choose, pool: any_shikigami}
+          effects:
+            steps:
+              - {op: change_faction, faction: 苍叶}
+              - {op: draw, count: 1}
+      text: "[瞬发]。使一个式神变为任一派系，抽一张牌。"

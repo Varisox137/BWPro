@@ -191,7 +191,7 @@
 
 ## 四、战斗事件完整流程（经测试）
 
-【实现侧（`Game._battle_flow`）：本流程整体已引擎化——战斗准备前（延时事件 on_before_battle_prep——英雄无畏解除/初会之舞授予挂点）、准备（移动/远程）、有目标的战斗（追猎选择目标；发起战斗前目标再校验——有目标的出击目标不合法则不发起战斗、其余改为无目标战斗）、确定目标（确定目标前1直击改牌手；无目标且非直击者随敌方战斗区变更）、**确定战斗目标后求值战斗牌条件授予/战斗免疫**（`_battle_cond_pending` 挂账延迟：鸩羽/致命诱惑"若攻击有破甲的角色"类 Step.condition 在响应结算与被攻击者重读之后求值，全卡盘点(4)(7)——原"战斗开始时"求值作废）、攻击时（payload 含 `origin`，仅主动出击的能力以 `origin=assault` 门控，战斗牌/效果发起战斗不计入；**结算后重读攻击方战斗关键字快照与动态身材缓存**——"攻击时获得[先攻]/[贯通]"类授予（on_before_assault 监听）赶上本场战斗的先攻/贯通判定）、战斗牌前置攻击（`pre_battle_attack`）、先攻/交战阶段（连击/先攻/贯通/远程）、战斗结束后的追加攻击（`followup_attack`，依次结算且不享受原战斗牌加成）、响应战斗牌发起新战斗的嵌套战斗（偷袭）、终止点清理均已实现；战斗结界嵌套战斗、被攻击者气绝后复活不终止尚未实现】
+【实现侧（`Game._battle_flow`）：本流程整体已引擎化——战斗准备前（延时事件 on_before_battle_prep——英雄无畏解除/初会之舞授予挂点）、准备（移动/远程）、有目标的战斗（追猎选择目标；发起战斗前目标再校验——有目标的出击目标不合法则不发起战斗、其余改为无目标战斗）、确定目标（确定目标前1直击改牌手；无目标且非直击者随敌方战斗区变更）、**确定战斗目标后求值战斗牌条件授予/战斗免疫**（`_battle_cond_pending` 挂账延迟：鸩羽/致命诱惑"若攻击有破甲的角色"类 Step.condition 在响应结算、被攻击者重读与最终改换目标之后求值，全卡盘点(4)(7)——原"战斗开始时"求值作废；条件事件含 attacker/defender，可判定双方当前派系）、攻击时（payload 含 `origin`，仅主动出击的能力以 `origin=assault` 门控，战斗牌/效果发起战斗不计入；**结算后重读攻击方战斗关键字快照与动态身材缓存**——"攻击时获得[先攻]/[贯通]"类授予（on_before_assault 监听）赶上本场战斗的先攻/贯通判定）、战斗牌前置攻击（`pre_battle_attack`）、先攻/交战阶段（连击/先攻/贯通/远程）、战斗结束后的追加攻击（`followup_attack`，依次结算且不享受原战斗牌加成）、响应战斗牌发起新战斗的嵌套战斗（偷袭）、终止点清理均已实现；战斗结界嵌套战斗、被攻击者气绝后复活不终止尚未实现】
 
 要素：**攻击者，目标**。
 
@@ -476,7 +476,7 @@
 - **历史峰值力量 max_power**：`ShikigamiState.ext["max_power"]` 记录本局曾有最高力量（基础+永久+临时，不含战力；只增不减，跨气绝保留；`Game._record_max_power` 在力量变化点更新）——断臂"力量变为本局游戏的最大值"以 `{max_power_gap: self}` 补差值实现。
 - **"本回合"类增益**：buff_power 的 `scope="turn"`（武士之笛）与 player_aura 的 `scope="turn"`（鼓舞）——临时力量记账 `ext["turn_power"]`、牌手监听存 `PlayerState.auras`，均于己方回合开始统一清除（与 delayed 的 scope="turn" 同批次）。`turn_power` 在气绝时随临时力量直接清账：减力等负值不会在气绝后的回合开始被反向核销成复活后加成。
 - **护甲 shield**：被伤害优先消耗；己方回合开始阶段清除（可因效果改变）。**破甲 fragile**：独立"给与破甲"流程（见专节），非简单负护甲。
-- **派系 faction**：红莲/紫岩/青岚/苍叶/无相（red/purple/blue/green/white）；对局中可被效果改变（构筑规则仅校验时检查，对局中改变不受限）。`change_faction(faction=None, random_other=False, permanent=False)` 仅改变 `faction`，永久变更同时写 `perm_faction`；随机另一派系从四种有色派系中排除旧派系。只有实际改变才发即时事件 `on_faction_changed{target, old, new, source}`；同派系变更不发事件，但 permanent=True 仍更新永久派系。动态数值 `{"faction_count": {"scope": "any"|"friendly"}}` 统计双方/己方未离场、已进场且未气绝式神的当前派系种数，支持 amount、draw.count 与 repeat.count。
+- **派系 faction**：红莲/紫岩/青岚/苍叶/无相（red/purple/blue/green/white）；对局中可被效果改变（构筑规则仅校验时检查，对局中改变不受限）。`change_faction(faction=None, random_other=False, permanent=False)` 仅改变 `faction`，永久变更同时写 `perm_faction`；随机另一派系从四种有色派系中排除旧派系。只有实际改变才发即时事件 `on_faction_changed{target, old, new, source}`；同派系变更不发事件，但 permanent=True 仍更新永久派系。动态数值 `{"faction_count": {"scope": "any"|"friendly"}}` 统计双方/己方未离场、已进场且未气绝式神的当前派系种数，支持 amount、draw.count 与 repeat.count。`faction_stats` 另支持 `faction="self"`（来源式神当前派系）与 `scope="any"`（双方），逐轮读取时取当时来源派系。
 - **免疫 immune**：免疫某类伤害/效果。【战斗伤害免疫已实现：战斗牌授予绑定本次战斗上下文（可声明覆盖嵌套战斗）、回合级按回合号记账（grant_immunity，unique=True 时"若不具有该能力则获得"——不可饶恕多次使用黄金羽不重复授予）；**非战斗伤害免疫已实现**：grant_immunity 的 kind="effect" + from_side 参数（from_side="enemy" 只免疫敌方来源，scope="perm" 持续在场期间、气绝清除、复活重新授予——觉醒·山童"免疫敌方非战斗伤害"）；**消耗式免疫已实现**：scope="once" 命中匹配类别即免疫一次并移除，kind="all" 可免疫任意类别（桃红簇簇"免疫此次伤害"），kind="combat_damage" 可只免疫战斗伤害（山之石雪之雫在伤害开始时按当前回合方与派系动态授予）。伤害时点临时授予的 once 条目绑定当前伤害事件，若屏障等提前终止而未消耗，事件结束即清理，不残留到后续事件；通用免疫（免疫效果/指定）未实现】
 - 弃牌 discard = 进入墓地；移除 remove = 移出游戏（如孟婆），二者区分。
 - **变形 transform**：式神本身或其结附的形态可被变形，身材数据可能变化，视作原能力离场、新能力进场，不视为气绝；可能导致无法使用专属牌等限制；结束条件依来源而定，一般在气绝时解除。【已实现：流程见「十七、变形事件流程」；变形物 kind=transform、快照还原与所属式神、气绝前2 解除、纸人/小纸人均已落地，事件交互存在已知缺口（见第十七章末）】

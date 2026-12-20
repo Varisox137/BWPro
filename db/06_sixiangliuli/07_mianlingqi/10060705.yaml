@@ -1,0 +1,13 @@
+id: 10060705
+name: 禁断之面
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 2
+      effects:
+        steps:
+          - {op: draw, count: {faction_count: {scope: friendly}}}
+      text: "己方未气绝式神中每有一种派系，便抽一张牌。"

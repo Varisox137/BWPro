@@ -1,0 +1,23 @@
+id: 100607
+name: 面灵气
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      faction: 青岚
+      power: 2
+      health: 5
+      abilities:
+        - when: on_pre_shield_0
+          condition:
+            source_shikigami: self
+            faction_relation: {left: source, right: victim, relation: different}
+          steps:
+            - {op: boost_damage, amount: 1}
+        - when: on_before_health_3
+          condition:
+            victim_shikigami: self
+            faction_relation: {left: source, right: victim, relation: same}
+          steps:
+            - {op: reduce_damage, amount: 1}
+      text: "面灵气受到同派系式神的伤害-1，对不同派系式神造成的伤害+1。"

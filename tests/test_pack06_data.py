@@ -1,4 +1,4 @@
-"""四相琉璃前四式神的真实 YAML 数据接线测试。"""
+"""四相琉璃已落地式神的真实 YAML 数据接线测试。"""
 import pytest
 
 from core.engine import IllegalAction
@@ -13,12 +13,18 @@ FIRE = 100603
 FOX = 100604
 GLASS = 100605
 SNOW = 100606
+MASK = 100607
 MONK_TEAM = [MONK, 100102, 100103, 100104]
 CAT_TEAM = [CAT, 100102, 100103, 100104]
 FIRE_TEAM = [FIRE, 100102, 100101, 100103]
 FOX_TEAM = [FOX, 100102, 100103, 100104]
 GLASS_TEAM = [GLASS, 100102, 100103, 100104]
 SNOW_TEAM = [SNOW, 100102, 100103, 100104]
+MASK_TEAM = [MASK, 100101, 100103, 100115]
+MASK_RESPONSE_TEAM = [MASK, 100120, 100103, 100115]
+MASK_HIGEKIRI_TEAM = [MASK, 100409, 100101, 100103]
+FACTION_METHODS = [("hl", "红莲", "#hl"), ("zy", "紫岩", "#zy"),
+                   ("ql", "青岚", "#ql"), ("cy", "苍叶", "#cy")]
 HAND_KEYWORDS = [
     "haste", "piercing", "combo", "remote", "initiative", "direct", "hunt",
     "pierce", "unyielding", "critical", "lethal", "lifesteal", "veil", "barrier",
@@ -883,3 +889,254 @@ def test_field_combat_immunity_after_armor_barrier_and_visual_order(pack06_db):
             pb.shikigami[0].stuns.clear()
             game.apply({"op": "assault", "index": 0})
             assert ally.health == ally.max_health - 5  # 上回合屏障后无免疫残留
+
+
+@pytest.mark.parametrize("cid,permanent", [
+    (10060701, False), (10060703, False), (10060707, True),
+])
+@pytest.mark.parametrize("method,faction,code", FACTION_METHODS)
+def test_four_faction_play_methods(pack06_db, cid, permanent, method, faction, code):
+    """新生双面/幻化万象/觉醒均须先选四个有色派系方式；只有新生双面再选式神。"""
+    game = _game(pack06_db, MASK_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 3})
+    card = F.give(game, 0, cid)
+    cdef = pack06_db.cards[cid]
+    assert [(m.id, m.text, m.required) for m in cdef.methods] == [
+        (mid, f"变为{mark}派系", True) for mid, _faction, mark in FACTION_METHODS
+    ]
+    option = next(x for x in game.usage_options(0, card) if x["id"] == method)
+    assert option["label"] == f"变为{code}派系" and option["ok"]
+    target = Ref(player=1, shikigami=1) if cid == 10060701 else None
+    selected = next(m for m in cdef.methods if m.id == method)
+    if target is None:
+        assert selected.target is None
+    else:
+        assert selected.target.kind == "choose" and selected.target.pool == "any_shikigami"
+    before = len(pa.hand)
+    changed = pb.shikigami[1] if target is not None else pa.shikigami[0]
+    original = changed.perm_faction
+
+    _play(game, cid, target=target, method=method, card=card)
+
+    assert changed.faction == faction
+    assert changed.perm_faction == (faction if permanent else original)
+    assert len(pa.hand) == (before if cid == 10060701 else before - 1)
+
+
+@pytest.mark.parametrize("actual_faction", ["青岚", "红莲"])
+def test_combat_card_faction_condition_after_response_swap(pack06_db, actual_faction):
+    """心生七面在响应把牌手换成实际式神后判定：同派系必杀，不同派系免疫反击。"""
+    game = _game(pack06_db, MASK_RESPONSE_TEAM)
+    pa, pb = F.battle_setup(game)
+    defender = pb.shikigami[1]
+    defender.level = 2
+    defender.faction = actual_faction
+    pb.orb = 9
+    F.give(game, 1, 10012006)  # 甜蜜的负担：响应攻击牌手，换成跳跳弟弟
+
+    F.play(game, 0, 10060702)
+
+    assert any(card.id == 10012006 for card in pb.graveyard)
+    if actual_faction == "青岚":
+        assert defender.defeated  # 3 点攻击伤害本身不致死，必杀使其气绝
+    else:
+        assert pb.combat_index == 1
+        assert defender.health == 5  # 不同派系基础增伤：9-（2+1+1）
+        assert pa.shikigami[0].health == pa.shikigami[0].max_health  # 免疫 5 点反击
+
+
+@pytest.mark.parametrize("original_faction,final_faction,counter_damage", [
+    ("红莲", "青岚", 6),  # 异→同：最终目标必杀，原目标不同派系反击 +1
+    ("青岚", "红莲", 4),  # 同→异：最终目标免疫；若无免疫，同派系反击被面灵气 -1
+])
+def test_combat_card_faction_condition_after_final_retarget(
+        pack06_db, monkeypatch, original_faction, final_faction, counter_damage):
+    """心生七面按乱流最终改换目标判定，并把同一目标交给攻击伤害结算。"""
+    game = _game(pack06_db, MASK_TEAM)
+    pa, pb = F.battle_setup(game)
+    mask = pa.shikigami[0]
+    mask.base_health = mask.health = 20
+    original = pb.shikigami[0]
+    original.faction = original_faction
+    original.base_power = 5
+    original.base_health = original.health = 20
+    final = pb.shikigami[1]
+    final.faction = final_faction
+    final.base_health = final.health = 20
+    F.move(game, 1, 0)
+    _summon(game, 0, 10050507, 5)
+    final_ref = Ref(player=1, shikigami=1)
+    choices = []
+    monkeypatch.setattr(game.rng, "randint", lambda low, high: 1)  # 乱流运势 4 失败
+
+    def choose_final(pool):
+        assert final_ref in pool
+        choices.append(final_ref)
+        return final_ref
+
+    monkeypatch.setattr(game.rng, "choice", choose_final)
+
+    F.play(game, 0, 10060702)
+
+    assert choices == [final_ref]
+    assert original.health == 20  # 攻击未落到原交战目标
+    if final_faction == "青岚":
+        assert final.defeated  # 异→同：必杀，不免疫原目标的 6 点反击
+        assert mask.health == 20 - counter_damage
+    else:
+        assert final.health == 16  # 同→异：4 点伤害，不必杀
+        assert mask.health == 20  # 免疫原目标反击
+
+
+def test_combat_card_condition_does_not_cover_battle_preparation(pack06_db):
+    """心生七面不覆盖准备步骤：髭切嵌套攻击的反击先正常命中，外层反击才免疫。"""
+    game = _game(pack06_db, MASK_HIGEKIRI_TEAM)
+    pa, pb = F.battle_setup(game)
+    onimusha = pb.shikigami[1]
+    onimusha.faction = "红莲"
+    onimusha.base_health = onimusha.health = 20
+    game.attach_invocation("髭切", player=1, target=Ref(player=1, shikigami=1))
+    F.move(game, 1, 1)
+
+    F.play(game, 0, 10060702)
+
+    assert "on_invocation_trigger" in game.history
+    assert pa.shikigami[0].health == 3  # 仅准备步骤嵌套反击 2；外层反击被免疫
+    assert onimusha.health == 16  # 外层攻击 2+1，加不同派系基础增伤 1
+
+
+@pytest.mark.parametrize("date,expected_damage", [(20210330, 8), (20210605, 6)])
+def test_faction_count_damage_and_friendly_draw(pack06_db, date, expected_damage):
+    """自欺旧版为派系种数×2、20210605 为种数+2；禁断之面只统计己方。"""
+    game = _game(pack06_db.at_date(date), MASK_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 2, 1: 1, 2: 1, 3: 1})
+    for index, faction in enumerate(["青岚", "红莲", "紫岩", "青岚"]):
+        pa.shikigami[index].faction = faction
+    for index, faction in enumerate(["红莲", "青岚", "苍叶", "苍叶"]):
+        pb.shikigami[index].faction = faction
+    pa.shikigami[3].defeated = True
+    target = pb.shikigami[1]
+    target.base_health = target.health = 20
+
+    F.play(game, 0, 10060704, target=Ref(player=1, shikigami=1))
+    assert target.health == 20 - expected_damage  # 共 4 种；同派系无基础增减伤
+
+    pa.hand.clear()
+    F.play(game, 0, 10060705)
+    assert len(pa.hand) == 3  # 己方青岚/红莲/紫岩三种，气绝的青岚不重复计入
+
+
+def test_form_faction_change_effects_and_keyword_lifecycle(pack06_db, monkeypatch):
+    """轮回之面进场不补发；回合开始随机切换，四类事件各授予来源关键词并结算效果。"""
+    game = _game(pack06_db, MASK_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 2, 1: 1, 2: 1, 3: 1})
+    F.play(game, 0, 10060706)
+    mask = pa.shikigami[0]
+    assert (mask.base_power, mask.base_health) == (5, 5)
+    assert not any(game._has_keyword(mask, kw)
+                   for kw in ("piercing", "unyielding", "veil", "haste"))
+    assert all(shiki.perm_power == 0 for shiki in pa.shikigami)
+    assert pb.health == 30
+
+    monkeypatch.setattr(game.rng, "choice", lambda pool: "红莲")
+    game.emit("on_turn_start", player=0)
+    game._drain_queue()
+    assert mask.faction == "红莲" and game._has_keyword(mask, "piercing")
+    assert [shiki.perm_power for shiki in pa.shikigami] == [1, 1, 2, 1]  # 茨木另有回合开始 +1
+
+    pa.health = 20
+    mask.health = 1
+    _play(game, 10060701, target=Ref(player=0, shikigami=0), method="zy")
+    assert (pa.health, mask.health) == (23, 4)
+    assert game._has_keyword(mask, "unyielding")
+    assert not game._has_keyword(mask, "piercing")
+
+    for shiki in pb.shikigami:
+        shiki.faction = "青岚"
+    before = [shiki.health for shiki in pb.shikigami]
+    _play(game, 10060701, target=Ref(player=0, shikigami=0), method="ql")
+    assert game._has_keyword(mask, "veil") and not game._has_keyword(mask, "unyielding")
+    assert [shiki.health for shiki in pb.shikigami] == [
+        before[0],  # 镜像面灵气同派系基础减伤 1，抵消本次 1 伤
+        *(value - 1 for value in before[1:]),
+    ]
+
+    pb.shikigami[1].faction = "苍叶"
+    monkeypatch.setattr(game.rng, "sample", lambda pool, count: [list(pool)[1]])
+    before = [shiki.health for shiki in pb.shikigami]
+    _play(game, 10060701, target=Ref(player=0, shikigami=0), method="cy")
+    assert game._has_keyword(mask, "haste") and not game._has_keyword(mask, "veil")
+    assert pb.shikigami[1].health == before[1] - 2
+    assert [shiki.health for index, shiki in enumerate(pb.shikigami) if index != 1] == [
+        value for index, value in enumerate(before) if index != 1
+    ]
+
+    pa.assaults_left = 1
+    orb_before = pa.orb
+    game.apply({"op": "assault", "index": 0})
+    assert (pa.orb, pa.assaults_left) == (orb_before, 0)  # 迅捷本次出击不耗鬼火
+    assert not game._has_keyword(mask, "haste")
+    assert mask.ext.get("faction_keyword_grants", []) == []
+
+
+def test_repeat_recalculates_source_faction_without_intermediate_drain(pack06_db, monkeypatch):
+    """妒心为一个三轮整体：每轮重算同派系存活数、再切换，轮间不排水。"""
+    game = _game(pack06_db, MASK_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 3, 1: 1, 2: 1, 3: 1})
+    for index, faction in enumerate(["青岚", "红莲", "红莲", "紫岩"]):
+        pa.shikigami[index].faction = faction
+    for index, faction in enumerate(["青岚", "苍叶", "苍叶", "青岚"]):
+        pb.shikigami[index].faction = faction
+    choices = iter(["红莲", "紫岩", "苍叶"])
+    monkeypatch.setattr(game.rng, "choice", lambda pool: next(choices))
+    observations = []
+    original = game.deal_to_player
+
+    def observe(player, amount, source, **kwargs):
+        result = original(player, amount, source, **kwargs)
+        observations.append((amount, pb.health))
+        return result
+
+    monkeypatch.setattr(game, "deal_to_player", observe)
+    original_drain = game._drain_queue
+    drain_health = []
+
+    def observe_drain():
+        drain_health.append(pb.health)
+        return original_drain()
+
+    monkeypatch.setattr(game, "_drain_queue", observe_drain)
+
+    F.play(game, 0, 10060708)
+
+    assert observations == [(3, 27), (3, 24), (2, 22)]
+    assert drain_health and set(drain_health) == {22}  # 三轮之间没有排水，结束后才结算
+    assert pa.shikigami[0].faction == "苍叶"
+
+
+def test_repeat_stops_remaining_rounds_when_source_defeated(pack06_db, monkeypatch):
+    """妒心首轮切换时面灵气气绝：后续投射与切换均跳过，不在整段中途排水复活。"""
+    game = _game(pack06_db, MASK_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 3})
+    mask = pa.shikigami[0]
+    calls = []
+    original = game.rng.choice
+
+    def switch_and_defeat(pool):
+        calls.append(True)
+        result = original(pool)
+        mask.health = 0
+        game.check_defeated(Ref(player=0, shikigami=0))
+        return result
+
+    monkeypatch.setattr(game.rng, "choice", switch_and_defeat)
+    original_damage = game.deal_to_player
+    damages = []
+    monkeypatch.setattr(game, "deal_to_player",
+                        lambda *args, **kwargs: damages.append(args) or original_damage(*args, **kwargs))
+
+    F.play(game, 0, 10060708)
+
+    assert len(damages) == 1 and len(calls) == 1
+    assert mask.defeated and mask.faction != "青岚"
+    assert pb.health == 28  # 首轮双方各一个青岚，投射 2；后两轮无伤害

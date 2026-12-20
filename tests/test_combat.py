@@ -99,6 +99,40 @@ def test_combo_piercing_retarget_player(db, make_game):
     assert a.health == 4
 
 
+def test_combo_piercing_explicit_retarget_player(db, make_game, monkeypatch):
+    """显式改目标的连击贯通：最终目标先攻气绝后，第二段改打对应牌手且不重新随机。"""
+    cid = 10010151
+    db.cards[cid] = F.card(
+        cid, shikigami=100101, level=1, token=True, card_type="combat",
+        keywords=["combo", "piercing"],
+        temp_grants=[F.block(F.Step(op="battle_retarget", target=SELF),
+                             when="on_before_battle_prep")])
+    game = make_game()
+    pa, pb = game.state.players
+    pb.shield = 0
+    pb.shikigami[1].level = 1
+    original = pb.shikigami[0]
+    final = pb.shikigami[1]
+    final.health = 1
+    move(game, 1, 0)
+    final_ref = Ref(player=1, shikigami=1)
+    choices = []
+
+    def choose_final(pool):
+        assert final_ref in pool
+        choices.append(final_ref)
+        return final_ref
+
+    monkeypatch.setattr(game.rng, "choice", choose_final)
+
+    play(game, 0, cid)
+
+    assert choices == [final_ref]
+    assert final.defeated and original.health == original.max_health
+    assert pb.health == 25  # 先攻贯通溢出 2，连击第二段对牌手 3
+    assert pa.shikigami[0].health == 1  # 交战阶段仍受原交战目标反击 3
+
+
 def test_combo_hits_player_twice(db, make_game):
     """连击对牌手：先攻与交战阶段各造成一次伤害。"""
     g = make_game()

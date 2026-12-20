@@ -1,0 +1,49 @@
+id: 10060707
+name: 觉醒·面灵气
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 2
+      awaken_health: 2
+      rarity: SR
+      level: 3
+      effects:
+        steps: []
+      methods:
+        - id: hl
+          required: true
+          text: 变为#hl派系
+          effects:
+            steps: [{op: change_faction, faction: 红莲, permanent: true, target: {kind: self}}]
+        - id: zy
+          required: true
+          text: 变为#zy派系
+          effects:
+            steps: [{op: change_faction, faction: 紫岩, permanent: true, target: {kind: self}}]
+        - id: ql
+          required: true
+          text: 变为#ql派系
+          effects:
+            steps: [{op: change_faction, faction: 青岚, permanent: true, target: {kind: self}}]
+        - id: cy
+          required: true
+          text: 变为#cy派系
+          effects:
+            steps: [{op: change_faction, faction: 苍叶, permanent: true, target: {kind: self}}]
+      abilities:
+        - when: on_pre_shield_0
+          condition:
+            source_shikigami: self
+            faction_relation: {left: source, right: victim, relation: different}
+          steps:
+            - {op: scale_damage, multiplier: 2}
+        - when: on_before_health_3
+          condition:
+            victim_shikigami: self
+            faction_relation: {left: source, right: victim, relation: same}
+          steps:
+            - {op: scale_damage, divisor: 2, rounding: ceil}
+      text: "使面灵气永久变为任一派系。[觉醒]：{面灵气受到同派系式神的伤害减半，对不同派系式神造成的伤害翻倍。}"
