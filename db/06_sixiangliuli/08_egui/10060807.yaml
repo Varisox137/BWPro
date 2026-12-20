@@ -1,0 +1,21 @@
+id: 10060807
+name: 回味
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: SR
+      level: 3
+      play_condition: {holder_has_invocation: 饱腹}
+      effects:
+        steps:
+          - op: repeat
+            count: 3
+            steps:
+              - {op: remove_deck, side: self, position: top, memo: removed_card_type}
+              - {op: basic_boost, power: 2, shield: 2, condition: {memo_card_type: combat}}
+              - {op: heal, amount: 4, target: {kind: all, pool: self_player},
+                 condition: {memo_card_type: form}}
+              - {op: draw, count: 1, condition: {memo_card_type_not: [combat, form]}}
+      text: "[条件]：{饿鬼已结附‘饱腹’}。重复3次，移除你牌库顶牌，若是战斗牌则[鼓舞]：{获得+2力量与+2护甲}；若是形态牌则恢复你4生命；若是其他则抽一张牌。"

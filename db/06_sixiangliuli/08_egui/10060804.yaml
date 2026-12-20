@@ -1,0 +1,15 @@
+id: 10060804
+name: 鲸吞
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      rarity: R
+      level: 2
+      target: {kind: choose, pool: any_shikigami}
+      effects:
+        steps:
+          - {op: destroy_form}
+          - {op: damage, amount: 4}
+      text: "移除一个形态，对该式神造成4点伤害。"

@@ -1,0 +1,16 @@
+id: 10060803
+name: 大快朵颐
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: SR
+      level: 1
+      form_power: 2
+      form_health: 6
+      effects:
+        steps:
+          - {op: stat_aura, kind: friendly_invocation, name: 饱腹,
+             holder: self, keywords: [haste]}
+      text: "只要饿鬼已结附‘饱腹’，他便具有[迅捷]。"

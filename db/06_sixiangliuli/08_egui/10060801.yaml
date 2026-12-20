@@ -1,0 +1,21 @@
+id: 10060801
+name: 生食
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 1
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - {op: strip_shield, only: shield, after_target: true,
+             condition: {defender_kind: shikigami}}
+          - op: gain_shield
+            amount: {memo: stripped_shield}
+            target: {kind: self}
+            after_target: true
+            no_extract: true
+            condition: {defender_kind: shikigami}
+      text: "移除被饿鬼攻击的式神的所有护甲，饿鬼获得等量的护甲。"

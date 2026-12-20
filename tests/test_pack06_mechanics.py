@@ -6,7 +6,7 @@ import pytest
 from core import targets
 from core.engine import IllegalAction
 from core.model import ExecContext, Ref
-from db.schema import Step
+from db.schema import InvocationDef, Step
 from tests import factories as F
 
 T = F.T
@@ -1472,3 +1472,59 @@ def test_form_snapshot_accumulate_preserves_previous_instance_bonus(db, make_gam
     assert (shiki.base_power, shiki.base_health) == (5, 8)
     assert card.mods["form_power_delta"] == 3
     assert card.mods["form_health_delta"] == 3
+
+
+def test_invocation_aura_holder_target_self(db, make_game):
+    """friendly_invocation 的 holder=self 只强化光环持有者，其他同灵咒己方式神不受影响。"""
+    db.invocations["标记"] = InvocationDef(name="标记")
+    db.cards[10010151] = F.card(
+        10010151, card_type="form", form_power=2, form_health=5, token=True,
+        steps=[Step(op="stat_aura", kind="friendly_invocation", name="标记",
+                    holder="self", power=1, keywords=["haste"])],
+    )
+    game = make_game()
+    player, _enemy = F.battle_setup(game)
+    F.play(game, 0, 10010151)
+    game.attach_invocation("标记", player=0, target=Ref(player=0, shikigami=0))
+    game.attach_invocation("标记", player=0, target=Ref(player=0, shikigami=1))
+    game._refresh_stat_auras()
+
+    assert player.shikigami[0].eff_power == 3
+    assert game._has_keyword(player.shikigami[0], "haste")
+    assert player.shikigami[1].eff_power == 1
+    assert not game._has_keyword(player.shikigami[1], "haste")
+
+
+def test_repeat_count_uses_actual_removal_ledger(db, make_game):
+    """repeat 的 removal_count 与身材动态值共用同一来源式神本局实际移除次数。"""
+    db.cards[10010151] = F.card(
+        10010151, token=True,
+        steps=[Step(op="repeat", count={"removal_count": "self"}, steps=[
+            Step(op="buff_power", amount=1, target=T(kind="self")),
+        ])],
+    )
+    game = make_game()
+    player, _enemy = F.battle_setup(game)
+    player.ext["removal_counts_game"] = {100101: 3}
+
+    F.play(game, 0, 10010151)
+
+    assert player.shikigami[0].temp_power == 3
+
+
+def test_play_condition_holder_has_invocation_uses_card_owner(db, make_game):
+    """play_condition 的 holder 是卡牌所属式神，而非任意己方结附者。"""
+    db.invocations["标记"] = InvocationDef(name="标记")
+    db.cards[10010151] = F.card(
+        10010151, token=True, play_condition={"holder_has_invocation": "标记"},
+    )
+    game = make_game()
+    player, _enemy = F.battle_setup(game)
+    card = F.give(game, 0, 10010151)
+    game.attach_invocation("标记", player=0, target=Ref(player=0, shikigami=1))
+    with pytest.raises(IllegalAction):
+        game.apply({"op": "play_card", "uid": card.uid})
+
+    game.attach_invocation("标记", player=0, target=Ref(player=0, shikigami=0))
+    game.apply({"op": "play_card", "uid": card.uid})
+    assert card in player.graveyard

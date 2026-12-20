@@ -1,0 +1,14 @@
+id: 10060802
+name: 饥不择食
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: combat
+      rarity: R
+      level: 1
+      effects:
+        steps:
+          - {op: buff_power, amount: 1, target: {kind: self}}
+          - {op: field_op, side: any, pick: choose, action: destroy}
+      text: "移除一个[幻境]。"

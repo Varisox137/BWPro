@@ -1,0 +1,18 @@
+id: 10060805
+name: 酒饱饭足
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: R
+      level: 2
+      form_power: 4
+      form_health: 8
+      effects:
+        steps:
+          - {op: grant_keyword, keyword: unyielding, scope: form, target: {kind: self},
+             condition: {holder_has_invocation: 饱腹}}
+          - {op: grant_keyword, keyword: veil, scope: form, target: {kind: self},
+             condition: {holder_has_invocation: 饱腹}}
+      text: "[增强]：{若饿鬼已结附‘饱腹’，获得[不屈]和[帷幕]。}"

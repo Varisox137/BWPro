@@ -1,0 +1,14 @@
+# 灵咒定义（loader 特判收集；text 逐字 = card_data_raw.md 引号内原文）
+invocations:
+  - name: 饱腹
+    versions:
+      best: 20210330
+      history:
+        - date: 20210330  # 发布日期
+          unique: unique
+          power: 2
+          abilities:
+            - countdown: 2
+              once: true
+              steps: []
+          text: "[唯一]。饿鬼获得2力量。[倒计时2]：{移除此灵咒。}"

@@ -1,0 +1,38 @@
+id: 10060808
+name: 吞天
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: form
+      rarity: SSR
+      level: 3
+      form_power: 5
+      form_health: 5
+      effects:
+        steps:
+          - {op: snapshot_form, power: {removal_count: self},
+             health: {removal_count: self}, accumulate: true}
+          - op: repeat
+            count: {removal_count: self}
+            steps:
+              - op: random_enhance
+                selection: current_card
+                dedupe: own_keyword_history
+                max_count: 14
+                tiers:
+                  - {key: haste, keywords_add: [haste]}
+                  - {key: piercing, keywords_add: [piercing]}
+                  - {key: combo, keywords_add: [combo]}
+                  - {key: remote, keywords_add: [remote]}
+                  - {key: initiative, keywords_add: [initiative]}
+                  - {key: direct, keywords_add: [direct]}
+                  - {key: hunt, keywords_add: [hunt]}
+                  - {key: pierce, keywords_add: [pierce]}
+                  - {key: unyielding, keywords_add: [unyielding]}
+                  - {key: critical, keywords_add: [critical]}
+                  - {key: lethal, keywords_add: [lethal]}
+                  - {key: lifesteal, keywords_add: [lifesteal]}
+                  - {key: veil, keywords_add: [veil]}
+                  - {key: barrier, keywords_add: [barrier]}
+      text: "进场时本局游戏饿鬼每移除过一次目标，此牌便获得+1力量与+1生命并随机获得一个[关键词]能力。"

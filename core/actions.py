@@ -944,7 +944,7 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
               name: str | None = None, keywords: list | None = None,
               faction: str | None = None, alive: bool = False,
               min_power: int | None = None, cap: int | None = None,
-              once_key: str | None = None) -> None:
+              once_key: str | None = None, holder: str | None = None) -> None:
     """登记连续型动态身材光环（targets 忽略；闻世/火吻之蛇）——读取时求值的通用修饰：
     不写死数值，由 Game._refresh_stat_auras 在手牌数/破甲变化等读取点重算
     ext["dyn_power"]/["dyn_health"] 缓存通道（eff_power/max_health 读取时叠加）。
@@ -967,9 +967,9 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
     kind="field_count_stats"：控制者每有一个幻境，持有者 +power/+health（星辰之境
     [增强]"你每有一个幻境，此牌便获得1力量和1生命"——活局面量，读取时求值）。
     kind="friendly_invocation"：己方在场且结附指定灵咒（name 参数，不限结附来源）
-    的式神 +power/+health 并获得 keywords 关键字（薰形态系列：鸮之利爪"结附
-    '鸮之守护'的己方式神获得2力量"/鸮之警惕[帷幕]/鸮之庇佑[不屈]——身材进
-    dyn 缓存通道；关键字由 _reconcile_invocation_aura_keywords 读取时差额
+    的式神 +power/+health 并获得 keywords 关键字（薰形态系列；holder="self" 时
+    仅光环持有者本人——大快朵颐）。身材进 dyn 缓存通道；关键字由
+    _reconcile_invocation_aura_keywords 读取时差额
     授予/撤销，continuous 类：不屈不被消耗移除）。scope=form 绑定来源形态。
     kind="enemy_deck_invocation"：敌方牌库中每有一张结附指定灵咒（name 参数）
     的牌，持有者 +1/+1（支配者"'梦魇'……此牌便获得1力量和1生命"——读取时求值）。
@@ -1036,6 +1036,10 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
         raise ValueError("stat_aura(kind=ext_power) 需要 ext（控制者 ext 计数键）")
     if kind == "friendly_invocation" and not name:
         raise ValueError("stat_aura(kind=friendly_invocation) 需要 name（灵咒名）")
+    if holder not in (None, "self"):
+        raise ValueError(f"未知 stat_aura 持有者目标: {holder}")
+    if holder is not None and kind != "friendly_invocation":
+        raise ValueError("stat_aura holder=self 仅适用于 friendly_invocation")
     if kind == "enemy_deck_invocation" and not name:
         raise ValueError("stat_aura(kind=enemy_deck_invocation) 需要 name（灵咒名）")
     if ctx.source is None or ctx.source.shikigami is None:
@@ -1055,6 +1059,8 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
         entry["name"] = name  # friendly_invocation：灵咒名（不限结附来源）
     if keywords:
         entry["keywords"] = [str(k) for k in keywords]  # friendly_invocation：关键字部分
+    if holder == "self":
+        entry["holder_self"] = True
     for key, value in (("faction", faction), ("min_power", min_power), ("cap", cap)):
         if value is not None:
             entry[key] = value
@@ -2421,7 +2427,8 @@ def random_enhance(game, ctx, *, targets: list[Ref], card_id: int | None = None,
     dedupe="history"/"own_keyword_history"：按本动作写入该实例的 enhance_got
     历史去重并受 max_count 限制；dedupe="current_keywords"：按卡牌当前实际关键词
     去重，不使用次数上限。强化写入实例 mods：keywords_add 并入集合排序、
-    form_power_delta/form_health_delta 累加、其余键直写。
+    form_power_delta/form_health_delta 累加、其余键直写。当前实例已作为来源形态
+    在场时，新关键词同步授予持有者并记录到形态授予账本。
     """
     if selection not in ("hand_same_id", "current_card"):
         raise ValueError(f"未知 random_enhance 选择范围: {selection}")
@@ -2455,9 +2462,20 @@ def random_enhance(game, ctx, *, targets: list[Ref], card_id: int | None = None,
             continue
         t = game.rng.choice(pool)
         got.append(t["key"])
+        added_keywords = set()
         if t.get("keywords_add"):
-            merged = set(c.mods.get("keywords_add", [])) | set(t["keywords_add"])
+            previous_keywords = set(c.mods.get("keywords_add", []))
+            merged = previous_keywords | set(t["keywords_add"])
+            added_keywords = merged - previous_keywords
             c.mods["keywords_add"] = sorted(merged)
+        if added_keywords and ctx.source is not None and ctx.source.shikigami is not None:
+            source = game.state.players[ctx.source.player].shikigami[ctx.source.shikigami]
+            if source.form is c:
+                granted = c.mods.setdefault("granted_keywords", [])
+                for keyword in sorted(added_keywords):
+                    cls = game._grant_keyword(source, keyword)
+                    granted.append([keyword, cls])
+                game._visual_stat(ctx.source)
         for k in ("form_power_delta", "form_health_delta"):
             if t.get(k):
                 c.mods[k] = c.mods.get(k, 0) + int(t[k])
@@ -3770,7 +3788,8 @@ def repeat(game, ctx, *, targets: list[Ref], count: int | dict,
     """重复执行一组子步骤（吸魂灯"你每有 1 点鬼火便重复一次"；targets 忽略）。
 
     count 为整数或 {"orb": true}（解析见 _orb_count）；{"memo": key} = 当前块
-    ctx.memo[key] 的实际计数（缺省 0）；{"field_intensity": "self"} = 触发来源幻境
+    ctx.memo[key] 的实际计数（缺省 0）；{"removal_count": "self"} = 来源式神
+    本局实际移除次数；{"field_intensity": "self"} = 触发来源幻境
     当前耐久（星陨"重复耐久次"——幻境能力块专用，开始时一次性取值）；
     {"event_base_power": key} = 触发事件 key 所指式神的当前基础力量（落英缤纷类，
     开始时一次性取值）；{"faction_count": {"scope": "any"|"friendly"}} =
@@ -3783,6 +3802,12 @@ def repeat(game, ctx, *, targets: list[Ref], count: int | dict,
     p = game.state.players[ctx.controller]
     if isinstance(count, dict) and count.get("memo") is not None:
         n = int((ctx.memo or {}).get(count["memo"], 0))
+    elif isinstance(count, dict) and count.get("removal_count") == "self":
+        if ctx.source is None or ctx.source.shikigami is None:
+            raise ValueError("repeat(count={removal_count:self}) 需要来源式神")
+        source_id = game.state.players[ctx.source.player].shikigami[ctx.source.shikigami].id
+        n = int(game.state.players[ctx.controller].ext.get(
+            "removal_counts_game", {}).get(source_id, 0))
     elif isinstance(count, dict) and count.get("event_base_power"):
         # 事件 Ref 所指式神的当前基础力量（落英缤纷/晚樱之意"重复该式神基础力量
         # 的次数"——"该式神"= 触发事件角色，复活/气绝事件的 shikigami payload）

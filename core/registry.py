@@ -233,6 +233,7 @@ CONDITION_KEYS: set[str] = set({
     # {"key": k, "ge": n} = 块内暂存 ctx.memo[k] ≥ n 才执行该步（百闻一得"若弃了牌
     # 才升级/抽牌"，全卡盘点(2)）
     "memo_card_type",  # 步级执行器专用键：ctx.memo["removed_card_type"] 与指定主类型相等
+    "memo_card_type_not",  # 同上，但实际类型不在给定列表且非空库 None 才通过
     # —— 事件字段等值/通用后缀具名实例（现行数据全集）——
     "player", "kind", "card_type", "subtype", "reason", "shikigami",
     "card_id", "invocation",
@@ -350,4 +351,5 @@ COUNT_VALUE_KEYS: frozenset[str] = frozenset({
     "event_base_power",  # 事件 Ref 所指式神的当前基础力量（落英缤纷/晚樱之意
                          # "重复该式神基础力量的次数"；{"event_base_power": "shikigami"}）
     "faction_count",  # 未气绝式神当前派系种数：{scope: any|friendly}
+    "removal_count",  # 来源式神本局实际移除次数：{removal_count: self}
 })

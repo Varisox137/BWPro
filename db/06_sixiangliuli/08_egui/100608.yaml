@@ -1,0 +1,15 @@
+id: 100608
+name: 饿鬼
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      faction: 红莲
+      power: 1
+      health: 6
+      abilities:
+        - when: on_target_removed
+          condition: {source_shikigami: self}
+          steps:
+            - {op: attach_invocation, name: 饱腹, target: {kind: self}}
+      text: "当饿鬼移除任何目标后，结附‘饱腹’。"

@@ -146,7 +146,7 @@
 6. 己方战斗区的非召唤物式神：触发（延时）移至准备区。
 7. **回合开始时**（延时时机）：各能力触发。
 8. 己方式神按角色入场顺序依次进行：若未气绝，立即执行“非灵咒的倒计时 -1”事件（已实现为通用式神级倒计时框架：`Game._turn_start_countdown`——按进场顺序 `entry_order` 升序依次处理，归零流程见 ch12；增减事件暂不拆）。
-9. 己方式神按角色入场顺序依次进行：若未气绝，立即执行“灵咒效果的倒计时 -1”事件（**已实现**：灵咒倒计时块结附时经式神级倒计时框架注册为持有者唯一倒计时（attach_invocation，source=None 不进 countdown_history）；维护者定案(6)——灵咒倒计时归入本“式神灵咒倒计时”批次、**晚于**步骤 8 的非灵咒倒计时扣减，`_turn_start_countdown` 分双车道顺序处理；一次型（once）归零时先移除灵咒（含解除眩晕）再结算归零块，并移除全部同名条目——迟钝型，见第三十二章）。
+9. 己方式神按角色入场顺序依次进行：若未气绝，立即执行“灵咒效果的倒计时 -1”事件（**已实现**：灵咒倒计时块结附时经式神级倒计时框架注册为持有者唯一倒计时（attach_invocation，source=None 不进 countdown_history）；维护者定案(6)——灵咒倒计时归入本“式神灵咒倒计时”批次、**晚于**步骤 8 的非灵咒倒计时扣减，`_turn_start_countdown` 分双车道顺序处理；一次型（once）归零时先移除灵咒（含解除眩晕）再结算归零块，并移除全部同名条目；无其他 steps 的纯移除块同样生效——饱腹/迟钝型，见第三十二章）。
 10. 己方剩余出击次数重置为 1。
     - **出击次数变化时**（即时时机）：各能力触发。
 11. 能力结束生效：上个回合的“直到回合结束时”效果（Phase 5+）。
@@ -191,7 +191,7 @@
 
 ## 四、战斗事件完整流程（经测试）
 
-【实现侧（`Game._battle_flow`）：本流程整体已引擎化——战斗准备前（延时事件 on_before_battle_prep——英雄无畏解除/初会之舞授予挂点）、准备（移动/远程）、有目标的战斗（追猎选择目标；发起战斗前目标再校验——有目标的出击目标不合法则不发起战斗、其余改为无目标战斗）、确定目标（确定目标前1直击改牌手；无目标且非直击者随敌方战斗区变更）、**确定战斗目标后求值战斗牌条件授予/战斗免疫**（`_battle_cond_pending` 挂账延迟：鸩羽/致命诱惑"若攻击有破甲的角色"类 Step.condition 在响应结算、被攻击者重读与最终改换目标之后求值，全卡盘点(4)(7)——原"战斗开始时"求值作废；条件事件含 attacker/defender，可判定双方当前派系）、攻击时（payload 含 `origin`，仅主动出击的能力以 `origin=assault` 门控，战斗牌/效果发起战斗不计入；**结算后重读攻击方战斗关键字快照与动态身材缓存**——"攻击时获得[先攻]/[贯通]"类授予（on_before_assault 监听）赶上本场战斗的先攻/贯通判定）、战斗牌前置攻击（`pre_battle_attack`）、先攻/交战阶段（连击/先攻/贯通/远程）、战斗结束后的追加攻击（`followup_attack`，依次结算且不享受原战斗牌加成）、响应战斗牌发起新战斗的嵌套战斗（偷袭）、终止点清理均已实现；战斗结界嵌套战斗、被攻击者气绝后复活不终止尚未实现】
+【实现侧（`Game._battle_flow`）：本流程整体已引擎化——战斗准备前（延时事件 on_before_battle_prep——英雄无畏解除/初会之舞授予挂点）、准备（移动/远程）、有目标的战斗（追猎选择目标；发起战斗前目标再校验——有目标的出击目标不合法则不发起战斗、其余改为无目标战斗）、确定目标（确定目标前1直击改牌手；无目标且非直击者随敌方战斗区变更）、**确定战斗目标后求值战斗牌条件授予/战斗免疫**（`_battle_cond_pending` 挂账延迟：鸩羽/致命诱惑"若攻击有破甲的角色"类 Step.condition 在响应结算、被攻击者重读与最终改换目标之后求值，全卡盘点(4)(7)——原"战斗开始时"求值作废；条件事件含 attacker/defender，可判定双方当前派系；`after_target=True` 的战斗牌效果步也在此执行，以最终交战目标为 chosen 并共享同组 memo——生食）、攻击时（payload 含 `origin`，仅主动出击的能力以 `origin=assault` 门控，战斗牌/效果发起战斗不计入；**结算后重读攻击方战斗关键字快照与动态身材缓存**——"攻击时获得[先攻]/[贯通]"类授予（on_before_assault 监听）赶上本场战斗的先攻/贯通判定）、战斗牌前置攻击（`pre_battle_attack`）、先攻/交战阶段（连击/先攻/贯通/远程）、战斗结束后的追加攻击（`followup_attack`，依次结算且不享受原战斗牌加成）、响应战斗牌发起新战斗的嵌套战斗（偷袭）、终止点清理均已实现；战斗结界嵌套战斗、被攻击者气绝后复活不终止尚未实现】
 
 要素：**攻击者，目标**。
 
@@ -704,7 +704,7 @@ reason="turn_start"）在 `_start_turn` 内经 drain 结算完才进升级阶段
   - **卡牌触发器（triggers）**：游离触发块（when/condition/steps），游戏开始按数据库全量注册；【已实现：emit 时全库扫描匹配，为第三收集来源（式神能力之后、响应牌之前）】
   - **实时监测（monitors）**：状态谓词 + 修饰（关键词/数值倍率/追加块/临时触发），读取与打出装配时实时求值，不存储。【主通道已落地：读取时谓词求值=`conditional_keywords`、打出装配注入修饰=`conditional_mods`；monitors 字段本体（数值倍率/追加块/临时触发通道）未实现】
 - **写入三目标**：`hand`（手牌各复制实例）/ `persistent`（(玩家, card_id) 持久）/ `turn`（回合开始清空），由写入原语的 `to` 参数分派。【已实现 hand/persistent（add_mod 原语）；turn store 未实现——"本回合"类需求目前由 card_auras（scope="turn"）、buff_power/player_aura 的 scope="turn" 通道（武士之笛/鼓舞）覆盖】
-- **随机强化**：`random_enhance` 默认 `selection="hand_same_id", dedupe="history", max_count=3`：控制者手牌中同卡 id 实例各自随机赋予一项强化，每实例按 `enhance_got` 独立计数、历史去重，tiers 按 min/max 档位门控。`selection="current_card"` 只强化当前卡牌实例；`dedupe="own_keyword_history"` 只按自身已获得的强化历史去重，不受外来关键词影响；`dedupe="current_keywords"` 按该实例当前实际关键词（定义、实例修饰、光环与条件关键词）去重且不使用次数上限，池空时只跳过随机项。强化写入 mods——keywords_add 并入、form_power_delta/form_health_delta 于 `_attach_form` 结附时叠加形态身材、playable_when_defeated+revive_on_play 使气绝中可用该形态并先复活（`_play_form_card` 读取）。【已实现】
+- **随机强化**：`random_enhance` 默认 `selection="hand_same_id", dedupe="history", max_count=3`：控制者手牌中同卡 id 实例各自随机赋予一项强化，每实例按 `enhance_got` 独立计数、历史去重，tiers 按 min/max 档位门控。`selection="current_card"` 只强化当前卡牌实例；当前实例已作为来源形态在场时，新关键词同步授予持有者并计入形态离场撤销记录；`dedupe="own_keyword_history"` 只按自身已获得的强化历史去重，不受外来关键词影响；`dedupe="current_keywords"` 按该实例当前实际关键词（定义、实例修饰、光环与条件关键词）去重且不使用次数上限，池空时只跳过随机项。强化写入 mods——keywords_add 并入、form_power_delta/form_health_delta 于 `_attach_form` 结附时叠加形态身材、playable_when_defeated+revive_on_play 使气绝中可用该形态并先复活（`_play_form_card` 读取）。【已实现】
 - **即时装配模型**：结算效果 = 定义块 ⊕ 活跃修饰（打出/读取时装配，用完即弃）；效果块永远共享不可变，块间唯一耦合是事件总线。【已实现：打出装配 _materialize（persistent→实例快照）、enhance 数值参数（{"enhance": true, "base": n}）、卡牌光环 card_auras（关键词/cost_zero 读取时求值）、战斗绑定一次性触发 temp_grants】
 - **条件效果贯通**：`conditional_mods` 可写入实例修饰 `effect_piercing=true`，使该卡牌的效果伤害显式获得贯通；与伤害值 `damage_boost` 一样由 `damage` 动作读取，不要求来源式神持有贯通。
 - **架构不变式**：CardInstance 是对局卡牌唯一身份（区域/形态转换传递同一实例及 mods）；战斗上下文对象化；额外攻击 `launch_attack` 走正常战斗流程（不耗鬼火/出击次数、无战斗牌加成）；`on_card_played` 携带使用位置/方式（play_from/play_method/triggered）。【已实现：play_from ∈ hand/deck/void、triggered ∈ active/response/auto】
@@ -923,8 +923,9 @@ reason="turn_start"）在 `_start_turn` 内经 drain 结算完才进升级阶段
   `grant_keywords` 参数对该结附条目追加关键字（无尽剑狱"并于结附期间使其持续
   [眩晕]"——stun 同走灵咒眩晕条目）。
 - 流程（`Game.attach_invocation`）：结附（效果类身材快照入条目、能力类记进场
-  序号、keywords 授予、倒计时块注册）→ **唯一性移除**（新结附自身保留；旧条目
-  bonus 由新条目继承，见第四节）→ **inv_mod 修饰层重算**（`_refresh_invocation_
+  序号、keywords 授予）→ **唯一性移除**（新结附自身保留；旧条目 bonus 由新条目
+  继承，见第四节）→ **倒计时块注册**（先撤旧条目再注册，避免旧条目清理误删新
+  倒计时）→ **inv_mod 修饰层重算**（`_refresh_invocation_
   mods`，见第五节）→ **`on_invocation_attached`**（延时时机，payload
   {player=来源所属牌手, target: Ref|None, **uid=灵咒条目 uid**（2026-08 语义
   变化点：原为卡牌 uid/None）, invocation, source}）。

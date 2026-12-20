@@ -14,6 +14,7 @@ FOX = 100604
 GLASS = 100605
 SNOW = 100606
 MASK = 100607
+EGUI = 100608
 MONK_TEAM = [MONK, 100102, 100103, 100104]
 CAT_TEAM = [CAT, 100102, 100103, 100104]
 FIRE_TEAM = [FIRE, 100102, 100101, 100103]
@@ -23,6 +24,7 @@ SNOW_TEAM = [SNOW, 100102, 100103, 100104]
 MASK_TEAM = [MASK, 100101, 100103, 100115]
 MASK_RESPONSE_TEAM = [MASK, 100120, 100103, 100115]
 MASK_HIGEKIRI_TEAM = [MASK, 100409, 100101, 100103]
+EGUI_TEAM = [EGUI, 100102, 100103, 100104]
 FACTION_METHODS = [("hl", "红莲", "#hl"), ("zy", "紫岩", "#zy"),
                    ("ql", "青岚", "#ql"), ("cy", "苍叶", "#cy")]
 HAND_KEYWORDS = [
@@ -1140,3 +1142,289 @@ def test_repeat_stops_remaining_rounds_when_source_defeated(pack06_db, monkeypat
     assert len(damages) == 1 and len(calls) == 1
     assert mask.defeated and mask.faction != "青岚"
     assert pb.health == 28  # 首轮双方各一个青岚，投射 2；后两轮无伤害
+
+
+def test_removal_invocation_empty_unique_and_countdown(pack06_db):
+    """空移除不结附；实际移除结附唯一饱腹，+2 力量并在两次己方回合开始后移除。"""
+    assert "饱腹" in pack06_db.invocations
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 2})
+    egui = pa.shikigami[0]
+    target = pb.shikigami[1]
+    target.level = 2
+    target.base_health = target.health = 20
+    target_ref = Ref(player=1, shikigami=1)
+
+    _play(game, 10060804, target=target_ref)
+    assert target.health == 16  # 无形态仍造成 4 点伤害
+    assert target.form is None and egui.invocations == []
+    assert pa.ext.get("removal_counts_game", {}) == {}
+
+    game.state.active = 1
+    pb.orb = 9
+    F.play(game, 1, 10010203)
+    game.state.active = 0
+    form = target.form
+    _play(game, 10060804, target=target_ref)
+
+    assert target.form is None and form in pb.graveyard
+    assert target.health == 2  # 形态离场恢复 6 生命，再受 4 点伤害
+    assert [e["name"] for e in egui.invocations] == ["饱腹"]
+    assert (egui.eff_power, egui.countdown, egui.countdown_once) == (3, 2, True)
+    assert pa.ext["removal_counts_game"] == {EGUI: 1}
+    assert game.history.index("on_form_destroyed") < game.history.index("on_target_removed")
+
+    game._note_target_removed(Ref(player=0, shikigami=0), 0, "form", Ref(player=1, shikigami=1))
+    game._drain_queue()
+    assert [e["name"] for e in egui.invocations] == ["饱腹"]
+    assert egui.countdown == 2  # 唯一性替换而非叠加
+
+    F.pass_turns(game, 2)
+    assert egui.countdown == 1 and egui.eff_power == 3
+    F.pass_turns(game, 2)
+    assert egui.invocations == [] and egui.countdown is None and egui.eff_power == 1
+
+
+def test_combat_strip_shield_uses_final_retarget(pack06_db, monkeypatch):
+    """剥甲与获甲都落在乱流改换后的实际交战式神，原交战目标不受影响。"""
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, pb = F.battle_setup(game)
+    egui = pa.shikigami[0]
+    egui.base_health = egui.health = 20
+    original = pb.shikigami[0]
+    original.base_power = 0  # 乱流后的反击仍来自原交战者，隔离其护甲消耗
+    original.base_health = original.health = 20
+    original.shield = 3
+    final = pb.shikigami[1]
+    final.base_health = final.health = 20
+    final.shield = 5
+    F.move(game, 1, 0)
+    _summon(game, 0, 10050507, 5)
+    final_ref = Ref(player=1, shikigami=1)
+    monkeypatch.setattr(game.rng, "randint", lambda low, high: 1)
+    monkeypatch.setattr(game.rng, "choice", lambda pool: final_ref)
+
+    F.play(game, 0, 10060801)
+
+    assert original.shield == 3 and original.health == 20
+    assert final.shield == 0 and final.health == 18
+    assert egui.shield == 5
+    assert [e["name"] for e in egui.invocations] == ["饱腹"]
+    assert pa.ext["removal_counts_game"] == {EGUI: 1}
+
+
+@pytest.mark.parametrize("shield", [0, -3])
+def test_combat_strip_shield_empty_and_fragile_do_not_attach(pack06_db, shield):
+    """零护甲为空移除；破甲在攻击伤害前仍保持原值，二者均不结附饱腹或获得护甲。"""
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, pb = F.battle_setup(game)
+    pa.shikigami[0].base_health = pa.shikigami[0].health = 20
+    defender = pb.shikigami[0]
+    defender.base_health = defender.health = 20
+    defender.shield = shield
+    F.move(game, 1, 0)
+    defender_ref = Ref(player=1, shikigami=0)
+    shield_before_damage = []
+    original_emit = game.emit
+
+    def observe_shield(name, **payload):
+        if name == "on_pre_shield_0" and payload.get("victim") == defender_ref:
+            shield_before_damage.append(defender.shield)
+        return original_emit(name, **payload)
+
+    game.emit = observe_shield
+    F.play(game, 0, 10060801)
+
+    assert shield_before_damage == [shield]
+    assert defender.shield == 0  # 破甲随后在伤害护甲计算中正常消耗
+    assert pa.shikigami[0].shield == 0
+    assert pa.shikigami[0].invocations == []
+    assert pa.ext.get("removal_counts_game", {}) == {}
+
+
+def test_combat_field_destroy_optional_and_full_chain(pack06_db):
+    """无幻境时战斗照常；有幻境时必须作答，所选幻境完整消灭后才记移除。"""
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, pb = F.battle_setup(game)
+    F.play(game, 0, 10060802)
+    assert game.state.pending_choice is None and pb.health == 28
+    assert pa.shikigami[0].invocations == []
+
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, pb = F.battle_setup(game)
+    _summon(game, 0, 10060406, 2)
+    _summon(game, 1, 10060406, 3)
+    enemy_field = pb.fields[0]
+    F.play(game, 0, 10060802)
+    pending = game.state.pending_choice
+    assert pending is not None and pending["kind"] == "field_pick"
+    assert len(pending["options"]) == 2
+    choice = next(x for x in pending["options"] if x.startswith("1:"))
+    game.apply({"op": "choose", "player": 0, "choice": choice})
+
+    assert len(pa.fields) == 1 and pb.fields == []
+    assert enemy_field.card in pb.graveyard
+    assert [e["name"] for e in pa.shikigami[0].invocations] == ["饱腹"]
+    assert game.history.index("on_before_field_destroy") < game.history.index(
+        "on_field_destroyed") < game.history.index("on_target_removed")
+
+
+def test_invocation_keyword_aura_is_continuous_self_only(pack06_db):
+    """饱腹只让饿鬼本人连续获得迅捷；不消耗光环，也不误删另一来源的迅捷实例。"""
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, _pb = F.battle_setup(game)
+    egui = pa.shikigami[0]
+    ally = pa.shikigami[1]
+    F.play(game, 0, 10060803)
+    assert not game._has_keyword(egui, "haste")
+
+    _attach(game, "饱腹")
+    game.attach_invocation("饱腹", player=1, target=Ref(player=0, shikigami=1))
+    game._refresh_stat_auras()
+    assert game._has_keyword(egui, "haste")
+    assert not game._has_keyword(ally, "haste")
+    game._grant_keyword(egui, "haste")  # 独立的一次性来源
+    assert egui.one_shot_keywords.count("haste") == 1
+
+    pa.assaults_left = 1
+    orb_before = pa.orb
+    game.apply({"op": "assault", "index": 0})
+    assert pa.orb == orb_before and pa.assaults_left == 0
+    assert egui.one_shot_keywords.count("haste") == 0
+    assert game._has_keyword(egui, "haste")
+
+    game._remove_invocation(egui, egui.invocations[0], reason="测试")
+    game._refresh_stat_auras()
+    assert not game._has_keyword(egui, "haste")
+    assert not game._has_keyword(ally, "haste")
+
+
+def test_form_entry_conditional_keywords(pack06_db):
+    """酒饱饭足仅在使用时持有饱腹才获得本形态的不屈与帷幕。"""
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, _pb = F.battle_setup(game, levels={0: 2})
+    F.play(game, 0, 10060805)
+    egui = pa.shikigami[0]
+    assert not game._has_keyword(egui, "unyielding")
+    assert not game._has_keyword(egui, "veil")
+
+    _attach(game, "饱腹")
+    F.play(game, 0, 10060805)
+    assert game._has_keyword(egui, "unyielding")
+    assert game._has_keyword(egui, "veil")
+    first_grants = list(egui.form.mods.get("granted_keywords", []))
+    game._destroy_form(pa, 0, "测试")
+    assert not game._has_keyword(egui, "unyielding")
+    assert not game._has_keyword(egui, "veil")
+    assert first_grants
+
+
+def test_awakened_positive_perm_transfer_target_and_optional(pack06_db):
+    """觉醒可选双方其他未气绝正永久增益；只转移正值，空目标正常觉醒且不移除。"""
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 2})
+    card = F.give(game, 0, 10060806)
+    assert game.legal_targets(0, card) == []
+    game.apply({"op": "play_card", "uid": card.uid})
+    egui = pa.shikigami[0]
+    assert (egui.perm_power, egui.perm_health) == (1, 1)
+    assert egui.invocations == []
+
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, pb = F.battle_setup(game, levels={0: 2})
+    ally = pa.shikigami[1]
+    ally.level = 1
+    ally.perm_power, ally.perm_health = 2, -1
+    pa.shikigami[2].level = 1
+    pa.shikigami[2].perm_power = 4
+    pa.shikigami[2].defeated = True
+    enemy = pb.shikigami[1]
+    enemy.perm_power, enemy.perm_health = 3, -2
+    card = F.give(game, 0, 10060806)
+    assert game.legal_targets(0, card) == [
+        Ref(player=0, shikigami=1), Ref(player=1, shikigami=1),
+    ]
+
+    game.apply({"op": "play_card", "uid": card.uid,
+                "target": Ref(player=1, shikigami=1)})
+    egui = pa.shikigami[0]
+    assert (enemy.perm_power, enemy.perm_health) == (0, -2)
+    assert (ally.perm_power, ally.perm_health) == (2, -1)
+    assert (egui.perm_power, egui.perm_health) == (4, 1)
+    assert [e["name"] for e in egui.invocations] == ["饱腹"]
+
+
+def test_repeat_deck_removal_type_branches(pack06_db):
+    """回味依本次牌顶主类型分别鼓舞、治疗和抽牌；使用前提读饿鬼本人的饱腹。"""
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, _pb = F.battle_setup(game, levels={0: 3})
+    card = F.give(game, 0, 10060807)
+    with pytest.raises(IllegalAction):
+        game.apply({"op": "play_card", "uid": card.uid})
+    assert not next(x for x in game.usage_options(0, card) if x["id"] is None)["ok"]
+
+    _attach(game, "饱腹")
+    pa.health = 20
+    pa.deck.clear()
+    for cid in (10060801, 10060803, 10060705, 10060705):
+        pa.deck.append(CardInstance(uid=game.state.next_uid, id=cid))
+        game.state.next_uid += 1
+    hand_before = len(pa.hand) - 1
+    game.apply({"op": "play_card", "uid": card.uid})
+
+    assert [c.id for c in pa.zones["exiled"]] == [10060801, 10060803, 10060705]
+    assert [(b["power"], b["shield"]) for b in pa.assault_boosts] == [(2, 2)]
+    assert pa.health == 24
+    assert len(pa.hand) == hand_before + 1
+    assert pa.ext["removal_counts_game"] == {EGUI: 3}
+
+
+def test_repeat_deck_removal_empty_overwrites_previous_type(pack06_db):
+    """回味首轮移除战斗牌后，后两轮空库必须覆盖类型，不得重复旧鼓舞分支。"""
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, _pb = F.battle_setup(game, levels={0: 3})
+    _attach(game, "饱腹")
+    pa.deck.clear()
+    pa.deck.append(CardInstance(uid=game.state.next_uid, id=10060801))
+    game.state.next_uid += 1
+    hand_before = len(pa.hand)
+
+    F.play(game, 0, 10060807)
+
+    assert len(pa.zones["exiled"]) == 1
+    assert [(b["power"], b["shield"]) for b in pa.assault_boosts] == [(2, 2)]
+    assert pa.health == 30 and len(pa.hand) == hand_before
+    assert pa.ext["removal_counts_game"] == {EGUI: 1}
+
+
+def test_form_entry_removal_accumulation_and_keyword_cap(pack06_db, monkeypatch):
+    """吞天跨区保留实例，每次进场累加当前总移除数；关键词仅自身历史去重且至多 14 项。"""
+    game = _game(pack06_db, EGUI_TEAM)
+    pa, _pb = F.battle_setup(game, levels={0: 3})
+    monkeypatch.setattr(game.rng, "choice", lambda pool: pool[0])
+    pa.ext["removal_counts_game"] = {EGUI: 2}
+    card = F.give(game, 0, 10060808)
+    game.apply({"op": "play_card", "uid": card.uid})
+    egui = pa.shikigami[0]
+
+    assert egui.form is card and (egui.base_power, egui.base_health) == (7, 7)
+    assert card.mods["enhance_got"] == HAND_KEYWORDS[:2]
+    assert all(game._has_keyword(egui, kw) for kw in HAND_KEYWORDS[:2])
+
+    game._destroy_form(pa, 0, "测试回手")
+    game.move_card(pa, card, "deck")
+    assert card in pa.deck and card.mods["enhance_got"] == HAND_KEYWORDS[:2]
+    game.move_card(pa, card, "hand")
+    pa.ext["removal_counts_game"][EGUI] = 5
+    game.apply({"op": "play_card", "uid": card.uid})
+    assert (egui.base_power, egui.base_health) == (12, 12)
+    assert card.mods["enhance_got"] == HAND_KEYWORDS[:7]
+
+    game._destroy_form(pa, 0, "测试回手")
+    game.move_card(pa, card, "hand")
+    pa.ext["removal_counts_game"][EGUI] = 20
+    game.apply({"op": "play_card", "uid": card.uid})
+    assert (egui.base_power, egui.base_health) == (32, 32)
+    assert card.mods["enhance_got"] == HAND_KEYWORDS
+    assert set(card.mods["keywords_add"]) == set(HAND_KEYWORDS)
+    assert all(game._has_keyword(egui, kw) for kw in HAND_KEYWORDS)

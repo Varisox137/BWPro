@@ -1,0 +1,23 @@
+id: 10060806
+name: 觉醒·饿鬼
+versions:
+  best: 20210330
+  history:
+    - date: 20210330  # 发布日期
+      card_type: spell
+      subtype: awaken
+      awaken_power: 1
+      awaken_health: 1
+      rarity: SR
+      level: 2
+      target: {kind: choose, pool: any_shikigami, exclude_shikigami: 100608,
+               perm_gain_positive: true, optional: true}
+      effects:
+        steps:
+          - {op: transfer_positive_perm_bonus}
+      abilities:
+        - when: on_target_removed
+          condition: {source_shikigami: self}
+          steps:
+            - {op: attach_invocation, name: 饱腹, target: {kind: self}}
+      text: "移除一个其他式神永久强化的力量和生命，饿鬼永久获得等量的力量和生命。[觉醒]：{当饿鬼移除任何目标后，结附‘饱腹’。}"

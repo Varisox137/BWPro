@@ -579,6 +579,8 @@ class Game:
                     # （aura["name"]，不限结附来源）的式神 +power/+health（读取时求值；
                     # 关键字部分见下方 reconcile 段）
                     for s in pl.shikigami:
+                        if aura.get("holder_self") and s is not src:
+                            continue
                         if s.in_play and any(e["name"] == aura.get("name")
                                              for e in s.invocations):
                             s.ext["dyn_power"] += int(aura.get("power", 0))
@@ -657,6 +659,8 @@ class Game:
                 if not src.in_play:
                     continue  # 持有者未在场：光环不生效
                 for s in pl.shikigami:
+                    if aura.get("holder_self") and s is not src:
+                        continue
                     if s.in_play and any(e["name"] == aura.get("name")
                                          for e in s.invocations):
                         desired.setdefault(id(s), set()).update(aura["keywords"])
@@ -2925,7 +2929,8 @@ class Game:
                             card: CardInstance | None = None) -> bool:
         """[条件] 使用前提（CardDef.play_condition，福满乾坤）：以条件迷你语言对控制者求值
         （事件载荷为空——dice_six_ge 等控制者 ext 算子；主动/响应/自动使用统一校验，
-        GUI 可用性显示同读）。card 给出实例时：mods["quest_done"] 已置位（委托整理
+        GUI 可用性显示同读）。holder 键以卡牌所属式神当前座次为基准。card 给出实例时：
+        mods["quest_done"] 已置位（委托整理
         "视为达成"）则条件视为满足。"""
         if card is not None and card.mods.get("quest_done"):
             return True
@@ -2940,8 +2945,12 @@ class Game:
                 return False
             condition = {key: value for key, value in condition.items()
                          if key != "quest_count_ge"}
+        pi = self.state.players.index(p)
+        si = (self._find_card_owner(p, cdef.shikigami, cdef.id)
+              if cdef.shikigami is not None else None)
+        holder = Ref(player=pi, shikigami=si) if si is not None else None
         return self._match(condition, {"card": card, "card_id": cdef.id},
-                           self.state.players.index(p))
+                           pi, holder=holder)
 
     def _merge_damage_steps(self, card: CardInstance,
                             base_steps: list[Step], extra_steps: list[Step]) -> list[Step]:
@@ -3329,6 +3338,8 @@ class Game:
             # 天翔鹤斩与御馔津真实箭牌的指定目标战斗——同追猎管线，帷幕不可选）
             hunt_target = chosen[0]
         block = self._played_block(p, cdef, card, method)
+        after_target_steps = tuple(
+            st for st in block.steps if (st.model_extra or {}).get("after_target"))
         power, shield = self.combat_card_stats(block, card, s, p=p, method=method)
         atk_ref = Ref(player=self.state.players.index(p), shikigami=si)
         if not defeated_entry:
@@ -3417,7 +3428,7 @@ class Game:
                                  card_power=power if survived_pre else 0,
                                  remove_keywords=tuple(removed_keywords),
                                  reuse_on_defeat=card if reuse_defeat else None,
-                                 card=card)
+                                 card=card, after_target_steps=after_target_steps)
             s.combat_power = 0
 
         # 其它效果步（千羽风之舞的"生成金风流羽"为首个）：战力/护甲与上述专用提取步
@@ -3427,6 +3438,8 @@ class Game:
         # （麓鸣·轰"选择一个己方式神，本次攻击后…"的 delay_grant bind=chosen 通道）
         effect_steps = []
         for st in block.steps:
+            if (st.model_extra or {}).get("after_target"):
+                continue  # 最终实际交战目标确定后由战斗流程执行
             if (st.op in ("buff_power", "gain_shield")
                     and (st.target is None or st.target.kind == "self")
                     and not (st.model_extra or {}).get("no_extract")
@@ -3676,8 +3689,8 @@ class Game:
         """结附灵咒：target 为式神结附 / card 为卡牌结附（二者恰一）。
         player = 来源所属牌手（同源判定键）。流程：结附（效果类身材增减益快照入
         条目 power/health——类光环层，由 eff_power/max_health 读取时合计；
-        能力类记进场序号；keywords 授予持有者；倒计时块注册式神级倒计时）→
-        唯一性移除（新结附自身保留；同源同名旧条目的 bonus 由新条目继承）→
+        能力类记进场序号；keywords 授予持有者）→ 唯一性移除（新结附自身保留；
+        同源同名旧条目的 bonus 由新条目继承）→ 倒计时块注册式神级倒计时 →
         inv_mod 修饰层重算 → emit on_invocation_attached（延时时机，uid=条目 uid）。
 
         grant_keywords：本次结附对该条目追加的关键字（无尽剑狱"并于结附期间使其
@@ -3735,14 +3748,6 @@ class Game:
                         granted.append((kw, self._grant_keyword(s, kw)))
                 if granted:
                     entry["keywords"] = granted
-                # 倒计时能力块（迟钝类）：注册式神级倒计时；once 块归零生效后随
-                # _countdown_zero 的 once 通道移除灵咒本体。注意会替换式神当前倒计时
-                # （一名式神至多 1 个——与原版互动的语义待数据批次确认）
-                cd = next((b for b in idef.abilities if b.countdown is not None), None)
-                if cd is not None:
-                    self._register_countdown(s, initial=cd.countdown, block=cd,
-                                             once=cd.once, source=None, ref=target)
-                    entry["cd_block"] = cd
             else:
                 assert card is not None
                 card.invocations.append(entry)
@@ -3756,6 +3761,12 @@ class Game:
                       owner=card_owner if target is None else None)
             self._apply_invocation_uniqueness(idef, entry, player, target)
             if target is not None:
+                # 唯一性先撤旧条目，再注册新倒计时，避免旧条目的清理误删新倒计时。
+                cd = next((b for b in idef.abilities if b.countdown is not None), None)
+                if cd is not None:
+                    self._register_countdown(s, initial=cd.countdown, block=cd,
+                                             once=cd.once, source=None, ref=target)
+                    entry["cd_block"] = cd
                 self._refresh_invocation_mods(target.player)
             self.emit("on_invocation_attached", player=player, target=target,
                       uid=entry["uid"],
@@ -4108,7 +4119,8 @@ class Game:
                         card_power: int = 0,
                         remove_keywords: tuple[str, ...] = (),
                         reuse_on_defeat: CardInstance | None = None,
-                        card: CardInstance | None = None) -> bool:
+                        card: CardInstance | None = None,
+                        after_target_steps: tuple[Step, ...] = ()) -> bool:
         """通用战斗流程（docs/rules.md 第四章）。复用于出击指令与战斗牌。
 
         战斗上下文：压栈新 battle id。grant_keywords 为战斗牌等授予攻击者的关键字实例
@@ -4131,6 +4143,7 @@ class Game:
         友切"对使用法术牌的敌方式神发起战斗"——帷幕只挡出击/卡牌的指定）。
         strikes = 多段攻击次数（multi_strike 提取步，二帚流）：交战阶段后追加 strikes-1
         段攻击（反击只一段、与首段并行；2-N 段依次单独结算，终止点清除登记）。
+        after_target_steps = 战斗牌标记 after_target 的效果步，在最终交战目标确定后执行。
         """
         if origin in ("assault", "card"):
             # 薰攻击账本：攻击（出击/战斗牌）发起时记账，己方回合结束由能力读取
@@ -4193,7 +4206,8 @@ class Game:
         try:
             completed = self._battle_flow(atk_ref, attacker, move=move, target=target,
                                           origin=origin, ignore_veil=ignore_veil,
-                                          remove_keywords=remove_keywords)
+                                          remove_keywords=remove_keywords, card=card,
+                                          after_target_steps=after_target_steps)
         finally:
             # 终止点（rules.md 第四章战斗步骤）：移除本战斗授予的关键字实例与免疫条目
             for ref, kw, cls in grants:
@@ -4300,7 +4314,9 @@ class Game:
     def _battle_flow(self, atk_ref: Ref, attacker: ShikigamiState, *, move: bool,
                      target: Ref | None = None, origin: str = "effect",
                      ignore_veil: bool = False,
-                     remove_keywords: tuple[str, ...] = ()) -> bool:
+                     remove_keywords: tuple[str, ...] = (),
+                     card: CardInstance | None = None,
+                     after_target_steps: tuple[Step, ...] = ()) -> bool:
         """战斗步骤：战斗准备前 → 战斗准备（移动/确定目标）→（被）攻击时 → 先攻阶段 → 交战阶段 → 战斗后。
 
         返回值：完整走完"战斗后"时机且攻击未被替换（烬染不夜）则 True——裁决(10)
@@ -4439,6 +4455,14 @@ class Game:
                     attacker.immunities.append({"kind": kind, "battle": bid0,
                                                 "nested": nested})
             self._battle_cond_pending.pop(bid0, None)
+        if after_target_steps:
+            after_ctx = ExecContext(
+                controller=atk_ref.player, source=atk_ref, card=card,
+                chosen=[attack_victim] if attack_victim is not None else [],
+                chosen_ignore_veil=True, memo={},
+                event={"attacker": atk_ref, "defender": attack_victim})
+            for step in after_target_steps:
+                self._run_step(step, after_ctx)
         # 重读攻击方战斗关键字快照与动态身材缓存（使用点读取）："攻击时获得[先攻]"类
         # （火吻之蛇，on_before_assault 监听授予）才能赶上本场战斗的先攻判定
         piercing = self._has_keyword(attacker, "piercing")
@@ -5795,7 +5819,8 @@ class Game:
            块内对自身 countdown_delta 修正为 -0 空操作）；**例外：灵咒一次型
            （once）倒计时在归零块之前先移除灵咒本体**（定案(1)：移除眩晕早于
            发起攻击；定案(9)：移除全部同名条目——移除经 _remove_invocation
-           一并清除倒计时注册，故其归零块结算时倒计时已为 None）；
+           一并清除倒计时注册，故其归零块结算时倒计时已为 None；无 steps 的纯移除
+           灵咒同样走此分支）；
         2. 生效后向 p.ext["countdown_history"] 追加来源 id（基础=式神 id /
            觉醒=觉醒牌 id / 形态=形态牌 id；大合奏、风韵雅乐用）；
         3. 结算后若仍持有该能力（未被替换/清除）：循环型重置为初值、一次型（once）移除。
@@ -5804,7 +5829,9 @@ class Game:
         s = p.shikigami[si]
         block, once, initial, source = (s.countdown_block, s.countdown_once,
                                         s.countdown_initial, s.countdown_source)
-        if block is not None and block.steps:
+        invocation_once = block is not None and once and any(
+            e.get("cd_block") is block for e in s.invocations)
+        if block is not None and (block.steps or invocation_once):
             card = s.form if (s.form is not None and s.form.id == source) else None
             cname = f"（【{self.db.cards[card.id].name}】）" if card is not None else ""
             self._settle(f"【倒计时】{self.db.shikigami[s.id].name} 的倒计时归零，效果生效{cname}")
@@ -8095,6 +8122,7 @@ class Game:
         if fn is None:
             raise IllegalAction(f"未知动作: {step.op}")  # 加载时已校验，此处双保险
         params = dict(step.model_extra or {})
+        params.pop("after_target", None)  # 战斗流程调度标记，不下发给原子 op
         if step.condition is not None:
             if "condition" in self._op_params(step.op, fn):
                 # op 自身声明 condition 参数（delay_grant 的延迟块触发条件）：作为参数传递
@@ -8133,6 +8161,12 @@ class Game:
                         return
                     cond = {k: v for k, v in cond.items()
                             if k != "memo_card_type"} or None
+                if cond is not None and "memo_card_type_not" in cond:
+                    got = (ctx.memo or {}).get("removed_card_type")
+                    if got is None or got in cond["memo_card_type_not"]:
+                        return
+                    cond = {k: v for k, v in cond.items()
+                            if k != "memo_card_type_not"} or None
                 if cond is not None and not self._match(
                         cond, ctx.event or {}, ctx.controller,
                         holder=ctx.source, chosen=ctx.chosen):
