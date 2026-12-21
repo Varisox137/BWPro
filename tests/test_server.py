@@ -7,6 +7,7 @@
 import asyncio
 import json
 import logging
+import os
 import random
 import threading
 import time
@@ -1189,8 +1190,23 @@ def test_watchdog_skips_started_room(db):
 # 跑完 创建/加入/调度/升级/出牌回合 全流程。端口不可用时跳过。
 # ==========================================================================
 
-PORT = 8377
+def _worker_port() -> int:
+    worker = os.environ.get("PYTEST_XDIST_WORKER", "")
+    suffix = worker.removeprefix("gw")
+    return 8377 + int(suffix) if suffix.isdigit() else 8377
+
+
+PORT = _worker_port()
 URL = f"ws://127.0.0.1:{PORT}/ws"
+
+
+def test_worker_port_isolated_by_xdist_worker(monkeypatch):
+    from tests import test_server
+
+    monkeypatch.delenv("PYTEST_XDIST_WORKER", raising=False)
+    assert test_server._worker_port() == 8377
+    monkeypatch.setenv("PYTEST_XDIST_WORKER", "gw3")
+    assert test_server._worker_port() == 8380
 
 
 class WsClient:
