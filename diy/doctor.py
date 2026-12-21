@@ -9,10 +9,16 @@ import subprocess
 import sys
 
 
+def _worker_command() -> list[str]:
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--diy-doctor-worker"]
+    return [sys.executable, "-m", "diy.doctor", "--worker"]
+
+
 def _run_isolated(request: dict) -> dict:
     try:
         completed = subprocess.run(
-            [sys.executable, "-m", "diy.doctor", "--worker"],
+            _worker_command(),
             input=json.dumps(request),
             capture_output=True,
             text=True,
@@ -37,8 +43,11 @@ def validate_path_isolated(path: Path) -> dict:
     return _run_isolated({"path": str(Path(path))})
 
 
-def validate_package_isolated(package: dict) -> dict:
-    return _run_isolated({"package": package})
+def validate_package_isolated(package: dict, *, root: Path | str | None = None) -> dict:
+    request = {"package": package}
+    if root is not None:
+        request["root"] = str(Path(root))
+    return _run_isolated(request)
 
 
 def _result(pack_id: int, database) -> dict:
@@ -61,20 +70,30 @@ def _validate_path(path: Path) -> dict:
     return _result(package["pack_id"], database)
 
 
-def _validate_package(package: dict) -> dict:
+def _validate_package(package: dict, root: Path | None = None) -> dict:
     from core.events import CORE_EVENTS, EVENT_TIMING
-    from db.loader import CardDatabase
-    from diy.runtime import _merge
+    from diy.runtime import _merge, load_database
+    from diy.store import downloaded_versions
     from diy.sync import (
         database_from_package,
+        read_package,
         validate_capabilities,
         validate_package,
     )
 
     package = validate_package(package)
-    validate_capabilities(package, trusted_events=set(CORE_EVENTS) | set(EVENT_TIMING))
+    databases = [load_database(include_downloaded=False)]
+    trusted_events = set(CORE_EVENTS) | set(EVENT_TIMING)
+    for path in downloaded_versions(root=root):
+        existing = read_package(path)
+        if existing["pack_id"] == package["pack_id"]:
+            continue
+        validate_capabilities(existing, trusted_events=trusted_events)
+        databases.append(database_from_package(existing))
+    validate_capabilities(package, trusted_events=trusted_events)
     database = database_from_package(package)
-    _merge([CardDatabase.load(), database])
+    databases.append(database)
+    _merge(databases)
     return _result(package["pack_id"], database)
 
 
@@ -89,6 +108,8 @@ def _worker_main() -> int:
                 result = _validate_path(Path(request["path"]))
             elif set(request) == {"package"}:
                 result = _validate_package(request["package"])
+            elif set(request) == {"package", "root"}:
+                result = _validate_package(request["package"], Path(request["root"]))
             else:
                 raise ValueError("DIY 校验请求须且只须包含 path 或 package")
     except Exception as error:

@@ -96,7 +96,7 @@ def import_package(source: Path | str, *, root: Path | str | None = None) -> Pat
         raise ValueError("DIY 导入须为包目录、.json 或 .zip 文件")
     from diy.doctor import validate_package_isolated
 
-    validate_package_isolated(package)
+    validate_package_isolated(package, root=root)
     return save_download(package, root=root)
 
 

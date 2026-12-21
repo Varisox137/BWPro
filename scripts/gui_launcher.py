@@ -66,6 +66,9 @@ def _smoke_test() -> int:
 
 
 def main() -> int:
+    if len(sys.argv) == 2 and sys.argv[1] == "--diy-doctor-worker":
+        from diy.doctor import _worker_main
+        return _worker_main()
     if len(sys.argv) >= 2 and sys.argv[1] == "--apply-update":
         from client.update import apply_update_command
         return apply_update_command(sys.argv[2:])

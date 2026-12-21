@@ -348,3 +348,96 @@ def test_import_package_does_not_execute_or_store_python(tmp_path):
     assert not marker.exists()
     assert not list(imported.rglob("*.py"))
     assert downloaded_versions(root=root) == [imported]
+
+
+@pytest.mark.parametrize("frozen", [False, True])
+def test_doctor_worker_command_matches_runtime(monkeypatch, frozen):
+    from diy import doctor
+
+    commands = []
+    monkeypatch.setattr(doctor.sys, "executable", "BWPro.exe")
+    monkeypatch.setattr(doctor.sys, "frozen", frozen, raising=False)
+
+    def run(command, **kwargs):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout=json.dumps({
+            "pack_id": 1, "shikigami": 0, "cards": 0,
+        }), stderr="")
+
+    monkeypatch.setattr(doctor.subprocess, "run", run)
+    doctor.validate_package_isolated({})
+
+    suffix = (["--diy-doctor-worker"] if frozen
+              else ["-m", "diy.doctor", "--worker"])
+    assert commands == [["BWPro.exe", *suffix]]
+
+
+def test_launcher_dispatches_diy_doctor_before_gui(monkeypatch):
+    import client.gui.app
+    import diy.doctor
+    from scripts import gui_launcher
+
+    calls = []
+    monkeypatch.setattr(
+        gui_launcher.sys, "argv", ["BWPro.exe", "--diy-doctor-worker"])
+    monkeypatch.setattr(
+        diy.doctor, "_worker_main", lambda: calls.append("worker") or 0)
+    monkeypatch.setattr(
+        client.gui.app, "main",
+        lambda **kwargs: pytest.fail("DIY worker 不得初始化 GUI"))
+
+    assert gui_launcher.main() == 0
+    assert calls == ["worker"]
+
+
+def test_import_package_rejects_conflict_with_own_content(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from core.actions import ACTIONS
+    from diy.store import import_package
+    from tests.test_diy_sync import make_package, write_package
+
+    shared_id = 130001
+    home = Path.home()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    own_root = home / ".bwpro" / "diy" / "own"
+    own_dir = write_package(
+        own_root, make_package(220, shiki_id=shared_id, cards=True))
+    (own_dir / "mechanisms.py").write_text(
+        "from core.actions import register_action\n"
+        "def _probe(game, ctx, *, targets):\n"
+        "    return None\n"
+        "register_action('diy_doctor_own_probe', _probe)\n",
+        encoding="utf-8",
+    )
+    candidate = make_package(221, shiki_id=shared_id, cards=True)
+    source = tmp_path / "candidate.json"
+    source.write_text(json.dumps(candidate, ensure_ascii=False), encoding="utf-8")
+    root = tmp_path / "downloads"
+
+    with pytest.raises(ValueError, match=str(shared_id)):
+        import_package(source, root=root)
+    assert not root.exists()
+    assert "diy_doctor_own_probe" not in ACTIONS
+
+
+def test_import_package_rejects_conflict_with_existing_download(tmp_path):
+    from diy.store import downloaded_versions, import_package
+    from tests.test_diy_sync import make_package
+
+    shared_id = 130101
+    existing = make_package(222, shiki_id=shared_id, cards=True)
+    existing_source = tmp_path / "existing.json"
+    existing_source.write_text(json.dumps(existing, ensure_ascii=False), encoding="utf-8")
+    root = tmp_path / "downloads"
+    imported = import_package(existing_source, root=root)
+
+    candidate = make_package(223, shiki_id=shared_id, cards=True)
+    candidate_source = tmp_path / "candidate.json"
+    candidate_source.write_text(json.dumps(candidate, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(ValueError, match=str(shared_id)):
+        import_package(candidate_source, root=root)
+
+    assert downloaded_versions(root=root) == [imported]
+    assert not (root / "223").exists()
