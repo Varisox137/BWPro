@@ -13,6 +13,20 @@
 - 目标：`core.targets` 的 kind/pool 体系
 - 结算：EffectBlock 的 `mode`（interleaved/atomic）与 `timing`（insert/queue）
 
+## 能力目录
+
+能力目录由代码生成，包含当前运行时注册表与数据模型的 JSON Schema，不手工维护。生成目录：
+
+```bash
+PYTHONIOENCODING=utf-8 ./.venv/Scripts/python.exe -m diy.catalog --output build/diy-catalog.json
+```
+
+检查已生成的目录是否过时；内容不一致时命令返回非零退出码：
+
+```bash
+PYTHONIOENCODING=utf-8 ./.venv/Scripts/python.exe -m diy.catalog --check build/diy-catalog.json
+```
+
 ## 安全约束
 
 - 产出物是**数据**（YAML/JSON），不是可执行代码；绝不 eval 玩家输入。
