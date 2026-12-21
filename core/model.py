@@ -161,18 +161,19 @@ class ShikigamiState(BaseModel):
         定案：被"日出有曜"类清除临时修正后仍立即继续生效）。
         """
         if self.ext.get("power_zero"):
-            return (int(self.ext.get("dyn_power", 0))
+            return (int(self.ext.get("_aura_read_power", self.ext.get("dyn_power", 0)))
                     + sum(int(e.get("power", 0)) + int(e.get("bonus", 0))
                           + int(e.get("mod_power", 0)) for e in self.invocations))
         return (self.base_power + self.perm_power + self.temp_power
-                + self.combat_power + int(self.ext.get("dyn_power", 0))
+                + self.combat_power + int(self.ext.get(
+                    "_aura_read_power", self.ext.get("dyn_power", 0)))
                 + sum(int(e.get("power", 0)) + int(e.get("bonus", 0))
                       + int(e.get("mod_power", 0)) for e in self.invocations))
 
     @property
     def max_health(self) -> int:
         return (self.base_health + self.perm_health + self.temp_health
-                + int(self.ext.get("dyn_health", 0))  # dyn 通道同 eff_power
+                + int(self.ext.get("_aura_read_health", self.ext.get("dyn_health", 0)))
                 + sum(int(e.get("health", 0)) + int(e.get("bonus", 0))
                       + int(e.get("mod_health", 0)) for e in self.invocations))  # 灵咒层同上
 

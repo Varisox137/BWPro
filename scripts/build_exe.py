@@ -78,6 +78,7 @@ def _datas_args() -> list[str]:
     code_root = bwpdiy_code_root(ROOT)
     default_layout = code_root / "bwpdiy" / "render" / "default_layout.json"
     args += _add_data(default_layout, "bwpdiy/render")
+    args += _add_data(ROOT / "diy" / "DIY指南.md", "diy")
     return args
 
 

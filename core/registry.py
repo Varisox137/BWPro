@@ -74,6 +74,8 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     "dice_force_six_once": ("shikigami", CLEAR_CONSUME),      # 投掷时消耗
     "dyn_power": ("shikigami", CLEAR_RECOMPUTE),              # 动态身材光环缓存
     "dyn_health": ("shikigami", CLEAR_RECOMPUTE),
+    "_aura_read_power": ("shikigami", CLEAR_RECOMPUTE),      # 迭代时读取上一轮结果
+    "_aura_read_health": ("shikigami", CLEAR_RECOMPUTE),     # 收敛/检出循环即移除
     "max_power": ("shikigami", CLEAR_NEVER),                  # 力量历史峰值（断臂）
     "damage_taken_game": ("shikigami", CLEAR_NEVER),           # 本局实际受伤累计
     "zhen_proc": ("shikigami", CLEAR_NEVER),                  # 鸩倒计时能力计数

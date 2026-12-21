@@ -27,6 +27,14 @@ PYTHONIOENCODING=utf-8 ./.venv/Scripts/python.exe -m diy.catalog --output build/
 PYTHONIOENCODING=utf-8 ./.venv/Scripts/python.exe -m diy.catalog --check build/diy-catalog.json
 ```
 
+## 隔离校验
+
+```bash
+PYTHONIOENCODING=utf-8 ./.venv/Scripts/python.exe -m diy.doctor <包目录>
+```
+
+扩展注册和合并校验在独立子进程中完成，失败不会污染当前进程。设置页导入也先经此校验，成功后才保存；下载包仍不执行 Python。
+
 ## 安全约束
 
 - 产出物是**数据**（YAML/JSON），不是可执行代码；绝不 eval 玩家输入。

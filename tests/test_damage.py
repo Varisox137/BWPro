@@ -2006,3 +2006,40 @@ def test_revive_countdown_memo_and_repeat_base_addition(db, make_game):
 
     assert shiki.in_play
     assert pa.health == 24
+
+
+def test_recursive_projectile_cycle_is_capped(gdb, monkeypatch):
+    """初版鬼使白在双方锁血时互相投射，递归事件必须在统一入口截断。"""
+    from core.engine import MAX_EVENT_CHAIN  # noqa: F401  # 由实现引入
+
+    game = F.mk_game(gdb.at_date(20210207),
+                     team=[100509, 100101, 100102, 100103], check_deck=False)
+    pa, pb = F.battle_setup(game)
+    for player in (pa, pb):
+        player.orb = 9
+        for shiki in player.shikigami:
+            shiki.level = 3
+    from core import actions
+    from core.model import ExecContext
+
+    for pi in (0, 1):
+        game.state.active = pi
+        ref = Ref(player=pi, shikigami=0)
+        actions.ACTIONS["switch_shikigami"](
+            game, ExecContext(controller=pi, source=ref),
+            targets=[ref], into=10050999, reason="effect")
+        game._drain_queue()
+        play(game, pi, 10050951)
+    for player in (pa, pb):
+        player.shikigami[0].ext["min_health_turn"] = True
+    monkeypatch.setattr(game.rng, "choice",
+                        lambda pool: next(ref for ref in pool if ref.shikigami == 0))
+    monkeypatch.setattr("core.engine.MAX_EVENT_CHAIN", 4)
+
+    game.deal_to_shikigami(Ref(player=0, shikigami=0), 1, Ref(player=1, shikigami=0))
+    game._drain_queue()
+
+    assert pa.shikigami[0].health >= 1 and pb.shikigami[0].health >= 1
+    assert game.history.count("on_card_played") >= 3  # 已进入魂狩递归
+    assert game.history.count("on_damage") <= 4
+    assert not game.queue

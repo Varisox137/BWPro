@@ -2606,6 +2606,7 @@ def countdown_delta(game, ctx, *, targets: list[Ref], amount: int = 0,
 
     无倒计时能力或倒计时为 0（归零结算中）时修正为 -0（空操作，rules.md ch12
     增减流程 1）；减少后不大于 0 时走归零流程（_countdown_zero，与回合开始批次共用）。
+    原版归零顺序为循环型先重置并刷新、再执行归零块；块内自身减少作用于重置后的数值。
 
     减少（amount < 0）时发出 on_countdown_reduced：持有倒计时者按实际修正结算；
     未气绝但无倒计时能力者 actual=0 也发（不改变其状态——减少效果对其仍算"生效"，

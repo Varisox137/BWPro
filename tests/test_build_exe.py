@@ -28,6 +28,7 @@ def test_exe_data_include_only_standalone_runtime_resources():
     assert not any(build.ROOT / "diy" / "content" in path.parents
                    for path in sources)
     assert any(build.ROOT / "library" in path.parents for path in sources)
+    assert build.ROOT / "diy" / "DIY指南.md" in sources
     code_root = build.bwpdiy_code_root(build.ROOT)
     assert code_root / "bwpdiy" / "render" / "default_layout.json" in sources
 

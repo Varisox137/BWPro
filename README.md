@@ -14,6 +14,8 @@ uv run python -m server.main         # 联机服务端（默认 127.0.0.1:1037�
 uv run python -m client.log_admin    # 独立服务器日志运维端
 uv run python -m db.validate         # 校验卡牌数据库
 uv run python -m db.scaffold -h      # 式神/卡牌 yaml 脚手架（生成骨架再补效果块）
+uv run python -m diy.catalog --output build/diy-catalog.json  # 生成能力目录与 JSON Schema
+uv run python -m diy.doctor <包目录>  # 子进程隔离校验 DIY 包
 uv run python scripts/build_exe.py   # 构建 onedir Windows GUI、打包 ZIP 并自动冒烟测试
 uv run pytest -q tests/              # 运行全部测试
 ```
@@ -25,7 +27,7 @@ uv run pytest -q tests/              # 运行全部测试
 - `client/` — PySide6 桌面客户端；`presentation.py` 提供 GUI/服务端共享的手牌展示数据，`net.py` 提供联机地址、机器码与连接工具
 - `server/` — authoritative 联机服务端（FastAPI + WebSocket，详见 `server/README.md`）
 - `assets/` — GUI 通用美术素材 · `library/` — 卡图配置与原图（均随仓库提交）
-- `diy/` — 自定义卡牌 DSL（Phase 3） · `docs/` — 规则与术语文档 · `tests/` — 测试
+- `diy/` — 自定义卡牌工具链（Phase 3） · `docs/` — 规则与术语文档 · `tests/` — 测试
 
 ## 已实现机制
 
@@ -58,7 +60,7 @@ uv run pytest -q tests/              # 运行全部测试
 
 1. **Phase 1 ✅** 核心规则引擎 + 数据模型 + 正式数据 + 卡组构筑
 2. **Phase 2 ✅（初版）** 联机服务端与联机客户端（回放/自动匹配待后续）
-3. **Phase 3** 自定义卡牌：本地 DIY 自动发现、可信机制扩展、正式数据合并、联机完整包同步与下载管理已落地（`diy/`）；DSL 编译器待后续实现
+3. **Phase 3** 自定义卡牌：本地 DIY 自动发现、可信机制扩展、正式数据合并、联机完整包同步与下载管理已落地；能力目录/JSON Schema 与子进程隔离 doctor 已加入（`diy/`）；DSL 编译器待后续实现
 4. **Phase 4（进行中）** 图形客户端（桌面 GUI 已落地：构筑/热坐/联机全流程）
 5. **Phase 5** 进阶机制：持续效果与光环、出击增减益、赐能/起源等
 

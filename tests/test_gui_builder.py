@@ -674,7 +674,8 @@ def test_card_runtime_stat_colors_follow_original_values(qapp, tmp_path, monkeyp
         lambda _key, payload, _layout, _root, *_args:
         seen.update(json.loads(payload)))
     for key, original in (("power", 2), ("health", 5)):
-        for delta, expected in ((-1, "red"), (0, None), (1, "green")):
+        # 原值不变的静态复用由 test_cardart_unchanged_display_stats_use_static_cache 覆盖。
+        for delta, expected in ((-1, "red"), (1, "green")):
             cardart.card_pixmap(definition, database,
                                 library_dir=tmp_path / "empty",
                                 display={key: original + delta})
@@ -1245,6 +1246,61 @@ def test_cardart_image_only_render_avoids_gui_pixmap(qapp, gdb, tmp_path, monkey
     assert isinstance(image, QImage) and not image.isNull()
 
 
+def test_cardart_scaled_size_reuses_native_render(qapp, tmp_path, monkeypatch):
+    """静态卡图改变显示高度时缩放 native 缓存，不重新执行完整渲染。"""
+    from client.gui import cardart
+
+    cdef, database, library_dir, cache_dir = _cardart_cache_case(tmp_path)
+    cardart.clear_cardart_caches()
+    calls = []
+    original = cardart._render_card_pixmap
+
+    def render(*args, **kwargs):
+        calls.append(kwargs.get("height", args[3] if len(args) > 3 else None))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(cardart, "_render_card_pixmap", render)
+    native = cardart.card_pixmap(cdef, database, library_dir=library_dir,
+                                 cache_dir=cache_dir)
+    scaled = cardart.card_pixmap(cdef, database, library_dir=library_dir,
+                                 cache_dir=cache_dir, height=256)
+    assert native is not None and scaled is not None
+    assert scaled.height() == 256
+    assert len(calls) == 1
+    cardart.clear_cardart_caches()
+
+
+def test_cardart_unchanged_display_stats_use_static_cache(qapp, tmp_path, monkeypatch):
+    """运行时数值等于定义原值时仍是静态卡面，可复用预热缓存。"""
+    from pathlib import Path
+    from client.gui import cardart
+
+    cdef = factories.card(10010151, card_type="form", form_power=2, form_health=5)
+    database = factories.db_of([factories.shiki(100101)], [cdef])
+    calls = []
+    original = cardart._cached_card_pixmap
+
+    def static_cache(*args, **kwargs):
+        calls.append(Path(args[0]))
+        return original(*args, **kwargs)
+
+    def unexpected_runtime(*_args, **_kwargs):
+        raise AssertionError("未变化的数值不得进入运行时重绘")
+
+    static_cache.cache_clear = original.cache_clear
+    unexpected_runtime.cache_clear = cardart._cached_runtime_card_pixmap.cache_clear
+    monkeypatch.setattr(cardart, "_cached_card_pixmap", static_cache)
+    monkeypatch.setattr(cardart, "_cached_runtime_card_pixmap", unexpected_runtime)
+    plain = cardart.card_pixmap(
+        cdef, database, library_dir=tmp_path / "library", cache_dir=tmp_path / "cache")
+    pixmap = cardart.card_pixmap(
+        cdef, database, library_dir=tmp_path / "library", cache_dir=tmp_path / "cache",
+        display={"power": 2, "health": 5})
+    assert plain is not None and pixmap is not None and not pixmap.isNull()
+    assert len(calls) == 2 and calls[0] == calls[1]
+    cardart.clear_cardart_caches()
+
+
 def test_cardart_native_height_and_size_cache(qapp, tmp_path, monkeypatch):
     from client.gui import cardart
 
@@ -1266,10 +1322,11 @@ def test_cardart_native_height_and_size_cache(qapp, tmp_path, monkeypatch):
     shiki = SimpleNamespace(id=cdef.shikigami, awakened=None, level=1, faction="红莲",
                             perm_power=0, perm_health=0, eff_power=3, health=4)
     cardart.shikigami_pixmap(shiki, database, height=336)
-    assert heights == [360, 720, 336]
+    # 同内容的 360/720 共享 native；式神大卡内容不同，另取一份 native。
+    assert heights == [None, None]
     assert (first.height(), second.height()) == (360, 720)
     assert first.width() / first.height() == pytest.approx(second.width() / second.height(), abs=0.002)
-    assert len(list(cache_dir.glob("*.png"))) == 2
+    assert len(list(cache_dir.glob("*.png"))) == 1
     monkeypatch.setattr(cardart, "_renderer", original_renderer)
     cardart.clear_cardart_caches()
 

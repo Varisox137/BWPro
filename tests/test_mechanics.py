@@ -3927,6 +3927,24 @@ def test_real_player_damage_requires_enemy_player(real_game, awakened):
     assert len(pb.deck) == before - (5 if awakened else 1)
 
 
+@pytest.mark.parametrize("card_id", [10030401, 10030404, 10030407])
+def test_field_damage_visual_precedes_self_destroy(real_game, card_id):
+    """荒的星轨/星陨/月坠均先造成伤害，再将幻境耐久归零并自毁。"""
+    g = real_game([100304, 100101, 100102, 100103], check_deck=False)
+    pa, _ = F.battle_setup(g, {0: 3})
+    play(g, 0, card_id)
+    if card_id == 10030407:
+        pa.fields[0].intensity = 30
+    before = len(g.state.timeline)
+    g.emit("on_turn_start", player=0)
+    g._drain_queue()
+    entries = g.state.timeline[before:]
+    damage = next(i for i, entry in enumerate(entries) if entry.get("v") == "damage")
+    destroy = next(i for i, entry in enumerate(entries)
+                   if entry.get("v") == "field" and entry.get("new") == 0)
+    assert damage < destroy
+
+
 def test_real_summon_buff_only_new_summon(real_game):
     """佛前石钵耐久≥10时仅强化本次召唤者，准备区既有石钵不获得力量。"""
     from core.model import ShikigamiState

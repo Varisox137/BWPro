@@ -849,7 +849,8 @@ def _cache_successful_pixmap(function):
 def _cached_card_pixmap(cache_path_text: str, payload_json: str,
                         layout_json: str, root_text: str,
                         height: int | None = None, *, entity="unknown",
-                        config_path=None) -> QImage | None:
+                        config_path=None,
+                        native_cache_path: Path | None = None) -> QImage | None:
     cache_path = Path(cache_path_text)
     try:
         cached = QImage(str(cache_path))
@@ -857,6 +858,17 @@ def _cached_card_pixmap(cache_path_text: str, payload_json: str,
             return cached
     except Exception as error:
         log_cache_failure("read", "card-cache", entity, root_text, error, config_path)
+    if native_cache_path is not None:
+        # native 图已由后台预热或先前显示生成时，仅做廉价缩放，避免位移期间重绘。
+        native = _cached_card_pixmap(
+            str(native_cache_path), payload_json, layout_json, root_text,
+            entity=entity, config_path=config_path)
+        if native is not None and not native.isNull() and native.height():
+            scaled = native.scaled(
+                max(1, round(native.width() * height / native.height())), height,
+                Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+            scaled.placeholder = getattr(native, "placeholder", False)
+            return scaled
     image = _render_card_pixmap(
         payload_json, layout_json, root_text, height, cache_path=cache_path)
     cache_error = getattr(image, "cache_error", None)
@@ -1035,10 +1047,8 @@ def _card_pixmap_impl(cdef, db, library_dir: Path, cache_dir: Path,
         payload.update(display_stats)
         for key, original in original_stats.items():
             current = payload.get(key)
-            if type(original) is int and type(current) is int:
-                payload[f"{key}_color"] = (
-                    "red" if current < original else
-                    "green" if current > original else None)
+            if type(original) is int and type(current) is int and current != original:
+                payload[f"{key}_color"] = "red" if current < original else "green"
         payload["_base_dir"] = (str(cache_dir) if fallback_art or not path
                                 else str(path.parent.parent / "images"))
         root_text = str(portrait.bwpdiy_root().resolve())
@@ -1059,15 +1069,24 @@ def _card_pixmap_impl(cdef, db, library_dir: Path, cache_dir: Path,
             payload_json, layout_json, config_sha256 or "fallback", art["path"],
             resources, root_text, cache_context, height)
         size_args = () if height is None else (height,)
-        if display_stats:
+        display_changed = any(payload.get(key) != original
+                              for key, original in original_stats.items())
+        if display_changed or description_suffix:
             image = _cached_runtime_card_pixmap(
                 cache_key, payload_json, layout_json, root_text, *size_args)
         else:
             cache_path = _card_cache_path(
                 cache_dir, "card", cdef, payload, height, cache_key)
+            native_cache_path = None
+            if height is not None:
+                native_key = _card_cache_key(
+                    payload_json, layout_json, config_sha256 or "fallback", art["path"],
+                    resources, root_text, cache_context)
+                native_cache_path = _card_cache_path(
+                    cache_dir, "card", cdef, payload, None, native_key)
             image = _cached_card_pixmap(
                 str(cache_path), payload_json, layout_json, root_text, *size_args,
-                entity=cdef.id, config_path=path)
+                entity=cdef.id, config_path=path, native_cache_path=native_cache_path)
         return image if image_only else _as_pixmap(image)
     except Exception as error:
         log_render_failure("card", cdef.id, portrait.bwpdiy_root(), error, path)

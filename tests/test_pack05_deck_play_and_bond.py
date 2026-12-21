@@ -321,6 +321,57 @@ def test_bond_repetition_is_atomic_before_delayed_heal_listeners(real_game, gdb)
     assert player.health == 24
 
 
+def test_linked_conditional_aura_refreshes_between_delayed_damage(real_game, gdb):
+    """觉醒人面树与蛮勇剑豪的联动在青坊主两次延时伤害之间完成刷新。"""
+    _install(gdb)
+    game, player, enemy = _game(real_game, [YUANJIE, 100111, 100591, 100592])
+    F.set_level(game, 0, 1, 3)
+    target, holder = enemy.shikigami[:2]
+    target.base_power = 3
+    target.base_health = target.health = 6
+    target.keywords.append("power_eq_health")
+    holder.base_power = 3
+    enemy.ext.setdefault("stat_auras", []).append({
+        "kind": "friendly_other_count", "holder": [1, 1],
+        "min_power": 6, "power": 3, "cap": 1,
+    })
+    game._refresh_stat_auras()
+    _play(game, 10050808)
+    player.health = 20
+    _attach_to_top(game)
+
+    class FirstRng:
+        def choice(self, seq):
+            return seq[0]
+
+        def shuffle(self, _seq):
+            pass
+
+        def randint(self, low, _high):
+            return low
+
+        def sample(self, seq, _count):
+            return seq[:1]
+
+    game.rng = FirstRng()  # 两次投射均命中敌方面板式神，形成确定的 6→5→4 链
+    before = len(game.state.timeline)
+
+    _draw(game)
+
+    entries = game.state.timeline[before:]
+    damages = [index for index, entry in enumerate(entries)
+               if entry.get("v") == "damage" and entry.get("p") == 1
+               and entry.get("s") == 0]
+    assert len(damages) >= 2
+    between = entries[damages[0] + 1:damages[1]]
+    refreshed = {(entry.get("p"), entry.get("s")) for entry in between
+                 if entry.get("v") == "stat"}
+    assert {(1, 0), (1, 1)} <= refreshed
+    assert target.health == 4
+    assert target.eff_power == 4
+    assert holder.eff_power == 3
+
+
 def test_bond_repetition_preserves_form_once_per_turn(real_game, gdb):
     _install(gdb)
     game, player, _ = _game(real_game, [YUANJIE, *SUPPORT])

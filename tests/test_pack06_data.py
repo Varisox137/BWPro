@@ -668,6 +668,50 @@ def test_countdown_luck_reduction_and_direct_attack(pack06_db):
     assert shiki.countdown == 3
 
 
+def test_countdown_resets_before_zero_effect(pack06_db, monkeypatch):
+    """原版顺序：双生归零块发起攻击前，倒计时已经重置并刷新为 3。"""
+    game = _game(pack06_db, GLASS_TEAM)
+    pa, _pb = F.battle_setup(game, levels={0: 2})
+    F.play(game, 0, 10060505)
+    shiki = pa.shikigami[0]
+    shiki.countdown = 0
+    seen = []
+
+    def capture(_ref, _shiki, **_kwargs):
+        seen.append(shiki.countdown)
+        return True
+
+    monkeypatch.setattr(game, "_resolve_combat", capture)
+    game._countdown_zero(0, 0)
+    assert seen == [3]
+
+
+def test_countdown_reentry_loop_is_capped(pack06_db, monkeypatch):
+    """原版先重置顺序下，双生 + 萌即正义 + 三乱流仍须在专限处安全终止。"""
+    game = _game(pack06_db, [GLASS, 100117, 100101, 100102])
+    pa, pb = F.battle_setup(game, levels={0: 3, 1: 3, 2: 3, 3: 3})
+    pb.health = 999
+    for shiki in pb.shikigami:
+        shiki.base_power = 0
+    F.play(game, 0, 10011707)
+    F.play(game, 0, 10060505)
+    for _ in range(3):
+        _summon(game, 0, 10050507, 5)  # 判定者即己方净琉璃，覆盖真正的递归链
+    calls = []
+    original = game._resolve_combat
+
+    def counted(*args, **kwargs):
+        calls.append(args)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(game, "_resolve_combat", counted)
+    monkeypatch.setattr("core.engine.MAX_EVENT_CHAIN", 4)
+    game.apply({"op": "assault", "index": 0})
+    assert 1 <= len(calls) <= 5
+    assert pa.shikigami[0].countdown == 3
+    assert not game.queue
+
+
 def test_continuous_direct_grant_survives_attack(pack06_db):
     """暗羽授予所有己方式神持续直击，攻击后不移除，也不攻击交战式神。"""
     game = _game(pack06_db, GLASS_TEAM)

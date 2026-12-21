@@ -82,6 +82,8 @@ _POOL_DESC = {
 
 
 MAX_QUEUE_ITERATIONS = 1000  # 效果队列死循环保护（DIY 安全网）
+MAX_EVENT_CHAIN = 64  # 递归事件结算保护；队列循环另由 MAX_QUEUE_ITERATIONS 兜底
+MAX_STAT_AURA_PASSES = 128  # 允许长非循环前缀；另由状态集合检出实际循环
 _TRACE_MESSAGE_CHARS = 4096
 _CMD_TRACE_FIELDS = {
     "play_card": ("op", "player", "uid", "play_from", "play_method", "choice",
@@ -481,7 +483,7 @@ class Game:
 
     # ---------- 连续型动态身材光环（读取时求值的缓存通道） ----------
 
-    def _refresh_stat_auras(self) -> None:
+    def _refresh_stat_auras(self, _iteration=0, _seen=None, _origin=None) -> None:
         """刷新动态身材光环缓存（ext["dyn_power"]/["dyn_health"]；eff_power/max_health
         读取时叠加，见 model.ShikigamiState）。
 
@@ -492,16 +494,48 @@ class Game:
         事件发出（emit）、战斗伤害快照前等读取点统一调用。动态上限降低时同步钳
         当前生命；上限不大于 0 时走气绝检查，并抑制检查期间的刷新重入。
         """
+        _seen = set() if _seen is None else _seen
         if getattr(self, "_refreshing_stat_auras", False):
             return
         holders = [s for pl in self.state.players for s in pl.shikigami]
         previous = {(pi, i): (int(s.ext.get("dyn_power", 0)), int(s.ext.get("dyn_health", 0)))
                     for pi, pl in enumerate(self.state.players)
                     for i, s in enumerate(pl.shikigami)}
-        old_dyn = {id(s): int(s.ext.get("dyn_health", 0)) for s in holders}
+        _origin = previous if _origin is None else _origin
+        # 钳制与视觉都比较本次刷新的最初状态，不能用追加迭代前的中间值。
+        old_dyn = {id(s): int(_origin[(pi, i)][1])
+                   for pi, pl in enumerate(self.state.players)
+                   for i, s in enumerate(pl.shikigami)}
         for s in holders:
             s.ext["dyn_power"] = 0
             s.ext["dyn_health"] = 0
+        # 先计算生命/护甲等覆写型力量，再求值依赖这些力量的条件光环；否则缓存清零后
+        # friendly_other_count 等条件只会读到基础值，无法在同一次刷新中收敛。
+        for pi, pl in enumerate(self.state.players):
+            for s in pl.shikigami:
+                if not s.in_play:
+                    continue
+                if pl.fields and self._has_keyword(s, "power_if_field"):
+                    s.ext["dyn_power"] += 1
+                if pl.fields and self._has_keyword(s, "power_per_field"):
+                    s.ext["dyn_power"] += len(pl.fields)
+                if s.shield > 0 and self._has_keyword(s, "power_if_shield"):
+                    s.ext["dyn_power"] += 1
+                if self._has_keyword(s, "power_equal_shield"):
+                    s.ext["dyn_power"] += max(0, s.shield) - (
+                        s.base_power + s.perm_power + s.temp_power)
+                if self._has_keyword(s, "power_eq_health"):
+                    s.ext["dyn_power"] += max(0, s.health) - (
+                        s.base_power + s.perm_power + s.temp_power)
+                if self.state.active != pi:
+                    for kw in s.keywords:
+                        if kw.startswith("power_on_enemy_turn:"):
+                            s.ext["dyn_power"] += int(kw.split(":", 1)[1])
+        for pi, pl in enumerate(self.state.players):
+            if pl.ext.get("luck_success_turn") == self.state.turn:
+                for s in pl.shikigami:
+                    if s.in_play and s.id == _QINGWA_SHIKIGAMI:
+                        s.ext["dyn_power"] += 2
         from core.registry import STAT_AURAS
         for pi, pl in enumerate(self.state.players):
             for aura in pl.ext.get("stat_auras", []):
@@ -600,44 +634,36 @@ class Game:
                                              for e in s.invocations):
                             s.ext["dyn_power"] += int(aura.get("power", 0))
                             s.ext["dyn_health"] += int(aura.get("health", 0))
-        for pi, pl in enumerate(self.state.players):
-            # 幻境/护甲关联的连续条件力量修饰（伪关键字，先天关键字按永久类别入列——
-            # 泷夜叉姬基础 power_if_field"若你有幻境+1力量"/觉醒 power_per_field"每有
-            # 一个幻境+1力量"；久次良基础 power_if_shield"有护甲时+1力量"/觉醒
-            # power_equal_shield"力量=当前护甲"（覆写口径：基础+永久+临时修正不计
-            # 战斗战力）；读取时求值，觉醒替换/气绝随关键字通道自动失效）
-            for s in pl.shikigami:
-                if not s.in_play:
-                    continue
-                if pl.fields and self._has_keyword(s, "power_if_field"):
-                    s.ext["dyn_power"] += 1
-                if pl.fields and self._has_keyword(s, "power_per_field"):
-                    s.ext["dyn_power"] += len(pl.fields)
-                if s.shield > 0 and self._has_keyword(s, "power_if_shield"):
-                    s.ext["dyn_power"] += 1
-                if self._has_keyword(s, "power_equal_shield"):
-                    s.ext["dyn_power"] += max(0, s.shield) - (
-                        s.base_power + s.perm_power + s.temp_power)
-                if self._has_keyword(s, "power_eq_health"):
-                    # 力量 = 当前生命（觉醒·人面树；覆写口径同 power_equal_shield：
-                    # 基础+永久+临时修正被覆盖，战斗战力与灵咒层仍叠加；濒死读取为负
-                    # 时钳 0——力量不为负）
-                    s.ext["dyn_power"] += max(0, s.health) - (
-                        s.base_power + s.perm_power + s.temp_power)
-                if self.state.active != pi:
-                    # 敌方回合 +N 力量（散华之刃 power_on_enemy_turn:3，冒号参数
-                    # 伪关键字——前缀扫描取值）
-                    for kw in s.keywords:
-                        if kw.startswith("power_on_enemy_turn:"):
-                            s.ext["dyn_power"] += int(kw.split(":", 1)[1])
-        for pi, pl in enumerate(self.state.players):
-            # 青蛙瓷器光环（契约"引擎读"）：其控制者本回合（含敌方回合）运势判定成功过
-            # （ext luck_success_turn == 当前回合号）则在场的青蛙瓷器 +2 力量——不叠加、
-            # 气绝复活保留（动态读取通道，非实例增益）
-            if pl.ext.get("luck_success_turn") == self.state.turn:
-                for s in pl.shikigami:
-                    if s.in_play and s.id == _QINGWA_SHIKIGAMI:
-                        s.ext["dyn_power"] += 2
+        current = {(pi, i): (int(s.ext["dyn_power"]), int(s.ext["dyn_health"]))
+                   for pi, pl in enumerate(self.state.players)
+                   for i, s in enumerate(pl.shikigami)}
+        state = tuple(current.values())
+        changed_since_entry = current != previous
+        repeated = state in _seen
+        exhausted = _iteration + 1 >= MAX_STAT_AURA_PASSES
+        if changed_since_entry and not repeated and not exhausted:
+            # 下一轮计算从基础值重写 dyn，但条件读取经 overlay 看到本轮结果。
+            # 普通局面不进入此分支；每次变化至多追加一轮，直至稳定或发现状态环。
+            for pi, pl in enumerate(self.state.players):
+                for i, s in enumerate(pl.shikigami):
+                    power, health = current[(pi, i)]
+                    s.ext["_aura_read_power"] = power
+                    s.ext["_aura_read_health"] = health
+            try:
+                self._refresh_stat_auras(_iteration + 1, _seen | {state}, _origin)
+            finally:
+                for s in holders:
+                    s.ext.pop("_aura_read_power", None)
+                    s.ext.pop("_aura_read_health", None)
+            return
+        if changed_since_entry and repeated:
+            self._settle("检测到动态光环状态刷新循环，已保留当前确定状态")
+        elif changed_since_entry and exhausted:
+            # 未出现重复状态时不宣称已证明循环；仅按资源预算停止本次收敛。
+            self._settle("动态光环状态刷新超过迭代上限，已保留当前确定状态")
+        for s in holders:
+            s.ext.pop("_aura_read_power", None)
+            s.ext.pop("_aura_read_health", None)
         for pi, pl in enumerate(self.state.players):
             for si, s in enumerate(pl.shikigami):
                 # 仅动态通道实际变小时钳生命；降低至不大于 0 同样进入正常气绝流程。
@@ -654,7 +680,7 @@ class Game:
         changed = []
         for pi, player in enumerate(self.state.players):
             for i, shiki in enumerate(player.shikigami):
-                old_power, old_health = previous[(pi, i)]
+                old_power, old_health = _origin[(pi, i)]
                 if (shiki.ext["dyn_power"], shiki.ext["dyn_health"]) != (old_power, old_health):
                     changed.append(Ref(player=pi, shikigami=i))
         group = id(changed) if len(changed) > 1 else None
@@ -5789,7 +5815,7 @@ class Game:
         先扣非灵咒倒计时（step 8，妖琴师/山风类），再扣灵咒倒计时（step 9
         "式神灵咒倒计时"批次，维护者定案(6)：灵咒倒计时晚于非灵咒倒计时扣减）。
 
-        归零流程（先即时插入结算、再重置/移除）见 _countdown_zero，与 countdown_delta
+        归零流程（原版先重置并刷新、再执行效果；一次型在效果后移除）见 _countdown_zero，与 countdown_delta
         动作共用。每次减少发出 on_countdown_reduced
         （original=actual=1，非卡牌来源；势类"倒计时减少时"监听挂此事件）；批次减少
         属**自然减少**（natural=True）——非"减少倒计时效果"，觉醒·山风复制不共享
@@ -6027,18 +6053,45 @@ class Game:
         return None
 
     def _countdown_zero(self, pi: int, si: int) -> None:
-        """倒计时归零流程（rules.md ch12 流程 4 修订版；回合开始批次与 countdown_delta 共用）。
+        """归零入口的轻量递归计数；与事件/效果入口共用 MAX_EVENT_CHAIN。"""
+        depth = getattr(self, "_countdown_depth", 0)
+        if depth >= MAX_EVENT_CHAIN or getattr(self, "_event_loop_blocked", False):
+            self._event_loop_blocked = True
+            shiki = self.state.players[pi].shikigami[si]
+            if shiki.countdown_initial is not None:
+                shiki.countdown = shiki.countdown_initial
+                self._visual_countdown(Ref(player=pi, shikigami=si))
+            self._settle("倒计时归零的递归结算达到上限，已终止本次循环")
+            return
+        self._countdown_depth = depth + 1
+        shiki = self.state.players[pi].shikigami[si]
+        try:
+            self._countdown_zero_inner(pi, si)
+        finally:
+            self._countdown_depth = depth
+            if (shiki.countdown is not None and shiki.countdown <= 0
+                    and shiki.countdown_initial is not None):
+                shiki.countdown = shiki.countdown_initial
+                self._visual_countdown(Ref(player=pi, shikigami=si))
 
-        1. 倒计时 ≤ 0 → 先即时插入结算 countdown_block.steps（此时倒计时仍为 0，
-           块内对自身 countdown_delta 修正为 -0 空操作）；**例外：灵咒一次型
-           （once）倒计时在归零块之前先移除灵咒本体**（定案(1)：移除眩晕早于
-           发起攻击；定案(9)：移除全部同名条目——移除经 _remove_invocation
+    def _countdown_zero_inner(self, pi: int, si: int) -> None:
+        """倒计时归零流程（rules.md ch12；回合开始批次与 countdown_delta 共用）。
+
+        1. 倒计时 ≤ 0 且仍持有循环型能力 → 先重置为初值并立即刷新小卡，再执行归零块；
+           一次型仍在归零块后移除。递归事件由 emit 的 MAX_EVENT_CHAIN 统一截断。
+        2. **例外：灵咒一次型（once）倒计时在归零块之前先移除灵咒本体**（定案(1)：
+           移除眩晕早于发起攻击；定案(9)：移除全部同名条目——移除经 _remove_invocation
            一并清除倒计时注册，故其归零块结算时倒计时已为 None；无 steps 的纯移除
-           灵咒同样走此分支）；
-        2. 生效后向 p.ext["countdown_history"] 追加来源 id（基础=式神 id /
-           觉醒=觉醒牌 id / 形态=形态牌 id；大合奏、风韵雅乐用）；
-        3. 结算后若仍持有该能力（未被替换/清除）：循环型重置为初值、一次型（once）移除。
+           灵咒同样走此分支）。
+        3. 生效后向 p.ext["countdown_history"] 追加来源 id（基础=式神 id /
+           觉醒=觉醒牌 id / 形态=形态牌 id；大合奏、风韵雅乐用）。
         """
+        if (getattr(self, "_event_loop_blocked", False)
+                or getattr(self, "_event_chain_depth", 0) >= MAX_EVENT_CHAIN
+                or getattr(self, "_settlement_depth", 0) >= MAX_EVENT_CHAIN):
+            # emit 被截断后，调用方仍可能继续执行到归零入口；此处必须同步终止。
+            self._settle("倒计时归零的递归结算达到上限，已终止本次循环")
+            return
         p = self.state.players[pi]
         s = p.shikigami[si]
         block, once, initial, source = (s.countdown_block, s.countdown_once,
@@ -6046,6 +6099,10 @@ class Game:
         invocation_once = block is not None and once and any(
             e.get("cd_block") is block for e in s.invocations)
         if block is not None and (block.steps or invocation_once):
+            if not once and s.countdown_block is block:
+                # 原版顺序：循环型先重置并立即刷新小卡，再执行归零效果。
+                s.countdown = initial
+                self._visual_countdown(Ref(player=pi, shikigami=si))
             card = s.form if (s.form is not None and s.form.id == source) else None
             cname = f"（【{self.db.cards[card.id].name}】）" if card is not None else ""
             self._settle(f"【倒计时】{self.db.shikigami[s.id].name} 的倒计时归零，效果生效{cname}")
@@ -6075,13 +6132,9 @@ class Game:
             self._drain_horizon(horizon)
             if source is not None:
                 p.ext.setdefault("countdown_history", []).append(source)
-        if block is not None and s.countdown_block is block:
-            # 结算期间未被替换/清除：循环型重置为初始值；一次型（once）移除
-            # （灵咒一次型已在归零块结算前随灵咒移除清除，此处不命中）
-            if once:
-                self._clear_countdown(s)
-            else:
-                s.countdown = initial
+        if block is not None and once and s.countdown_block is block:
+            # 一次型在归零块后移除；循环型已在归零块前重置并刷新。
+            self._clear_countdown(s)
             self._visual_countdown(Ref(player=pi, shikigami=si))
 
     def _revive(self, p: PlayerState, pi: int, i: int, source: Optional[Ref] = None, reason: str = "倒计时") -> None:
@@ -7565,6 +7618,21 @@ class Game:
     # ==================== 事件与触发 ====================
 
     def emit(self, name: str, **payload: Any) -> None:
+        """统一限制递归事件深度；队列中的循环仍由 MAX_QUEUE_ITERATIONS 兜底。"""
+        depth = getattr(self, "_event_chain_depth", 0)
+        if depth >= MAX_EVENT_CHAIN:
+            self._event_loop_blocked = True  # 让 emit 返回后的直接递归入口也能感知
+            self._settle(f"事件 {name} 的递归结算达到上限，已终止本次循环")
+            return
+        self._event_chain_depth = depth + 1
+        try:
+            self._emit_inner(name, **payload)
+        finally:
+            self._event_chain_depth = depth
+            if depth == 0:
+                self._event_loop_blocked = False
+
+    def _emit_inner(self, name: str, **payload: Any) -> None:
         """发出事件并收集触发效果。
 
         结算时机：EffectBlock.timing 覆盖优先，否则跟随 core.events.EVENT_TIMING。
@@ -7867,6 +7935,19 @@ class Game:
             seq=entry.seq)
 
     def _resolve_pending(self, pend: _Pending) -> None:
+        """限制效果结算的递归深度；与 emit 共用同一上限。"""
+        depth = getattr(self, "_settlement_depth", 0)
+        if depth >= MAX_EVENT_CHAIN:
+            self._event_loop_blocked = True
+            self._settle("效果结算的递归深度达到上限，已终止本次循环")
+            return
+        self._settlement_depth = depth + 1
+        try:
+            self._resolve_pending_inner(pend)
+        finally:
+            self._settlement_depth = depth
+
+    def _resolve_pending_inner(self, pend: _Pending) -> None:
         """结算一个已收集的触发快照，不统一复查其收集条件或持有者状态。"""
         bid = self._battle_pre_after_assault
         if bid is not None and any(step.op == "launch_attack" for step in pend.block.steps):

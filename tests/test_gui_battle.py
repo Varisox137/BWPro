@@ -6043,6 +6043,70 @@ def test_deck_reveal_displays_public_card_at_center(qapp, view):
     assert item.scene() is None
 
 
+def test_field_destroyed_item_waits_for_pending_visual(qapp, db, view, monkeypatch):
+    """幻境归零事件未播放时保留旧图元，避免终态同步提前移除。"""
+    from client.gui import battle_scene
+    from core.model import FieldState
+
+    def fake_field_pixmap(_field, _db, *, height=None, **_kwargs):
+        pixmap = QPixmap(height, height)
+        pixmap.fill(QColor("#735a91"))
+        return pixmap
+
+    monkeypatch.setattr(battle_scene, "field_pixmap", fake_field_pixmap)
+    db.cards[10010151] = F.card(
+        10010151, card_type="field", token=True, intensity=6)
+    start(view, mulligan=False)
+    field = FieldState(card=CardInstance(uid=901, id=10010151), intensity=6)
+    view.game.current.fields.append(field)
+    view.refresh()
+    settle(view)
+    scene = view.battle_scene
+    key = ("field", 0, 0)
+    item = scene.cards[key]
+    position = QPointF(item.pos())
+    view.game.current.fields.clear()
+
+    scene.sync_state(view.game, 0, {}, True, play_pending=False, pending_entries=[
+        {"k": "v", "v": "field", "p": 0, "u": 901, "old": 6, "new": 0}])
+    assert scene.cards[key] is item
+    assert item.pos() == position
+    assert item.field_intensity == 6
+
+    scene.sync_state(view.game, 0, {}, True, pending_entries=[])
+    assert key not in scene.cards
+
+
+def test_enemy_field_destroy_is_hidden_until_hotseat_handoff(qapp, db, view, monkeypatch):
+    """荒的敌方自毁幻境在交接前保持可见，确认后才播放归零和移除。"""
+    from client.gui import battle_scene
+
+    def fake_field_pixmap(_field, _db, *, height=None, **_kwargs):
+        pixmap = QPixmap(height, height)
+        pixmap.fill(QColor("#735a91"))
+        return pixmap
+
+    monkeypatch.setattr(battle_scene, "field_pixmap", fake_field_pixmap)
+    db.cards[10010151] = F.card(
+        10010151, card_type="field", token=True, intensity=6,
+        abilities=[F.block(F.Step(op="field_op", pick="self_field", action="destroy"),
+                           when="on_turn_start", condition={"active": "self"})])
+    start(view, mulligan=False)
+    card = CardInstance(uid=901, id=10010151)
+    view.game._summon_field(1, card, db.cards[10010151], Ref(player=1, shikigami=0))
+    view.refresh()
+    settle(view)
+    key = ("field", 1, 0)
+    assert key in view.battle_scene.cards
+
+    assert view.end_turn()
+    assert view._handoff_pending
+    assert key in view.battle_scene.cards
+    view.confirm_handoff()
+    settle_visuals(view)
+    assert key not in view.battle_scene.cards
+
+
 def test_field_art_waits_for_combat_damage_animation(qapp, db, view, monkeypatch):
     from client.gui import battle_scene
     from core.model import FieldState

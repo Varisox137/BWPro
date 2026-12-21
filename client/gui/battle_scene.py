@@ -2237,6 +2237,32 @@ class BattleScene(QGraphicsScene):
                 pending_field_intensity.setdefault(entry.get("u"), entry.get("old"))
         pending_hand = {entry["u"]: entry for entry in animation_entries
                         if entry.get("k") == "v" and entry.get("v") == "hand"}
+        pending_removed_fields = {
+            entry["u"] for entry in animation_entries
+            if entry.get("v") == "field" and entry.get("new") == 0}
+        pending_removed_fields |= {
+            event["u"] for event in self._visual_events.values()
+            if event.get("v") == "field" and event.get("new") == 0}
+        # 终态已移除的幻境仍按上一份可见队列保留到归零动画结束；也避免热坐交接前
+        # 用对方回合开始后的终态重排队列。重连没有旧图元时直接采用服务端终态。
+        display_fields = {}
+        for pi, player in enumerate(game.state.players):
+            previous_items = sorted(
+                (item for key, item in self.cards.items()
+                 if key[0] == "field" and key[1] == pi
+                 and getattr(item.payload, "card", None) is not None),
+                key=lambda item: item.index)
+            if previous_items and pending_removed_fields:
+                current_uids = {field.card.uid for field in player.fields}
+                fields = [item.payload for item in previous_items
+                          if item.payload.card.uid in current_uids
+                          or item.payload.card.uid in pending_removed_fields]
+                known = {field.card.uid for field in fields}
+                fields.extend(field for field in player.fields
+                              if field.card.uid not in known)
+                display_fields[pi] = fields
+            else:
+                display_fields[pi] = list(player.fields)
         defer_art = bool(animation_entries or self.visual_busy or preserve_drag)
         self._animation_timeline = list(timeline)
         self.game = game
@@ -2251,6 +2277,11 @@ class BattleScene(QGraphicsScene):
         excluded = set(previous_pending) | set(pending_hand)
         positions = layout_positions(game, viewer, scene_width=self.layout_width,
                                      excluded_hand=excluded)
+        for pi, fields in display_fields.items():
+            for index in range(min(5, len(fields))):
+                size = FIELD_HEAD_SIZE if index == 0 else FIELD_SIZE
+                positions[("field", pi, index)] = field_queue_layout(
+                    pi, viewer, index, size, size)
         self._hand_animation_layouts = {}
         pending_order = list(dict.fromkeys([*previous_pending, *pending_hand]))
         for uid in pending_order:
@@ -2265,8 +2296,8 @@ class BattleScene(QGraphicsScene):
         self._loading_done = 0
         self._loading_total = sum(
             sum(not shiki.despawned for shiki in player.shikigami) + len(player.hand)
-            + min(5, len(player.fields))
-            for player in game.state.players)
+            + min(5, len(display_fields[pi]))
+            for pi, player in enumerate(game.state.players))
         self.loading.set_progress(0, self._loading_total)
         expected = {key for key in positions
                     if key[0] in ("hand", "shiki", "player", "deck_top", "field")}
@@ -2299,9 +2330,9 @@ class BattleScene(QGraphicsScene):
                     self.addItem(back)
                     self.deck_backs[deck_key] = back
                 self._sync_deck_back(deck_key, back)
-            for index, field in enumerate(player.fields[:5]):
+            for index, field in enumerate(display_fields[pi][:5]):
                 key = ("field", pi, index)
-                overflow = len(player.fields) > 5 and index == 4
+                overflow = len(display_fields[pi]) > 5 and index == 4
                 item = self.cards.get(key)
                 if item is not None and isinstance(item, FieldOverflowItem) != overflow:
                     self.removeItem(item)

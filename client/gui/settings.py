@@ -4,8 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, QTimer
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (
     QDialog, QDialogButtonBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
     QPushButton, QStyle, QToolButton, QVBoxLayout, QWidget,
@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from client.gui import cardart, notices
 from client.gui.loading import LoadingIndicator, LoadingOverlay
+from client.gui.portrait import resource_root
 from client.gui.prewarm import MANIFEST_NAME, prewarm_all
 from client.gui.ui_assets import (
     animation_variants, load_gui_settings, named_cardbacks, normalize_player_name,
@@ -150,6 +151,11 @@ class SettingsView(QWidget):
         self.operation_help_button.clicked.connect(
             lambda: notices.show_text_dialog(self, "操作说明", notices.HELP_TEXT))
         update_row.addWidget(self.operation_help_button)
+        self.diy_guide_button = QPushButton("DIY 制作指南")
+        self.diy_guide_button.setObjectName("small")
+        self.diy_guide_button.clicked.connect(lambda: QDesktopServices.openUrl(
+            QUrl.fromLocalFile(str(resource_root() / "diy" / "DIY指南.md"))))
+        update_row.addWidget(self.diy_guide_button)
         update_row.addStretch(1)
         layout.addLayout(update_row)
         self.update_status_label = QLabel()

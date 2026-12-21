@@ -1,8 +1,8 @@
 """倒计时主题测试：式神级倒计时框架与新 op（原 test_shikigami_countdown.py）
 + 倒计时形态/投射/鼓舞/随机生成（原 test_countdown_forms.py）。
 
-对应 docs/rules.md ch12 倒计时增减事件流程（修订版归零顺序：先即时插入结算、
-再重置/移除）与倒计时能力定案（一名式神至多 1 个倒计时能力、替换制）、
+对应 docs/rules.md ch12 倒计时增减事件流程（原版归零顺序：循环型先重置并刷新、
+再执行效果；一次型在效果后移除）与倒计时能力定案（一名式神至多 1 个倒计时能力、替换制）、
 一目连（倒计时形态）与杀念（随机生成）卡面。
 0 号位（100101）充当倒计时能力式神（开局自动 1 级；对局开始的回合开始阶段已
 为其倒计时 -1 一次，故 initial=2 的能力开局后 countdown == 1）；
@@ -88,22 +88,37 @@ def test_set_countdown_replaces_ability(db, make_game):
     assert s.countdown_source == CD
 
 
-# ---------- 归零流程：先结算后重置 / once 移除 / history ----------
+# ---------- 归零流程：原版先重置 / once 移除 / history ----------
 
-def test_zero_resolves_before_reset(db, make_game):
-    """归零先即时插入结算（此时倒计时仍为 0，块内对自身 countdown_delta 修正为 -0）、
-    再重置为初值；生效后向 countdown_history 追加来源 id。"""
+def test_zero_resets_before_resolution(db, make_game):
+    """原版顺序：循环型先重置为初值并刷新，再执行归零块；生效后记录来源 id。"""
     _cd_ability(db, initial=2, steps=[
-        F.Step(op="countdown_delta", amount=-1, target=T(kind="self")),  # 结算中：-0 空操作
+        F.Step(op="countdown_delta", amount=-1, target=T(kind="self")),  # 重置为 2 后再减 1
         F.Step(op="damage", amount=2, target=T(kind="all", pool="enemy_player")),
     ])
     g, pa = _game(make_game)
     s = pa.shikigami[IDX]
     pb = g.state.players[1]
-    pass_turns(g, 2)                       # A 第 2 回合开始：1→0，先结算后重置
+    pass_turns(g, 2)                       # A 第 2 回合开始：1→0，先重置再结算
     assert pb.health == 28                 # 倒计时效果 2 伤生效
-    assert s.countdown == 2                # 循环型重置为初值（若先重置再结算，块内 -1 会留下 1）
+    assert s.countdown == 1                # 归零块内的自身减少在重置后生效
     assert pa.ext["countdown_history"] == [CD]
+
+
+def test_direct_countdown_self_delta_stops_at_event_budget(db, make_game, monkeypatch):
+    """归零块直接自减也必须停止；不能在 emit 返回后继续递归归零。"""
+    _cd_ability(db, initial=2, steps=[
+        F.Step(op="countdown_delta", amount=-1, target=T(kind="self")),
+    ])
+    g, pa = _game(make_game)
+    s = pa.shikigami[IDX]
+    s.countdown = s.countdown_initial = 1
+    monkeypatch.setattr("core.engine.MAX_EVENT_CHAIN", 4)
+
+    pass_turns(g, 2)
+
+    assert s.countdown == 1
+    assert not g.queue
 
 
 def test_once_countdown_removed_after_trigger(db, make_game):
@@ -128,7 +143,7 @@ def test_once_countdown_removed_after_trigger(db, make_game):
 
 
 def test_countdown_visual_natural_zero_cycle(db, make_game):
-    """自然减少与循环归零依次留下 0、生效前 0、重置初值的快照。"""
+    """原版归零顺序依次留下减少至 0、重置初值、归零块生效前的快照。"""
     _cd_ability(db, initial=2)
     g, pa = _game(make_game)
     g.state.timeline.clear()
@@ -137,8 +152,8 @@ def test_countdown_visual_natural_zero_cycle(db, make_game):
               if entry.get("k") == "v" and entry.get("p") == 0
               and entry.get("s") == IDX]
     assert [entry["v"] for entry in visual] == [
-        "countdown", "countdown_proc", "countdown"]
-    assert [entry["r"]["countdown"] for entry in visual] == [0, 0, 2]
+        "countdown", "countdown", "countdown_proc"]
+    assert [entry["r"]["countdown"] for entry in visual] == [0, 2, 2]
     assert all(entry["r"]["revive_pending"] is False for entry in visual)
 
 
@@ -328,15 +343,15 @@ def test_revive_countdown_visual_effect_delta_paths(db, make_game):
     assert [entry["r"]["revive_pending"] for entry in visual] == [False, True, False]
 
 
-def test_countdown_replaced_during_zero_not_reset(db, make_game):
-    """归零结算期间能力被替换（块内 set_countdown）：旧能力不再重置。"""
+def test_countdown_replaced_during_zero_keeps_new(db, make_game):
+    """旧能力虽在归零前重置，但不得覆盖归零块内新注册的能力。"""
     _cd_ability(db, initial=2, steps=[
         F.Step(op="set_countdown", target=T(kind="self"), initial=5, steps=[]),
     ])
     g, pa = _game(make_game)
     s = pa.shikigami[IDX]
     pass_turns(g, 2)                       # 归零结算中替换为 initial=5 的新倒计时
-    assert s.countdown == 5                # 旧能力（initial 2）未重置
+    assert s.countdown == 5                # 保留新能力，不用旧 initial=2 覆盖
     assert s.countdown_initial == 5
     assert pa.ext["countdown_history"] == [CD]  # 生效的是旧能力，记账其来源
 

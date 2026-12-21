@@ -366,6 +366,7 @@
 | `deck_out_burn` | `PlayerState.ext` | 觉醒·书翁牌手级永久旗标（全卡盘点(16)：值=书翁座次，觉醒落点按觉醒牌 tags 写入；空库抽牌改为对敌方牌手 10 点伤害并终止，书翁不在场则无来源照烧；CLEAR_NEVER 不清除） |
 | `stat_auras` | `PlayerState.ext` | 动态身材光环注册表（stat_aura 动作登记，元素 {"kind", "scope", "holder"}；`_refresh_stat_auras` 读取点全量重算；scope="form" 条目形态离场移除——闻世/火吻之蛇；friendly_faction + scope="game" 条目以 source_id 定位来源，来源气绝暂停/复活恢复，只作用于其他在场同派系式神，once_key 按来源独立去重——四领主觉醒） |
 | `dyn_power` / `dyn_health` | `ShikigamiState.ext` | 动态身材光环缓存通道（`_refresh_stat_auras` 重算写入；eff_power/max_health 读取时叠加——model.ShikigamiState；动态上限降低时钳当前生命，上限不大于 0 走气绝检查并抑制刷新重入） |
+| `_aura_read_power` / `_aura_read_health` | `ShikigamiState.ext` | 不动点迭代期间的上一轮读取快照：本轮 dyn 从基础值重算时，条件经 overlay 读取上一轮结果；收敛、检出状态环或迭代耗尽即移除，不作为长期状态 |
 | `power_zero_turn` | `ShikigamiState.ext` | 半回合力量覆写标记（power_override scope="turn" 置位；任一回合开始双方清除——min_health_turn 先例） |
 | `dice_history` | `PlayerState.ext` | 骰子历史（list[int]，只记**最终有效骰点**——被重投覆盖的首投不计入；确定结果时追加；九莲宝灯去重数/增强算子读数） |
 | `dice_six_count` | `PlayerState.ext` | 本局投出 6 次数（确定结果时同步维护；dice_six_ge 增强/萌即正义身材/这把算我赢增强读数） |

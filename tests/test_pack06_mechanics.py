@@ -878,6 +878,106 @@ def test_friendly_other_stat_aura_threshold_count_and_faction(db, make_game):
     assert player.shikigami[0].max_health == 11
 
 
+def test_conditional_stat_aura_converges_after_linked_health_change(db, make_game):
+    """人面树生命降力后，蛮勇剑豪依赖该力量的条件光环须在同一结算点撤销。"""
+    db.shikigami[100101].keywords.append("power_eq_health")
+    db.shikigami[100101].power = 3
+    db.shikigami[100101].health = 6
+    db.shikigami[100102].power = 3
+    game = make_game()
+    _pa, pb = F.battle_setup(game, {0: 1, 1: 1})
+    target, holder = pb.shikigami[:2]
+    pb.ext.setdefault("stat_auras", []).append({
+        "kind": "friendly_other_count", "holder": [1, 1],
+        "min_power": 6, "power": 3, "cap": 1,
+    })
+    game._refresh_stat_auras()
+    assert target.eff_power == 6
+    assert holder.eff_power == 6
+
+    game.deal_to_shikigami(Ref(player=1, shikigami=0), 1, None)
+    game._drain_queue()
+    assert target.health == 5
+    assert target.eff_power == 5
+    assert holder.eff_power == 3
+
+
+def test_power_zero_iteration_uses_previous_aura_snapshot(db, make_game, monkeypatch):
+    """力量覆写分支也必须读取上一轮 overlay，条件光环不得提前稳定到旧值。"""
+    from core.registry import STAT_AURAS
+
+    def add_six(_game, _aura, _pi, src):
+        src.ext["dyn_power"] += 6
+
+    monkeypatch.setitem(STAT_AURAS, "test_add_six", add_six)
+    game = make_game()
+    player, _pb = F.battle_setup(game, {0: 1, 1: 1})
+    target, holder = player.shikigami[:2]
+    target.ext["power_zero"] = True
+    # 条件先于实际授予求值，必须靠上一轮 overlay 看到目标已达到 6。
+    player.ext["stat_auras"] = [
+        {"kind": "friendly_other_count", "holder": [0, 1],
+         "min_power": 6, "power": 3, "cap": 1},
+        {"kind": "test_add_six", "holder": [0, 0]},
+    ]
+
+    game._refresh_stat_auras()
+
+    assert target.eff_power == 6
+    assert holder.eff_power == 4  # 基础 1 + 条件光环 3
+
+
+def test_mutually_incompatible_stat_auras_detect_state_cycle(db, make_game, monkeypatch):
+    """DIY 条件光环互相否定对方时检测状态环，不无限迭代或污染读取快照。"""
+    from core.registry import STAT_AURAS
+
+    def low_power(_game, aura, _pi, src):
+        other = next(s for s in aura["all"] if s is not src)
+        if other.eff_power <= 3:
+            src.ext["dyn_power"] += 3
+
+    def high_power(_game, aura, _pi, src):
+        other = next(s for s in aura["all"] if s is not src)
+        if other.eff_power >= 6:
+            src.ext["dyn_power"] += 3
+
+    monkeypatch.setitem(STAT_AURAS, "test_low_power", low_power)
+    monkeypatch.setitem(STAT_AURAS, "test_high_power", high_power)
+    game = make_game()
+    player, _pb = F.battle_setup(game, {0: 1, 1: 1})
+    for index, kind in enumerate(("test_low_power", "test_high_power")):
+        player.ext.setdefault("stat_auras", []).append({
+            "kind": kind, "holder": [0, index], "all": list(player.shikigami),
+        })
+    monkeypatch.setattr("core.engine.MAX_STAT_AURA_PASSES", 8, raising=False)
+
+    game._refresh_stat_auras()
+
+    assert all("_aura_read_power" not in s.ext and "_aura_read_health" not in s.ext
+               for s in player.shikigami)
+    assert any("状态刷新循环" in str(entry) for entry in game.state.timeline)
+
+
+def test_stat_aura_cycle_detection_includes_noninitial_transient(db, make_game, monkeypatch):
+    """状态环检测覆盖长前缀：1→2→3→4→5→4 中的初始状态不属于循环。"""
+    from core.registry import STAT_AURAS
+
+    def transient(_game, _aura, _pi, src):
+        step = int(src.ext.get("transient_probe", 0)) + 1
+        src.ext["transient_probe"] = step
+        src.ext["dyn_power"] += step if step <= 3 else (4 if step % 2 == 0 else 5)
+
+    monkeypatch.setitem(STAT_AURAS, "test_transient", transient)
+    game = make_game()
+    player, _pb = F.battle_setup(game, {0: 1})
+    player.ext["stat_auras"] = [{"kind": "test_transient", "holder": [0, 0]}]
+
+    game._refresh_stat_auras()
+
+    assert player.shikigami[0].ext["transient_probe"] == 6
+    assert any("状态刷新循环" in str(entry) for entry in game.state.timeline)
+
+
 def test_friendly_faction_stat_aura_tracks_sources_and_once_key(db, make_game):
     """同 once_key 按来源独立；来源换座、气绝与复活均正确重算其他同派系式神。"""
     for card_id in (10010151, 10010251):

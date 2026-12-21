@@ -649,6 +649,21 @@ def test_settings_action_buttons_are_compact_and_left_aligned(qapp, db):
     view.close()
 
 
+def test_settings_diy_guide_opens_bundled_document(qapp, db, monkeypatch):
+    from PySide6.QtGui import QDesktopServices
+    from client.gui.portrait import resource_root
+
+    view = SettingsView(db)
+    opened = []
+    monkeypatch.setattr(QDesktopServices, "openUrl",
+                        lambda url: opened.append(url.toLocalFile()) or True)
+    view.diy_guide_button.click()
+    expected = resource_root() / "diy" / "DIY指南.md"
+    assert [Path(path) for path in opened] == [expected]
+    assert expected.is_file()
+    view.close()
+
+
 def test_preview_page_change_hides_old_buttons_immediately(qapp):
     from client.gui.settings import CardbackPreviewDialog
     from client.gui.ui_assets import named_cardbacks
