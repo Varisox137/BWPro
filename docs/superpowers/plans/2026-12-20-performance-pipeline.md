@@ -473,6 +473,74 @@ def _build_art_clip_contour_fast(frame, erode):
 Run: `PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen ./.venv/Scripts/python.exe -m pytest -q tests/test_gui_builder.py tests/test_gui_prewarm.py tests/test_gui_battle.py`
 Expected: PASS，包括占位图、卡面命中、真实 spawn 和外观回归。用相同真实 frame 对比单张上游/快速路径 wall time，并在最终全量测试和空缓存预热中记录实际收益。
 
+### Task 5C: pytest worker 级静态卡图缓存
+
+**Files:**
+- Modify: `client/gui/cardart.py`、`client/gui/prewarm.py`、`client/gui/settings.py`、`tests/conftest.py`
+- Test: `tests/test_gui_prewarm.py`
+
+**Interfaces:**
+- Produces: `client.gui.cardart.default_cache_dir() -> Path`；仅当 `BWP_CARDART_CACHE` 非空时返回该路径，否则保持 `~/.bwpro/cardart`。
+- pytest 每个 xdist worker 通过 session 临时目录设置该变量；每个用例原有 `Path.home()` 临时目录仍独立。
+
+- [ ] **Step 1: 写失败测试**
+
+在 `tests/test_gui_prewarm.py` 新增：
+
+```python
+def test_cardart_cache_override_keeps_per_test_home(tmp_path, monkeypatch):
+    from client.gui.cardart import default_cache_dir
+
+    shared = tmp_path / "shared-cardart"
+    monkeypatch.setenv("BWP_CARDART_CACHE", str(shared))
+    monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path / "case-home"))
+    assert default_cache_dir() == shared
+    monkeypatch.delenv("BWP_CARDART_CACHE")
+    assert default_cache_dir() == tmp_path / "case-home" / ".bwpro" / "cardart"
+```
+
+`Path` 已在该测试文件可用或从 `pathlib` 导入。
+
+- [ ] **Step 2: 确认失败**
+
+Run: `PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen ./.venv/Scripts/python.exe -m pytest -q -n 0 tests/test_gui_prewarm.py -k cache_override`
+Expected: FAIL，`default_cache_dir` 不存在。
+
+- [ ] **Step 3: 实现路径入口与 worker 隔离**
+
+`client/gui/cardart.py`：
+
+```python
+def default_cache_dir() -> Path:
+    override = os.environ.get("BWP_CARDART_CACHE")
+    return Path(override) if override else Path.home() / ".bwpro" / "cardart"
+```
+
+把 `cardart.py`、`prewarm.py`、`settings.py` 中现有 `Path.home() / ".bwpro" / "cardart"` 默认路径统一改为该入口；显式 `cache_dir` 始终优先。
+
+`tests/conftest.py` 新增 session fixture：
+
+```python
+@pytest.fixture(scope="session")
+def shared_cardart_cache(tmp_path_factory):
+    return tmp_path_factory.mktemp("cardart-cache")
+```
+
+让 autouse `isolated_home` 依赖该 fixture，并在现有 `Path.home` 打桩之外执行：
+
+```python
+monkeypatch.setenv("BWP_CARDART_CACHE", str(shared_cardart_cache))
+```
+
+这样同一 worker 的静态 PNG 可复用，不同 worker 不共享写入；用例自己的卡组、设置、DIY 与下载目录仍位于独立临时 HOME。
+
+- [ ] **Step 4: 复验与性能测量**
+
+Run: `PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen ./.venv/Scripts/python.exe -m pytest -q tests/test_gui_prewarm.py tests/test_gui_builder.py tests/test_gui_battle.py`
+Expected: PASS，包含显式清空缓存、设置页重建和失败重试。
+Run: `PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen ./.venv/Scripts/python.exe -m pytest -q --durations=50 > build/gui-probes/full-tests-shared-cache.txt 2>&1`
+Expected: PASS；主上下文记录实际 wall time，未达到目标时不删除测试或隐瞒结果。
+
 ### Task 6: 文档、冻结冒烟与最终性能验收
 
 **Files:**
