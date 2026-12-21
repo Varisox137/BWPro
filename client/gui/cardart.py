@@ -27,8 +27,13 @@ from client.gui.renderlog import (
     clear_render_log_dedup, log_cache_failure, log_render_failure)
 from core.yamlio import safe_load
 
-__all__ = ["library_root", "card_pixmap", "field_pixmap", "shikigami_pixmap",
-           "entity_pixmap", "seat_level_color", "clear_cardart_caches"]
+__all__ = ["library_root", "default_cache_dir", "card_pixmap", "field_pixmap",
+           "shikigami_pixmap", "entity_pixmap", "seat_level_color", "clear_cardart_caches"]
+
+
+def default_cache_dir() -> Path:
+    override = os.environ.get("BWP_CARDART_CACHE")
+    return Path(override) if override else Path.home() / ".bwpro" / "cardart"
 
 
 class CardArtPixmap(QPixmap):
@@ -1100,7 +1105,7 @@ def card_pixmap(cdef, db, *, library_dir: Path | None = None,
         overrides["frame_variant"] = frame_variant
     if status is not None and target_height is not None:
         common = (cdef, db, library_dir or library_root(),
-                  cache_dir or Path.home() / ".bwpro" / "cardart", display)
+                  cache_dir if cache_dir is not None else default_cache_dir(), display)
         plain_overrides = {key: value for key, value in overrides.items() if key != "status"}
         plain = _card_pixmap_impl(
             *common, plain_overrides, cache_context=cache_context, height=None,
@@ -1126,7 +1131,7 @@ def card_pixmap(cdef, db, *, library_dir: Path | None = None,
         return result
     return _card_pixmap_impl(
         cdef, db, library_dir or library_root(),
-        cache_dir or Path.home() / ".bwpro" / "cardart", display, overrides,
+        cache_dir if cache_dir is not None else default_cache_dir(), display, overrides,
         cache_context=cache_context, height=target_height, description_suffix=description_suffix,
         image_only=image_only, appearance_source=appearance_source)
 
@@ -1213,7 +1218,7 @@ def entity_pixmap(shiki, db, *, seat: int | None = None, form=None,
         awakened = shiki.awakened is not None
         source = form or (db.cards[shiki.awakened] if awakened else db.shikigami[shiki.id])
         library_dir = library_dir or library_root()
-        cache_dir = cache_dir or Path.home() / ".bwpro" / "cardart"
+        cache_dir = cache_dir if cache_dir is not None else default_cache_dir()
         if form is None and not awakened:
             fingerprint = None
             if cache_context is not None:
@@ -1371,7 +1376,7 @@ def shikigami_pixmap(shiki, db, *, current: bool = False, seat: int | None = Non
         render_kwargs["description_suffix"] = description_suffix
     return _card_pixmap_impl(
         source, db, library_dir or library_root(),
-        cache_dir or Path.home() / ".bwpro" / "cardart",
+        cache_dir if cache_dir is not None else default_cache_dir(),
         {"power": power, "health": health}, overrides,
         ("rarity", "shikigami", "power+", "health+"), **render_kwargs)
 

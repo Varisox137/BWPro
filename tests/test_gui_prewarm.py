@@ -1,6 +1,7 @@
 """启动预热、加载遮罩与设置页重建测试。"""
 import json
 import os
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -31,6 +32,17 @@ def qapp():
     yield app
     QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
     app.processEvents()
+
+
+def test_cardart_cache_override_keeps_per_test_home(tmp_path, monkeypatch):
+    from client.gui.cardart import default_cache_dir
+
+    shared = tmp_path / "shared-cardart"
+    monkeypatch.setenv("BWP_CARDART_CACHE", str(shared))
+    monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path / "case-home"))
+    assert default_cache_dir() == shared
+    monkeypatch.delenv("BWP_CARDART_CACHE")
+    assert default_cache_dir() == tmp_path / "case-home" / ".bwpro" / "cardart"
 
 
 def test_main_window_loads_official_database_once(qapp, monkeypatch, tmp_path):

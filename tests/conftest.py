@@ -12,11 +12,17 @@ if str(_BWPDIY_CODE_ROOT) not in sys.path:
     sys.path.insert(0, str(_BWPDIY_CODE_ROOT))
 
 
+@pytest.fixture(scope="session")
+def shared_cardart_cache(tmp_path_factory):
+    return tmp_path_factory.mktemp("cardart-cache")
+
+
 @pytest.fixture(autouse=True)
-def isolated_home(tmp_path, monkeypatch):
-    """所有测试使用临时 HOME，避免卡图、卡组与设置写入真实用户目录。"""
+def isolated_home(tmp_path, monkeypatch, shared_cardart_cache):
+    """各用例隔离 HOME；同一 xdist worker 共享临时静态卡图缓存。"""
     home = tmp_path / "home"
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: home))
+    monkeypatch.setenv("BWP_CARDART_CACHE", str(shared_cardart_cache))
 
 
 @pytest.fixture

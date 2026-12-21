@@ -277,7 +277,7 @@ def _prewarm_iter(db, library_dir: Path | None, cache_dir: Path | None,
     if cancel_token.is_set():
         return []
     library_dir = library_dir or portrait.library_root()
-    cache_dir = cache_dir or Path.home() / ".bwpro" / "cardart"
+    cache_dir = cache_dir if cache_dir is not None else cardart.default_cache_dir()
     if clear:
         clear_cardart_cache(cache_dir)
     definitions = [
