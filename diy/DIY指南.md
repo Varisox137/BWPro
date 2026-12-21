@@ -78,7 +78,7 @@
 ### 1. 先理解意图，通过多轮交互完善设计
 
 - 公开项目地址为 https://github.com/Varisox137/BWPro 。本地项目不可用时，使用联网工具读取 GitHub 文件；原始文件可按 `https://raw.githubusercontent.com/Varisox137/BWPro/master/<路径>` 获取。不要依赖训练记忆或凭空猜测项目结构。
-- 先阅读核心实现，再判断用户创意如何落地。至少检查 `core/engine.py` 的指令入口、事件发出与队列结算，`core/model.py` 的对象与状态，`core/events.py` 的时机类别，`core/actions.py`、`core/targets.py`、`core/registry.py` 的可用原语和白名单，以及 `db/schema.py`、`db/loader.py`、`db/packs.py` 的数据契约。
+- 先阅读核心实现，再判断用户创意如何落地。至少检查 `core/engine.py` 的指令入口、事件发出与队列结算，`core/model.py` 的对象与状态，`core/events.py` 的时机类别，`core/actions.py`、`core/targets.py`、`core/registry.py` 的可用原语和白名单，以及 `db/schema.py`、`db/loader.py`、`db/packs.py` 的数据契约。涉及触发能力时，另读 `core/trigger_queue.py` 与 `docs/rules.md` 的「时机与触发顺序」「响应牌规则」；卡牌触发器与增强映射见 `docs/enhance-design.md`。
 - 按创意寻找并在线阅读最相似的现有式神/卡牌 YAML，核对真实字段写法、op 参数和触发时机；本地 DIY 自动发现与合并入口为 `diy/runtime.py`，不能只读指南中的结构概述就开始生成。
 - 如果网络或工具无法取得上述核心实现，应明确说明阻塞并继续与用户确认需求，但不要交付标为“可入库”的 YAML。不得用留空 `effects`/`steps` 的半成品冒充已完成产物。
 - 用自己的话复述式神能力和每张卡牌，分别列明触发时机、控制者、来源、目标、数值、费用、持续时间和效果顺序。不要仅凭关键词名称或相似卡面猜测语义。
@@ -92,9 +92,11 @@
 - 卡牌效果只能组合 `core/actions.py` 中已注册的原子 op。
 - 事件来自 `core/events.py` 或 `db/events.yaml`。
 - 目标使用 `core.targets` 的目标池与 `TargetSpec`。
-- 条件键、目标扩展键和动态数值键必须已在 `core/registry.py` 登记。
+- 条件键、目标扩展键、动态数值键和次数参数键必须已在 `core/registry.py` 登记；新增 `ShikigamiState.ext` / `PlayerState.ext` 键还须登记 `EXT_KEYS`、宿主与清除时机，并同步 `docs/rules.md` 和 `docs/terminology.md`。
 - 机制未实现时不得写入 YAML；空效果、错误 op 或自造标签不是合法的“临时实现”。
-- 如果确需新机制，应优先实现可复用的原子 op 或通用事件，并补充机制测试和文档。
+- 触发能力统一进入 `Game.triggers` 的 `TriggerRegistry`，不得另造按式神/形态分别扫描的旁路。同一时机按当前回合方、敌方、各自登记顺序收集；普通能力收集后形成快照，随后气绝或离场不撤销，响应牌则在使用时复查费用、等级、眩晕、气绝及响应条件。
+- 游离卡牌触发器使用 `triggers` 与 `trigger_scope`：`game` 按当前环境为双方每卡 id 登记，`hand` / `deck` 按真实卡牌实例随区域进出登记和注销。有限 `uses` 在成功收集时扣减，默认 1，`null` 表示不限次数。
+- 如果确需新机制，应优先实现可复用的原子 op 或通用事件，并补充机制测试和文档；schema 字段只增不改。
 
 ### 3. 使用项目脚手架
 
@@ -133,18 +135,20 @@ PYTHONIOENCODING=utf-8 ./.venv/Scripts/python.exe -m db.scaffold -h
 规则 YAML 与卡图配置是两件事：
 
 - 正式规则数据位于 `db/`，DIY 规则数据位于 `~/.bwpro/diy/own/`。
-- 卡图、式神立绘与机制框配置位于 `library/`，由 BWPDIY 渲染体系使用。
+- 卡图、式神立绘与机制框配置位于 `library/`，由 BWPDIY 渲染体系使用。主式神配置放入各包的 `shikigami/`；卡牌以及召唤物、变形物、替换物等非主式神的配置放入 `cards/`，不要把石钵类实体误放进 `shikigami/`。
 - 没有美术配置时仍可使用名称占位卡图进行规则测试。
 - 不要因为缺少图片而跳过规则校验，也不要把图片路径写进引擎效果。
 
 ### 7. 完成后必须验证
 
-运行官方数据库校验与 DIY 行为测试：
+`db.validate` 只校验官方内容；DIY 由 `diy.runtime.load_database()` 在合并时独立执行 schema、事件、op、目标与白名单校验。运行：
 
 ```bash
 PYTHONIOENCODING=utf-8 ./.venv/Scripts/python.exe -m db.validate
-PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen ./.venv/Scripts/python.exe -m pytest -q tests/test_diy.py
+PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen ./.venv/Scripts/python.exe -m pytest -q tests/test_diy.py tests/test_diy_sync.py
 ```
+
+改动共享触发或结算代码时，先追加 `tests/test_trigger_queue.py` 等相关主题测试，收尾再运行全量 `PYTHONIOENCODING=utf-8 ./.venv/Scripts/python.exe -m pytest -q`（默认并行）。
 
 为新增机制和实际卡牌行为补充测试。测试应按机制主题组织，不按式神名单独堆叠文件。至少验证：
 
@@ -152,6 +156,7 @@ PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen ./.venv/Scripts/python.exe -m p
 - 构筑中能选择该式神，卡牌数量与等级正确。
 - 每张卡的消耗、目标与主要效果符合描述。
 - 涉及新机制时，覆盖触发时机、目标合法性、持续时间和离场/气绝等边界。
+- 涉及触发能力时，覆盖登记顺序、进场/离场/复活后的注销与重新登记、收集后气绝，以及响应执行时的合法性与条件复查。
 - 热坐中能实际使用；需要联机支持时，再检查服务端下发和客户端显示。
 
 ## 四、试用与修改
