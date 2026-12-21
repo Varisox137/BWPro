@@ -2,6 +2,21 @@ import json
 import subprocess
 import sys
 
+import pytest
+import yaml
+
+
+def _invalid_card_schema(package):
+    from diy.sync import read_package_data
+
+    files = dict(package["files"])
+    name = next(name for name in files if name.startswith("01_test/")
+                and name != "01_test/shiki.yaml")
+    card = yaml.safe_load(files[name])
+    del card["versions"]["history"][0]["effects"]
+    files[name] = yaml.safe_dump(card, allow_unicode=True, sort_keys=False)
+    return read_package_data(files)
+
 
 def test_catalog_tracks_runtime_registries():
     from core.actions import ACTIONS
@@ -167,3 +182,91 @@ def test_catalog_cli_output_and_check_exit_codes(tmp_path):
         text=True,
     )
     assert stale.returncode != 0
+
+
+def test_doctor_path_validation_returns_package_counts(tmp_path):
+    from diy.doctor import validate_path_isolated
+    from tests.test_diy_sync import make_package, write_package
+
+    pack_dir = write_package(tmp_path, make_package(211, cards=True))
+    assert validate_path_isolated(pack_dir) == {
+        "pack_id": 211,
+        "shikigami": 1,
+        "cards": 8,
+    }
+
+
+def test_doctor_path_failure_does_not_pollute_parent_registries(tmp_path):
+    from core.actions import ACTIONS
+    from core.events import EVENT_TIMING
+    from diy.doctor import validate_path_isolated
+    from tests.test_diy_sync import make_package, write_package
+
+    package = make_package(212, cards=True, event="diy_doctor_probe")
+    pack_dir = write_package(tmp_path, package)
+    (pack_dir / "mechanisms.py").write_text(
+        "from core.actions import register_action\n"
+        "def _probe(game, ctx, *, targets):\n"
+        "    return None\n"
+        "register_action('diy_doctor_action_probe', _probe)\n",
+        encoding="utf-8",
+    )
+    write_package(tmp_path, _invalid_card_schema(package))
+
+    with pytest.raises(ValueError):
+        validate_path_isolated(pack_dir)
+    assert "diy_doctor_probe" not in EVENT_TIMING
+    assert "diy_doctor_action_probe" not in ACTIONS
+
+
+def test_doctor_protocol_validation_returns_package_counts():
+    from core.events import EVENT_TIMING
+    from diy.doctor import validate_package_isolated
+    from tests.test_diy_sync import make_package
+
+    package = make_package(213, cards=True, event="diy_doctor_protocol_probe")
+    assert validate_package_isolated(package) == {
+        "pack_id": 213,
+        "shikigami": 1,
+        "cards": 8,
+    }
+    assert "diy_doctor_protocol_probe" not in EVENT_TIMING
+
+
+def test_doctor_protocol_validation_rejects_invalid_schema():
+    from core.events import EVENT_TIMING
+    from diy.doctor import validate_package_isolated
+    from tests.test_diy_sync import make_package
+
+    package = _invalid_card_schema(make_package(
+        214, cards=True, event="diy_doctor_invalid_protocol_probe"))
+    with pytest.raises(ValueError):
+        validate_package_isolated(package)
+    assert "diy_doctor_invalid_protocol_probe" not in EVENT_TIMING
+
+
+def test_doctor_cli_reports_success_and_failure(tmp_path):
+    from tests.test_diy_sync import make_package, write_package
+
+    package = make_package(215, cards=True)
+    pack_dir = write_package(tmp_path, package)
+    success = subprocess.run(
+        [sys.executable, "-m", "diy.doctor", str(pack_dir)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert success.returncode == 0, success.stderr
+    assert "215" in success.stdout
+    assert "1" in success.stdout
+    assert "8" in success.stdout
+
+    write_package(tmp_path, _invalid_card_schema(package))
+    failure = subprocess.run(
+        [sys.executable, "-m", "diy.doctor", str(pack_dir)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert failure.returncode != 0
+    assert "effects" in failure.stderr

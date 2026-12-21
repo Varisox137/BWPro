@@ -94,12 +94,9 @@ def import_package(source: Path | str, *, root: Path | str | None = None) -> Pat
         package = _read_zip_package(source)
     else:
         raise ValueError("DIY 导入须为包目录、.json 或 .zip 文件")
-    from core.events import CORE_EVENTS, EVENT_TIMING
-    from diy.runtime import _merge, load_database
-    from diy.sync import database_from_package, validate_capabilities
+    from diy.doctor import validate_package_isolated
 
-    validate_capabilities(package, trusted_events=set(CORE_EVENTS) | set(EVENT_TIMING))
-    _merge([load_database(), database_from_package(package)])
+    validate_package_isolated(package)
     return save_download(package, root=root)
 
 
