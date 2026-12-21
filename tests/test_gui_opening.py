@@ -148,3 +148,15 @@ def test_battle_view_clips_items_to_scene_rect(qapp, db):
     assert not mask.contains(QPoint(0, 0))
     assert mask.contains(scene_rect.center())
     view.close()
+
+
+def test_battle_preview_glow_has_transparent_margin(qapp):
+    from client.gui.ui_assets import ui_pixmap
+
+    image = ui_pixmap("animations/battle_preview.png").toImage()
+    margin = 8
+    assert image.width() > margin * 2 and image.height() > margin * 2
+    border = [(x, y) for x in range(image.width()) for y in range(image.height())
+              if x < margin or y < margin
+              or x >= image.width() - margin or y >= image.height() - margin]
+    assert all(image.pixelColor(x, y).alpha() == 0 for x, y in border)

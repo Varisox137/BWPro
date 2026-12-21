@@ -55,8 +55,8 @@ PLAYER_SIZE = QSizeF(210, 130)
 FIELD_HEAD_SIZE = 128
 FIELD_SIZE = 88
 FIELD_SPACING = 8
-FIELD_ROW_SHIFT = 54  # 菱形中心左右交替；队首与次位的纵向间距同为此值
-FIELD_ITEM_RISE = 34  # 54 + 34 = 88，后续同尺寸菱形边贴边而不重叠
+FIELD_ROW_SHIFT = 47  # 内层银框约占整图 87%；队首与次位的中心 L1 距离为 94
+FIELD_ITEM_RISE = 30  # 47 + 30 = 77，后续内层银框角对角，耐久外沿允许重叠
 HAND_Z = 40
 SHIKI_Z = 10
 FIELD_Z = SHIKI_Z + 1
@@ -177,8 +177,8 @@ def deck_back_layout(player: int, index: int, viewer: int,
 
 def field_queue_layout(player: int, viewer: int, index: int,
                        width: float, height: float) -> QPointF:
-    right = 184  # 与首名准备区式神留出 12px，避免高光边框贴近卡面
-    # 奇数槽位靠右，队首与偶数槽位靠左；相邻菱形中心的 L1 距离等于半径和。
+    right = 168  # 与首名准备区式神留出 28px，整队再向左避让。
+    # 奇数槽位靠右，队首与偶数槽位靠左；相邻内层银框中心的 L1 距离等于半径和。
     center_x = right - FIELD_SIZE / 2 - (
         FIELD_ROW_SHIFT if index == 0 or index % 2 == 0 else 0)
     rise = 0 if index == 0 else FIELD_ROW_SHIFT + (index - 1) * FIELD_ITEM_RISE

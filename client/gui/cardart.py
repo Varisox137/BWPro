@@ -1225,8 +1225,10 @@ def entity_pixmap(shiki, db, *, seat: int | None = None, form=None,
                     cache_context["portrait_config_fingerprint"] = \
                         portrait._config_fingerprint(library_dir)
                 fingerprint = cache_context["portrait_config_fingerprint"]
+            # 主式神配置在 shikigami/；召唤物、变形物等实体配置与卡牌同在 cards/。
+            config_kind = "shikigami" if source.kind == "shikigami" else "cards"
             config, path = portrait._project_config(
-                library_dir, "shikigami", source.id, source.name, source.version,
+                library_dir, config_kind, source.id, source.name, source.version,
                 fingerprint=fingerprint)
             config_sha256 = (hashlib.sha256(path.read_bytes()).hexdigest()
                              if config is not None else None)

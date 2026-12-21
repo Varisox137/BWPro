@@ -153,6 +153,32 @@ def test_hand_art_preserves_runtime_and_detail(qapp, view, tmp_path, monkeypatch
         cardart.clear_cardart_caches()
 
 
+def test_summon_entity_uses_card_artwork_config(qapp, gdb):
+    """石钵等召唤物的卡图配置位于 cards 目录，小卡不得退成灰底占位。"""
+    from client.gui.cardart import entity_pixmap
+    from core.model import ShikigamiState
+
+    definition = gdb.shikigami[10030399]
+    shiki = ShikigamiState(
+        id=definition.id, kind="summon", level=1,
+        base_power=definition.power, base_health=definition.health,
+        health=definition.health)
+    pixmap = entity_pixmap(shiki, gdb, height=210)
+    assert pixmap is not None and not pixmap.isNull()
+    image = pixmap.toImage()
+    colorful = False
+    for y in range(12, min(150, image.height() - 20)):
+        for x in range(8, image.width() - 8):
+            color = image.pixelColor(x, y)
+            channels = (color.red(), color.green(), color.blue())
+            if color.alpha() and max(channels) - min(channels) > 40:
+                colorful = True
+                break
+        if colorful:
+            break
+    assert colorful, "召唤物未使用 cards 目录中的实际卡图"
+
+
 def test_startup_only_lists_standard_and_enters_game(qapp, db, tmp_path, view):
     groups = deckcode.group_deck(db, F.TEAM, F.deck_of(*F.TEAM))
     deckstore.save_decks(db, [
@@ -284,13 +310,13 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     from client.gui.battle_scene import FieldOverflowItem, field_queue_layout
     from core.model import FieldState
 
-    assert field_queue_layout(0, 0, 0, 128, 128) == QPointF(22, 630)
-    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(96, 596)
-    assert field_queue_layout(1, 0, 0, 128, 128) == QPointF(22, 142)
-    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(96, 216)
-    assert field_queue_layout(0, 1, 0, 128, 128) == QPointF(22, 142)
-    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(42, 494)
-    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 406
+    assert field_queue_layout(0, 0, 0, 128, 128) == QPointF(13, 630)
+    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(80, 603)
+    assert field_queue_layout(1, 0, 0, 128, 128) == QPointF(13, 142)
+    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(80, 209)
+    assert field_queue_layout(0, 1, 0, 128, 128) == QPointF(13, 142)
+    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(33, 513)
+    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 387
 
     def fake_field_pixmap(field, _db, *, height=None, **_kwargs):
         pixmap = QPixmap(height, height)
@@ -314,9 +340,9 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     assert not isinstance(scene.cards[("field", 1, 0)], FieldOverflowItem)
     first = scene.cards[("field", 0, 0)]
     assert first.pos().y() + first.size.height() == 758
-    assert first.pos() == QPointF(22, 630)
+    assert first.pos() == QPointF(13, 630)
     assert first.zValue() > scene.cards[("shiki", 0, 0)].zValue()
-    assert scene.cards[("field", 1, 0)].pos() == QPointF(22, 142)
+    assert scene.cards[("field", 1, 0)].pos() == QPointF(13, 142)
     assert all(item.acceptedMouseButtons() == Qt.NoButton
                for key, item in scene.cards.items() if key[0] == "field")
     for key, item in scene.cards.items():
@@ -326,12 +352,15 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
         assert item.sceneBoundingRect().right() <= 196
         assert item.sceneBoundingRect().right() <= shiki.pos().x()
     own_items = [scene.cards[("field", 0, index)] for index in range(5)]
-    for current, following in zip(own_items, own_items[1:]):
+    # 134/154 为默认幻境小图的内层银框占比：94 与 77 让银框角对角；
+    # 外沿和耐久可以重叠，不再按完整 128/88 外框强行隔开。
+    for current, following, expected in zip(own_items, own_items[1:], (94, 77, 77, 77)):
         a = current.sceneBoundingRect()
         b = following.sceneBoundingRect()
         center_distance = (abs(a.center().x() - b.center().x())
                            + abs(a.center().y() - b.center().y()))
-        assert center_distance == (a.width() + b.width()) / 2
+        assert center_distance == expected
+        assert center_distance < (a.width() + b.width()) / 2
 
     view.game.state.players[0].fields = []
     view.game.state.players[1].fields = [
@@ -343,8 +372,8 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     enemy_items = [scene.cards[("field", 1, index)] for index in range(5)]
     assert all(not isinstance(item, FieldOverflowItem) for item in enemy_items)
     assert [item.pos() for item in enemy_items] == [
-        QPointF(22, 142), QPointF(96, 216), QPointF(42, 250),
-        QPointF(96, 284), QPointF(42, 318),
+        QPointF(13, 142), QPointF(80, 209), QPointF(33, 239),
+        QPointF(80, 269), QPointF(33, 299),
     ]
 
 
@@ -1103,6 +1132,29 @@ def test_initial_mulligan_keeps_background_scene_stable(qapp, view, monkeypatch)
     assert not calls
     assert {key for key in scene.cards if key[0] == "hand"} == hand_keys
     assert view.choice_dialog is not None
+
+
+def test_mulligan_rebuild_keeps_dialog_geometry_stable(qapp, view, monkeypatch):
+    """同数候选换牌时不得短暂收起选项区，否则主窗口右侧会随弹窗缩放矢闪。"""
+    start(view)
+    dialog = view.choice_dialog
+    initial = dialog.size()
+    sizes = []
+    original = dialog.resizeEvent
+
+    def record(event):
+        sizes.append(dialog.size())
+        original(event)
+
+    monkeypatch.setattr(dialog, "resizeEvent", record)
+    uid = view.game.current.hand[0].uid
+    QTest.mouseClick(dialog.option_view.option_widgets[0], Qt.LeftButton)
+    qapp.processEvents()
+    QTest.mouseClick(dialog.option_view.option_buttons[uid], Qt.LeftButton)
+    qapp.processEvents()
+
+    assert all(size == initial for size in sizes), sizes
+    assert dialog.size() == initial
 
 
 def test_mulligan_log_counts_follow_hotseat_viewer(qapp, view):

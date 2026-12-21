@@ -165,6 +165,10 @@ class ChoiceDialog(QDialog):
         options = _choice_options(view, pending, option_viewer, self._custom_options)
         previous = self.option_view
         if previous is not None:
+            # 固定布局会在旧视图隐藏时立即缩小弹窗，再随新视图扩大，造成背景闪烁。
+            # 交换期间保持当前窗口几何并暂停绘制，最后一次性落到新尺寸。
+            self.setUpdatesEnabled(False)
+            self._layout.setSizeConstraint(QLayout.SetNoConstraint)
             self._layout.removeWidget(previous)
             previous.hide()
             previous.deleteLater()
@@ -180,6 +184,9 @@ class ChoiceDialog(QDialog):
         width = (24 + visible * self.option_view.column_width
                  + max(0, visible - 1) * 4 + 2 * self.option_view.frameWidth())
         self.option_view.setFixedWidth(width)
+        if previous is not None:
+            self._layout.setSizeConstraint(QLayout.SetFixedSize)
+            self.setUpdatesEnabled(True)
         self.resize(self.sizeHint())
 
     def show_final_hand(self, player: int, uids: list[int]) -> None:
