@@ -285,7 +285,7 @@ def test_diy_refresh_updates_all_local_views(qapp, db, tmp_path, monkeypatch):
         list(db.shikigami.values()) + [F.shiki(110101)],
         list(db.cards.values()) + [F.card(11010101, shikigami=110101)],
     )
-    monkeypatch.setattr("diy.runtime.load_database", lambda: diy_db)
+    monkeypatch.setattr("diy.runtime.load_database", lambda **_kwargs: diy_db)
     monkeypatch.setattr("db.loader.CardDatabase.load", classmethod(lambda _cls: db))
     win = MainWindow(db=db, store_path=tmp_path / "decks.json")
     win.refresh_diy_content()

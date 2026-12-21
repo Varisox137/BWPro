@@ -40,8 +40,14 @@ class ShikigamiCodexView(QWidget):
         self.loading_label.setMinimumSize(0, 0)
         self.loading_label.hide()
         self.loading = LoadingIndicator("正在加载卡牌", self._set_loading_text, self)
+        self._initial_render_pending = True
         self._build_ui()
-        self._render_shiki_list()
+
+    def showEvent(self, event):
+        if self._initial_render_pending:
+            self._initial_render_pending = False
+            self._render_shiki_list()
+        super().showEvent(event)
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)

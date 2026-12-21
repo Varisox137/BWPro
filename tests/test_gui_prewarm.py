@@ -33,6 +33,24 @@ def qapp():
     app.processEvents()
 
 
+def test_main_window_loads_official_database_once(qapp, monkeypatch, tmp_path):
+    from db.loader import CardDatabase
+
+    calls = []
+    original = CardDatabase.load
+
+    def tracked(cls, root=None, strict=True):
+        calls.append((root, strict))
+        return original(root, strict)
+
+    monkeypatch.setattr(CardDatabase, "load", classmethod(tracked))
+    win = MainWindow(store_path=tmp_path / "decks.json")
+    assert len(calls) == 1
+    assert win.official_db is win.db
+    assert win.db.diy_packs == {}
+    win.close()
+
+
 def _configs(root):
     shiki_dir = root / "library" / "项目" / "shikigami"
     cards_dir = root / "library" / "项目" / "cards"

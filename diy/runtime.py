@@ -113,6 +113,7 @@ def load_database(
     include_downloaded: bool = True,
     download_versions: dict[int, str] | None = None,
     at_date: int | None = None,
+    official_db: CardDatabase | None = None,
 ) -> CardDatabase:
     """加载正式、可信自有与选定的下载内容；下载目录永不执行 Python。"""
     from core.events import CORE_EVENTS, EVENT_TIMING
@@ -130,7 +131,8 @@ def load_database(
             raise RuntimeError(f"DIY 内容目录不存在：{root}")
         _register_extensions(root)
 
-    databases = [CardDatabase.load(official_root)]
+    databases = [official_db if official_db is not None
+                 else CardDatabase.load(official_root)]
     packs = {}
     seen = {}
 
@@ -159,6 +161,9 @@ def load_database(
     if include_downloaded:
         for path in downloaded_versions(selected=download_versions):
             add_pack(path, downloaded=True)
-    db = _merge(databases)
+    if len(databases) == 1:
+        db = databases[0]
+    else:
+        db = _merge(databases)
     db.diy_packs = packs
     return db.at_date(at_date) if at_date is not None else db

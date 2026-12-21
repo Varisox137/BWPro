@@ -149,11 +149,11 @@ class MainWindow(QMainWindow):
     def __init__(self, db=None, store_path=None, official_db=None):
         super().__init__()
         if db is None:
+            from db.loader import CardDatabase
             from diy.runtime import load_database
-            db = load_database()
             if official_db is None:
-                from db.loader import CardDatabase
                 official_db = CardDatabase.load()
+            db = load_database(official_db=official_db)
         if official_db is None:
             official_db = db
         self.setWindowTitle("BWPro by Varisox137")
@@ -240,11 +240,9 @@ class MainWindow(QMainWindow):
 
     def refresh_diy_content(self) -> None:
         """导入、下载或清理 DIY 后统一刷新全部本机视图。"""
-        from db.loader import CardDatabase
         from diy.runtime import load_database
 
-        self.db = load_database()
-        self.official_db = CardDatabase.load()
+        self.db = load_database(official_db=self.official_db)
         self.pages["builder"].set_database(self.db)
         self.pages["codex"].set_database(self.db)
         self.pages["hotseat"].set_databases(self.db, self.official_db)

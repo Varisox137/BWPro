@@ -256,6 +256,8 @@ def test_codex_overview_has_no_right_click_appearance(qapp, db, monkeypatch):
     from client.gui.codex import ShikigamiCodexView
 
     view = ShikigamiCodexView(db)
+    view.show()
+    qapp.processEvents()
     opened = []
 
     class Appearance:

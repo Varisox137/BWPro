@@ -27,6 +27,10 @@ def qapp():
 @pytest.fixture
 def view(qapp, db):
     widget = ShikigamiCodexView(db)
+    widget.show()
+    qapp.processEvents()
+    widget.env_combo.clearFocus()
+    qapp.processEvents()
     yield widget
     widget.close()
     widget.deleteLater()
@@ -37,11 +41,26 @@ def view(qapp, db):
 @pytest.fixture
 def real_view(qapp, gdb):
     widget = ShikigamiCodexView(gdb)
+    widget.show()
+    qapp.processEvents()
+    widget.env_combo.clearFocus()
+    qapp.processEvents()
     yield widget
     widget.close()
     widget.deleteLater()
     QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
     qapp.processEvents()
+
+
+def test_codex_defers_first_art_until_first_show(qapp, db):
+    from client.gui.codex import ShikigamiCodexView
+
+    view = ShikigamiCodexView(db)
+    assert view.shiki_list.topLevelItemCount() == 0
+    view.show()
+    qapp.processEvents()
+    assert view.shiki_list.topLevelItemCount() > 0
+    view.close()
 
 
 def test_overview_filters_and_shikigami_home(qapp, db, view):
