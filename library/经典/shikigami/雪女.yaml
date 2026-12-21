@@ -16,3 +16,5 @@ portrait:
   rotate: -21
   offset_x: 5
   offset_y: 31
+entity_art:
+  offset_y: 0

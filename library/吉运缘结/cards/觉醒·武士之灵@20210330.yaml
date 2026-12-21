@@ -16,3 +16,5 @@ artwork:
     offset_y: -96
 power+: 3
 entity_shikigami: 幽魂形态
+entity_art:
+  offset_y: 4

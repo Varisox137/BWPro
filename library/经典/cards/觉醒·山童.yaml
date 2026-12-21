@@ -6,7 +6,7 @@ description: '[[觉醒]]：[[贯通]]。免疫敌方非战斗伤害。'
 shikigami: 山童
 version_date: '20191212'
 evolve: true
-power+: 1
+power+: 0
 id: '10011606'
 artwork:
   images:

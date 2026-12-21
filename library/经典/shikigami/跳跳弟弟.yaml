@@ -15,3 +15,5 @@ portrait:
   scale: 2.788
   offset_x: 0
   offset_y: 34
+entity_art:
+  offset_y: 2

@@ -13,3 +13,5 @@ artwork:
     scale: 0.784
     offset_x: -1
     offset_y: -107
+entity_art:
+  offset_y: 6

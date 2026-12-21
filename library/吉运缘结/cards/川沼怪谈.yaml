@@ -18,3 +18,5 @@ artwork:
     scale: 0.711
     offset_y: -82
 text_font_size: 17
+entity_art:
+  offset_y: 1

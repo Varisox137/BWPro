@@ -1,0 +1,15 @@
+type: 战斗
+name: 麓鸣·穿
+level: 1
+rarity: R
+description: '[[贯通]]。对敌方牌手造成伤害时，将‘[[八尺琼曲玉]]’结附于大岳丸。'
+shikigami: 大岳丸
+power+: 1
+shield+: 0
+version_date: '20210330'
+id: '10040801'
+artwork:
+  images:
+  - path: 10040801.png
+    scale: 0.73
+    offset_y: -90

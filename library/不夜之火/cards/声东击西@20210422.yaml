@@ -1,0 +1,15 @@
+type: 战斗
+name: 声东击西
+level: 2
+rarity: R
+description: 镰鼬本次的交战目标改为另一个随机敌方角色并免疫战斗伤害。[[响应]]：当镰鼬被攻击时，自动使用此牌。
+shikigami: 镰鼬
+power+: 2
+shield+: 0
+version_date: '20210422'
+id: '10020603'
+artwork:
+  images:
+  - path: 10020603.png
+    scale: 0.711
+    offset_y: -72

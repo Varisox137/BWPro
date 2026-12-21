@@ -1,0 +1,13 @@
+type: 法术
+name: 鬼眸
+level: 2
+rarity: R
+description: 选择一个角色，展示你牌库顶牌，对其造成等同于你此牌等级两倍的伤害。
+shikigami: 百目鬼
+version_date: '20210422'
+id: '10050206'
+artwork:
+  images:
+  - path: 10050206.png
+    scale: 0.747
+    offset_y: -90

@@ -12,3 +12,5 @@ artwork:
   - path: 10020499.png
     scale: 0.711
     offset_y: -85
+entity_art:
+  offset_y: 1

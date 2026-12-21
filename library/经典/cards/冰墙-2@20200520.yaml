@@ -13,3 +13,5 @@ artwork:
     scale: 0.747
     offset_y: -96
 special_type: 召唤物
+entity_art:
+  offset_y: 3

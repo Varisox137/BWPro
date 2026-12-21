@@ -1,0 +1,13 @@
+type: 法术
+name: 迅
+level: 1
+rarity: SR
+description: 使山风[[倒计时]]-2。[[响应]]：当敌方式神进入战斗区时若山风在战斗区，自动使用并重复一次该效果。
+shikigami: 山风
+version_date: '20210520'
+id: '10030702'
+artwork:
+  images:
+  - scale: 0.747
+    path: 10030702.png
+    offset_y: -75

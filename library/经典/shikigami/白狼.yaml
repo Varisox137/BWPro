@@ -16,3 +16,5 @@ portrait:
   offset_x: 18
   offset_y: 51
 version_date: '20191212'
+entity_art:
+  offset_y: 4
