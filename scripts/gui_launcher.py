@@ -1,6 +1,7 @@
 """BWPro 独立 exe 入口；--smoke-test 用于验证冻结资源与真实渲染管线。"""
 from __future__ import annotations
 
+import multiprocessing
 import sys
 from pathlib import Path
 
@@ -78,4 +79,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     raise SystemExit(main())

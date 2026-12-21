@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 import client.update as update
 from client.gui import notices
 from client.gui.portrait import resource_root
-from client.gui.prewarm import prewarm_all
+from client.gui.prewarm import cancel_active_prewarm, create_prewarm_token, prewarm_all
 from client.gui.ui_assets import load_gui_settings, save_gui_settings
 from client.gui.widgets import ask_confirmation, show_warning
 from core.logging_config import configure_logging
@@ -251,6 +251,7 @@ class MainWindow(QMainWindow):
     def prewarm_resources(self, *, clear: bool = False) -> None:
         if self._prewarm_running:
             return
+        token = create_prewarm_token()
         self._prewarm_running = True
         self._prewarm_generation += 1
         generation = self._prewarm_generation
@@ -258,7 +259,7 @@ class MainWindow(QMainWindow):
         def run():
             try:
                 prewarm_all(
-                    self.db, clear=clear,
+                    self.db, clear=clear, cancel_token=token,
                     on_progress=lambda current, total: self._post_prewarm_callback(
                         generation, self._prewarm_progress, current, total))
             except Exception as error:
@@ -295,8 +296,9 @@ class MainWindow(QMainWindow):
         settings.refresh_status()
 
     def _finish_prewarm(self) -> None:
-        """关闭窗口后忽略工作线程回调；后台线程自行结束，不阻塞退出。"""
+        """关闭窗口后忽略回调，以非等待方式取消活跃进程池。"""
         self._prewarm_generation += 1
+        cancel_active_prewarm()
         self._prewarm_running = False
         self._prewarm_thread = None
         self.statusBar().clearMessage()

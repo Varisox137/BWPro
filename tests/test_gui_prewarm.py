@@ -67,9 +67,232 @@ def _configs(root):
     Image.new("RGBA", (2, 2), "#336699").save(images_dir / "art.png")
 
 
+def test_cancel_active_prewarm_terminates_without_waiting():
+    from client.gui import prewarm
+
+    calls = []
+
+    class FakePool:
+        def terminate_workers(self):
+            calls.append("terminate")
+
+        def shutdown(self, *, wait, cancel_futures):
+            calls.append((wait, cancel_futures))
+
+    prewarm._active_pool = FakePool()
+    try:
+        prewarm.cancel_active_prewarm()
+        assert calls == ["terminate", (False, True)]
+    finally:
+        prewarm._active_pool = None
+
+
+def test_prewarm_spawn_workers_write_real_pngs(qapp, tmp_path, monkeypatch):
+    from client.gui import prewarm
+
+    _configs(tmp_path)
+    db = F.db_of([F.shiki(100101)], [F.card(10010101)])
+    monkeypatch.setattr(prewarm, "_prewarm_workers", lambda: 2)
+    monkeypatch.setattr(
+        prewarm, "_thread_results",
+        lambda *_args, **_kwargs: pytest.fail("真实 spawn 用例不得回退线程池"))
+    cache_dir = tmp_path / "cache"
+
+    entries = prewarm_all(db, tmp_path / "library", cache_dir, clear=True)
+
+    assert len(entries) == 2
+    pngs = list(cache_dir.glob("*.png"))
+    assert len(pngs) == 3
+    assert all(path.stat().st_size > 0 for path in pngs)
+    manifest = json.loads((cache_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["stats"]["failed"] == 0
+
+
+def test_process_pool_failure_falls_back_to_threads(tmp_path, monkeypatch):
+    from client.gui import prewarm
+
+    db = F.db_of([], [F.card(10010101), F.card(10010102)])
+    items = [
+        (("cards", db.cards[card_id]), {"id": card_id})
+        for card_id in (10010101, 10010102)
+    ]
+    calls = []
+    fallback_pending = []
+
+    class FakeFuture:
+        def __init__(self, value):
+            self.value = value
+
+        def result(self):
+            if isinstance(self.value, Exception):
+                raise self.value
+            return self.value
+
+    class FakePool:
+        def __init__(self, *_args, **_kwargs):
+            self.submitted = 0
+
+        def submit(self, _function, item):
+            self.submitted += 1
+            value = ((item[1], None) if self.submitted == 1
+                     else RuntimeError("进程管道中断"))
+            return FakeFuture(value)
+
+        def terminate_workers(self):
+            calls.append("terminate")
+
+        def shutdown(self, *, wait, cancel_futures):
+            calls.append((wait, cancel_futures))
+
+    def thread_results(pending, *_args, **_kwargs):
+        fallback_pending.extend(pending)
+        return iter([(item[1], None) for item in pending])
+
+    monkeypatch.setattr(prewarm, "ProcessPoolExecutor", FakePool)
+    monkeypatch.setattr(prewarm, "_thread_results", thread_results)
+
+    results = list(prewarm._parallel_results(
+        items, db, tmp_path / "library", tmp_path / "cache", {}, workers=2))
+
+    assert results == [(item[1], None) for item in items]
+    assert fallback_pending == items[1:]
+    assert calls == ["terminate", (False, True)]
+    assert prewarm._active_pool is None
+
+
+@pytest.mark.parametrize("stage", ["pool_publication", "future_result"])
+def test_explicit_cancel_stops_pool_without_fallback_or_manifest(
+        qapp, tmp_path, monkeypatch, stage):
+    from client.gui import prewarm
+
+    _configs(tmp_path)
+    db = F.db_of([F.shiki(100101)], [F.card(10010101)])
+    monkeypatch.setattr(prewarm, "_prewarm_workers", lambda: 2)
+    stop_calls = []
+    submit_calls = []
+    fallback_calls = []
+
+    class FakeFuture:
+        def __init__(self, item):
+            self.item = item
+
+        def result(self):
+            if stage == "future_result" and self.item[0][0] == "shikigami":
+                prewarm.cancel_active_prewarm()
+                raise RuntimeError("主动取消导致管道中断")
+            return self.item[1], None
+
+    class FakePool:
+        def __init__(self, *_args, **_kwargs):
+            if stage == "pool_publication":
+                prewarm.cancel_active_prewarm()
+
+        def submit(self, _function, item):
+            submit_calls.append(item)
+            return FakeFuture(item)
+
+        def terminate_workers(self):
+            stop_calls.append("terminate")
+
+        def shutdown(self, *, wait, cancel_futures):
+            stop_calls.append((wait, cancel_futures))
+
+    def thread_results(pending, *_args, **_kwargs):
+        fallback_calls.extend(pending)
+        return iter(())
+
+    monkeypatch.setattr(prewarm, "ProcessPoolExecutor", FakePool)
+    monkeypatch.setattr(prewarm, "_thread_results", thread_results)
+
+    entries = prewarm_all(db, tmp_path / "library", tmp_path / "cache")
+
+    assert entries == []
+    assert fallback_calls == []
+    assert stop_calls == ["terminate", (False, True)]
+    assert len(submit_calls) == (2 if stage == "future_result" else 0)
+    assert prewarm._active_pool is None
+    assert not (tmp_path / "cache" / "manifest.json").exists()
+
+
+def test_cancel_stops_single_worker_before_next_item(qapp, tmp_path, monkeypatch):
+    from client.gui import prewarm
+
+    _configs(tmp_path)
+    db = F.db_of([F.shiki(100101)], [F.card(10010101)])
+    monkeypatch.setattr(prewarm, "_prewarm_workers", lambda: 1)
+    calls = []
+
+    def render_card(*_args, **_kwargs):
+        calls.append("card")
+        prewarm.cancel_active_prewarm()
+        return QImage(2, 2, QImage.Format_ARGB32)
+
+    monkeypatch.setattr(prewarm, "card_pixmap", render_card)
+    monkeypatch.setattr(prewarm, "entity_pixmap",
+                        lambda *_args, **_kwargs: calls.append("entity") or QImage(
+                            2, 2, QImage.Format_ARGB32))
+
+    entries = prewarm_all(db, tmp_path / "library", tmp_path / "cache")
+
+    assert entries == []
+    assert calls == ["card"]
+    assert not (tmp_path / "cache" / "manifest.json").exists()
+
+
+def test_cancel_stops_thread_fallback_before_next_item(qapp, tmp_path, monkeypatch):
+    from client.gui import prewarm
+
+    _configs(tmp_path)
+    db = F.db_of([F.shiki(100101)], [F.card(10010101)])
+    monkeypatch.setattr(prewarm, "_prewarm_workers", lambda: 2)
+    calls = []
+
+    class FakeFuture:
+        def result(self):
+            raise RuntimeError("意外进程管道故障")
+
+    class FakePool:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def submit(self, *_args):
+            return FakeFuture()
+
+        def terminate_workers(self):
+            pass
+
+        def shutdown(self, *, wait, cancel_futures):
+            pass
+
+    def render_card(*_args, **_kwargs):
+        calls.append("card")
+        prewarm.cancel_active_prewarm()
+        return QImage(2, 2, QImage.Format_ARGB32)
+
+    real_thread_results = prewarm._thread_results
+
+    def thread_fallback(pending, db_arg, library_arg, cache_arg, art_arg, _workers, token):
+        return real_thread_results(
+            pending, db_arg, library_arg, cache_arg, art_arg, 1, token)
+
+    monkeypatch.setattr(prewarm, "ProcessPoolExecutor", FakePool)
+    monkeypatch.setattr(prewarm, "_thread_results", thread_fallback)
+    monkeypatch.setattr(prewarm, "card_pixmap", render_card)
+    monkeypatch.setattr(prewarm, "entity_pixmap",
+                        lambda *_args, **_kwargs: calls.append("entity") or QImage(
+                            2, 2, QImage.Format_ARGB32))
+
+    entries = prewarm_all(db, tmp_path / "library", tmp_path / "cache")
+
+    assert entries == []
+    assert calls == ["card"]
+    assert not (tmp_path / "cache" / "manifest.json").exists()
+
+
 def test_prewarm_writes_manifest_and_tracks_changes(qapp, tmp_path, monkeypatch):
     from client.gui import prewarm
 
+    monkeypatch.setattr(prewarm, "_prewarm_workers", lambda: 1)
     _configs(tmp_path)
     db = F.db_of([F.shiki(100101)], [F.card(10010101)])
     calls = []
@@ -253,6 +476,7 @@ def test_prewarm_version_bump_does_not_invalidate_manifest(qapp, tmp_path, monke
 def test_prewarm_failure_summary_is_not_a_success_manifest(qapp, tmp_path, monkeypatch, null_pixmap):
     from client.gui import prewarm
 
+    monkeypatch.setattr(prewarm, "_prewarm_workers", lambda: 1)
     _configs(tmp_path)
     db = F.db_of([F.shiki(100101)], [F.card(10010101)])
     failed = {10010101}
@@ -585,7 +809,7 @@ def test_startup_prewarm_runs_in_background_without_blocking(qapp, db, tmp_path,
     calls = []
     warnings = []
 
-    def fake_prewarm(db_arg, on_progress, clear=False):
+    def fake_prewarm(db_arg, on_progress, clear=False, cancel_token=None):
         assert db_arg is db
         calls.append("started")
         started.set()
@@ -660,22 +884,83 @@ def test_background_prewarm_blocks_manual_rebuild(qapp, db, tmp_path, monkeypatc
 
 def test_background_prewarm_close_invalidates_worker(qapp, db, tmp_path, monkeypatch):
     import threading
+    from client.gui import app
 
     started = threading.Event()
     release = threading.Event()
+    cancellations = []
 
     def fake_prewarm(*_args, **_kwargs):
         started.set()
         release.wait(2)
 
     monkeypatch.setattr("client.gui.app.prewarm_all", fake_prewarm)
+    monkeypatch.setattr(app, "cancel_active_prewarm",
+                        lambda: cancellations.append("cancel"), raising=False)
     win = MainWindow(db=db, store_path=tmp_path / "decks.json")
     win.prewarm_resources()
     assert started.wait(2)
     assert win._prewarm_running
     win.close()
     assert not win._prewarm_running
+    assert cancellations == ["cancel"]
     release.set()
+
+
+def test_close_before_background_worker_entry_cancels_actual_prewarm(
+        qapp, tmp_path, monkeypatch):
+    import threading
+    from types import SimpleNamespace
+    from client.gui import app, prewarm
+
+    _configs(tmp_path)
+    db = F.db_of([F.shiki(100101)], [F.card(10010101)])
+    real_prewarm_all = prewarm.prewarm_all
+    threads = []
+    pool_calls = []
+    render_calls = []
+
+    class HeldThread:
+        def __init__(self, target, **_kwargs):
+            self.target = target
+
+        def start(self):
+            threads.append(self)
+
+    def run_real_prewarm(db_arg, on_progress, clear=False, cancel_token=None):
+        kwargs = dict(
+            library_dir=tmp_path / "library", cache_dir=tmp_path / "cache",
+            on_progress=on_progress, clear=clear)
+        if cancel_token is not None:
+            kwargs["cancel_token"] = cancel_token
+        return real_prewarm_all(db_arg, **kwargs)
+
+    def unexpected_pool(*_args, **_kwargs):
+        pool_calls.append("create")
+        raise RuntimeError("已取消时不应建池")
+
+    monkeypatch.setattr(app, "prewarm_all", run_real_prewarm)
+    monkeypatch.setattr(app, "threading",
+                        SimpleNamespace(Thread=HeldThread, Event=threading.Event))
+    monkeypatch.setattr(prewarm, "_prewarm_workers", lambda: 2)
+    monkeypatch.setattr(prewarm, "ProcessPoolExecutor", unexpected_pool)
+    monkeypatch.setattr(prewarm, "card_pixmap",
+                        lambda *_args, **_kwargs: render_calls.append("card") or QImage(
+                            2, 2, QImage.Format_ARGB32))
+    monkeypatch.setattr(prewarm, "entity_pixmap",
+                        lambda *_args, **_kwargs: render_calls.append("entity") or QImage(
+                            2, 2, QImage.Format_ARGB32))
+
+    win = MainWindow(db=db, store_path=tmp_path / "decks.json")
+    win.prewarm_resources()
+    assert len(threads) == 1
+    win.close()
+    threads[0].target()
+    qapp.processEvents()
+
+    assert pool_calls == []
+    assert render_calls == []
+    assert not (tmp_path / "cache" / "manifest.json").exists()
 
 
 def test_settings_rebuild_when_background_idle(qapp, db, tmp_path, monkeypatch):
@@ -793,17 +1078,16 @@ def test_settings_download_cleanup_blocked_by_active_room(qapp, db, tmp_path, mo
     view.close()
 
 
-def test_prewarm_uses_bounded_parallel_workers(qapp, tmp_path, monkeypatch):
+def test_prewarm_thread_fallback_uses_bounded_parallel_workers(tmp_path, monkeypatch):
     import threading
     from PySide6.QtGui import QImage
     from client.gui import prewarm
-    from tests.test_gui_builder import _cardart_config
 
-    library_dir = tmp_path / "library"
-    for card_id in (10010101, 10010102):
-        _cardart_config(library_dir, card_id, F.VER, "#336699")
     db = F.db_of([], [F.card(10010101), F.card(10010102)])
-    monkeypatch.setattr(prewarm, "_prewarm_workers", lambda: 2, raising=False)
+    items = [
+        (("cards", db.cards[card_id]), {"id": card_id})
+        for card_id in (10010101, 10010102)
+    ]
     barrier = threading.Barrier(2)
     lock = threading.Lock()
     active = 0
@@ -826,13 +1110,13 @@ def test_prewarm_uses_bounded_parallel_workers(qapp, tmp_path, monkeypatch):
                 active -= 1
 
     monkeypatch.setattr(prewarm, "card_pixmap", render)
-    progress = []
-    entries = prewarm_all(db, library_dir, tmp_path / "cache",
-                          on_progress=lambda current, total: progress.append((current, total)))
+    results = list(prewarm._thread_results(
+        items, db, tmp_path / "library", tmp_path / "cache", {}, workers=2))
     assert max_active == 2
     assert all(daemon_states)  # 关闭主窗口后不得由预热工作线程阻止进程退出
-    assert [entry["id"] for entry in entries] == [10010101, 10010102]
-    assert progress == [(1, 2), (2, 2)]
+    assert {entry["id"] for entry, failure in results if failure is None} == {
+        10010101, 10010102,
+    }
 
 
 def test_placeholder_artwork_serializes_native_font_loading(monkeypatch):

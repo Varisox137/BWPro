@@ -602,8 +602,20 @@ def _render_entity_pixmap(payload_json: str, state_json: str, layout_json: str,
                 window_width, window_height = window["width"], window["height"]
                 ratio = window_width / 512
                 offset_x = art.get("offset_x", 0) * ratio
-                offset_y = (art.get("offset_y", 0) * ratio + window["offset_y"]
-                            + window_height * entity.ENTITY_ART_Y_BIAS)
+                if hasattr(entity, "ENTITY_ART_Y_BIAS"):
+                    offset_y = (art.get("offset_y", 0) * ratio + window["offset_y"]
+                                + window_height * entity.ENTITY_ART_Y_BIAS)
+                else:
+                    elements = {} if state["level"] == 0 else (layout.get("elements") or {})
+                    badge_heights = [
+                        elem["icon_size"] for field in ("power", "health")
+                        if (elem := elements.get(field)) is not None
+                        and elem.get("enabled", True)
+                    ]
+                    badge_bias = (sum(badge_heights) / (2 * len(badge_heights))
+                                  if badge_heights else 0)
+                    offset_y = (art.get("offset_y", 0) * ratio + window["offset_y"]
+                                - badge_bias)
                 if window["frame_center"]:
                     frame = entity._normalize_frame(library.frame(
                         entity.TYPE_FRAME_CODE[payload["type"]],
