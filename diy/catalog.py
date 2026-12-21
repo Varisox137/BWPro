@@ -57,13 +57,14 @@ def build_catalog() -> dict:
 
 def write_catalog(path: Path) -> None:
     content = json.dumps(build_catalog(), ensure_ascii=False, indent=2) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 
 
 def check_catalog(path: Path) -> bool:
     try:
         current = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return False
     return current == build_catalog()
 

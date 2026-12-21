@@ -53,12 +53,75 @@ def test_catalog_sorts_registries_and_exports_schemas():
     }
 
 
-def test_catalog_reads_registries_at_call_time(monkeypatch):
-    from core.actions import ACTIONS
+def test_catalog_exports_current_model_schemas():
+    from db import schema
     from diy.catalog import build_catalog
 
-    monkeypatch.setitem(ACTIONS, "diy_catalog_probe", lambda: None)
-    assert "diy_catalog_probe" in build_catalog()["actions"]
+    models = {
+        "TargetSpec": schema.TargetSpec,
+        "Step": schema.Step,
+        "EffectBlock": schema.EffectBlock,
+        "PlayMethod": schema.PlayMethod,
+        "CardDef": schema.CardDef,
+        "ShikigamiDef": schema.ShikigamiDef,
+        "InvocationDef": schema.InvocationDef,
+    }
+    catalog = build_catalog()
+    for name, model in models.items():
+        assert catalog["models"][name] == model.model_json_schema()
+
+
+def test_catalog_reads_registries_at_call_time(monkeypatch):
+    from core import actions, events, registry, targets
+    from diy.catalog import build_catalog
+
+    registries = {
+        "actions": (actions, "ACTIONS"),
+        "events": (events, "CORE_EVENTS"),
+        "pools": (targets, "POOLS"),
+        "conditions": (registry, "CONDITIONS"),
+        "condition_keys": (registry, "CONDITION_KEYS"),
+        "conditional_keyword_keys": (registry, "CONDITIONAL_KEYWORD_KEYS"),
+        "target_extra_keys": (registry, "TARGET_EXTRA_KEYS"),
+        "dynamic_value_keys": (registry, "DYNAMIC_VALUE_KEYS"),
+        "count_value_keys": (registry, "COUNT_VALUE_KEYS"),
+        "stat_auras": (registry, "STAT_AURAS"),
+        "ext_keys": (registry, "EXT_KEYS"),
+    }
+    probes = {}
+    for key, (owner, attribute) in registries.items():
+        probe = f"diy_catalog_{key}_probe"
+        probes[key] = probe
+        values = getattr(owner, attribute)
+        if isinstance(values, dict):
+            value = ("player", "never") if key == "ext_keys" else None
+            monkeypatch.setattr(owner, attribute, {**values, probe: value})
+        else:
+            monkeypatch.setattr(owner, attribute, values | {probe})
+
+    catalog = build_catalog()
+    for key, probe in probes.items():
+        assert probe in catalog[key]
+    assert catalog["ext_keys"]["diy_catalog_ext_keys_probe"] == {
+        "host": "player",
+        "clear": "never",
+    }
+
+
+def test_catalog_write_creates_parent_directories(tmp_path):
+    from diy.catalog import check_catalog, write_catalog
+
+    path = tmp_path / "nested" / "catalogs" / "catalog.json"
+    write_catalog(path)
+    assert check_catalog(path)
+
+
+def test_catalog_check_rejects_invalid_utf8(tmp_path):
+    from diy.catalog import check_catalog
+
+    path = tmp_path / "catalog.json"
+    path.write_bytes(b"\xff\xfe")
+    assert not check_catalog(path)
 
 
 def test_catalog_write_and_check_detect_stale_content(tmp_path):
