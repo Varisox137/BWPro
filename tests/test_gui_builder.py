@@ -17,6 +17,9 @@ from client.gui.app import THEMES, MainWindow
 from client.gui.builder import DeckBuilderView, DeckCodeDialog, ShikigamiDialog
 from db import deckcode, deckstore
 from tests import factories
+from bwpdiy.render import pipeline as _DIY_PIPELINE
+
+_REFERENCE_BUILD_ART_CLIP_CONTOUR = _DIY_PIPELINE._build_art_clip_contour
 
 
 @pytest.fixture(scope="module")
@@ -25,6 +28,23 @@ def qapp():
     yield app
     QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
     app.processEvents()
+
+
+def test_fast_contour_matches_upstream_on_real_frames(qapp):
+    from PIL import Image
+    from client.gui import cardart
+    from client.gui.portrait import bwpdiy_root
+
+    paths = sorted((bwpdiy_root() / "assets" / "frames").rglob("*.png"))
+    assert paths
+    step = max(1, len(paths) // 4)
+    for path in paths[::step][:4]:
+        with Image.open(path) as source:
+            frame = source.convert("RGBA")
+        expected = _REFERENCE_BUILD_ART_CLIP_CONTOUR(frame, 2)
+        actual = cardart._build_art_clip_contour_fast(frame, 2)
+        assert actual.size == expected.size
+        assert actual.tobytes() == expected.tobytes()
 
 
 @pytest.fixture

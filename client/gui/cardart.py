@@ -15,7 +15,7 @@ from io import BytesIO
 from pathlib import Path
 
 import yaml
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication
@@ -502,6 +502,47 @@ def _load_entity_artwork_compat(original, card: dict, library):
     return original_size, image
 
 
+def _build_art_clip_contour_fast(frame, erode):
+    from bwpdiy.render import pipeline
+
+    mask = frame.getchannel("A").point(
+        lambda value: 255 if value < pipeline.FRAME_CONTOUR_ALPHA else 0)
+    width, height = mask.size
+    values = bytearray(mask.tobytes())
+    seeds = ([(x, 0) for x in range(width)]
+             + [(x, height - 1) for x in range(width)]
+             + [(0, y) for y in range(height)]
+             + [(width - 1, y) for y in range(height)])
+    total = width * height
+    for x, y in seeds:
+        start = y * width + x
+        if values[start] != 255:
+            continue
+        values[start] = 128
+        stack = [start]
+        while stack:
+            index = stack.pop()
+            x = index % width
+            neighbors = []
+            if index >= width:
+                neighbors.append(index - width)
+            if index + width < total:
+                neighbors.append(index + width)
+            if x:
+                neighbors.append(index - 1)
+            if x + 1 < width:
+                neighbors.append(index + 1)
+            for neighbor in neighbors:
+                if values[neighbor] == 255:
+                    values[neighbor] = 128
+                    stack.append(neighbor)
+    filled = Image.frombytes("L", mask.size, bytes(values))
+    shape = filled.point(lambda value: 0 if value == 128 else 255)
+    if erode > 0:
+        shape = shape.filter(ImageFilter.MinFilter(2 * erode + 1))
+    return shape
+
+
 def _install_render_compat() -> None:
     """安装一次线程本地分派，避免合成期间互换 BWPDIY 模块函数。"""
     global _RENDER_COMPAT_READY
@@ -544,6 +585,7 @@ def _install_render_compat() -> None:
             lambda canvas, library, name, element, card, ctx=None, **kwargs:
             original_render_element(
                 canvas, library, name, _element_compat(element), card, ctx, **kwargs))
+        pipeline._build_art_clip_contour = _build_art_clip_contour_fast
         _RENDER_COMPAT_READY = True
 
 
