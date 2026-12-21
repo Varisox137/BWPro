@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 from pathlib import Path
 import subprocess
@@ -78,20 +79,22 @@ def _validate_package(package: dict) -> dict:
 
 
 def _worker_main() -> int:
+    protocol = sys.stdout
     try:
-        request = json.load(sys.stdin)
-        if not isinstance(request, dict):
-            raise ValueError("DIY 校验请求须为 JSON 对象")
-        if set(request) == {"path"}:
-            result = _validate_path(Path(request["path"]))
-        elif set(request) == {"package"}:
-            result = _validate_package(request["package"])
-        else:
-            raise ValueError("DIY 校验请求须且只须包含 path 或 package")
+        with contextlib.redirect_stdout(sys.stderr):
+            request = json.load(sys.stdin)
+            if not isinstance(request, dict):
+                raise ValueError("DIY 校验请求须为 JSON 对象")
+            if set(request) == {"path"}:
+                result = _validate_path(Path(request["path"]))
+            elif set(request) == {"package"}:
+                result = _validate_package(request["package"])
+            else:
+                raise ValueError("DIY 校验请求须且只须包含 path 或 package")
     except Exception as error:
-        print(json.dumps({"error": str(error)}))
+        print(json.dumps({"error": str(error)}), file=protocol)
         return 1
-    print(json.dumps(result))
+    print(json.dumps(result), file=protocol)
     return 0
 
 
@@ -109,7 +112,7 @@ def main() -> int:
     try:
         result = validate_path_isolated(args.path)
     except ValueError as error:
-        print(f"DIY 包校验失败：{error}", file=sys.stderr)
+        print(error, file=sys.stderr)
         return 1
     print(f"DIY 包 {result['pack_id']} 校验通过："
           f"{result['shikigami']} 个式神，{result['cards']} 张卡牌")

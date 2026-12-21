@@ -270,3 +270,81 @@ def test_doctor_cli_reports_success_and_failure(tmp_path):
     )
     assert failure.returncode != 0
     assert "effects" in failure.stderr
+    assert failure.stderr.count("DIY 包校验失败：") == 1
+
+
+def test_doctor_worker_redirects_validation_stdout(tmp_path):
+    from tests.test_diy_sync import make_package, write_package
+
+    pack_dir = write_package(tmp_path, make_package(216, cards=True))
+    (pack_dir / "mechanisms.py").write_text(
+        "print('diy_doctor_stdout_probe')\n", encoding="utf-8")
+    completed = subprocess.run(
+        [sys.executable, "-m", "diy.doctor", "--worker"],
+        input=json.dumps({"path": str(pack_dir)}),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert json.loads(completed.stdout) == {
+        "pack_id": 216,
+        "shikigami": 1,
+        "cards": 8,
+    }
+    assert "diy_doctor_stdout_probe" in completed.stderr
+
+
+def test_import_package_rejects_invalid_package_without_writing(tmp_path):
+    from diy.store import import_package
+    from tests.test_diy_sync import make_package
+
+    package = _invalid_card_schema(make_package(217, cards=True))
+    source = tmp_path / "invalid.json"
+    source.write_text(json.dumps(package, ensure_ascii=False), encoding="utf-8")
+    root = tmp_path / "downloads"
+
+    with pytest.raises(ValueError, match="effects"):
+        import_package(source, root=root)
+    assert not root.exists()
+
+
+def test_import_package_failure_preserves_existing_version(tmp_path):
+    from diy.store import downloaded_versions, import_package
+    from diy.sync import read_package
+    from tests.test_diy_sync import make_package
+
+    package = make_package(218, cards=True)
+    source = tmp_path / "valid.json"
+    source.write_text(json.dumps(package, ensure_ascii=False), encoding="utf-8")
+    root = tmp_path / "downloads"
+    imported = import_package(source, root=root)
+
+    invalid = _invalid_card_schema(make_package(218, cards=True, name="非法新版"))
+    invalid_source = tmp_path / "invalid.json"
+    invalid_source.write_text(json.dumps(invalid, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(ValueError, match="effects"):
+        import_package(invalid_source, root=root)
+
+    assert downloaded_versions(root=root) == [imported]
+    assert read_package(imported) == package
+    assert len(list((root / "218").glob("*/.download.json"))) == 1
+
+
+def test_import_package_does_not_execute_or_store_python(tmp_path):
+    from diy.store import downloaded_versions, import_package
+    from tests.test_diy_sync import make_package, write_package
+
+    pack_dir = write_package(tmp_path / "source", make_package(219, cards=True))
+    marker = tmp_path / "python-executed"
+    (pack_dir / "mechanisms.py").write_text(
+        "from pathlib import Path\n"
+        f"Path({str(marker)!r}).write_text('bad')\n",
+        encoding="utf-8",
+    )
+    root = tmp_path / "downloads"
+    imported = import_package(pack_dir, root=root)
+
+    assert not marker.exists()
+    assert not list(imported.rglob("*.py"))
+    assert downloaded_versions(root=root) == [imported]
