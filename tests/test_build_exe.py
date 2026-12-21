@@ -96,12 +96,24 @@ def test_exe_smoke_requires_cache_reuse_and_skipped_manifest(
     assert runs[0] == runs[1]
 
 
+def test_exe_smoke_requires_libyaml(monkeypatch):
+    import yaml
+    from scripts import gui_launcher
+
+    monkeypatch.setattr(yaml, "__with_libyaml__", False)
+    monkeypatch.setattr(
+        "PySide6.QtWidgets.QApplication",
+        lambda *_args: pytest.fail("libyaml 检查应先于 GUI 初始化"))
+    with pytest.raises(AssertionError, match="libyaml"):
+        gui_launcher._smoke_test()
+
+
 def test_exe_version_uses_shared_runtime_constant():
     build = importlib.import_module("scripts.build_exe")
     from core.version import VERSION
 
-    assert build.VERSION == VERSION == "0.6.2"
-    assert build.EXE_NAME == "BWPro-v0.6.2"
+    assert build.VERSION == VERSION == "0.7.0"
+    assert build.EXE_NAME == "BWPro-v0.7.0"
 
 
 def test_launcher_dispatches_apply_update_before_gui(monkeypatch):

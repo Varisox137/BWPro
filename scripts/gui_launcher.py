@@ -11,6 +11,10 @@ if str(ROOT) not in sys.path:
 
 
 def _smoke_test() -> int:
+    import yaml
+
+    assert yaml.__with_libyaml__, "冻结包缺少 libyaml C 扩展"
+
     from PySide6.QtWidgets import QApplication
 
     from client.gui import mechanisms

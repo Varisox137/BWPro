@@ -3,6 +3,7 @@ import sys
 
 import pytest
 
+from client.gui import cardart
 from client.gui.portrait import bwpdiy_code_root, bwpdiy_root
 from tests import factories
 
@@ -22,7 +23,7 @@ def isolated_home(tmp_path, monkeypatch, shared_cardart_cache):
     """各用例隔离 HOME；同一 xdist worker 共享临时静态卡图缓存。"""
     home = tmp_path / "home"
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: home))
-    monkeypatch.setenv("BWP_CARDART_CACHE", str(shared_cardart_cache))
+    monkeypatch.setattr(cardart, "default_cache_dir", lambda: shared_cardart_cache)
 
 
 @pytest.fixture

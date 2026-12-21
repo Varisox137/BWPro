@@ -32,8 +32,7 @@ __all__ = ["library_root", "default_cache_dir", "card_pixmap", "field_pixmap",
 
 
 def default_cache_dir() -> Path:
-    override = os.environ.get("BWP_CARDART_CACHE")
-    return Path(override) if override else Path.home() / ".bwpro" / "cardart"
+    return Path.home() / ".bwpro" / "cardart"
 
 
 class CardArtPixmap(QPixmap):

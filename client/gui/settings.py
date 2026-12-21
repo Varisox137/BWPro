@@ -11,8 +11,7 @@ from PySide6.QtWidgets import (
     QPushButton, QStyle, QToolButton, QVBoxLayout, QWidget,
 )
 
-from client.gui import notices
-from client.gui.cardart import default_cache_dir
+from client.gui import cardart, notices
 from client.gui.loading import LoadingIndicator, LoadingOverlay
 from client.gui.prewarm import MANIFEST_NAME, prewarm_all
 from client.gui.ui_assets import (
@@ -131,7 +130,7 @@ class SettingsView(QWidget):
             else diy_store.download_root()
         self.active_downloads = active_downloads or (lambda: set())
         self.on_diy_clear = on_diy_clear
-        self.cache_dir = default_cache_dir()
+        self.cache_dir = cardart.default_cache_dir()
         self.loading_overlay = LoadingOverlay(self)
         self.loading = LoadingIndicator("正在重建卡图", self.loading_overlay.set_text, self)
         layout = QVBoxLayout(self)

@@ -34,15 +34,18 @@ def qapp():
     app.processEvents()
 
 
-def test_cardart_cache_override_keeps_per_test_home(tmp_path, monkeypatch):
-    from client.gui.cardart import default_cache_dir
+def test_cardart_cache_injection_and_default_home(tmp_path, monkeypatch):
+    from client.gui import cardart
 
     shared = tmp_path / "shared-cardart"
-    monkeypatch.setenv("BWP_CARDART_CACHE", str(shared))
+    monkeypatch.setattr(cardart, "default_cache_dir", lambda: shared)
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path / "case-home"))
-    assert default_cache_dir() == shared
-    monkeypatch.delenv("BWP_CARDART_CACHE")
-    assert default_cache_dir() == tmp_path / "case-home" / ".bwpro" / "cardart"
+    assert cardart.default_cache_dir() == shared
+
+    monkeypatch.undo()
+    monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path / "case-home"))
+    monkeypatch.setenv("BWP_CARDART_CACHE", str(tmp_path / "production-override"))
+    assert cardart.default_cache_dir() == tmp_path / "case-home" / ".bwpro" / "cardart"
 
 
 def test_main_window_loads_official_database_once(qapp, monkeypatch, tmp_path):
