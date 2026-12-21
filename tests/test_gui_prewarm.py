@@ -387,10 +387,15 @@ def test_prewarm_reuses_manifest_and_pngs_across_unpack_roots(qapp, tmp_path, mo
 
     renderer.cache_clear = original_renderer.cache_clear
     monkeypatch.setattr(cardart, "_renderer", renderer)
-    monkeypatch.setattr(cardart, "_render_card_pixmap",
-                        lambda *_args: renders.append("card") or QImage(2, 2, QImage.Format_ARGB32))
-    monkeypatch.setattr(cardart, "_render_entity_pixmap",
-                        lambda *_args: renders.append("entity") or QImage(2, 2, QImage.Format_ARGB32))
+
+    def render(kind):
+        def render_png(*_args, cache_path):
+            renders.append(kind)
+            return cardart._write_pil_png_atomic(Image.new("RGBA", (2, 2)), cache_path)
+        return render_png
+
+    monkeypatch.setattr(cardart, "_render_card_pixmap", render("card"))
+    monkeypatch.setattr(cardart, "_render_entity_pixmap", render("entity"))
     monkeypatch.setattr(prewarm, "_prewarm_workers", lambda: 1)
     cardart.clear_cardart_caches()
     try:
@@ -520,9 +525,11 @@ def test_prewarm_retries_failed_real_cache_entries(qapp, tmp_path, monkeypatch):
     calls = []
 
     def fail_once(kind):
-        def render(*_args):
+        def render(*_args, cache_path):
             calls.append(kind)
-            return None if calls.count(kind) == 1 else QImage(2, 2, QImage.Format_ARGB32)
+            if calls.count(kind) == 1:
+                return None
+            return cardart._write_pil_png_atomic(Image.new("RGBA", (2, 2)), cache_path)
         return render
 
     monkeypatch.setattr(cardart, "_render_card_pixmap", fail_once("card"))

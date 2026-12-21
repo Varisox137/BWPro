@@ -548,7 +548,8 @@ def _install_render_compat() -> None:
 
 
 def _render_card_pixmap(payload_json: str, layout_json: str, root_text: str,
-                        height: int | None = None) -> QImage | None:
+                        height: int | None = None, *,
+                        cache_path: Path | None = None) -> QImage | None:
     payload = {}
     try:
         payload = json.loads(payload_json)
@@ -566,6 +567,15 @@ def _render_card_pixmap(payload_json: str, layout_json: str, root_text: str,
             image = render(payload, assets, layout=layout, **options)
         finally:
             _RENDER_LIBRARY.reset(token)
+        cache_error = None
+        if cache_path is not None:
+            try:
+                output = _write_pil_png_atomic(image, cache_path)
+                if transparent:
+                    output.placeholder = True
+                return output
+            except Exception as error:
+                cache_error = error
         buffer = BytesIO()
         image.save(buffer, "PNG")
         output = QImage()
@@ -573,6 +583,8 @@ def _render_card_pixmap(payload_json: str, layout_json: str, root_text: str,
             raise ValueError("卡面 PNG 解码失败")
         if transparent:
             output.placeholder = True
+        if cache_error is not None:
+            output.cache_error = cache_error
         return output
     except Exception as error:
         log_render_failure("card", payload.get("name") or "unknown", root_text, error)
@@ -580,7 +592,8 @@ def _render_card_pixmap(payload_json: str, layout_json: str, root_text: str,
 
 
 def _render_entity_pixmap(payload_json: str, state_json: str, layout_json: str,
-                          root_text: str, height: int | None = None) -> QImage | None:
+                          root_text: str, height: int | None = None, *,
+                          cache_path: Path | None = None) -> QImage | None:
     payload = {}
     try:
         payload = json.loads(payload_json)
@@ -636,6 +649,15 @@ def _render_entity_pixmap(payload_json: str, state_json: str, layout_json: str,
             _RENDER_LIBRARY.reset(token)
         if payload.get("_unyielding"):
             image = _overlay_unyielding(image, Path(root_text))
+        cache_error = None
+        if cache_path is not None:
+            try:
+                output = _write_pil_png_atomic(image, cache_path)
+                if transparent:
+                    output.placeholder = True
+                return output
+            except Exception as error:
+                cache_error = error
         buffer = BytesIO()
         image.save(buffer, "PNG")
         output = QImage()
@@ -643,6 +665,8 @@ def _render_entity_pixmap(payload_json: str, state_json: str, layout_json: str,
             raise ValueError("式神小卡 PNG 解码失败")
         if transparent:
             output.placeholder = True
+        if cache_error is not None:
+            output.cache_error = cache_error
         return output
     except Exception as error:
         log_render_failure("entity", payload.get("name") or "unknown", root_text, error)
@@ -726,15 +750,14 @@ def _card_cache_path(cache_dir: Path, kind: str, cdef, payload: dict,
     return cache_dir / f"{stem}.png"
 
 
-def _write_card_png_atomic(image: QImage, path: Path) -> None:
+def _write_pil_png_atomic(image: Image.Image, path: Path) -> QImage:
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temp_name = tempfile.mkstemp(
         dir=path.parent, prefix=f".{path.stem}.", suffix=".tmp")
     os.close(descriptor)
     temp_path = Path(temp_name)
     try:
-        if not image.save(str(temp_path), "PNG"):
-            raise ValueError("卡面 PNG 写入失败")
+        image.save(str(temp_path), "PNG")
         verified = QImage(str(temp_path))
         if verified.isNull():
             raise ValueError("卡面临时 PNG 校验失败")
@@ -747,6 +770,7 @@ def _write_card_png_atomic(image: QImage, path: Path) -> None:
                         old_path.unlink()
                     except OSError:
                         pass
+        return verified
     finally:
         temp_path.unlink(missing_ok=True)
 
@@ -787,13 +811,11 @@ def _cached_card_pixmap(cache_path_text: str, payload_json: str,
             return cached
     except Exception as error:
         log_cache_failure("read", "card-cache", entity, root_text, error, config_path)
-    image = _render_card_pixmap(payload_json, layout_json, root_text, height)
-    if image is None:
-        return None
-    try:
-        _write_card_png_atomic(image, cache_path)
-    except Exception as error:
-        log_cache_failure("write", "card-cache", entity, root_text, error, config_path)
+    image = _render_card_pixmap(
+        payload_json, layout_json, root_text, height, cache_path=cache_path)
+    cache_error = getattr(image, "cache_error", None)
+    if cache_error is not None:
+        log_cache_failure("write", "card-cache", entity, root_text, cache_error, config_path)
     return image
 
 
@@ -837,13 +859,11 @@ def _cached_static_entity_pixmap(cache_path_text: str, payload_json: str, state_
             return cached
     except Exception as error:
         log_cache_failure("read", "entity-cache", entity, root_text, error, config_path)
-    image = _render_entity_pixmap(payload_json, state_json, layout_json, root_text, height)
-    if image is None:
-        return None
-    try:
-        _write_card_png_atomic(image, cache_path)
-    except Exception as error:
-        log_cache_failure("write", "entity-cache", entity, root_text, error, config_path)
+    image = _render_entity_pixmap(
+        payload_json, state_json, layout_json, root_text, height, cache_path=cache_path)
+    cache_error = getattr(image, "cache_error", None)
+    if cache_error is not None:
+        log_cache_failure("write", "entity-cache", entity, root_text, cache_error, config_path)
     return image
 
 

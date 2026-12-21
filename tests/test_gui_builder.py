@@ -1286,9 +1286,10 @@ def test_entity_disk_cache_survives_memory_cache_clear(qapp, tmp_path, monkeypat
                             combat_power=0, health=4, shield=0, ext={})
     calls = []
 
-    def render(*args):
+    def render(*args, cache_path):
         calls.append(args)
-        return QPixmap(20, 30)
+        return cardart._write_pil_png_atomic(
+            Image.new("RGBA", (20, 30), "#336699"), cache_path)
 
     monkeypatch.setattr(cardart, "_render_entity_pixmap", render)
     fingerprints = []
@@ -1514,6 +1515,36 @@ def test_placeholder_name_is_artwork_below_components_without_background(
         == (255, 0, 0, 255)
     assert output.pixelColor(0, 0).alpha() == 0
     assert getattr(output, "placeholder", False)
+
+
+def test_static_card_render_writes_verified_png_directly(qapp, tmp_path, monkeypatch):
+    import json
+    from PIL import Image
+    from PySide6.QtGui import QImage
+    from client.gui import cardart
+
+    def render(_payload, _assets, layout, **_options):
+        assert layout == {}
+        return Image.new("RGBA", (512, 512), (1, 2, 3, 255))
+
+    monkeypatch.setattr(cardart, "_renderer", lambda _root: (tmp_path, None, render))
+    monkeypatch.setattr(cardart, "_asset_library", lambda _assets: None)
+    monkeypatch.setattr(cardart, "_install_render_compat", lambda: None)
+    payload = {
+        "name": "直接缓存", "_placeholder_color": "#26221c",
+        "artwork": {"images": [{"path": cardart._TRANSPARENT_ART}]},
+    }
+    target = tmp_path / "cache" / "card.png"
+    image = cardart._render_card_pixmap(
+        json.dumps(payload), "{}", str(tmp_path), cache_path=target)
+
+    assert image is not None and not image.isNull()
+    assert getattr(image, "placeholder", False) is True
+    assert target.is_file()
+    cached = QImage(str(target))
+    assert not cached.isNull() and cached.size() == image.size()
+    assert cached.pixelColor(20, 20).rgba() == image.pixelColor(20, 20).rgba()
+    assert getattr(cached, "placeholder", False) is False
 
 
 def test_card_widget_passes_level_color_and_requests_native_art(qapp, db, monkeypatch):
@@ -2478,44 +2509,85 @@ def test_cardart_render_failure_log_malformed_yaml_has_config_path(tmp_path, cap
 @pytest.mark.parametrize("cache_kind", ["card", "entity"])
 def test_cardart_cache_io_failure_log_has_direction_and_context(
         qapp, tmp_path, monkeypatch, caplog, cache_kind):
+    import json
     import logging
+    from pathlib import Path
     from client.gui import cardart
 
-    cdef, database, library_dir, cache_dir = _cardart_cache_case(tmp_path)
-    rendered = QPixmap(8, 8)
-    rendered.fill(Qt.white)
+    cdef, _database, library_dir, cache_dir = _cardart_cache_case(tmp_path)
+    cache_path = cache_dir / f"{cache_kind}-write-failure.png"
+    root_text = str(portrait.bwpdiy_root().resolve())
+    original_renderer = cardart._renderer
+    original_renderer(root_text)
+    from bwpdiy.render import entity as entity_renderer
+    renders = []
 
-    def fail_pixmap(_path):
-        raise PermissionError("cache denied")
+    def render_card(_payload, _assets, layout, **_options):
+        assert layout == {}
+        renders.append("card")
+        return Image.new("RGBA", (8, 8), "white")
 
-    monkeypatch.setattr(cardart, "QImage", fail_pixmap)
+    def render_entity(_payload, _state, _assets, layout=None, **_options):
+        assert layout == {}
+        renders.append("entity")
+        return Image.new("RGBA", (8, 8), "white")
+
+    real_qimage = cardart.QImage
+
+    def fail_cache_read(*args, **kwargs):
+        if args and args[0] == str(cache_path):
+            raise PermissionError("cache denied")
+        return real_qimage(*args, **kwargs)
+
+    def fail_replace(source, target):
+        source = Path(source)
+        assert source.parent == cache_dir and source.suffix == ".tmp"
+        assert Path(target) == cache_path
+        raise OSError("cache denied")
+
+    def renderer(_root):
+        return tmp_path, None, render_card
+
+    renderer.cache_clear = original_renderer.cache_clear
+    monkeypatch.setattr(cardart, "_renderer", renderer)
+    monkeypatch.setattr(cardart, "_asset_library", lambda _assets: None)
+    monkeypatch.setattr(cardart, "_install_render_compat", lambda: None)
+    monkeypatch.setattr(entity_renderer, "render_entity", render_entity)
+    monkeypatch.setattr(cardart, "QImage", fail_cache_read)
+    monkeypatch.setattr(cardart.os, "replace", fail_replace)
     cardart.clear_cardart_caches()
+    payload = {
+        "name": "写失败", "_placeholder_color": "#26221c",
+        "artwork": {"images": [{"path": cardart._TRANSPARENT_ART}]},
+    }
+    payload_json = json.dumps(payload)
     if cache_kind == "card":
-        monkeypatch.setattr(cardart, "_render_card_pixmap", lambda *_args: rendered)
         expected_id = cdef.id
         expected_config = str(library_dir / "项目" / "cards" /
                               f"{cdef.id}@{cdef.version}.yaml")
         with caplog.at_level(logging.ERROR, logger="client.gui.renderlog"):
-            result = cardart.card_pixmap(
-                cdef, database, library_dir=library_dir, cache_dir=cache_dir)
+            result = cardart._cached_card_pixmap(
+                str(cache_path), payload_json, "{}", root_text,
+                entity=expected_id, config_path=expected_config)
     else:
-        monkeypatch.setattr(cardart, "_render_entity_pixmap", lambda *_args: rendered)
-        shiki = SimpleNamespace(
-            id=cdef.shikigami, awakened=None, level=1, defeated=False,
-            perm_power=0, perm_health=0, eff_power=3, combat_power=0,
-            health=4, max_health=4, shield=0, ext={})
-        expected_id = shiki.id
+        expected_id = cdef.shikigami
         expected_config = "-"
+        state_json = json.dumps({"level": 0, "art_scale": 1})
         with caplog.at_level(logging.ERROR, logger="client.gui.renderlog"):
-            result = cardart.entity_pixmap(
-                shiki, database, library_dir=tmp_path / "empty-library",
-                cache_dir=cache_dir, disk_cache=True)
+            result = cardart._cached_static_entity_pixmap(
+                str(cache_path), payload_json, state_json, "{}", root_text,
+                entity=expected_id, config_path=expected_config)
 
-    assert result is rendered
+    assert result is not None and not result.isNull()
+    assert (result.width(), result.height()) == (8, 8)
+    assert result.pixelColor(0, 0).alpha() == 255
+    assert renders == [cache_kind]
+    assert not cache_path.exists()
+    assert not list(cache_dir.glob("*.tmp"))
     assert "渲染失败" not in caplog.text
     for expected in (
             "缓存失败", f"kind={cache_kind}-cache", f"id={expected_id}",
-            f"root={portrait.bwpdiy_root().resolve()}", f"config={expected_config}",
+            f"root={root_text}", f"config={expected_config}",
             "direction=read", "direction=write"):
         assert expected in caplog.text
     cardart.clear_cardart_caches()
