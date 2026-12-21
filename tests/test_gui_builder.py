@@ -1797,7 +1797,7 @@ def test_cardart_config_snapshot_reuse_and_invalidation(qapp, tmp_path, monkeypa
         parsed.append(contents)
         return original_safe_load(contents)
 
-    monkeypatch.setattr(cardart.yaml, "safe_load", counted_safe_load)
+    monkeypatch.setattr(cardart, "safe_load", counted_safe_load)
     first = cardart.card_pixmap(cdef, database, library_dir=library_dir, cache_dir=cache_dir)
     second = cardart.card_pixmap(cdef, database, library_dir=library_dir, cache_dir=cache_dir)
     assert first is not None and second is first

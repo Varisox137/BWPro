@@ -7,8 +7,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import yaml
-
 from core.actions import ACTIONS
 from core.events import CORE_EVENTS
 from core.registry import (
@@ -19,6 +17,7 @@ from core.registry import (
     TARGET_EXTRA_KEYS,
 )
 from core.targets import POOLS
+from core.yamlio import safe_load
 from db.schema import (
     CARD_TYPES,
     EXCLUSIVE_SUBTYPES,
@@ -91,12 +90,12 @@ class CardDatabase:
             if f.name == "pack.yaml":
                 continue
             if f.name == "events.yaml":
-                for entry in yaml.safe_load(f.read_text(encoding="utf-8")) or []:
+                for entry in safe_load(f.read_text(encoding="utf-8")) or []:
                     custom_events.add(entry["name"])
                 continue
             if f.name == "invocations.yaml":
                 # 灵咒定义表：{"invocations": [{name, versions}, ...]}，灵咒顶层无 id
-                data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+                data = safe_load(f.read_text(encoding="utf-8")) or {}
                 for entry in data.get("invocations") or []:
                     resolved = resolve_latest(entry)
                     if resolved is None:
@@ -108,7 +107,7 @@ class CardDatabase:
                     invocations[idef.name] = idef
                     raw_invocations[idef.name] = entry
                 continue
-            data = yaml.safe_load(f.read_text(encoding="utf-8"))
+            data = safe_load(f.read_text(encoding="utf-8"))
             resolved = resolve_latest(data)
             if resolved is None:
                 raise RuntimeError(f"{f.name}: versions.history 无可用快照")

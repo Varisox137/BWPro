@@ -10,9 +10,8 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
-import yaml
-
 from core.events import register_event
+from core.yamlio import safe_load
 from db.loader import CardDatabase, DB_ROOT
 
 BUILTIN_CONTENT_ROOT = Path(__file__).parent / "content"  # 仓库内示例/测试内容，不随 EXE 发布
@@ -61,7 +60,7 @@ def _register_extensions(root: Path) -> None:
     for path in mechanisms:
         _import_mechanism(path)
     for path in event_files:
-        entries = yaml.safe_load(path.read_text(encoding="utf-8")) or []
+        entries = safe_load(path.read_text(encoding="utf-8")) or []
         for entry in entries:
             register_event(entry["name"], entry.get("timing", "queue"))
 
@@ -150,7 +149,7 @@ def load_database(
             raise RuntimeError(f"下载包 {pack_id} 声明了当前客户端未注册的事件")
         seen[pack_id] = digest
         databases.append(loaded)
-        metadata = yaml.safe_load((path / "pack.yaml").read_text(encoding="utf-8")) or {}
+        metadata = safe_load((path / "pack.yaml").read_text(encoding="utf-8")) or {}
         packs[pack_id] = {**metadata, "content_hash": digest,
                           "source": path, "downloaded": downloaded}
 

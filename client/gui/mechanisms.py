@@ -15,6 +15,7 @@ from client.presentation import KEYWORD_CN
 from client.gui.cardart import _renderer
 from client.gui.portrait import bwpdiy_root, library_root, load_global_layouts
 from client.gui.renderlog import log_render_failure
+from core.yamlio import safe_load
 
 MECHANISM_TEXTS = {
     "不屈": "生命大于1时，受到致命伤害会保留1点生命；一次性不屈触发后消耗。",
@@ -81,7 +82,7 @@ def _library_mechanisms(root_text: str) -> dict[str, dict]:
     definitions = {}
     for path in sorted((Path(root_text) / "mechanisms").glob("*.yaml")):
         try:
-            data = yaml.safe_load(path.read_bytes())
+            data = safe_load(path.read_bytes())
         except (OSError, yaml.YAMLError) as error:
             log_render_failure("mechanism-config", path.stem, root_text, error, path)
             continue

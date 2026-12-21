@@ -11,6 +11,7 @@ from typing import Any, Iterable
 
 import yaml
 
+from core.yamlio import safe_load
 from db.loader import CardDatabase, _inject_derived
 from db.schema import CardDef, InvocationDef, ShikigamiDef
 from db.versioning import resolve_latest
@@ -53,7 +54,7 @@ def _parse_files(files: dict[str, str]) -> dict[str, Any]:
         if total > MAX_PACK_BYTES:
             raise ValueError(f"DIY 包总大小超过上限 {MAX_PACK_BYTES}")
         try:
-            documents[name] = yaml.safe_load(text)
+            documents[name] = safe_load(text)
         except yaml.YAMLError as error:
             raise ValueError(f"DIY 文件 {name} 不是合法 YAML：{error}") from error
     return documents
@@ -171,7 +172,7 @@ def validate_capabilities(package: dict, *, trusted_events: set[str]) -> None:
     from core import registry, targets
     from core.actions import ACTIONS
 
-    metadata = yaml.safe_load(package["files"]["pack.yaml"]) or {}
+    metadata = safe_load(package["files"]["pack.yaml"]) or {}
     requires = metadata.get("requires") or {}
     if not isinstance(requires, dict):
         raise ValueError("pack.yaml 的 requires 须为映射")

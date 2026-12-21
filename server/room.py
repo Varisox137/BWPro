@@ -633,8 +633,8 @@ class Room:
     def _refresh_diy_database(self) -> None:
         if self._diy_db_ready:
             return
-        import yaml
         from core.events import CORE_EVENTS
+        from core.yamlio import safe_load
         from diy.runtime import _merge
         from diy.sync import database_from_package, validate_capabilities
 
@@ -649,7 +649,7 @@ class Room:
             if unknown:
                 raise ValueError(f"DIY 包 {pack_id} 使用未注册事件：{'、'.join(sorted(unknown))}")
             databases.append(loaded)
-            metadata = yaml.safe_load(package["files"]["pack.yaml"]) or {}
+            metadata = safe_load(package["files"]["pack.yaml"]) or {}
             packs[pack_id] = {**metadata, "content_hash": package["content_hash"]}
         merged = _merge(databases)
         merged.diy_packs = packs

@@ -26,6 +26,16 @@ def _card(**over):
     return base
 
 
+def test_fast_yaml_preserves_safe_nested_semantics():
+    import yaml
+    from core.yamlio import safe_load
+
+    data = safe_load("root:\n  - id: 100101\n  - flags: [true, null]\n")
+    assert data == {"root": [{"id": 100101}, {"flags": [True, None]}]}
+    with pytest.raises(yaml.YAMLError):
+        safe_load("root: [")
+
+
 def test_card_id_must_be_8_digits():
     with pytest.raises(ValidationError):
         CardDef.model_validate(_card(id=100101))       # 6 位

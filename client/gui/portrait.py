@@ -15,6 +15,7 @@ from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QPainter, QPixmap, QPolygonF
 
 from client.gui.renderlog import log_render_failure
+from core.yamlio import safe_load
 
 
 def resource_root() -> Path:
@@ -117,7 +118,7 @@ def _config_index(root_text: str, fingerprint: tuple) -> tuple[tuple[Path, dict]
         try:
             if size > MAX_YAML_BYTES:
                 continue
-            data = yaml.safe_load(path.read_bytes())
+            data = safe_load(path.read_bytes())
             if not isinstance(data, dict):
                 continue
             check_version_date(data.get("version_date"))

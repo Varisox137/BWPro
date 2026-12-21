@@ -25,6 +25,7 @@ from client.gui.card_appearance import definition_appearance
 from client.gui.portrait import library_root
 from client.gui.renderlog import (
     clear_render_log_dedup, log_cache_failure, log_render_failure)
+from core.yamlio import safe_load
 
 __all__ = ["library_root", "card_pixmap", "field_pixmap", "shikigami_pixmap",
            "entity_pixmap", "seat_level_color", "clear_cardart_caches"]
@@ -422,7 +423,7 @@ def _card_config_index(root_text: str, fingerprint: tuple) -> tuple:
             if size > portrait.MAX_YAML_BYTES:
                 continue
             contents = path.read_bytes()
-            config = yaml.safe_load(contents)
+            config = safe_load(contents)
             if not isinstance(config, dict):
                 continue
             check_version_date(config.get("version_date"))
