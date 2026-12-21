@@ -1,0 +1,17 @@
+type: 形态
+name: 叶隐剑豪
+level: 2
+rarity: R
+description: '[[贯通]]。[[增强]]：你每有一个其他未气绝的#hl式神，此牌便获得1#ll和1#sm。'
+shikigami: 火取魔
+power: 4
+health: 4
+version_date: '20210330'
+id: '10060305'
+artwork:
+  images:
+  - path: 10060305.png
+    scale: 0.711
+    offset_y: -87
+entity_art:
+  offset_y: 2

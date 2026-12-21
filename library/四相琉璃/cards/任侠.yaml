@@ -1,0 +1,13 @@
+type: 法术
+name: 任侠
+level: 2
+rarity: SR
+description: '[[瞬发]]。使一个己方式神本回合获得[[追猎]]。[[增强]]：若己方式神都为#hl派系，该式神额外获得3#ll。'
+shikigami: 火取魔
+version_date: '20210330'
+id: '10060303'
+artwork:
+  images:
+  - path: 10060303.png
+    scale: 0.747
+    offset_y: -70

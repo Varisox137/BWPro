@@ -1,0 +1,19 @@
+type: 式神
+name: 火取魔
+faction: 红莲
+power: 2
+health: 5
+description: 每回合当你使用第二张#hl式神的牌时，火取魔获得1#ll和1#sm。
+id: '100603'
+version_date: '20210330'
+artwork:
+  images:
+  - path: 100603.png
+    scale: 0.711
+    offset_y: -80
+portrait:
+  scale: 7.042
+  offset_x: 11
+  offset_y: 57
+entity_art:
+  offset_y: 1

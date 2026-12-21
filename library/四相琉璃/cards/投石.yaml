@@ -1,0 +1,13 @@
+type: 法术
+name: 投石
+level: 1
+rarity: R
+description: 对一个式神造成1点伤害并使其获得[[激怒]]。
+shikigami: 独眼小僧
+version_date: '20210330'
+id: '10060103'
+artwork:
+  images:
+  - path: 10060103.png
+    scale: 0.747
+    offset_y: -96

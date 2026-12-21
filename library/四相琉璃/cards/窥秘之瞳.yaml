@@ -1,0 +1,15 @@
+type: 形态
+name: 窥秘之瞳
+level: 1
+rarity: SR
+description: '[[充能]]。己方回合结束时，消耗4#nl，[[投射]]：[[眩晕]]该角色。每当己方式神使用法术牌时，获得1#nl。'
+shikigami: 樱雪姬
+power: 2
+health: 5
+version_date: '20210330'
+id: '10060602'
+artwork:
+  images:
+  - path: 10060602.png
+    scale: 0.72
+    offset_y: -77

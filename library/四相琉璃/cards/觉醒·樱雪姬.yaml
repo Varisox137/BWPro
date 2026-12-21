@@ -1,0 +1,16 @@
+type: 法术
+name: 觉醒·樱雪姬
+level: 2
+rarity: SR
+description: '[[觉醒]]：己方所有其他#ql式神获得1#ll和1#sm。每回合当你使用第二张#ql式神的牌时，[[投射]]：造成2点伤害。'
+shikigami: 樱雪姬
+version_date: '20210330'
+id: '10060606'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - path: 10060606.png
+    scale: 0.747
+    offset_y: -59

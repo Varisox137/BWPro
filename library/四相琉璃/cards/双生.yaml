@@ -1,0 +1,15 @@
+type: 形态
+name: 双生
+level: 2
+rarity: SR
+description: '[[倒计时3]]：发起攻击，本次攻击获得[[直击]]。每当你[[运势]]判定成功时，净琉璃御前[[倒计时]]-1。'
+shikigami: 净琉璃御前
+power: 6
+health: 5
+version_date: '20210330'
+id: '10060505'
+artwork:
+  images:
+  - path: 10060505.png
+    scale: 0.711
+    offset_y: -76

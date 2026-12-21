@@ -1,0 +1,15 @@
+type: 形态
+name: 蛮勇剑豪
+level: 1
+rarity: SR
+description: '[[贯通]]。若你有其他#ll≥6的式神，获得+3#ll。'
+shikigami: 火取魔
+power: 3
+health: 6
+version_date: '20210330'
+id: '10060302'
+artwork:
+  images:
+  - path: 10060302.png
+    scale: 0.711
+    offset_y: -74

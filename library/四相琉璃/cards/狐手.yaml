@@ -1,0 +1,15 @@
+type: 战斗
+name: 狐手
+level: 1
+rarity: R
+description: 为源九郎狐恢复2#sm，此牌造成的过量治疗会转化为#ll。
+shikigami: 源九郎狐
+power+: 0
+shield+: 0
+version_date: '20210330'
+id: '10060401'
+artwork:
+  images:
+  - path: 10060401.png
+    scale: 0.711
+    offset_y: -74

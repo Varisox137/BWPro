@@ -1,0 +1,13 @@
+type: 法术
+name: 勾勒
+level: 2
+rarity: R
+description: 抽两张牌。[[增强]]：若己方式神都为#ql派系，额外先[[占卜3]]。
+shikigami: 樱雪姬
+version_date: '20210330'
+id: '10060603'
+artwork:
+  images:
+  - path: 10060603.png
+    scale: 0.747
+    offset_y: -72

@@ -1,0 +1,14 @@
+type: 战斗
+name: 生食
+level: 1
+rarity: R
+description: 移除被饿鬼攻击的式神的所有#hj，饿鬼获得等量的#hj。
+shikigami: 饿鬼
+power+: 1
+shield+: 0
+version_date: '20210330'
+id: '10060801'
+artwork:
+  images:
+  - scale: 0.711
+    offset_y: -70

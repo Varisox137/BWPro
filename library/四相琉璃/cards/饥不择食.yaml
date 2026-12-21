@@ -1,0 +1,14 @@
+type: 战斗
+name: 饥不择食
+level: 1
+rarity: R
+description: 移除一个[[幻境]]。
+shikigami: 饿鬼
+power+: 1
+shield+: 0
+version_date: '20210330'
+id: '10060802'
+artwork:
+  images:
+  - scale: 0.711
+    offset_y: -88

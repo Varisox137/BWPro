@@ -1,0 +1,17 @@
+type: 式神
+name: 源九郎狐
+faction: 紫岩
+power: 2
+health: 5
+description: 当你使用其他#zy式神的牌时，源九郎狐获得1#sm。
+id: '100604'
+version_date: '20210330'
+artwork:
+  images:
+  - path: 100604.png
+    scale: 0.711
+    offset_y: -70
+portrait:
+  scale: 4.118
+  offset_x: -15
+  offset_y: 85

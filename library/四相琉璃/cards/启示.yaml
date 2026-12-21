@@ -1,0 +1,15 @@
+type: 法术
+name: 启示
+level: 1
+rarity: SR
+description: '对一个式神造成3点伤害。
+
+  [[增强]]：若己方式神都为#cy派系，此牌获得+1伤害和[[贯通]]。'
+shikigami: 净琉璃御前
+version_date: '20210330'
+id: '10060503'
+artwork:
+  images:
+  - path: 10060503.png
+    scale: 0.747
+    offset_y: -68

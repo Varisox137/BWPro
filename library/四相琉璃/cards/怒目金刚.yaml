@@ -1,0 +1,17 @@
+type: 形态
+name: 怒目金刚
+level: 3
+rarity: SSR
+description: '独眼小僧造成的非战斗伤害+2且具有[[贯通]]。
+
+  [[增强]]：本局游戏若独眼小僧受到了20点或以上的伤害，他造成的非战斗伤害改为+6。'
+shikigami: 独眼小僧
+power: 6
+health: 10
+version_date: '20210330'
+id: '10060108'
+artwork:
+  images:
+  - path: 10060108.png
+    scale: 0.711
+    offset_y: -73

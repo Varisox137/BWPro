@@ -1,0 +1,14 @@
+type: 幻境
+name: 山之石雪之雫
+level: 3
+rarity: SSR
+description: 己方回合时己方所有#ql式神获得免疫战斗伤害以及[[眩晕]]被他造成战斗伤害的角色。
+shikigami: 樱雪姬
+durability: 10
+version_date: '20210330'
+id: '10060608'
+artwork:
+  images:
+  - path: 10060608.png
+    scale: 0.72
+    offset_y: -70

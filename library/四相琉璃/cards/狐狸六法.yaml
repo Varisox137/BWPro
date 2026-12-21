@@ -1,0 +1,14 @@
+type: 幻境
+name: 狐狸六法
+level: 2
+rarity: R
+description: 进场和己方回合开始时，若己方任一式神的#sm为场上最大或同为最大，抽一张牌。
+shikigami: 源九郎狐
+durability: 6
+version_date: '20210330'
+id: '10060406'
+artwork:
+  images:
+  - path: 10060406.png
+    scale: 0.711
+    offset_y: -81

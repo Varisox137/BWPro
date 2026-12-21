@@ -1,0 +1,16 @@
+type: 法术
+name: 觉醒·净琉璃御前
+level: 2
+rarity: SR
+description: '[[觉醒]]：己方所有其他#cy式神获得1#ll和1#sm。当你使用其他#cy式神的牌时，净琉璃御前本回合获得1#ll。'
+shikigami: 净琉璃御前
+version_date: '20210330'
+id: '10060506'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - path: 10060506.png
+    scale: 0.747
+    offset_y: -64

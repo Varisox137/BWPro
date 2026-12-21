@@ -1,0 +1,15 @@
+type: 形态
+name: 轮回之面
+level: 2
+rarity: SSR
+description: 己方回合开始时，使面灵气随机变为另一派系。
+shikigami: 面灵气
+power: 5
+health: 5
+version_date: '20210330'
+id: '10060706'
+artwork:
+  images:
+  - path: 10060706.png
+    scale: 0.747
+    offset_y: -60

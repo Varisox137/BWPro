@@ -1,0 +1,13 @@
+type: 法术
+name: 新生双面
+level: 1
+rarity: R
+description: '[[瞬发]]。使一个式神变为任一派系，抽一张牌。'
+shikigami: 面灵气
+version_date: '20210330'
+id: '10060701'
+artwork:
+  images:
+  - path: 10060701.png
+    scale: 0.747
+    offset_y: -70

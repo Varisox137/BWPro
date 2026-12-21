@@ -1,0 +1,15 @@
+type: 形态
+name: 无欲则刚
+level: 3
+rarity: SR
+description: '[[帷幕]]，[[不屈]]。己方其他角色受到的伤害改由独眼小僧承担。'
+shikigami: 独眼小僧
+power: 0
+health: 12
+version_date: '20210330'
+id: '10060107'
+artwork:
+  images:
+  - path: 10060107.png
+    scale: 0.711
+    offset_y: -93

@@ -1,0 +1,14 @@
+type: 幻境
+name: 红染之樱
+level: 2
+rarity: R
+description: 每回合当你使用第二张#ql式神的牌时，抽一张牌。
+shikigami: 樱雪姬
+durability: 6
+version_date: '20210330'
+id: '10060605'
+artwork:
+  images:
+  - path: 10060605.png
+    scale: 0.711
+    offset_y: -70

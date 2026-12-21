@@ -1,0 +1,14 @@
+type: 形态
+name: 大快朵颐
+level: 1
+rarity: SR
+description: 只要饿鬼已结附‘[[饱腹]]’，他便具有[[迅捷]]。
+shikigami: 饿鬼
+power: 2
+health: 6
+version_date: '20210330'
+id: '10060803'
+artwork:
+  images:
+  - scale: 0.711
+    offset_y: -72

@@ -1,0 +1,14 @@
+type: 幻境
+name: 琉璃光境
+level: 2
+rarity: R
+description: 己方#cy式神对牌手造成的伤害+1。
+shikigami: 净琉璃御前
+durability: 6
+version_date: '20210330'
+id: '10060504'
+artwork:
+  images:
+  - path: 10060504.png
+    scale: 0.711
+    offset_y: -88

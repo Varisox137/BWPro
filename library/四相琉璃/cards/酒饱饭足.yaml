@@ -1,0 +1,16 @@
+type: 形态
+name: 酒饱饭足
+level: 2
+rarity: R
+description: '[[增强]]：若饿鬼已结附‘[[饱腹]]’，获得[[不屈]]和[[帷幕]]。'
+shikigami: 饿鬼
+power: 4
+health: 8
+version_date: '20210330'
+id: '10060805'
+artwork:
+  images:
+  - scale: 0.711
+    offset_y: -94
+entity_art:
+  offset_y: 3

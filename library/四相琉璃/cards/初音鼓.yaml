@@ -1,0 +1,13 @@
+type: 法术
+name: 初音鼓
+level: 2
+rarity: SR
+description: 复活一个己方式神，并使其[[移动]]。[[增强]]：若己方式神都为#zy派系，再使该式神获得2#ll和2#sm。
+shikigami: 源九郎狐
+version_date: '20210330'
+id: '10060405'
+artwork:
+  images:
+  - path: 10060405.png
+    scale: 0.747
+    offset_y: -70

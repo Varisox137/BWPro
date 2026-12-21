@@ -1,0 +1,16 @@
+type: 式神
+name: 阿修罗
+faction: 红莲
+power: 2
+health: 5
+description: 当你受到己方伤害时，阿修罗获得1#ll。
+id: '100609'
+version_date: '20210526'
+artwork:
+  images:
+  - scale: 0.711
+    offset_y: -75
+portrait:
+  scale: 5.255
+  offset_x: 12
+  offset_y: 99

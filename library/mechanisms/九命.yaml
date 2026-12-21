@@ -1,0 +1,9 @@
+name: 九命
+frame: invocation
+text: 不能被效果移除。当九命猫结附了五个或以上的九命时，将她任何区域的专属牌移出游戏，使她气绝且获得不能复活。
+badge: null
+chars_per_line: 12
+global: false
+project: 四相琉璃
+shikigami: 九命猫
+version_date: '20210330'

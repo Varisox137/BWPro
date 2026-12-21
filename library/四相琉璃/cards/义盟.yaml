@@ -1,0 +1,13 @@
+type: 法术
+name: 义盟
+level: 3
+rarity: R
+description: '[[鼓舞]]：获得+X#ll、+X#hj。X为己方存活的#hl式神数量的2倍。'
+shikigami: 火取魔
+version_date: '20210330'
+id: '10060307'
+artwork:
+  images:
+  - path: 10060307.png
+    scale: 0.747
+    offset_y: -95

@@ -1,0 +1,15 @@
+type: 形态
+name: 幻化万象
+level: 1
+rarity: R
+description: 使用时使面灵气变为任一派系。
+shikigami: 面灵气
+power: 3
+health: 6
+version_date: '20210330'
+id: '10060703'
+artwork:
+  images:
+  - path: 10060703.png
+    scale: 0.711
+    offset_y: -70

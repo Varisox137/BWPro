@@ -1,0 +1,15 @@
+type: 法术
+name: 觉醒·阿修罗
+level: 2
+rarity: SR
+description: '[[觉醒]]：当你受到己方伤害时，阿修罗获得等量#ll。每回合一次，阿修罗受到战斗伤害时改为对你造成等量伤害。'
+shikigami: 阿修罗
+version_date: '20210526'
+id: '10060907'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - scale: 0.747
+    offset_y: -72

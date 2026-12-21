@@ -1,0 +1,16 @@
+type: 法术
+name: 觉醒·独眼小僧
+level: 2
+rarity: SR
+description: '[[觉醒]]：当独眼小僧受到敌方式神的战斗伤害时，[[投射]]：造成3点伤害。'
+shikigami: 独眼小僧
+version_date: '20210330'
+id: '10060105'
+evolve: true
+power+: 2
+health+: 1
+artwork:
+  images:
+  - path: 10060105.png
+    scale: 0.747
+    offset_y: -84

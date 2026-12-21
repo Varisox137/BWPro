@@ -1,0 +1,15 @@
+type: 法术
+name: 向死而生
+level: 3
+rarity: SSR
+description: '仅在你场上九命猫无法复活时可使用。此牌不因‘[[九命]]’效果移除。
+
+  移除九命猫的不能复活能力，使其复活并结附2个‘[[九命]]’，且永久获得+1#ll、+1#sm和[[迅捷]]，随机获得两张九命猫的战斗牌。'
+shikigami: 九命猫
+version_date: '20210330'
+id: '10060207'
+artwork:
+  images:
+  - path: 10060207.png
+    scale: 0.747
+    offset_y: -74

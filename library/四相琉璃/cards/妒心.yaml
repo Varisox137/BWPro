@@ -1,0 +1,13 @@
+type: 法术
+name: 妒心
+level: 3
+rarity: SR
+description: '[[投射]]：造成X点伤害，X为与面灵气相同派系未气绝式神的数量，然后使面灵气随机变为另一种派系。将此效果额外重复2次。'
+shikigami: 面灵气
+version_date: '20210330'
+id: '10060708'
+artwork:
+  images:
+  - path: 10060708.png
+    scale: 0.747
+    offset_y: -78

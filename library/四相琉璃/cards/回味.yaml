@@ -1,0 +1,12 @@
+type: 法术
+name: 回味
+level: 3
+rarity: SR
+description: '[[条件]]：饿鬼已结附‘[[饱腹]]’。重复3次，移除你牌库顶牌，若是战斗牌则[[鼓舞]]：获得+2#ll与+2#hj；若是形态牌则恢复你4#sm；若是其他则抽一张牌。'
+shikigami: 饿鬼
+version_date: '20210330'
+id: '10060807'
+artwork:
+  images:
+  - scale: 0.747
+    offset_y: -77

@@ -1,0 +1,18 @@
+type: 法术
+name: 觉醒·面灵气
+level: 3
+rarity: SR
+description: 使面灵气永久变为任一派系。[[觉醒]]：面灵气受到同派系式神的伤害减半，对不同派系式神造成的伤害翻倍。
+shikigami: 面灵气
+version_date: '20210330'
+id: '10060707'
+evolve: true
+artwork:
+  images:
+  - path: 10060707.png
+    scale: 0.747
+    offset_y: -96
+power+: 2
+health+: 2
+entity_art:
+  offset_y: 4

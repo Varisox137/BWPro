@@ -1,0 +1,13 @@
+type: 幻境
+name: 无生炼狱
+level: 1
+rarity: R
+description: '[[瞬发]]。当己方角色受到己方伤害时，恢复等量#sm。'
+shikigami: 阿修罗
+durability: 7
+version_date: '20210526'
+id: '10060903'
+artwork:
+  images:
+  - scale: 0.72
+    offset_y: -72

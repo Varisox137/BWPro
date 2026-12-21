@@ -1,0 +1,16 @@
+type: 形态
+name: 狱渊魔神
+level: 2
+rarity: R
+description: 进场时，对你造成5点伤害。
+shikigami: 阿修罗
+power: 6
+health: 7
+version_date: '20210526'
+id: '10060905'
+artwork:
+  images:
+  - scale: 0.711
+    offset_y: -94
+entity_art:
+  offset_y: 3

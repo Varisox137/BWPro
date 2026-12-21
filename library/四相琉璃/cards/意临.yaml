@@ -1,0 +1,13 @@
+type: 法术
+name: 意临
+level: 1
+rarity: R
+description: '[[眩晕]]一个式神。将一张‘[[俱利伽罗丸]]’置入手牌。'
+shikigami: 樱雪姬
+version_date: '20210330'
+id: '10060601'
+artwork:
+  images:
+  - path: 10060601.png
+    scale: 0.747
+    offset_y: -72

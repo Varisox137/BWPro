@@ -1,0 +1,15 @@
+type: 形态
+name: 火取剑豪
+level: 3
+rarity: SSR
+description: '[[增强]]：获得己方所有其他#hl式神的#ll和#sm，并获得他们的[[关键词]]能力。'
+shikigami: 火取魔
+power: 3
+health: 3
+version_date: '20210330'
+id: '10060308'
+artwork:
+  images:
+  - path: 10060308.png
+    scale: 0.711
+    offset_y: -70

@@ -1,0 +1,15 @@
+type: 形态
+name: 猫车
+level: 2
+rarity: SR
+description: '[[瞬发]]。当你战斗区其他式神气绝时，[[移动]]九命猫并复活该式神，为她结附一个‘[[九命]]’。'
+shikigami: 九命猫
+power: 3
+health: 3
+version_date: '20210330'
+id: '10060204'
+artwork:
+  images:
+  - path: 10060204.png
+    scale: 0.711
+    offset_y: -76

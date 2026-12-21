@@ -1,0 +1,17 @@
+type: 法术
+name: 觉醒·火取魔
+level: 2
+rarity: SR
+description: '[[觉醒]]：己方其他#hl式神获得1#ll和1#sm。每回合当你使用第二张#hl式神的牌时，火取魔获得1#ll和1#sm。'
+shikigami: 火取魔
+version_date: '20210330'
+id: '10060306'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - path: 10060306.png
+    scale: 0.747
+    offset_y: -72
+    offset_x: 1

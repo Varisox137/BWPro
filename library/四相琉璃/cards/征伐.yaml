@@ -1,0 +1,14 @@
+type: 战斗
+name: 征伐
+level: 2
+rarity: SR
+description: '[[贯通]]。本次战斗阿修罗受到的战斗伤害由你承担。'
+shikigami: 阿修罗
+power+: 2
+shield+: 0
+version_date: '20210526'
+id: '10060904'
+artwork:
+  images:
+  - scale: 0.711
+    offset_y: -73

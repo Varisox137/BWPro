@@ -1,0 +1,15 @@
+type: 战斗
+name: 夜袭
+level: 1
+rarity: R
+description: 你的出击加成效果在使用此牌时也会生效。[[增强]]：若你有出击加成效果，此牌获得[[瞬发]]。
+shikigami: 火取魔
+power+: 0
+shield+: 0
+version_date: '20210330'
+id: '10060301'
+artwork:
+  images:
+  - path: 10060301.png
+    scale: 0.747
+    offset_y: -74

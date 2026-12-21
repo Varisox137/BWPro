@@ -1,0 +1,11 @@
+type: 法术
+name: 自欺
+level: 2
+rarity: R
+description: 对一个式神造成X点伤害，X为场上未气绝式神的所属派系数量总和+2。
+shikigami: 面灵气
+version_date: '20210605'
+id: '10060704'
+artwork:
+  images:
+  - path: 10060704.png

@@ -1,0 +1,13 @@
+type: 法术
+name: 俱利伽罗丸
+level: 1
+description: '[[瞬发]]。对所有[[眩晕]]的敌方式神造成2点伤害。'
+shikigami: 樱雪姬
+token: true
+version_date: '20210330'
+id: '10060651'
+artwork:
+  images:
+  - path: 10060651.png
+    scale: 0.747
+    offset_y: -80

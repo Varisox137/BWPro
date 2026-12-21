@@ -1,0 +1,15 @@
+type: 战斗
+name: 猫乱步
+level: 2
+rarity: SR
+description: '[[追猎]]。攻击两次。（此效果不因九命猫气绝而中断。）'
+shikigami: 九命猫
+power+: 2
+shield+: 0
+version_date: '20210330'
+id: '10060206'
+artwork:
+  images:
+  - path: 10060206.png
+    scale: 0.711
+    offset_y: -86

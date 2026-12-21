@@ -1,0 +1,17 @@
+type: 式神
+name: 净琉璃御前
+faction: 苍叶
+power: 2
+health: 5
+description: 当你使用其他#cy式神的牌时，净琉璃御前本回合获得1#ll。
+id: '100605'
+version_date: '20210330'
+artwork:
+  images:
+  - path: 100605.png
+    scale: 0.711
+    offset_y: -72
+portrait:
+  scale: 5.518
+  offset_x: -23
+  offset_y: 91

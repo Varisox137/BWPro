@@ -1,0 +1,17 @@
+type: 形态
+name: 铃铛
+level: 1
+rarity: R
+description: '[[增强]]：此牌获得等同于‘[[九命]]’数量的#ll。'
+shikigami: 九命猫
+power: 3
+health: 4
+version_date: '20210330'
+id: '10060202'
+artwork:
+  images:
+  - path: 10060202.png
+    scale: 0.711
+    offset_y: -91
+entity_art:
+  offset_y: 2

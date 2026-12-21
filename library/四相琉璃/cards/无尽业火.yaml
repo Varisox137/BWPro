@@ -1,0 +1,14 @@
+type: 战斗
+name: 无尽业火
+level: 3
+rarity: R
+description: 对所有角色造成2点伤害。
+shikigami: 阿修罗
+power+: 3
+shield+: 3
+version_date: '20210526'
+id: '10060908'
+artwork:
+  images:
+  - scale: 0.72
+    offset_y: -111

@@ -1,0 +1,18 @@
+type: 法术
+name: 觉醒·九命猫
+level: 3
+rarity: SR
+description: '[[觉醒]]：当九命猫气绝时，复活她并结附一个‘[[九命]]’，然后立刻发动攻击。'
+shikigami: 九命猫
+version_date: '20210330'
+id: '10060208'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - path: 10060208.png
+    scale: 0.747
+    offset_y: -92
+entity_art:
+  offset_y: 4

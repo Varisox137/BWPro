@@ -1,0 +1,13 @@
+type: 法术
+name: 禁断之面
+level: 2
+rarity: R
+description: 己方未气绝式神中每有一种派系，便抽一张牌。
+shikigami: 面灵气
+version_date: '20210330'
+id: '10060705'
+artwork:
+  images:
+  - path: 10060705.png
+    scale: 0.747
+    offset_y: -69

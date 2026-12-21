@@ -1,0 +1,13 @@
+type: 法术
+name: 暗羽
+level: 3
+rarity: R
+description: 你的所有式神获得[[直击]]。
+shikigami: 净琉璃御前
+version_date: '20210330'
+id: '10060507'
+artwork:
+  images:
+  - path: 10060507.png
+    scale: 0.747
+    offset_y: -100

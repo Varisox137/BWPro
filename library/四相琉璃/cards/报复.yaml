@@ -1,0 +1,17 @@
+type: 战斗
+name: 报复
+level: 2
+rarity: R
+description: '若本次战斗后气绝，复活并立刻发动攻击，本次攻击获得免疫战斗伤害。
+
+  [[响应]]：当九命猫被攻击时，自动使用。'
+shikigami: 九命猫
+power+: 1
+shield+: 0
+version_date: '20210330'
+id: '10060205'
+artwork:
+  images:
+  - path: 10060205.png
+    scale: 0.711
+    offset_y: -72

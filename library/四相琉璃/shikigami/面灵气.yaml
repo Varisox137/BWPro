@@ -1,0 +1,19 @@
+type: 式神
+name: 面灵气
+faction: 青岚
+power: 2
+health: 5
+description: 面灵气受到同派系式神的伤害-1，对不同派系式神造成的伤害+1。
+id: '100607'
+version_date: '20210330'
+artwork:
+  images:
+  - path: 100607.png
+    scale: 0.711
+    offset_y: -88
+portrait:
+  scale: 4.54
+  offset_x: -3
+  offset_y: 72
+entity_art:
+  offset_y: 2

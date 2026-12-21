@@ -1,0 +1,15 @@
+type: 战斗
+name: 净琉璃
+level: 3
+rarity: SSR
+description: 使己方所有#cy式神本回合获得免疫战斗伤害，然后随机顺序各发动一次攻击。
+shikigami: 净琉璃御前
+power+: 0
+shield+: 0
+version_date: '20210330'
+id: '10060508'
+artwork:
+  images:
+  - path: 10060508.png
+    scale: 0.711
+    offset_y: -66

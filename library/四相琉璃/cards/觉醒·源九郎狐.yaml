@@ -1,0 +1,18 @@
+type: 法术
+name: 觉醒·源九郎狐
+level: 2
+rarity: SR
+description: '[[觉醒]]：己方所有其他#zy式神获得1#ll和1#sm。当你使用其他#zy式神的牌时，源九郎狐获得1#sm。'
+shikigami: 源九郎狐
+version_date: '20210330'
+id: '10060403'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - path: 10060403.png
+    scale: 0.747
+    offset_y: -78
+entity_art:
+  offset_y: 1

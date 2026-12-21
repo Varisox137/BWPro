@@ -1,0 +1,15 @@
+type: 战斗
+name: 猫爪
+level: 1
+rarity: R
+description: '[[增强]]：若结附了两个或以上的‘[[九命]]’，此牌+2#ll。'
+shikigami: 九命猫
+power+: 1
+shield+: 0
+version_date: '20210330'
+id: '10060201'
+artwork:
+  images:
+  - path: 10060201.png
+    scale: 0.711
+    offset_y: -74

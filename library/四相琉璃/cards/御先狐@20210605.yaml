@@ -1,0 +1,17 @@
+type: 形态
+name: 御先狐
+level: 2
+rarity: SR
+description: 己方回合当源九郎狐对敌方角色造成战斗伤害时，使该角色获得3#pj，自己获得3#hj。
+shikigami: 源九郎狐
+power: 3
+health: 6
+version_date: '20210605'
+id: '10060404'
+artwork:
+  images:
+  - path: 10060404.png
+    scale: 0.711
+    offset_y: -94
+entity_art:
+  offset_y: 3

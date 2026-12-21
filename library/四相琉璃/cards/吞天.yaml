@@ -1,0 +1,14 @@
+type: 形态
+name: 吞天
+level: 3
+rarity: SSR
+description: ' 进场时本局游戏饿鬼每移除过一次目标，此牌便获得+1#ll与+1#sm并随机获得一个[[关键词]]能力。'
+shikigami: 饿鬼
+power: 5
+health: 5
+version_date: '20210330'
+id: '10060808'
+artwork:
+  images:
+  - scale: 0.711
+    offset_y: -72

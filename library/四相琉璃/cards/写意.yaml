@@ -1,0 +1,13 @@
+type: 法术
+name: 写意
+level: 3
+rarity: SR
+description: 随机[[眩晕]]一个敌方式神，然后消灭所有[[眩晕]]的式神。
+shikigami: 樱雪姬
+version_date: '20210330'
+id: '10060607'
+artwork:
+  images:
+  - path: 10060607.png
+    scale: 0.747
+    offset_y: -70

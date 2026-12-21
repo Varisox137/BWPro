@@ -1,0 +1,16 @@
+type: 形态
+name: 黑暗之子
+level: 1
+rarity: SR
+description: 每回合一次，当阿修罗攻击时，对你造成1点伤害。
+shikigami: 阿修罗
+power: 2
+health: 6
+version_date: '20210605'
+id: '10060901'
+artwork:
+  images:
+  - scale: 0.711
+    offset_y: -89
+entity_art:
+  offset_y: 2

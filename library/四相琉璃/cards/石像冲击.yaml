@@ -1,0 +1,15 @@
+type: 战斗
+name: 石像冲击
+level: 2
+rarity: R
+description: 本回合中，当独眼小僧对敌方式神造成伤害时，[[激怒]]该式神。
+shikigami: 独眼小僧
+power+: 1
+shield+: 0
+version_date: '20210330'
+id: '10060106'
+artwork:
+  images:
+  - path: 10060106.png
+    scale: 0.711
+    offset_y: -75

@@ -1,0 +1,12 @@
+type: 法术
+name: 鲸吞
+level: 2
+rarity: R
+description: 移除一个形态，对该式神造成4点伤害。
+shikigami: 饿鬼
+version_date: '20210330'
+id: '10060804'
+artwork:
+  images:
+  - scale: 0.747
+    offset_y: -70

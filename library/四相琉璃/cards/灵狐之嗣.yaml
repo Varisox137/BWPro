@@ -1,0 +1,17 @@
+type: 形态
+name: 灵狐之嗣
+level: 3
+rarity: R
+description: '[[不屈]]。[[增强]]：你每有一个其他未气绝的#zy式神，此牌便获得3#ll和3#sm。'
+shikigami: 源九郎狐
+power: 4
+health: 4
+version_date: '20210330'
+id: '10060407'
+artwork:
+  images:
+  - path: 10060407.png
+    scale: 0.711
+    offset_y: -77
+entity_art:
+  offset_y: 0

@@ -1,0 +1,14 @@
+type: 战斗
+name: 破渊
+level: 2
+rarity: SSR
+description: 气绝时可用。复活阿修罗；对你造成2点伤害，每有1点气绝[[倒计时]]额外重复一次。
+shikigami: 阿修罗
+power+: 0
+shield+: 0
+version_date: '20210526'
+id: '10060906'
+artwork:
+  images:
+  - scale: 0.72
+    offset_y: -72

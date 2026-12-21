@@ -1,0 +1,15 @@
+type: 战斗
+name: 心生七面
+level: 1
+rarity: SR
+description: 若交战式神为同派系，本次战斗获得[[必杀]]；若交战式神为不同派系，本次战斗免疫战斗伤害。
+shikigami: 面灵气
+power+: 1
+shield+: 0
+version_date: '20210330'
+id: '10060702'
+artwork:
+  images:
+  - path: 10060702.png
+    scale: 0.711
+    offset_y: -78

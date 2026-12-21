@@ -1,0 +1,17 @@
+type: 法术
+name: 觉醒·饿鬼
+level: 2
+rarity: SR
+description: '移除一个其他式神永久强化的#ll和#sm，饿鬼永久获得等量的#ll和#sm。
+
+  [[觉醒]]：当饿鬼移除任何目标后，结附‘[[饱腹]]’。'
+shikigami: 饿鬼
+version_date: '20210330'
+id: '10060806'
+evolve: true
+power+: 1
+health+: 1
+artwork:
+  images:
+  - scale: 0.747
+    offset_y: -72

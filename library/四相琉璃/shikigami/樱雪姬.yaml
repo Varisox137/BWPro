@@ -1,0 +1,17 @@
+type: 式神
+name: 樱雪姬
+faction: 青岚
+power: 2
+health: 5
+description: 每回合当你使用第二张#ql式神的牌时，[[投射]]：造成2点伤害。
+id: '100606'
+version_date: '20210330'
+artwork:
+  images:
+  - path: 100606.png
+    scale: 0.711
+    offset_y: -70
+portrait:
+  scale: 4.767
+  offset_x: -2
+  offset_y: 86

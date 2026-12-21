@@ -1,0 +1,19 @@
+type: 式神
+name: 九命猫
+faction: 苍叶
+power: 3
+health: 2
+description: 当九命猫气绝时，复活她并结附一个‘[[九命]]’。
+id: '100602'
+version_date: '20210330'
+artwork:
+  images:
+  - path: 100602.png
+    scale: 0.711
+    offset_y: -84
+portrait:
+  scale: 3.735
+  offset_x: 14
+  offset_y: 61
+entity_art:
+  offset_y: 1

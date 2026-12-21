@@ -1,0 +1,13 @@
+type: 法术
+name: 狐辞
+level: 1
+rarity: R
+description: '[[瞬发]]。选择一项：为一个角色恢复3#sm，过量治疗会转化为#hj；使一个幻境获得3#nj。'
+shikigami: 源九郎狐
+version_date: '20210330'
+id: '10060402'
+artwork:
+  images:
+  - path: 10060402.png
+    scale: 0.747
+    offset_y: -68

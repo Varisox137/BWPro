@@ -1,0 +1,17 @@
+type: 形态
+name: 延命
+level: 2
+rarity: R
+description: 每个回合结束时，从九命猫上移除一个‘[[九命]]’。
+shikigami: 九命猫
+power: 6
+health: 4
+version_date: '20210330'
+id: '10060203'
+artwork:
+  images:
+  - path: 10060203.png
+    scale: 0.711
+    offset_y: -85
+entity_art:
+  offset_y: 1

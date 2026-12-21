@@ -1,0 +1,13 @@
+type: 法术
+name: 道行初音旅
+level: 3
+rarity: SSR
+description: 本局游戏每个己方回合结束时，己方所有#zy式神永久获得+1#ll和+1#sm。（此效果可以叠加，对气绝式神有效）
+shikigami: 源九郎狐
+version_date: '20210330'
+id: '10060408'
+artwork:
+  images:
+  - path: 10060408.png
+    scale: 0.747
+    offset_y: -72

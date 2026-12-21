@@ -1,0 +1,15 @@
+type: 战斗
+name: 明澈
+level: 1
+rarity: R
+description: '[[增强]]：本回合当你的[[运势]]判定成功时，此牌获得+1#ll并随机强化一次。'
+shikigami: 净琉璃御前
+power+: 1
+shield+: 1
+version_date: '20210330'
+id: '10060502'
+artwork:
+  images:
+  - path: 10060502.png
+    scale: 0.711
+    offset_y: -73

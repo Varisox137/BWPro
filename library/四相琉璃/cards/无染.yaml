@@ -1,0 +1,15 @@
+type: 形态
+name: 无染
+level: 1
+rarity: R
+description: '[[迅捷]]。[[增强]]：你每有一个未气绝的其他#cy式神，此牌便获得1#ll。'
+shikigami: 净琉璃御前
+power: 3
+health: 5
+version_date: '20210330'
+id: '10060501'
+artwork:
+  images:
+  - path: 10060501.png
+    scale: 0.711
+    offset_y: -75

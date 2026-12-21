@@ -1,0 +1,13 @@
+type: 法术
+name: 布施
+level: 1
+rarity: R
+description: '[[瞬发]]。将独眼小僧移入战斗区，使一个敌方式神立刻发起攻击。'
+shikigami: 独眼小僧
+version_date: '20210330'
+id: '10060101'
+artwork:
+  images:
+  - path: 10060101.png
+    scale: 0.747
+    offset_y: -73

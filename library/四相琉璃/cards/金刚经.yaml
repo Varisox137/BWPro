@@ -1,0 +1,18 @@
+type: 形态
+name: 金刚经
+level: 2
+rarity: SR
+description: '你受到的战斗伤害改
+
+  由独眼小僧承担。独眼小僧受到的伤害-1。'
+shikigami: 独眼小僧
+power: 0
+health: 8
+version_date: '20210330'
+id: '10060104'
+artwork:
+  images:
+  - path: 10060104.png
+    scale: 0.711
+    offset_y: -74
+text_font_size: 24
