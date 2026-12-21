@@ -376,6 +376,103 @@ Expected: PASS。
 Run: `PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen ./.venv/Scripts/python.exe -m pytest -q --durations=50 > build/gui-probes/full-tests.txt 2>&1`
 Expected: PASS；主上下文读取实际 wall time 和最慢用例，只合并能够指出同一生产变更由哪个现存用例捕获的重复准备/断言，不因“已实现”删测试。
 
+### Task 5B: 等价连通域填充加速卡图轮廓
+
+**Files:**
+- Modify: `client/gui/cardart.py` 的 `_install_render_compat` 前置辅助
+- Test: `tests/test_gui_builder.py`
+
+**Interfaces:**
+- Produces: `_build_art_clip_contour_fast(frame: PIL.Image.Image, erode: int) -> PIL.Image.Image`，与 BWPDIY `_build_art_clip_contour` 的尺寸、L 掩膜字节和腐蚀结果完全一致。
+- 不修改 BWPDIY；在现有 `_install_render_compat()` 中只替换其 BWPro 调用入口。
+
+- [ ] **Step 1: 写失败测试**
+
+在 `tests/test_gui_builder.py` 的所有测试执行前保存上游原函数引用：
+
+```python
+from bwpdiy.render import pipeline as _DIY_PIPELINE
+_REFERENCE_BUILD_ART_CLIP_CONTOUR = _DIY_PIPELINE._build_art_clip_contour
+```
+
+新增：
+
+```python
+def test_fast_contour_matches_upstream_on_real_frames(qapp):
+    from PIL import Image
+    from client.gui import cardart
+    from client.gui.portrait import bwpdiy_root
+
+    paths = sorted((bwpdiy_root() / "assets" / "frames").rglob("*.png"))
+    assert paths
+    step = max(1, len(paths) // 4)
+    for path in paths[::step][:4]:
+        with Image.open(path) as source:
+            frame = source.convert("RGBA")
+        expected = _REFERENCE_BUILD_ART_CLIP_CONTOUR(frame, 2)
+        actual = cardart._build_art_clip_contour_fast(frame, 2)
+        assert actual.size == expected.size
+        assert actual.tobytes() == expected.tobytes()
+```
+
+- [ ] **Step 2: 确认失败**
+
+Run: `PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen ./.venv/Scripts/python.exe -m pytest -q -n 0 tests/test_gui_builder.py -k fast_contour`
+Expected: FAIL，快速辅助不存在。
+
+- [ ] **Step 3: 最小实现**
+
+在 `client/gui/cardart.py` 新增：
+
+```python
+def _build_art_clip_contour_fast(frame, erode):
+    from bwpdiy.render import pipeline
+
+    mask = frame.getchannel("A").point(
+        lambda value: 255 if value < pipeline.FRAME_CONTOUR_ALPHA else 0)
+    width, height = mask.size
+    values = bytearray(mask.tobytes())
+    seeds = ([(x, 0) for x in range(width)]
+             + [(x, height - 1) for x in range(width)]
+             + [(0, y) for y in range(height)]
+             + [(width - 1, y) for y in range(height)])
+    total = width * height
+    for x, y in seeds:
+        start = y * width + x
+        if values[start] != 255:
+            continue
+        values[start] = 128
+        stack = [start]
+        while stack:
+            index = stack.pop()
+            x = index % width
+            neighbors = []
+            if index >= width:
+                neighbors.append(index - width)
+            if index + width < total:
+                neighbors.append(index + width)
+            if x:
+                neighbors.append(index - 1)
+            if x + 1 < width:
+                neighbors.append(index + 1)
+            for neighbor in neighbors:
+                if values[neighbor] == 255:
+                    values[neighbor] = 128
+                    stack.append(neighbor)
+    filled = Image.frombytes("L", mask.size, bytes(values))
+    shape = filled.point(lambda value: 0 if value == 128 else 255)
+    if erode > 0:
+        shape = shape.filter(ImageFilter.MinFilter(2 * erode + 1))
+    return shape
+```
+
+在 `_install_render_compat()` 的既有幂等安装区执行 `pipeline._build_art_clip_contour = _build_art_clip_contour_fast`。该替换只使用局部内存，进程/线程均安全；保持上游 `_frame_geometry` 缓存键和腐蚀参数不变。
+
+- [ ] **Step 4: 复验**
+
+Run: `PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen ./.venv/Scripts/python.exe -m pytest -q tests/test_gui_builder.py tests/test_gui_prewarm.py tests/test_gui_battle.py`
+Expected: PASS，包括占位图、卡面命中、真实 spawn 和外观回归。用相同真实 frame 对比单张上游/快速路径 wall time，并在最终全量测试和空缓存预热中记录实际收益。
+
 ### Task 6: 文档、冻结冒烟与最终性能验收
 
 **Files:**
