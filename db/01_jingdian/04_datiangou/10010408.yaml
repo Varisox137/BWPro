@@ -16,6 +16,7 @@ versions:
         # 本局大天狗每使用过一张法术（含觉醒法术、含自动使用）计数；
         # 满 10 次置位 transformed——本局所有同名吾即正义（含之后生成的）打出改用 alt_effects
         - when: on_card_played
+          trigger_scope: game
           condition: {player: self, card_type: spell, shikigami: 100104}
           steps:
             - {op: add_mod, to: persistent, key: spell_count}
@@ -39,6 +40,7 @@ versions:
         # 本局大天狗每使用过一张法术（含觉醒法术、含自动使用）计数；
         # 满 10 次置位 transformed——本局所有同名吾即正义（含之后生成的）打出改用 alt_effects
         - when: on_card_played
+          trigger_scope: game
           condition: {player: self, card_type: spell, shikigami: 100104}
           steps:
             - {op: add_mod, to: persistent, key: spell_count}
@@ -60,6 +62,7 @@ versions:
       alt_remove_keywords: [fast]
       triggers:
         - when: on_card_played
+          trigger_scope: game
           condition: {player: self, card_type: spell, shikigami: 100104}
           steps:
             - {op: add_mod, to: persistent, key: spell_count}

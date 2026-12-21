@@ -188,7 +188,7 @@
 | 01 鸩羽 | ✅ | battle_immunity 带 Step.condition：确定战斗目标后（响应结算与被攻击者重读之后）以 {defender: 被攻击者} 求值（defender_has_fragile，全卡盘点(4)——原"战斗开始时"求值作废） |
 | 02 鸩羽苏生 | ✅ | countdown_delta -2（可立即归零）+ 抽 1 |
 | 03 寂寥心象 | ✅ | 20191212 改"敌方式神本回合第一次获得破甲 → 鸩倒计时-1"（turn_mark 门控不变；删牌手分支与"等量破甲"支路） |
-| 04 毒蚀 | ✅ | convert_damage 战斗作用域：转化锚点改"护甲计算前1"（全卡盘点(6)——on_pre_shield_1 事件之前；仅战斗伤害且来源或受伤者为本战斗的鸩，转化为等量破甲、来源沿用伤害来源；不再视为伤害）；响应挂 on_before_assault（条件显式式神 id，响应收集不带 holder） |
+| 04 毒蚀 | ✅ | convert_damage 战斗作用域：转化锚点改"护甲计算前1"（全卡盘点(6)——on_pre_shield_1 事件之前；仅战斗伤害且来源或受伤者为本战斗的鸩，转化为等量破甲、来源沿用伤害来源；不再视为伤害）；响应挂 on_before_assault（条件显式式神 id；收集时解析所属式神为 holder 求值响应条件） |
 | 05 觉醒·鸩 | ✅ | 20191212 使用效果"使鸩的倒计时-2"= 效果步（维护者定案：先替换觉醒能力、后对刚注册的新倒计时 -2，归零即触发觉醒能力）；x = 基础+觉醒倒计时生效合计（维护者答复 9），{base: 2, ext: zhen_proc} 动态数值；觉醒倒计时来源=觉醒牌 id，先给破甲再计数 |
 | 06 致命诱惑 | ✅ | 战斗牌 grant_keyword step = 战斗作用域条件授予（吸血；条件求值时点=确定战斗目标后，同鸩羽，全卡盘点(7)；战斗终止点移除） |
 | 07 碧羽散华 | ✅ | 双快照：20191212"对有破甲的角色才转化"（形态 tags fragile_to_damage_if——受害者本次获得前须已带破甲）/ 20200120（best）无条件转化（fragile_to_damage）；源侧锚点（全卡盘点(9) 修正）：仅当破甲来源为在场且结附该形态的鸩时转化——变化量归 0、以该鸩为来源插入等量伤害，其他来源正常获得；与毒蚀同场经 converted 标记防循环 |
@@ -264,7 +264,7 @@
 | 02 禅心 | ✅ | 形态 1/6：同口径 + turn_mark 门控 → draw 1 |
 | 03 佛光 | ✅ | 已按 raw 与 04 互换：R 2 首段 choose any_character 奶 3 → side_of_last_heal 池（上一步治疗目标所属方的所有角色）恢复 3（heal 记录块内暂存 last_heal_targets） |
 | 04 慈悲 | ✅ | 已按 raw 与 03 互换（level 2）；grant_keyword unyielding |
-| 05 舍生 | ✅ | [瞬发][响应]；destroy 青坊主 + grant_immunity kind=all scope=turn（**牌手级免疫**新通道：PlayerState.immunities，按回合号过期）；裁决(9) 响应改挂 **on_after_shield**（己方牌手受伤"护甲计算后"）{victim_side/kind + any_of[victim_lethal, **crit_lethal**]}（面板致命或[暴击]无[贯通]翻倍预判致命；crit_lethal/any_of 新条件键）；`response_when_defeated` 新字段（执行时已气绝仍生效）；青坊主濒死不可响应（引擎 `_collect_responses` dying 门控，自身气绝时机链例外放行） |
+| 05 舍生 | ✅ | [瞬发][响应]；destroy 青坊主 + grant_immunity kind=all scope=turn（**牌手级免疫**新通道：PlayerState.immunities，按回合号过期）；裁决(9) 响应改挂 **on_after_shield**（己方牌手受伤"护甲计算后"）{victim_side/kind + any_of[victim_lethal, **crit_lethal**]}（面板致命或[暴击]无[贯通]翻倍预判致命；crit_lethal/any_of 新条件键）；`response_when_defeated` 新字段（执行时已气绝仍生效）；青坊主濒死不可响应（`_settle_response_card` 执行复查，自身气绝时机链例外放行；收集阶段不按濒死筛除） |
 | 06 法界唯心 | ✅ | 形态 5/6；裁决(10) 重做：tags [heal_reversal] 引擎短路通道拆除，改形态能力块挂 **on_before_heal**（即时，事件可变量 box `heal`）{source_side: friendly, target_side: enemy} → `convert_heal_to_damage` 新 op（治疗量置 0——on_heal 以 0 量照常触发、on_after_heal 不触发；按原量延时生成同来源伤害事件 kind=effect，[暴击]不翻倍）；对己方恢复不受影响；20191212 去进场奶 4（只留恢复反转） |
 | 07 觉醒·青坊主 | ✅ | +0/+2；恢复 8 目标 = 你的牌手（答复 2）；觉醒替换（原文不含基础）：无门控，恢复时对所有敌人（enemy_character）1 伤 |
 | 08 轮回 | ✅ | set_health 新 op（非治疗非伤害，钳制 [1, max_health]——裁决(11) 核验：变为的生命不超过牌手生命上限）{enhance: true, base: 10}；增强计数 = on_before_assault 最终目标为你的牌手（含反击、无论是否受伤；以式神为目标不计；答复 8）；X=0 按原文仍可使用（变为 10） |
@@ -306,7 +306,7 @@
 | 基础能力 | ✅ | on_upgrade {target_shikigami: self} → generate（指令升级与 level_up op 两来源均触发——on_upgrade payload 新增 target Ref，level_up 补 emit）；双快照：20191212 生成'羁绊的价值' best / 20200120 生成'心身炼磨' |
 | 01 羁绊的价值 | ✅ | 双快照：20191212 永久 +1/+1（tags [lianmo] 出牌记账 lianmo_used_game）best / 20200120 heal {missing_health: self} 恢复所有生命（姑获鸟觉醒先例，无 tag） |
 | 02 心斩 | ✅ | 战斗 +0/+2 |
-| 03 心即归处 | ✅ | revive self（20191212 去[瞬发]）；playable_when_defeated + only_when_defeated 字段："仅在犬神气绝时可用"硬门控——存活时主动使用报错、响应收集直接跳过 |
+| 03 心即归处 | ✅ | revive self（20191212 去[瞬发]）；playable_when_defeated + only_when_defeated 字段："仅在犬神气绝时可用"硬门控——存活时主动使用报错、响应在执行复查时判定不可用 |
 | 04 恶·即·斩 | ✅ | 战斗 +4/+0 |
 | 05 守护 | ✅ | id 按 raw 重排（原 06）；战斗 +0/+4；[响应]挂 on_before_assault {victim_side: friendly, victim_kind: shikigami, victim_not_shikigami: 100115, attacker_side: enemy}：响应插入把犬神移入防守方战斗区、无目标战斗重读目标 = "攻击目标改为犬神"（零新引擎代码）；追猎类定向战斗可响应——守护者照常移入并获得 +0/+4，但目标不转移仍打原定目标（维护者定案）；text 按 raw 无"转移攻击目标"字样（见出入 20） |
 | 06 心剑乱舞 | ✅ | id 按 raw 重排（原 07）；形态 4/9：card_aura scope=form keywords [fast]（犬神的牌获得[瞬发]，读取时求值） |

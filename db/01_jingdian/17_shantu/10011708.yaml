@@ -17,6 +17,7 @@ versions:
         # （吾即正义 alt_effects 先例）；挂 on_luck_success——判定失败但投出 6 的边角情形
         # 由引擎记账点补充触发（本批无"6 算失败"的判定）
         - when: on_luck_success
+          trigger_scope: game
           condition: {judge: self, dice_six_ge: 10}
           steps:
             - {op: add_mod, to: persistent, key: transformed, cap: 1}

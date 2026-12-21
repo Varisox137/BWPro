@@ -290,6 +290,7 @@ def test_awaken_luck_redirects_and_nested_remote_attack(diy_db, monkeypatch):
     pa, pb = g.state.players
     yan = pb.shikigami[0]
     pa.shikigami[1].health = 20
+    F.set_level(g, 0, 1, 3)
     F.pass_turns(g, 1)
     F.play(g, 1, 11010104)
     F.pass_turns(g, 1)

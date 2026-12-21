@@ -14,8 +14,10 @@
 **不实现统一的“增强”机制**。实现层只有两种通用机制，卡面“增强”由数据/DIY DSL 编译到它们：
 
 - **卡牌触发器（triggers）**：游离触发块——不依附任何在场式神的 `EffectBlock`（when/condition/steps），
-  游戏开始时**按数据库全量注册**（覆盖生成牌、永久变形等情形），进入 `_collect` 的第三收集来源
-  （式神能力之后、响应牌之前）。同样服务“手牌被动”等非增强效果。
+  按 `trigger_scope=game/hand/deck` 登记：game 在首个游戏事件前按当前环境数据库每方每卡 id、
+  每块登记一次；hand/deck 按实际卡牌实例随区域进出登记/注销。所有来源统一进入
+  `TriggerRegistry`，事件按当前回合方→敌方→登记顺序生成待执行快照，不再按来源拼接收集结果。
+  同样服务“手牌被动”等非增强效果。
 - **实时监测（monitors）**：状态谓词 + 修饰列表。不触发、不存储——在**读取**（关键词判定、数值倍率）
   与**打出装配**（注入追加块、注册临时触发）时对当前状态实时求值。
 
@@ -50,7 +52,7 @@
 | 数值倍率 | monitor 的 `amount_mult` | `_run_step` damage 最终值 ×倍率 |
 | 关键词 | `mods["keywords_add"]` / monitor 的 `keywords` | `_has_keyword`（瞬发判定等） |
 | 定位追加块 | `mods["pre_grants"]/["grants"]` 索引 → `cdef.pre_grants/grants` | 主块 steps 前/后按索引结算 |
-| 临时触发赋予 | `state.temp_grants: [{card_id, index, controller, uses}]` | `_collect` 展开为待触发块，结算后 uses-1，归零移除 |
+| 临时触发赋予 | `state.temp_grants` + 统一 `TriggerRegistry` | 按 controller 登记；成功收集时 uses-1、归零注销，uses=null 时不限次数；已生成快照照常执行 |
 
 ## 五、概念层次（EffectBlock 地位不变）
 

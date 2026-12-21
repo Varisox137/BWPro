@@ -15,6 +15,7 @@ versions:
       triggers:
         # 卡牌触发器（游离）：己方每使用一张黄金羽（tags 标记）+1 持久计数
         - when: on_card_played
+          trigger_scope: game
           condition: {player: self, golden_feather: true}
           steps:
             - {op: add_mod, to: persistent, key: enhance, amount: 1}

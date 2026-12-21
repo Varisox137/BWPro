@@ -14,10 +14,11 @@ versions:
         # 若本回合酒吞童子受到过己方伤害，此牌获得+2力量：
         # 卡牌光环数值通道（scope=turn 清除）；turn_mark 门控本回合只登记一次
         - when: on_damage
+          trigger_scope: hand
           condition: {victim_shikigami: 100109, victim_side: friendly,
                       source_side: friendly, turn_mark_not: wujin_fury}
           steps:
             - {op: turn_mark, key: wujin_fury}
-            - {op: card_aura, shikigami: 100109, card_id: 10010904, power: 2,
+            - {op: card_aura, shikigami: 100109, card_id: 10010904, instance: true, power: 2,
                scope: turn}
       text: 若本回合酒吞童子受到过己方伤害，此牌获得+2力量。

@@ -15,6 +15,7 @@ versions:
         # [增强]：本局游戏你每消灭过一个式神，此牌便获得1力量
         # （persistent form_power_delta；结附时 _materialize 快照进形态战力）
         - when: on_shikigami_defeated
+          trigger_scope: game
           condition: {victim_kind: shikigami, source_side: friendly}
           steps:
             - {op: add_mod, to: persistent, key: form_power_delta}

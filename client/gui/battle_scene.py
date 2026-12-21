@@ -55,7 +55,8 @@ PLAYER_SIZE = QSizeF(210, 130)
 FIELD_HEAD_SIZE = 128
 FIELD_SIZE = 88
 FIELD_SPACING = 8
-FIELD_ITEM_SPACING = -52
+FIELD_ROW_SHIFT = 54  # 菱形中心左右交替；队首与次位的纵向间距同为此值
+FIELD_ITEM_RISE = 34  # 54 + 34 = 88，后续同尺寸菱形边贴边而不重叠
 HAND_Z = 40
 SHIKI_Z = 10
 FIELD_Z = SHIKI_Z + 1
@@ -176,18 +177,17 @@ def deck_back_layout(player: int, index: int, viewer: int,
 
 def field_queue_layout(player: int, viewer: int, index: int,
                        width: float, height: float) -> QPointF:
-    right = 196
-    x = right - width
+    right = 184  # 与首名准备区式神留出 12px，避免高光边框贴近卡面
+    # 奇数槽位靠右，队首与偶数槽位靠左；相邻菱形中心的 L1 距离等于半径和。
+    center_x = right - FIELD_SIZE / 2 - (
+        FIELD_ROW_SHIFT if index == 0 or index % 2 == 0 else 0)
+    rise = 0 if index == 0 else FIELD_ROW_SHIFT + (index - 1) * FIELD_ITEM_RISE
     if player != viewer:
-        y = (4 + PLAYER_SIZE.height() + FIELD_SPACING if index == 0 else
-             4 + PLAYER_SIZE.height() + FIELD_SPACING + FIELD_HEAD_SIZE
-             + FIELD_ITEM_SPACING + (index - 1) * (FIELD_SIZE + FIELD_ITEM_SPACING))
+        center_y = (4 + PLAYER_SIZE.height() + FIELD_SPACING
+                    + FIELD_HEAD_SIZE / 2 + rise)
     else:
-        bottom = (766 - FIELD_SPACING if index == 0 else
-                  766 - FIELD_SPACING - FIELD_HEAD_SIZE - FIELD_ITEM_SPACING
-                  - (index - 1) * (FIELD_SIZE + FIELD_ITEM_SPACING))
-        y = bottom - height
-    return QPointF(x, y)
+        center_y = 766 - FIELD_SPACING - FIELD_HEAD_SIZE / 2 - rise
+    return QPointF(center_x - width / 2, center_y - height / 2)
 
 
 def layout_positions(game=None, viewer: int = 0,
@@ -810,6 +810,7 @@ class BattleScene(QGraphicsScene):
         self.viewer = 0
         self.theme = "light"
         self.inputs_open = False
+        self.final_art_blocked = False  # 热坐交接前禁止用回合开始后的终值兜底刷新
         self.game_over = False
         self.enemy_cardback: str | None = None
         self.legal_targets: list[Ref] = []
@@ -1586,7 +1587,7 @@ class BattleScene(QGraphicsScene):
         if kind not in ("defeated", "luck", "luck_dice", "luck_reroll", "luck_result",
                         "heal", "damage", "immune", "response", "upgrade", "move",
                         "assault", "stat", "countdown", "countdown_proc", "revive", "hand",
-                        "deck", "invocation_clear"):
+                        "deck", "reveal", "field", "invocation_clear"):
             return
         if kind == "response" and int(event.get("p", -1)) == self.viewer:
             return  # 仅提示对方响应
@@ -1714,8 +1715,9 @@ class BattleScene(QGraphicsScene):
         animation.setDuration(duration)
         animation.setStartValue(0.0)
         animation.setEndValue(1.0)
+        group = event.get("g") if event.get("g") is not None else ("hand_reflow", uid)
         visual = dict(
-            event, _central=True, _source=source, _center=center, _target=target,
+            event, g=group, _central=True, _source=source, _center=center, _target=target,
             _duration=duration, _hold=hold, _final_size=final_size,
             _final_pixmap=final_pixmap, _final_cdef=final_cdef,
             _final_revealed=final_revealed)
@@ -1734,7 +1736,7 @@ class BattleScene(QGraphicsScene):
                 continue
             other_target = card_positions[key] + QPointF(
                 other.default_size.width() - other.size.width(), 0)
-            self._animate_position(other, other_target, group=("hand_reflow", uid))
+            self._animate_position(other, other_target, group=group)
 
     def _update_hand_event(self, item: BattleCardItem, animation, progress: float) -> None:
         event = self._visual_events.get(animation, {})
@@ -1745,7 +1747,7 @@ class BattleScene(QGraphicsScene):
         hold = event["_hold"]
         if elapsed < HAND_FADE_DURATION:
             ratio = elapsed / HAND_FADE_DURATION
-            if event.get("reason") == "draw":
+            if event.get("reason") == "draw" or event.get("v") == "reveal":
                 item.setPos(source + (center - source) * ratio)
             else:
                 item.setPos(center)
@@ -1765,12 +1767,14 @@ class BattleScene(QGraphicsScene):
             item.setPos(center + (target - center) * ratio)
 
     def _start_deck_event(self, event: dict) -> None:
-        """置库统一从中央渐现，公开结果停留后移入牌库，非公开敌方结果不停留。"""
+        """置库从中央渐现后移入牌库；展示从牌库移到中央，停留后返回。"""
         player = int(event.get("p", self.viewer))
+        reveal = event.get("v") == "reveal"
         card = self.game._card_by_uid(event["u"])
         cdef = (self.db.cards.get(event.get("c"))
                 if player == self.viewer or event.get("pub") else None)
-        item = BattleCardItem(("deck_move", event["u"]), size=CENTER_HAND_SIZE)
+        item = BattleCardItem(("deck_reveal" if reveal else "deck_move", event["u"]),
+                              size=CENTER_HAND_SIZE)
         item.player = player
         item.uid = event["u"]
         item.cdef = cdef
@@ -1789,8 +1793,8 @@ class BattleScene(QGraphicsScene):
             index = 0 if player == self.viewer else 2
             target = layout_positions(scene_width=self.layout_width)[
                 ("deck_back", player, index)]
-        item.setPos(center)
-        item.setOpacity(0)
+        item.setPos(target if reveal else center)
+        item.setOpacity(1 if reveal else 0)
         self.addItem(item)
         hold = HAND_HOLD_DURATION if player == self.viewer or event.get("pub") else 0
         duration = HAND_FADE_DURATION + hold + HAND_FADE_DURATION
@@ -1799,7 +1803,8 @@ class BattleScene(QGraphicsScene):
         animation.setStartValue(0.0)
         animation.setEndValue(1.0)
         visual = dict(
-            event, _central=True, _source=center, _center=center, _target=target,
+            event, _central=True, _source=target if reveal else center,
+            _center=center, _target=target,
             _duration=duration, _hold=hold, _final_size=QSizeF(CENTER_HAND_SIZE),
             _final_pixmap=pixmap, _final_cdef=cdef, _final_revealed=item.revealed)
         self._move_animations[item] = animation
@@ -1813,7 +1818,7 @@ class BattleScene(QGraphicsScene):
         animation.start()
 
     def _finish_hand_event(self, item: BattleCardItem, event: dict) -> None:
-        if event.get("v") == "deck":
+        if event.get("v") in ("deck", "reveal"):
             if item.scene() is self:
                 self.removeItem(item)
             return
@@ -1835,8 +1840,26 @@ class BattleScene(QGraphicsScene):
         if kind == "hand":
             self._start_hand_event(event)
             return
-        if kind == "deck":
+        if kind in ("deck", "reveal"):
             self._start_deck_event(event)
+            return
+        if kind == "field":
+            item = next((item for key, item in self.cards.items()
+                         if key[0] == "field" and getattr(item, "uid", None) == event.get("u")),
+                        None)
+            if item is not None:
+                field = item.payload
+                intensity = int(event["new"])
+                render_field = field.model_copy(update={"intensity": intensity})
+                pixmap = field_pixmap(
+                    render_field, self.db, cache_context={}, height=int(item.size.height()))
+                item.set_art(pixmap)
+                item.field_intensity = intensity
+                item._render_signature = (
+                    (field.card.uid, field.card.id, intensity,
+                     field.card.appearance_source, field.card.origin_id)
+                    if pixmap is not None and not pixmap.isNull() else None)
+                item.update()
             return
         if kind == "invocation_clear":
             hand = self.cards.get(("hand", event.get("u")))
@@ -2087,6 +2110,9 @@ class BattleScene(QGraphicsScene):
         if (self.game is None or self._visual_animations or self._visual_queue
                 or self._move_animations):
             return
+        if self.final_art_blocked:
+            self.animations_settled.emit()  # 仍需通知热坐进入交接，但不提前刷新终值
+            return
         art_context = {}
         for pi, player in enumerate(self.game.state.players):
             player_item = self.cards.get(("player", pi))
@@ -2202,10 +2228,13 @@ class BattleScene(QGraphicsScene):
         structured_moves = {(entry["p"], entry["s"]): entry.get("zone")
                             for entry in animation_entries if entry.get("v") == "move"}
         pending_stat_snapshots = {}
+        pending_field_intensity = {}
         for entry in animation_entries:
             if entry.get("v") == "stat":
                 pending_stat_snapshots.setdefault(
                     (entry.get("p"), entry.get("s")), entry.get("r") or {})
+            elif entry.get("v") == "field":
+                pending_field_intensity.setdefault(entry.get("u"), entry.get("old"))
         pending_hand = {entry["u"]: entry for entry in animation_entries
                         if entry.get("k") == "v" and entry.get("v") == "hand"}
         defer_art = bool(animation_entries or self.visual_busy or preserve_drag)
@@ -2285,6 +2314,8 @@ class BattleScene(QGraphicsScene):
                     item.setAcceptedMouseButtons(Qt.NoButton)
                     self.addItem(item)
                     self.cards[key] = item
+                previous_uid = getattr(item, "uid", None)
+                previous_intensity = getattr(item, "field_intensity", field.intensity)
                 item.player = pi
                 item.index = index
                 item.payload = field
@@ -2292,13 +2323,22 @@ class BattleScene(QGraphicsScene):
                     item.cdef = self.db.cards[field.card.id]
                     item.uid = field.card.uid
                     item.playable = item.targetable = False
+                    if field.card.uid in pending_field_intensity:
+                        intensity = pending_field_intensity[field.card.uid]
+                    elif defer_art and previous_uid == field.card.uid:
+                        intensity = previous_intensity
+                    else:
+                        intensity = field.intensity
+                    render_field = (field if intensity == field.intensity else
+                                    field.model_copy(update={"intensity": intensity}))
+                    item.field_intensity = intensity
                     signature = (
-                        field.card.uid, field.card.id, field.intensity,
+                        field.card.uid, field.card.id, intensity,
                         field.card.appearance_source, field.card.origin_id,
                     )
                     if getattr(item, "_render_signature", None) != signature:
                         pixmap = field_pixmap(
-                            field, self.db, cache_context=art_context, height=size)
+                            render_field, self.db, cache_context=art_context, height=size)
                         item.set_art(pixmap)
                         item._render_signature = (
                             signature if pixmap is not None and not pixmap.isNull() else None)

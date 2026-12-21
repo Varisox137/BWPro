@@ -508,6 +508,7 @@ def _die_lan_auras(pa):
 def test_launch_attack_and_retreat_linkage(make_game):
     """羁绊：姑获鸟发起一次攻击（不耗火/出击次数），并联动其基础能力攻击后退回。"""
     g, pa, pb = _game(make_game, levels={0: 2, 1: 1}, team=RY_TEAM)
+    F.set_level(g, 0, 1)
     play(g, 0, RYDL)
     assert pa.shikigami[0].awakened == RYDL
     assert pa.shikigami[0].health == 5        # 觉醒 +0/+1
@@ -556,6 +557,7 @@ def test_play_sub_side_bond_generate(make_game):
     # KG_TEAM 含未加入式神棋子（狂歌豪情本身亦未加入，give 直接发牌），跳过构筑校验
     g = make_game(team=KG_TEAM, check_deck=False)
     pa, pb = F.battle_setup(g, {0: 1, 1: 1})
+    F.set_level(g, 0, 1)
     _play_reinforce(g, 0, KGHQ, 1)            # 狂歌豪情 → 醉酒当歌
     assert not any(c.id == KGHQ for c in pa.hand)
     assert any(c.id == KGHQ for c in pa.zones["exiled"])

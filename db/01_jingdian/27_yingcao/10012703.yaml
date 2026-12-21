@@ -25,6 +25,7 @@ versions:
       triggers:
         # [增强]：己方回合开始时，若萤草上有形态，此牌效果+1（persistent enhance）
         - when: on_turn_start
+          trigger_scope: game
           condition: {player: self, shikigami_has_form: 100127}
           steps:
             - {op: add_mod, to: persistent, key: enhance}
@@ -52,6 +53,7 @@ versions:
       triggers:
         # [增强]：己方回合开始时，若萤草上有形态，此牌效果+1（persistent enhance）
         - when: on_turn_start
+          trigger_scope: game
           condition: {player: self, shikigami_has_form: 100127}
           steps:
             - {op: add_mod, to: persistent, key: enhance}

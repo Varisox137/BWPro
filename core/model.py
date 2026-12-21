@@ -338,7 +338,7 @@ class PlayerState(BaseModel):
 
 
 class TempGrant(BaseModel):
-    """一次性临时触发（docs/enhance-design.md 修饰词汇表）：注册进状态、结算后 uses-1、归零移除。
+    """临时触发（docs/enhance-design.md 修饰词汇表）：有限次数在成功收集时 uses-1，归零立即注销；None=不限次数。已生成的待结算项照常执行。
 
     战斗牌的 temp_grants 在发起战斗时注册并绑定该次战斗（battle=bid，战斗终止点移除未用者）；
     holder 供条件迷你语言的 self 形式匹配（如 source_shikigami: self）。
@@ -349,7 +349,7 @@ class TempGrant(BaseModel):
     holder: Ref | None = None  # 能力持有者（条件 self 匹配基准）
     card: CardInstance | None = None  # 战斗牌来源实例（攻击后复制此牌等）
     battle: int | None = None  # 绑定的战斗 id；None = 不绑定
-    uses: int = 1  # 剩余触发次数
+    uses: int | None = 1  # 剩余触发次数；None=不限次数，不扣减、不因次数注销
     seq: int = 0  # 能力进场序号（注册时记录；同事件触发按序排序，0=未登记按注册顺序）
 
 
@@ -379,7 +379,7 @@ class GameState(BaseModel):
     # 文字记录只读取 k=s/l，不消费动画条目）
     log_vis: list[int | None] = Field(default_factory=list)  # 与 log 逐条对齐的可见性（None=双方；int=仅该方）
     settle_vis: list[int | None] = Field(default_factory=list)  # 与 settle_log 逐条对齐（同上）
-    temp_grants: list[TempGrant] = Field(default_factory=list)  # 一次性临时触发注册表
+    temp_grants: list[TempGrant] = Field(default_factory=list)  # 临时触发运行时列表
     pending_choice: dict | None = None  # 结算中交互选择（deck_top_pick/divine/effect_pick 等）：
     # 通用 {"kind", "player", "options"}，按 kind 附加 uid/choice/zone 作答参数；
     # 挂起期间只接受 choose 指令；options/previews 对非选择方脱敏（server/room.py）。块续点

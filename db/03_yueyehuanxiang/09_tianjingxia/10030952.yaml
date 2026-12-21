@@ -17,13 +17,15 @@ versions:
         # [增强] 每当己方角色的护甲或敌方角色的破甲因回合开始移除时，此牌效果+1
         #（同'妖怪屋·灵力' 10030951 双块）
         - when: on_shield_changed
-          condition: {reason: turn_start_clear, gained: false, card_in_hand: true,
+          trigger_scope: hand
+          condition: {reason: turn_start_clear, gained: false,
                       kind: shield, target_side: friendly}
           steps:
-            - {op: add_mod, to: hand, key: shield_boost, amount: 1}
+            - {op: add_mod, to: instance, key: shield_boost, amount: 1}
         - when: on_shield_changed
-          condition: {reason: turn_start_clear, gained: false, card_in_hand: true,
+          trigger_scope: hand
+          condition: {reason: turn_start_clear, gained: false,
                       kind: fragile, target_side: enemy}
           steps:
-            - {op: add_mod, to: hand, key: shield_boost, amount: 1}
+            - {op: add_mod, to: instance, key: shield_boost, amount: 1}
       text: "使所有己方式神获得1点护甲并使所有敌方式神获得1点破甲。[增强]：{每当己方角色的护甲或敌方角色的破甲因回合开始移除时，此牌效果+1。}"

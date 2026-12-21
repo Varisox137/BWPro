@@ -432,9 +432,10 @@ def test_hand_trigger_fast_aura(real_game):
     g = real_game(GH_TEAM)
     pa, pb = F.battle_setup(g, {0: 1, 1: 1})
     move(g, 1, 0)                              # B 有驻守，妖刀姬出击打得到
+    card = give(g, 0, 10010601)                # hand 光环只作用于事件时已在手的实例
     g.apply({"op": "assault", "index": 1})     # 妖刀姬（非姑获鸟）攻击 → 光环登记
     pa.orb = 0                                 # 瞬发免费：0 鬼火可打出
-    F.play(g, 0, 10010601)
+    g.apply({"op": "play_card", "uid": card.uid})
     assert pa.orb == 0 and pa.fast_used
     assert any(c.id == 10010601 for c in pa.graveyard)
     F.pass_turns(g, 2)                         # 光环 scope=turn 已清除
@@ -656,3 +657,29 @@ def test_dynamic_description_suffix_uses_existing_ledgers(db, make_game):
     hand_size = len(p.hand)
     card = give(g, 0, 10011804)
     assert _enhance_description_suffix(g, p, card) == f"（造成{hand_size // 2}点伤害）"
+
+
+def test_hand_trigger_aura_is_per_instance(db, make_game):
+    cid = 10010177
+    db.cards[cid] = F.card(
+        cid, card_type="combat", token=True,
+        triggers=[F.block(
+            F.Step(op="card_aura", shikigami=100101, card_id=cid,
+                   power=2, scope="turn", instance=True),
+            when="on_after_heal", trigger_scope="hand")])
+    game = make_game()
+    player = game.state.players[0]
+    first = F.give(game, 0, cid)
+    second = F.give(game, 0, cid)
+
+    game.emit("on_after_heal")
+    game._drain_queue()
+
+    shiki = player.shikigami[0]
+    assert game.combat_card_stats(db.cards[cid].effects, first, shiki, p=player) == (2, 0)
+    assert game.combat_card_stats(db.cards[cid].effects, second, shiki, p=player) == (2, 0)
+
+    game.move_card(player, first, "graveyard")
+    third = F.give(game, 0, cid)
+    assert game.combat_card_stats(db.cards[cid].effects, second, shiki, p=player) == (2, 0)
+    assert game.combat_card_stats(db.cards[cid].effects, third, shiki, p=player) == (0, 0)

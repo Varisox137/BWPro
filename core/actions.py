@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+from dataclasses import replace as replace_context
 from typing import Callable
 
 from core import targets as target_rules
@@ -127,7 +128,8 @@ def damage(game, ctx, *, targets: list[Ref], amount: int | dict = 0,
         # 卡牌光环伤害加成（寒冬之心"本局游戏你所有'雪球'的伤害+1"；可叠加）
         cdef = game.db.cards[ctx.card.id]
         amount += sum(int(a.get("damage_boost", 0))
-                      for a in game._match_auras(game.state.players[ctx.controller], cdef))
+                      for a in game._match_auras(
+                          game.state.players[ctx.controller], cdef, ctx.card))
     if piercing is None and ctx.card is not None and ctx.card.mods.get("effect_piercing"):
         piercing = True
     pierce = piercing if piercing is not None else game._ability_piercing(ctx)
@@ -561,7 +563,8 @@ def summon(game, ctx, *, targets: list[Ref], shikigami: int, orb_cost: int = 0,
     进场派系 = 召唤效果来源式神的永久派系（perm_faction；无来源式神时回退 def faction）。
     orb_cost>0（坐下 20200227"额外消耗1点鬼火，召唤'番茄'"）：效果内嵌费用——
     控制者剩余鬼火不足则本步空过（召唤失败，其余步骤照常），足够则先付再召。
-    召唤物为新进场者：entry_order 取本队当前最大值 +1（排本队最后——答复(2)）。
+    召唤物为新进场者：entry_order 取本队当前最大值 +1（排本队最后——答复(2)）；
+    加入队伍后立即经 _register_shikigami_triggers 登记自身能力，再进入战斗区。
     inherit_stats：复制来源当前身材（来源已气绝则改复制基础+永久口径），并照搬
     有符号护甲/破甲；来源眩晕时召唤物获得"来源解除眩晕时移除"的持续眩晕
     （on_stun_released 挂点——烟烟罗的分身，全卡盘点(9)）。
@@ -631,6 +634,7 @@ def summon(game, ctx, *, targets: list[Ref], shikigami: int, orb_cost: int = 0,
     s.ext["max_power"] = s.base_power + s.perm_power  # 力量历史峰值初值（断臂记账）
     p.shikigami.append(s)
     idx = len(p.shikigami) - 1
+    game._register_shikigami_triggers(ctx.controller, idx)
     game._log(f"{p.name} 召唤了 {d.name}")
     game._enter_combat(p, idx)  # 召唤即进入战斗区（召唤进场也算移动）
     game.emit("on_summon", shikigami=Ref(player=ctx.controller, shikigami=idx))
@@ -798,12 +802,13 @@ def card_aura(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
               damage_boost: int = 0, self_damage_on_play: int = 0,
               grant_method: dict | None = None, response: dict | None = None,
               turn: str | None = None, scope: str = "turn",
-              require_holder_form: bool = False,
+              instance: bool = False, require_holder_form: bool = False,
               turn_use_limit: int | None = None) -> None:
     """登记卡牌光环（targets 忽略）：谓词匹配的卡牌获得 keywords / 不耗鬼火 / 数值加成。
 
     覆盖谓词命中的全部卡牌（任何区域，含之后新生成的）——读取时求值而非写入实例。
     card_id：仅命中该数据 id 的牌（"此牌"类自指光环，伺机）。
+    instance=True：进一步仅命中 ctx.card 的 uid，供 hand 作用域逐实例光环使用。
     tag：仅命中 tags 含该标记的牌（寒冬之心"你所有'雪球'"）。
     level：仅命中该使用等级的牌（火照之路"你手牌中的等级为1的牌"）。
     subtype：仅命中该子类型的牌（觉醒·三目"你的委托牌不消耗鬼火"、狐狩界
@@ -842,6 +847,8 @@ def card_aura(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
         raise ValueError(f"未知 card_aura 作用域: {scope}")
     if scope == "field" and ctx.field is None:
         raise ValueError("card_aura(scope=field) 须由幻境能力块登记（ctx.field）")
+    if instance and ctx.card is None:
+        raise ValueError("card_aura(instance=True) 需要来源卡牌实例")
     if shikigami == "self":
         if ctx.source is None or ctx.source.shikigami is None:
             raise ValueError("card_aura(shikigami=self) 需要来源式神")
@@ -860,6 +867,8 @@ def card_aura(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
         source = game.db.cards[ctx.card.id]
         aura["source_name"] = source.name
         aura["text"] = source.text
+        if instance:
+            aura["card_uid"] = ctx.card.uid
     if power_ext is not None:
         aura["power_ext"] = power_ext
     if shield_ext is not None:
@@ -888,7 +897,11 @@ def card_aura(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
         if ctx.source is None or ctx.source.shikigami is None:
             raise ValueError(f"card_aura(scope={scope}) 需要来源式神")
         aura["holder"] = [ctx.source.player, ctx.source.shikigami]  # 形态/能力离场按持有者移除
-    game.state.players[ctx.controller].card_auras.append(aura)
+    player = game.state.players[ctx.controller]
+    player.card_auras.append(aura)
+    if response is not None:
+        for card in player.hand:
+            game._sync_hand_triggers(player, card)
     label = "全体式神" if sid is None else game.db.shikigami[sid].name
     # 卡牌光环作用于控制者的卡牌（手牌/牌库内部状态），仅所属方可见（改进②）
     game._log(f"{label} 的卡牌光环生效（{scope}）", owner=ctx.controller)
@@ -1693,6 +1706,7 @@ def transform_card(game, ctx, *, targets: list[Ref], card_id: int, into: int,
             for inst in zone:
                 if inst.id == int(card_id):
                     inst.id = int(into)
+                    game._sync_hand_triggers(p, inst)
         game._log(f"本局游戏的【{game.db.cards[int(card_id)].name}】变为"
                   f"【{game.db.cards[int(into)].name}】")
         return
@@ -1707,6 +1721,8 @@ def transform_card(game, ctx, *, targets: list[Ref], card_id: int, into: int,
                                    appearance_source=inst.appearance_source or inst.id)
         game.state.next_uid += 1
         hand[idx] = new
+        game._sync_hand_triggers(p, inst)
+        game._sync_hand_triggers(p, new)
         game._materialize(p, new, game.db.cards[int(into)])
         done += 1
         game._log(f"{p.name} 手牌中的【{game.db.cards[int(card_id)].name}】"
@@ -1925,7 +1941,7 @@ def delay_grant(game, ctx, *, targets: list[Ref], when: str,
     """给来源式神登记一个延迟能力（会；targets 除 bind="target" 外忽略）。
 
     when/condition/steps 描述延迟触发的效果块；打出时的选择目标（ctx.chosen）
-    随条目存储，触发结算时作为效果目标。气绝时清除（变形离场保留——变形未实现）。
+    随条目存储，触发结算时作为效果目标。气绝时清除（变形离场保留，还原时重新进场）。
     uses 为剩余触发次数（缺省 1 = 一次性；剧毒之盾"本回合获得…"配 scope="turn"
     uses=99 表示回合内不限次）。
     scope="turn"："本回合"类（魔音扰心主动使用）——己方回合开始清除（未消耗时）。
@@ -1974,9 +1990,11 @@ def delay_grant(game, ctx, *, targets: list[Ref], when: str,
     source = _source_display_metadata(game, ctx)
     origin = ctx.card.id if ctx.card is not None else None
     if unique:
-        delayed[:] = [e for e in delayed
-                      if not (e["block"].when == when and e.get("origin") == origin)]
-    delayed.append({
+        for entry in list(delayed):
+            if entry["block"].when == when and entry.get("origin") == origin:
+                game._remove_payload_trigger(entry, kind="delayed")
+                delayed.remove(entry)
+    delayed_entry = {
         "block": block,
         "chosen": ctx.chosen[0] if ctx.chosen else None,
         "uses": int(uses),
@@ -1990,7 +2008,11 @@ def delay_grant(game, ctx, *, targets: list[Ref], when: str,
                   if scope == "battle" and ctx.source is not None
                   and ctx.source.shikigami is not None else None),
         "seq": game.state.next_ability_seq(),  # 能力进场序号（卡牌赋予的能力进场点，答复(4)）
-    })
+    }
+    delayed.append(delayed_entry)
+    game._register_delayed_trigger(
+        ctx.controller if holder_ref is None else holder_ref.player,
+        holder_ref, delayed_entry, source=ctx.source, card=ctx.card)
     game._log(f"{holder_name} 获得了延迟能力")
 
 
@@ -2272,8 +2294,8 @@ def field_rebound(game, ctx, *, targets: list[Ref],
     """幻境"被消灭时，将此牌回手并失去此能力"（荒海；targets 忽略）：挂
     on_before_field_destroy 的幻境能力块（消灭前触发、幻境仍在队）。
     场上原牌移回手牌；lose_ability 时其实例 mods.disabled_abilities 登记触发块在
-    def.abilities 的下标（经 ctx.block 对象身份定位）——下次召唤起该能力不再注册
-    （收集器跳过）。"""
+    def.abilities 的下标（经 ctx.block 对象身份定位）——该能力立即注销，下次召唤也不再
+    注册（旧收集器同步跳过）。"""
     ph = ctx.field
     if ph is None:
         raise ValueError("field_rebound 须挂幻境能力块（on_before_field_destroy）")
@@ -2287,6 +2309,7 @@ def field_rebound(game, ctx, *, targets: list[Ref],
     inst = ph.card
     if mods:
         inst.mods["disabled_abilities"] = mods["disabled_abilities"]
+        game._register_field_triggers(ctx.controller, ph)
     game.move_card(p, inst, "hand")
     game._log(f"【{game.db.cards[ph.card.id].name}】回到{p.name}的手牌"
               + ("（已失去回手能力）" if mods else ""))
@@ -2409,9 +2432,18 @@ def player_aura(game, ctx, *, targets: list[Ref], when: str,
         return
     block = EffectBlock(when=when, condition=condition,
                         steps=[Step.model_validate(st) for st in (steps or [])])
-    p.auras.append({"block": block, "once_key": once_key, "scope": scope,
-                    "holder": holder, "source": ctx.source,
-                    **_source_display_metadata(game, ctx)})
+    aura = {"block": block, "once_key": once_key, "scope": scope,
+            "holder": holder, "source": ctx.source,
+            **_source_display_metadata(game, ctx)}
+    p.auras.append(aura)
+    game.triggers.register(
+        controller=ctx.controller, kind="player_aura", block=block,
+        holder=Ref(player=ctx.controller, shikigami=ctx.source.shikigami)
+        if holder is not None else None,
+        source=ctx.source if scope == "form" else None,
+        card_id=ctx.card.id if ctx.card is not None else ctx.card_id,
+        card_uid=ctx.card.uid if ctx.card is not None else None,
+        scope=scope, payload=aura)
     scope_label = {"turn": "本回合", "form": "形态在场"}.get(scope, "本局游戏")
     game._log(f"{p.name} 获得了牌手级能力（{scope_label}）")
 
@@ -2797,9 +2829,9 @@ def auto_use_deck_top(game, ctx, *, targets: list[Ref], card_id: int) -> None:
     targets 忽略，来源按卡牌所属式神确定，因而也可由游离卡牌触发器调用。
     """
     p = game.state.players[ctx.controller]
-    if not p.deck or p.deck[0].id != int(card_id):
+    card = ctx.card
+    if card is None or not p.deck or p.deck[0] is not card or card.id != int(card_id):
         return
-    card = p.deck[0]
     cdef = game.db.cards[card.id]
     if cdef.card_type not in ("spell", "combat"):
         raise ValueError("auto_use_deck_top 目前仅支持法术牌与战斗牌")
@@ -2816,7 +2848,7 @@ def auto_use_deck_top(game, ctx, *, targets: list[Ref], card_id: int) -> None:
             and event.get("name") == "on_after_assault":
         # 战斗结界：攻击后的完整战斗登记到当前战斗终止后，不继承本次战斗增益。
         game._battle_followups.setdefault(followup_bid, []).append(
-            ("deck_top", ctx.controller, int(card_id)))
+            ("deck_top", ctx.controller, int(card_id), card))
         return
     source = Ref(player=ctx.controller, shikigami=si) if si is not None else ctx.source
     card.mods["revealed"] = True
@@ -2855,7 +2887,8 @@ def auto_use_deck_top(game, ctx, *, targets: list[Ref], card_id: int) -> None:
                            play_from="deck", triggered="auto")
     if inserted and p.deck and p.deck[0].id == int(card_id):
         # 同一攻击时点可连续展示牌库顶鬼袭；每张独立记账并叠加当前战斗增益。
-        auto_use_deck_top(game, ctx, targets=targets, card_id=card_id)
+        auto_use_deck_top(game, replace_context(ctx, card=p.deck[0]),
+                          targets=targets, card_id=card_id)
 
 
 @action("auto_use")
@@ -3004,7 +3037,7 @@ def spell_echo(game, ctx, *, targets: list[Ref], sequence: list[int],
     至多触发一次），持有者依次凭空免费使用 sequence 中的下一张卡（每张至多一次）：
     不耗鬼火、凭空生成（用后进墓地）、play_from=void、triggered=auto，照常 emit
     on_card_played；有目标的自动使用在合法目标中随机选择。触发结算见
-    spell_echo_recast（引擎在 _collect_abilities 中对 ext["spell_echo"] 设门）。
+    spell_echo_recast（引擎在 _pending_spell_echo 中对 ext["spell_echo"] 设门）。
     己方回合开始清除（与 delay_grant scope="turn" 同步）。once_key：已登记同键
     回响时跳过（"不可叠加"）。
     """
@@ -3017,6 +3050,7 @@ def spell_echo(game, ctx, *, targets: list[Ref], sequence: list[int],
         "sequence": [int(c) for c in sequence], "cursor": 0,
         "triggered": [], "once_key": once_key,
     }
+    game._register_spell_echo_trigger(ctx.source, s.ext["spell_echo"])
     game._log(f"{game.db.shikigami[s.id].name} 获得了法术回响（本回合）")
 
 
@@ -3886,6 +3920,9 @@ def reveal_deck_top(game, ctx, *, targets: list[Ref], side: str = "self",
     cdef = game.db.cards[card.id]
     ctx.memo[memo] = int(cdef.level)
     game._log(f"展示{p.name}牌库顶的【{cdef.name}】")
+    game.state.timeline.append({
+        "k": "v", "v": "reveal", "p": pi, "u": card.uid,
+        "c": card.id, "pub": True})
 
 
 @action("divine")
@@ -4665,12 +4702,12 @@ def set_dice_modifier(game, ctx, *, targets: list[Ref], mode: str,
 
 @action("discard_random")
 def discard_random(game, ctx, *, targets: list[Ref], count: int | dict = 1) -> None:
-    """随机弃目标牌手 count 张手牌；count 可用 {"hand_count_half": "controller"} 向上取整。"""
+    """随机弃目标牌手 count 张手牌；count 可用 {"hand_count_half": "controller"} 向下取整。"""
     players = [game.state.players[r.player] for r in targets if r.shikigami is None]
     if not players:
         players = [game.state.players[ctx.controller]]
     for p in players:
-        n = (-(-len(p.hand) // 2) if isinstance(count, dict)
+        n = (len(p.hand) // 2 if isinstance(count, dict)
              and count.get("hand_count_half") == "controller" else int(count))
         n = min(n, len(p.hand))
         for c in game.rng.sample(p.hand, n):
@@ -4995,6 +5032,9 @@ def destroy_deck_top_owner(game, ctx, *, targets: list[Ref], side: str = "enemy"
     card = p.deck[0]
     cdef = game.db.cards[card.id]
     game._log(f"展示{p.name}牌库顶的【{cdef.name}】")
+    game.state.timeline.append({
+        "k": "v", "v": "reveal", "p": pi, "u": card.uid,
+        "c": card.id, "pub": True})
     owners = {sid for sid in (cdef.shikigami, cdef.shikigami2) if sid is not None}
     for si, s in enumerate(p.shikigami):
         if s.id in owners and s.in_play and not s.dying:
@@ -5310,8 +5350,9 @@ def inv_count_mod(game, ctx, *, targets: list[Ref], name: str, add: int = 1) -> 
     on_invocation_attached 事件、不吃 inv_attach_bonus 增幅（裁决13）、不做
     唯一性移除（限 unique=none 的可叠加灵咒）。
 
-    追加的条目来源牌手 = 控制者；变化后重算 inv_mod 修饰层并做致死检查
-    （生命上限 ≤ 0 气绝，裁决12——存量变化同样改变上限，检查口径同结附）。
+    追加的条目来源牌手 = 控制者；新条目的能力同步登记，但不发结附事件。
+    变化后重算 inv_mod 修饰层并做致死检查（生命上限 ≤ 0 气绝，裁决12——
+    存量变化同样改变上限，检查口径同结附）。
     """
     idef = game.db.invocations.get(str(name))
     if idef is None:
@@ -5328,10 +5369,11 @@ def inv_count_mod(game, ctx, *, targets: list[Ref], name: str, add: int = 1) -> 
         before = sum(1 for e in s.invocations if e["name"] == idef.name)
         if add > 0:
             for _ in range(int(add)):
-                s.invocations.append(
-                    {"name": idef.name, "player": ctx.controller,
-                     "source": ctx.source, "uid": game.state.next_uid, "bonus": 0,
-                     "power": idef.power, "health": idef.health})
+                invocation = {"name": idef.name, "player": ctx.controller,
+                              "source": ctx.source, "uid": game.state.next_uid, "bonus": 0,
+                              "power": idef.power, "health": idef.health}
+                s.invocations.append(invocation)
+                game._register_invocation_triggers(ref, invocation)
                 game.state.next_uid += 1
         else:
             mine = [e for e in s.invocations if e["name"] == idef.name]

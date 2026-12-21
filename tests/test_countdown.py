@@ -473,7 +473,7 @@ def test_recast_recorded_spell(db, make_game):
     g, pa = _game(make_game)
     s = pa.shikigami[IDX2]
     pb = g.state.players[1]
-    s.level = 1
+    F.set_level(g, 0, IDX2)
     play(g, 0, spell)
     assert pb.health == 28                 # 主动使用的 2 伤
     assert s.countdown == 1                # 记录并注册 once 倒计时
@@ -578,7 +578,7 @@ def _lk_setup(db, make_game, level=3):
     g = make_game()
     pa = g.state.players[0]
     s = pa.shikigami[LIDX]
-    s.level = level
+    F.set_level(g, 0, LIDX, level)
     pa.orb = 9
     return g, pa, s
 
@@ -1102,7 +1102,8 @@ def test_awakened_countdown_share(db, make_game):
                                shikigami=CD3))])
     g, pa = _game(make_game)
     s = pa.shikigami[IDX]
-    s.awakened = AW                      # 直接置觉醒态（不经觉醒牌使用流程）
+    s.awakened = AW
+    g._register_shikigami_triggers(0, IDX)  # 仅替换觉醒监听，保留既有倒计时
     pa.shikigami[IDX2].level = 1
     pa.shikigami[IDX3].level = 1
     _register(g, 0, IDX3)                # CD3 倒计时 3
@@ -1200,6 +1201,7 @@ def test_awakened_countdown_share_delay_horizon(db, make_game):
                           block=F.EffectBlock(steps=[F.Step(op="launch_attack")]))
     yao.countdown, ren.countdown, sf.countdown = 1, 1, 1   # cd=1（初值 3/2/3）
     sf.awakened = AW
+    g._register_shikigami_triggers(0, 3)
     snaps = []
     aw_block = db.cards[AW].abilities[0]
     orig = g._resolve_pending

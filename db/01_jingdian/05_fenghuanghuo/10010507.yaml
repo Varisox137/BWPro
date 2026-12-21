@@ -16,6 +16,7 @@ versions:
         # 增强：本局凤凰火每对敌方牌手造成1次伤害（不区分伤害 kind，按次数）此牌伤害+1
         # （先例禁锢之刀 10012305 的 persistent 计数 + 打出装配快照）
         - when: on_player_damaged
+          trigger_scope: game
           condition: {player: opponent, source_shikigami: 100105}
           steps:
             - {op: add_mod, to: persistent, key: enhance, amount: 1}

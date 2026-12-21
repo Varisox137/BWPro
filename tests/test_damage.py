@@ -346,6 +346,7 @@ def test_on_before_defeat_insert(db, make_game):
         steps=[F.Step(op="draw", count=1)])
     g, pa, pb = _game(make_game)
     pa.shikigami[1].level = 1        # 能力持有者须在场
+    g._register_ability_countdown(0, 1)
     n0 = len(pa.hand)
     g.deal_to_shikigami(Ref(player=0, shikigami=IDX), 99, None)
     g._drain_queue()
@@ -699,6 +700,8 @@ def test_heal_trigger_abilities_once_per_turn(db, make_game):
     pa.shikigami[IDX].health = 1
     pa.shikigami[1].level = 1        # 青坊主位在场
     pb.shikigami[0].level = 1        # 敌方角色池 = 式神0 + 牌手
+    g._register_ability_countdown(0, 1)
+    g._register_ability_countdown(1, 0)
     play(g, 0, 10010155)
     hurt = (30 - pb.health) + sum(s.max_health - s.health for s in pb.shikigami)
     assert hurt == 2                 # 随机两个敌方角色各 1
@@ -727,6 +730,7 @@ def test_heal_trigger_abilities_once_per_turn(db, make_game):
     pa2.shikigami[IDX].health = 1
     pa2.shikigami[1].level = 1
     pb2.shikigami[0].level = 1
+    g2._register_ability_countdown(0, 1)
     play(g2, 0, 10010155)
     play(g2, 0, 10010155)
     assert pb2.health == 30 - 2      # 两次恢复各 1
@@ -740,6 +744,7 @@ def test_heal_trigger_abilities_once_per_turn(db, make_game):
     g3, pa3, _ = _game(make_game)
     pa3.shikigami[IDX].health = 1
     pa3.shikigami[1].level = 1
+    g3._register_ability_countdown(0, 1)
     n0 = len(pa3.hand)
     play(g3, 0, 10010155)
     assert len(pa3.hand) == n0 + 1    # 抽 1
@@ -1601,6 +1606,7 @@ def test_damage_parallel_redirect_dying_taker(db, make_game):
     g, pa, pb = _game(make_game)
     for i in range(3):
         pb.shikigami[i].level = 1
+        g._register_ability_countdown(1, i)
     taker = pb.shikigami[1]
     taker.health = 6                               # 转移 3 + 自身 3 → 濒死
     play(g, 0, PARALLEL_AOE)

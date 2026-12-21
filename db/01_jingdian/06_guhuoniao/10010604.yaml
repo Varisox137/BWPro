@@ -14,8 +14,9 @@ versions:
       triggers:
         # 当其他己方式神攻击后，本回合此牌获得[瞬发]（同伞剑手牌触发式光环通道）
         - when: on_after_assault
+          trigger_scope: hand
           condition: {attacker_side: friendly, attacker_not_shikigami: 100106}
           steps:
-            - {op: card_aura, shikigami: 100106, card_id: 10010604, keywords: [fast],
+            - {op: card_aura, shikigami: 100106, card_id: 10010604, instance: true, keywords: [fast],
                scope: turn}
       text: 当其他己方式神攻击后，本回合此牌获得[瞬发]。

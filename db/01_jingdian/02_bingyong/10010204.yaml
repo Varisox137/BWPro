@@ -13,7 +13,8 @@ versions:
           - {op: gain_shield, amount: {enhance: true, base: 2}, target: {kind: self}}
       triggers:
         - when: on_turn_start
+          trigger_scope: hand
           condition: {player: self, shikigami_in_combat: 100102}
           steps:
-            - {op: add_mod, to: hand, key: enhance, amount: 1}
+            - {op: add_mod, to: instance, key: enhance, amount: 1}
       text: "[增强]：{己方回合开始时若兵俑在战斗区，此牌获得+1力量与+1护甲。}"

@@ -19,8 +19,9 @@ versions:
       triggers:
         # 手牌中敌方回合时此牌+2力量：敌方回合开始登记本回合光环（card_id 限定本牌）
         - when: on_turn_start
+          trigger_scope: hand
           condition: {player: opponent}
           steps:
-            - {op: card_aura, shikigami: 100116, card_id: 10011607, power: 2,
+            - {op: card_aura, shikigami: 100116, card_id: 10011607, instance: true, power: 2,
                turn: opponent, scope: turn}
       text: "被攻击时也会造成[贯通]伤害。敌方回合时此牌获得+2力量。[响应]：{当山童被攻击时，自动使用此牌。}"

@@ -666,6 +666,7 @@ class HotseatView(QWidget):
         if (self.game.state.winner is None
                 and self._last_turn_key is not None and turn_key != self._last_turn_key
                 and any(entry.get("v") == "turn_start" for entry in entries)):
+            self.battle_scene.final_art_blocked = True
             self._render_state(show_turn=False, preserve_phase=True)
             self.viewer = next_viewer
             self._handoff_waiting = True
@@ -754,6 +755,7 @@ class HotseatView(QWidget):
         if not self._handoff_pending:
             return
         self._handoff_pending = False
+        self.battle_scene.final_art_blocked = False
         self.battle_scene.handoff_item.hide()
         self._clear_hand()
         self._render_log()
@@ -772,6 +774,7 @@ class HotseatView(QWidget):
         self._handoff_stage = None
         self._handoff_waiting = False
         self._handoff_boundary_seen = False
+        self.battle_scene.final_art_blocked = False
         self.battle_scene.handoff_item.hide()
         review = self._mulligan_review
         self._mulligan_review = None

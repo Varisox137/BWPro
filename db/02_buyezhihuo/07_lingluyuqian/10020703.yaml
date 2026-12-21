@@ -19,12 +19,14 @@ versions:
         # 溢出牌手段自身原始值<6不再触发；连击两段各>=6各触发一次；on_damage 式神
         # 受害者 / on_player_damaged 牌手受害者双块；half 数值键=事件引用值减半向下取整）
         - when: on_damage
+          uses: null  # 不限次数：连击两段可各触发一次，战斗结束仍清除
           condition: {kind: combat, source_shikigami: self, pre_pierce_amount_ge: 6}
           steps:
             - {op: draw, count: 1}
             - {op: heal, amount: {event: pre_pierce_amount, half: true},
                target: {kind: all, pool: self_player}}
         - when: on_player_damaged
+          uses: null  # 不限次数：连击两段可各触发一次，战斗结束仍清除
           condition: {kind: combat, source_shikigami: self, pre_pierce_amount_ge: 6}
           steps:
             - {op: draw, count: 1}

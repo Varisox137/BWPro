@@ -17,6 +17,7 @@ versions:
         # 增强计数（维护者答复 8）：对你的牌手发起的攻击（on_before_assault 最终目标为
         # 牌手；含反击、无论是否受伤均计；不计以式神为目标的攻击）。计数归防守方
         - when: on_before_assault
+          trigger_scope: game
           condition: {victim_side: friendly, victim_kind: player, attacker_side: enemy}
           steps:
             - {op: add_mod, to: persistent, key: enhance, amount: 1}

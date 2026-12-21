@@ -70,6 +70,23 @@ def test_hand_to_deck_choice_places_original_on_top_and_skips_empty_hand(db, mak
     assert game.state.pending_choice is None
 
 
+def test_reveal_deck_top_emits_public_visual(db, make_game):
+    cid = 10010156
+    db.cards[cid] = factories.card(cid, steps=[Step(op="reveal_deck_top")])
+    game = make_game()
+    player = game.state.players[0]
+    player.orb = 3
+    top = player.deck[0]
+    card = factories.give(game, 0, cid)
+
+    game.apply({"op": "play_card", "uid": card.uid})
+
+    events = [entry for entry in game.state.timeline if entry.get("v") == "reveal"]
+    assert len(events) == 1
+    assert events[0] == {"k": "v", "v": "reveal", "p": 0, "u": top.uid,
+                         "c": top.id, "pub": True}
+
+
 def test_destroy_deck_top_owner_requires_matching_living_shikigami(db, make_game):
     cid = 10010156
     db.cards[cid] = factories.card(cid, steps=[Step(op="destroy_deck_top_owner", side="enemy")])
@@ -86,6 +103,10 @@ def test_destroy_deck_top_owner_requires_matching_living_shikigami(db, make_game
 
     assert enemy.shikigami[0].defeated
     assert enemy.deck[0] is top
+    events = [entry for entry in game.state.timeline if entry.get("v") == "reveal"]
+    assert len(events) == 1
+    assert events[0]["p"] == 1 and events[0]["u"] == top.uid
+    assert events[0]["c"] == top.id and events[0]["pub"] is True
 
 
 def test_zero_orb_invocation_fast_and_consume_on_play(db, make_game):

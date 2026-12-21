@@ -61,15 +61,16 @@ def _install(database):
                F.Step(op="battle_immunity", kind="all")],
         triggers=[F.block(
             F.Step(op="auto_use_deck_top", card_id=10050701),
-            when="on_before_assault",
-            condition={"any_of": [{"attacker_shikigami": BORE},
+            when="on_before_assault", trigger_scope="deck",
+            condition={"card_position": "top",
+                       "any_of": [{"attacker_shikigami": BORE},
                                   {"victim_shikigami": BORE}]})])
     database.cards[10050703] = F.card(
         10050703, shikigami=BORE, name="恶戏", card_type="combat",
         triggers=[F.block(
             F.Step(op="auto_use_deck_top", card_id=10050703),
-            when="on_after_assault", timing="queue",
-            condition={"attacker_shikigami": BORE})])
+            when="on_after_assault", timing="queue", trigger_scope="deck",
+            condition={"attacker_shikigami": BORE, "card_position": "top"})])
     database.cards[10050704] = F.card(
         10050704, shikigami=BORE, name="怨海唤声", card_type="combat", level=2,
         conditional_keywords=[{"keyword": "fast", "player_ext": "divine_count_turn"}])
@@ -132,6 +133,7 @@ def _play(game, cid):
 def _set_top(game, cid):
     card = game.state.players[0].deck[0]
     card.id = cid
+    game._sync_hand_triggers(game.state.players[0], card)
     return card
 
 
@@ -234,6 +236,7 @@ def test_deck_top_combat_chain_inserts_into_current_battle(real_game, gdb):
     game, player, enemy = _game(real_game, [BORE, *SUPPORT])
     for index, cid in enumerate((10050703, 10050701, 10050701, 10059101)):
         player.deck[index].id = cid
+        game._sync_hand_triggers(player, player.deck[index])
     enemy.combat_index = None
     enemy.deck[0].id = 10059101  # 排除镜像般若的牌库顶触发
     battles = game.history.count("on_before_battle_prep")
@@ -294,8 +297,28 @@ def test_bond_effect_repeats_after_source_defeated_and_despawned(real_game, gdb)
     _draw(game)
 
     assert player.health == 24
-    assert game.history.count("on_invocation_drawn") == events + 2
+    assert game.history.count("on_invocation_drawn") == events + 1
     assert player.ext["bond_effect_times"] == 2
+
+
+def test_bond_repetition_is_atomic_before_delayed_heal_listeners(real_game, gdb):
+    """觉醒缘结神的双次治疗属于同一效果，青坊主在治疗全部结束后逐个触发。"""
+    _install(gdb)
+    game, player, _ = _game(real_game, [YUANJIE, 100111, 100591, 100592])
+    F.set_level(game, 0, 1, 3)
+    _play(game, 10050808)
+    player.health = 20
+    _attach_to_top(game)
+    before = len(game.state.timeline)
+
+    _draw(game)
+
+    events = [entry for entry in game.state.timeline[before:]
+              if entry.get("v") in ("heal", "damage")]
+    assert [(entry["v"], entry["p"], entry.get("s")) for entry in events[:2]] == [
+        ("heal", 0, None), ("heal", 0, None)]
+    assert [entry["v"] for entry in events] == ["heal", "heal"] + ["damage"] * 4
+    assert player.health == 24
 
 
 def test_bond_repetition_preserves_form_once_per_turn(real_game, gdb):
@@ -313,7 +336,7 @@ def test_bond_repetition_preserves_form_once_per_turn(real_game, gdb):
 
 
 @pytest.mark.parametrize("times", [1, 2])
-def test_bond_draw_trigger_precedes_nested_form_draw_each_round(real_game, gdb, times):
+def test_bond_draw_trigger_precedes_nested_form_draw(real_game, gdb, times):
     _install(gdb)
     game, player, _ = _game(real_game, [YUANJIE, *SUPPORT])
     _play(game, 10050801)
@@ -327,8 +350,8 @@ def test_bond_draw_trigger_precedes_nested_form_draw_each_round(real_game, gdb, 
 
     ordered = [name for name in game.history[start:]
                if name in ("on_heal", "on_before_draw")]
-    expected = (["on_before_draw"] + ["on_heal"] * 2 + ["on_before_draw"]
-                + ["on_heal"] * (2 * times) + ["on_heal"] * (2 * (times - 1)))
+    expected = (["on_before_draw"] + ["on_heal"] * (2 * times)
+                + ["on_before_draw"] + ["on_heal"] * (2 * times))
     assert ordered == expected
 
 

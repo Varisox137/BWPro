@@ -15,6 +15,7 @@ import time
 import pytest
 
 from core.logging_config import configure_logging, restore_output
+from core.model import Ref
 from server import protocol
 from server.log_admin import LogAdminService
 from server.main import RateLimiter, _text, create_app
@@ -1039,6 +1040,43 @@ def test_private_log_visible_only_to_owner(db):
         await room.resync(room.conns[1])
         full = [m for m in ws_new.messages if m["type"] == "state"][-1]["log"]
         assert not any("仅己方可见行" in l for l in full)
+    run(go())
+
+
+def test_response_orb_failure_log_visible_only_to_owner(db):
+    """响应在执行阶段才发现鬼火不足时，隐藏卡名仅所属方可见。"""
+    db.cards[10010151] = F.card(
+        10010151, name="隐秘响应", keywords=["trigger"], token=True,
+        when="on_before_assault", block_kw={"condition": {"victim_side": "friendly"}})
+
+    async def go():
+        room, ws0, ws1 = await _started_room(db)
+        game = room.game
+        owner = room.seat_to_player[0]
+        game.state.phase = "battle"
+        game.state.pending_choice = None
+        card = F.give(game, owner, 10010151)
+        for shiki in game.state.players[owner].shikigami:
+            shiki.level = 1
+        game.state.players[owner].orb = 0
+        game.state.active = 1 - owner
+
+        event = {"name": "on_before_assault", "victim": Ref(player=owner, shikigami=0)}
+        registered = [entry for entry in game.triggers.entries(owner)
+                      if entry.kind == "response" and entry.payload is card]
+        assert len(registered) == 1
+        assert len(game._collect(event)) == 1
+        game.emit("on_before_assault", victim=Ref(player=owner, shikigami=0))
+        await room.broadcast_state()
+
+        assert card in game.state.players[owner].hand
+        owner_message = ws0.messages[-1]
+        peer_message = ws1.messages[-1]
+        assert any("隐秘响应" in line for line in owner_message["log"]), owner_message
+        assert any("隐秘响应" in entry.get("m", "")
+                   for entry in owner_message["timeline"])
+        assert "隐秘响应" not in str(peer_message)
+        assert "隐秘响应" not in str(peer_message["payload"])
     run(go())
 
 

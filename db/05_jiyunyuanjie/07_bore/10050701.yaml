@@ -13,7 +13,9 @@ versions:
           - {op: battle_immunity, target: {kind: self}}
       triggers:
         - when: on_before_assault
+          trigger_scope: deck
           condition:
+            card_position: top
             any_of: [{attacker_shikigami: 100507}, {victim_shikigami: 100507}]
           steps:
             - {op: auto_use_deck_top, card_id: 10050701}

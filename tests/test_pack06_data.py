@@ -1038,6 +1038,7 @@ def test_form_faction_change_effects_and_keyword_lifecycle(pack06_db, monkeypatc
     """轮回之面进场不补发；回合开始随机切换，四类事件各授予来源关键词并结算效果。"""
     game = _game(pack06_db, MASK_TEAM)
     pa, pb = F.battle_setup(game, levels={0: 2, 1: 1, 2: 1, 3: 1})
+    F.set_level(game, 0, 2)
     F.play(game, 0, 10060706)
     mask = pa.shikigami[0]
     assert (mask.base_power, mask.base_health) == (5, 5)

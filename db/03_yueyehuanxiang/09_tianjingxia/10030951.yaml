@@ -16,16 +16,18 @@ versions:
       triggers:
         # [增强] 每当己方角色的护甲或敌方角色的破甲因回合开始移除时，此牌效果+1：
         # on_shield_changed reason=turn_start_clear 且 gained=false 两情形（己方护甲
-        # 减少 / 敌方破甲减少），card_in_hand 门控仅手牌中触发；add_mod shield_boost
-        # 累加（gain_shield 结算读取实例增强）
+        # 减少 / 敌方破甲减少）；hand 作用域按来源实例累加 shield_boost
+        # （gain_shield 结算读取实例增强）
         - when: on_shield_changed
-          condition: {reason: turn_start_clear, gained: false, card_in_hand: true,
+          trigger_scope: hand
+          condition: {reason: turn_start_clear, gained: false,
                       kind: shield, target_side: friendly}
           steps:
-            - {op: add_mod, to: hand, key: shield_boost, amount: 1}
+            - {op: add_mod, to: instance, key: shield_boost, amount: 1}
         - when: on_shield_changed
-          condition: {reason: turn_start_clear, gained: false, card_in_hand: true,
+          trigger_scope: hand
+          condition: {reason: turn_start_clear, gained: false,
                       kind: fragile, target_side: enemy}
           steps:
-            - {op: add_mod, to: hand, key: shield_boost, amount: 1}
+            - {op: add_mod, to: instance, key: shield_boost, amount: 1}
       text: "使一个己方式神获得1点护甲或使一个敌方式神获得1点破甲。[增强]：{每当己方角色的护甲或敌方角色的破甲因回合开始移除时，此牌效果+1。}"

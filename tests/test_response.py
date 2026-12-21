@@ -1382,7 +1382,7 @@ TOU_XI = 10010165        # 假偷袭 20200423 型响应牌
 
 def test_revenge_echo_response_triggers_on_auto_use(db, make_game):
     """记仇响应对自动使用的法术同样触发（维护者定案确认现状：响应收集不按 triggered
-    过滤——_collect_responses 只按 when/condition 匹配 on_card_played）：敌方
+    过滤——_pending_from_response 只按 when/condition 匹配 on_card_played）：敌方
     use_card_copy 凭空自动使用的单体己方式神法术命中时，记仇照常自动使用并注册监听；
     本次触发法术本身不被复制（监听注册在其结算之后）。"""
     _jichou(db)

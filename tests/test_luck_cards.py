@@ -560,6 +560,7 @@ def test_reroll_does_not_drain_unrelated_turn_start_triggers(
         gdb, monkeypatch, zuofu_awakened):
     """基础/觉醒座敷重投都不得提前结算另一批山兔回合开始能力。"""
     g, pa, pb = _game(gdb, ST_TEAM, levels={0: 2, 1: 3 if zuofu_awakened else 1})
+    F.set_level(g, 0, 1, 3 if zuofu_awakened else 1)
     play(g, 0, JINYUN)
     play(g, 0, ST_AWAKEN)
     if zuofu_awakened:

@@ -240,7 +240,8 @@ def test_yuji_atomic_into_combat(gdb):
     team = [100104, 100201, 100101, 100102]   # 双方 1 号位鸦天狗
     g = F.mk_game(gdb, team=team)
     pa, pb = F.battle_setup(g, {1: 2})
-    pb.shikigami[1].level = 2
+    F.set_level(g, 0, 1, 2)
+    F.set_level(g, 1, 1, 2)
     move(g, 1, 1)                             # B 鸦天狗已在战斗区
     play(g, 0, 10020104, target=Ref(player=1, shikigami=1))
     assert pb.combat_index == 1               # 目标不动（无 toggle 移出）
@@ -250,7 +251,8 @@ def test_yuji_atomic_into_combat(gdb):
     # 次序例：目标在准备区、己方鸦天狗已觉醒——能力在整卡后先敌方后己方执行
     g2 = F.mk_game(gdb, team=team)
     pa2, pb2 = F.battle_setup(g2, {1: 3})
-    pb2.shikigami[1].level = 3
+    F.set_level(g2, 0, 1, 3)
+    F.set_level(g2, 1, 1, 3)
     play(g2, 0, 10020108)                     # A 鸦天狗觉醒（3/8）
     n = len(g2.history)
     play(g2, 0, 10020104, target=Ref(player=1, shikigami=1))
@@ -325,6 +327,7 @@ def test_first_dance_draw_on_assault_only(gdb):
     # 未觉醒鸦天狗出击（敌方空场）：投射 1（效果伤害）不抽，出击伤害抽 1
     g = F.mk_game(gdb, team=team)
     pa, pb = F.battle_setup(g, {0: 2, 1: 1})
+    F.set_level(g, 0, 1)
     play(g, 0, 10020204)                      # 不知火结附初会之舞
     n0 = len(pa.hand)
     g.apply({"op": "assault", "index": 1})
@@ -333,6 +336,7 @@ def test_first_dance_draw_on_assault_only(gdb):
     # 觉醒鸦天狗：移动插入攻击与出击战斗各抽 1
     g = F.mk_game(gdb, team=team)
     pa, pb = F.battle_setup(g, {0: 2, 1: 3})
+    F.set_level(g, 0, 1, 3)
     play(g, 0, 10020204)
     play(g, 0, 10020108)                      # 觉醒·鸦天狗（3/8）
     n0 = len(pa.hand)
@@ -342,6 +346,7 @@ def test_first_dance_draw_on_assault_only(gdb):
     # 战斗牌攻击（origin=card）：不授予、不抽（仅入战斗区的投射 1 为效果伤害）
     g = F.mk_game(gdb, team=team)
     pa, pb = F.battle_setup(g, {0: 2, 1: 1})
+    F.set_level(g, 0, 1)
     play(g, 0, 10020204)
     n0 = len(pa.hand)
     play(g, 0, 10020102)                      # 正义必胜直击 1
@@ -1474,6 +1479,7 @@ def test_kill_ping_insert_order(gdb):
     sp = TargetSpec(kind="all", pool="self_player")
     gdb.shikigami[100105].ability = EffectBlock(  # 双方凤凰火基础能力置空（免投射干扰）
         when="on_game_start", steps=[])
+    F.set_level(g, 0, 0)  # 替换开局时登记的旧凤凰火能力
     gdb.shikigami[100116].ability = EffectBlock(  # B1 山童：牌手受伤监听
         when="on_player_damaged", condition={"player": "self"},
         steps=[Step(op="bump_ext", key="pd", target=sp)])
@@ -1485,6 +1491,8 @@ def test_kill_ping_insert_order(gdb):
         when="on_shikigami_defeated",
         steps=[Step(op="bump_ext", key="df", target=sp,
                     condition={"player_ext": "od"})])
+    for i in (1, 2, 3):
+        F.set_level(g, 1, i)
     pb.shikigami[0].health = 2
     play(g, 0, YR, target=Ref(player=1, shikigami=0))
     assert pb.shikigami[0].defeated
@@ -2393,6 +2401,7 @@ def test_life_death_response_exec_condition(real_game, gdb):
         when="on_before_assault", timing="insert",
         condition={"victim_side": "enemy", "victim_kind": "shikigami"})
     g, pa, pb = _game(real_game, PG_TEAM, {IDX: 2, 1: 1})
+    F.set_level(g, 1, 2)
     give(g, 0, 10011003)
     move(g, 0, 1)                             # A 白狼驻守战斗区
     pass_turns(g, 1)

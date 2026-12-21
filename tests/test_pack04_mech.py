@@ -222,6 +222,7 @@ def test_active_character_half_health(db, make_game):
             when="on_turn_start"))
     g = make_game()
     pa, pb = F.battle_setup(g, levels={0: 1, 1: 1})
+    F.set_level(g, 0, 1)
     pb.shikigami[1].level = 0  # 对方的能力持有者不在场：不触发
     pb.shikigami[2].health = 5  # 奇数生命验证向下取整（5//2=2）
     F.pass_turns(g, 1)  # 对方回合开始
@@ -533,6 +534,7 @@ def test_event_base_power_repeat(db, make_game):
         steps=[F.Step(op="revive", target=T(kind="all", pool="friendly_defeated"))])
     g = make_game()
     pa, pb = F.battle_setup(g, levels={0: 1, 1: 1})
+    F.set_level(g, 0, 1)
     _kill(g, 0, 0)  # 气绝的己方式神基础力量 3
     F.play(g, 0, 10010251)
     assert not pa.shikigami[0].defeated
@@ -1104,6 +1106,7 @@ def test_last_attacker_ledger(db, make_game):
         10010251, token=True, steps=[F.Step(op="launch_attack")])
     g = make_game()
     pa, pb = F.battle_setup(g, levels={0: 1, 1: 1, 2: 1})
+    F.set_level(g, 0, 1)
     F.play(g, 0, 10010101)  # 用牌（非战斗牌）不记账
     F.play(g, 0, 10010251)  # 座次1 效果发起的攻击也不记账
     F.pass_turns(g, 1)  # 己方回合结束：账本空 → 无事
@@ -1153,6 +1156,7 @@ def test_attack_trigger_before_combat(db, make_game):
         10010151, card_type="combat", token=True)
     g = make_game()
     pa, pb = F.battle_setup(g, levels={0: 1, 1: 1, 2: 1})
+    F.set_level(g, 0, 1)
     # 出击侧：出击前结附 → 敌方 3 力量反击被守护减为 2
     F.move(g, 1, 0)  # 敌方 100101（3/4）入战斗区
     s2 = pa.shikigami[2]  # 100103 2/6
@@ -2374,7 +2378,8 @@ def test_redirect_to_invocation_and_power_eq_destroy(db, make_game):
                     when="on_turn_end")])
     g = make_game()
     pa, pb = F.battle_setup(g)
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=6, shikigami=100101))
+    g._summon_field(0, CardInstance(uid=10010151, id=10010151),
+                    db.cards[10010151], None)
     n = lambda s: sum(1 for e in s.invocations if e["name"] == "蛊蚀")
     es = pb.shikigami[1]  # 1/6
     g.deal_to_shikigami(Ref(player=1, shikigami=1), 3, Ref(player=0, shikigami=0))
@@ -2382,7 +2387,8 @@ def test_redirect_to_invocation_and_power_eq_destroy(db, make_game):
     assert es.max_health == 3 and es.health == 3  # 伤害终止（上限降低钳制）
     g.deal_to_player(1, 2, Ref(player=0, shikigami=0))
     assert pb.health == 28  # 牌手受伤不改结
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=6, shikigami=100101))
+    g._summon_field(0, CardInstance(uid=10010151, id=10010151),
+                    db.cards[10010151], None)
     g.deal_to_shikigami(Ref(player=1, shikigami=2), 2, Ref(player=0, shikigami=0))
     assert n(pb.shikigami[2]) == 2  # 首个同名生效：不重复改结
     F.pass_turns(g, 1)  # 回合结束：消灭力量为 0 的式神

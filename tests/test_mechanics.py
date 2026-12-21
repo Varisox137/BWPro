@@ -268,7 +268,7 @@ def test_repeat_mode_controls_inter_round_queue_drain(db, make_game, mode, expec
     db.shikigami[100102].ability = F.block(
         F.Step(op="draw", count=1), when="on_damage", timing="queue")
     game = make_game()
-    game.state.players[1].shikigami[1].level = 1
+    F.set_level(game, 1, 1)
     card = give(game, 0, 10010151)
     start = len(game.history)
 
@@ -943,7 +943,7 @@ def test_bond_self_damage_triggers_ally_ability(gdb):
                  seed=1, first=0, shuffle_team=False, mulligan=False, check_deck=False,
                  config=GameConfig(auto_skip_upgrade=True))
     pa, pb = F.battle_setup(g)
-    pa.shikigami[1].level = 1                  # 酒吞在场（未气绝）
+    F.set_level(g, 0, 1)                       # 酒吞在场并登记受伤能力
     play(g, 0, 10010351)                       # 地狱豪焰（token 直接发牌打出）
     jt = pa.shikigami[1]
     assert jt.health == 4                      # 5 - 1 自伤
@@ -1005,8 +1005,9 @@ def test_fury_first_self_damage_aura(real_game):
     g = real_game(JT_TEAM, check_deck=False)
     pa, pb = F.battle_setup(g, {0: 2})
     jt = pa.shikigami[0]
+    fury = give(g, 0, 10010904)                # hand 光环只授予事件时已在手的实例
     play(g, 0, 10010901)                       # 醉里乾坤：自伤 1（能力 +1）
-    play(g, 0, 10010904)                       # 无尽愤怒：2+1 攻 + 战力 2+2=4 → 7
+    g.apply({"op": "play_card", "uid": fury.uid})  # 2+1 攻 + 战力 2+2=4 → 7
     assert pb.health == 30 - 7
     assert jt.shield == 0                      # 光环只加力量，无护甲
     # 对照：无自伤 → 无光环
@@ -1876,7 +1877,7 @@ def test_attack_replace_two_random_enemy_characters(db, make_game):
     g, pa, pb = _mech_game(make_game)
     move(g, 1, 0)                              # B0（3 力量）驻战斗区：检验不受反击
     a = pa.shikigami[1]                        # 100102（1/6）
-    a.level = 1
+    F.set_level(g, 0, 1)
     a.keywords.append("lifesteal")
     a.health = 2                               # 吸血若生效会回到 3（战斗伤害才会）
     n = len(g.history)
@@ -2954,6 +2955,17 @@ def _field(db, cid, *, intensity=3, sid=100101, abilities=None, steps=None,
     return cid
 
 
+def _place_field(game, player, cid, intensity, *, keywords=None):
+    """测试装配：以真实召唤流程放置指定耐久的幻境并登记能力。"""
+    card = CardInstance(uid=cid, id=cid)
+    game._summon_field(player, card, game.db.cards[cid], None,
+                       intensity_override=intensity)
+    field = game.state.players[player].fields[-1]
+    if keywords is not None:
+        field.keywords = list(keywords)
+    return field
+
+
 def test_field_play_summons_field(db, make_game):
     """规范第一条：幻境牌使用后原牌由场上幻境持有、不入墓地——缺省队尾、
     field_front 标记者队首。"""
@@ -3012,8 +3024,9 @@ def test_field_destroy_flow(db, make_game):
     _field(db, 10010151, intensity=2, abilities=[F.block(when="on_draw")])
     g = make_game()
     pa = g.state.players[0]
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=2, shikigami=100101))
-    g.state.temp_grants.append(TempGrant(
+    g._summon_field(0, CardInstance(uid=10010151, id=10010151),
+                    db.cards[10010151], None)
+    g._register_temp_grant(TempGrant(
         block=F.block(F.Step(op="gain_shield", amount=2,
                              target=T(kind="all", pool="self_player")),
                       when="on_before_field_destroy"),
@@ -3058,7 +3071,7 @@ def test_field_damage_source_attribution(db, make_game):
     s0 = pa.shikigami[0]
     s0.keywords.append("lifesteal")
     pa.health = 20
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=3, shikigami=100101))
+    _place_field(g, 0, 10010151, 3)
     g.emit("on_draw", player=0, count=1)
     g._drain_queue()
     assert pb.health == 28
@@ -3076,7 +3089,7 @@ def test_on_summon_field_delayed(db, make_game):
     g = make_game()
     pa = g.state.players[0]
     pa.orb = 9
-    g.state.temp_grants.append(TempGrant(
+    g._register_temp_grant(TempGrant(
         block=F.block(F.Step(op="gain_shield", amount=3,
                              target=T(kind="all", pool="self_player")),
                       when="on_summon_field"),
@@ -3226,18 +3239,18 @@ def test_redirect_to_field(db, make_game):
     pa = g.state.players[0]
     s0 = pa.shikigami[0]                            # 3/4
     # 耐久足够：4 伤全改降
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=10, shikigami=100101))
+    _place_field(g, 0, 10010151, 10)
     g.deal_to_shikigami(Ref(player=0, shikigami=0), 4, Ref(player=1, shikigami=0))
     assert s0.health == 4 and pa.fields[0].intensity == 6
     # 耐久不足：幻境承受完整 5 伤并消灭，溢出 2 不再由式神承受
     pa.fields.clear()
-    pa.fields.append(FieldState(card=CardInstance(uid=10010152, id=10010152), intensity=3, shikigami=100101))
+    _place_field(g, 0, 10010152, 3)
     g.deal_to_shikigami(Ref(player=0, shikigami=0), 5, Ref(player=1, shikigami=0))
     g._drain_queue()
     assert pa.fields == [] and s0.health == 4
     # max_amount 封顶：8 伤只改降 5
     s0.health = 4
-    pa.fields.append(FieldState(card=CardInstance(uid=10010153, id=10010153), intensity=20, shikigami=100101))
+    _place_field(g, 0, 10010153, 20)
     g.deal_to_shikigami(Ref(player=0, shikigami=0), 8, Ref(player=1, shikigami=0))
     assert pa.fields[0].intensity == 15 and s0.health == 1  # 4 - 3
 
@@ -3250,8 +3263,9 @@ def test_field_redirect_within_parallel_aoe(real_game):
     for shiki in pb.shikigami:
         shiki.level = 3
     play(g, 0, 10030308)
-    pa.fields.append(FieldState(card=CardInstance(uid=10030301, id=10030301), intensity=20, shikigami=100303))
-    pb.fields.append(FieldState(card=CardInstance(uid=10030407, id=10030407), intensity=30, shikigami=100304))
+    _place_field(g, 0, 10030301, 20)
+    _place_field(g, 1, 10030407, 30)
+    g._drain_queue()
     g.state.active = 1
     timeline_start = len(g.state.timeline)
     g.emit("on_turn_start", player=1)
@@ -3292,8 +3306,8 @@ def test_boost_change_positive_only(db, make_game):
     _field(db, 10010152, intensity=5)
     g = make_game()
     pa = g.state.players[0]
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=15, shikigami=100101))
-    pa.fields.append(FieldState(card=CardInstance(uid=10010152, id=10010152), intensity=5, shikigami=100101))
+    _place_field(g, 0, 10010151, 15)
+    _place_field(g, 0, 10010152, 5)
     g._change_field_intensity(0, 0, 3, None, "效果")     # 自身获得 3 → +2 = 5
     assert pa.fields[0].intensity == 20
     g._change_field_intensity(0, 1, 3, None, "效果")     # 其他幻境获得：不触发
@@ -3728,6 +3742,44 @@ def test_field_merge_awakened_merges_abilities_dedup(db, make_game):
     assert len(pa.hand) == hand_before + 1          # 合并的抽牌块已结算
 
 
+def test_field_merge_real_kaguya_orders_self_and_merged_abilities(real_game):
+    """真实觉醒辉夜姬保留龙首之玉时，同时机仍按燕子安贝→佛前石钵→龙首之玉执行。"""
+    g = real_game([100303, 100101, 100102, 100103], check_deck=False)
+    pa, _ = F.battle_setup(g, {0: 3})
+    play(g, 0, 10030306)
+    source = Ref(player=0, shikigami=0)
+    for cid in (10030301, 10030301, 10030304, 10030305):
+        g._summon_field(0, None, g.db.cards[cid], source, intensity_override=1)
+        g._drain_queue()
+
+    assert len(pa.fields) == 1
+    kept = pa.fields[0]
+    assert kept.card.id == 10030305
+    assert kept.intensity == 4
+    assert kept.card.mods["merged_ability_ids"] == [10030301, 10030304]
+    assert len(kept.extra_abilities) == (
+        len(g.db.cards[10030301].abilities) + len(g.db.cards[10030304].abilities))
+
+    pa.shikigami[0].health = 4
+    start = len(g.state.timeline)
+    g.emit("on_turn_end", player=0)
+    g._drain_queue()
+    timeline = g.state.timeline[start:]
+
+    def position(predicate):
+        return next(i for i, entry in enumerate(timeline) if predicate(entry))
+
+    heal = position(lambda e: "恢复 1 点生命" in str(e.get("m", "")))
+    summon = position(lambda e: "召唤了 石钵" in str(e.get("m", "")))
+    damage = position(lambda e: e.get("v") == "damage" and e.get("p") == 1
+                      and e.get("s") is None)
+    assert heal < summon < damage
+    field_entries = [e for e in g.triggers.entries(0)
+                     if e.kind == "field" and e.payload is kept]
+    assert [e.card_id for e in field_entries] == [
+        10030301, 10030301, 10030304, 10030304, 10030305, 10030305]
+
+
 def test_conditional_keywords_friendly_field(db, make_game):
     """conditional_keywords 算子 friendly_field（曜断型条件[瞬发]）：控制者有
     幻境才授予关键字。"""
@@ -3777,8 +3829,7 @@ def test_field_intensity_dynamic_amount(db, make_game):
         when="on_turn_start", condition={"active": "self"})])
     g = make_game()
     pa, pb = F.battle_setup(g)
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=8, shikigami=100101,
-                                keywords=["piercing"]))
+    _place_field(g, 0, 10010151, 8, keywords=["piercing"])
     move(g, 1, 0)                                   # 敌方战斗区有人
     pb.shikigami[0].shield = 2
     g.emit("on_turn_start", player=0)
@@ -3792,7 +3843,7 @@ def test_field_intensity_dynamic_amount(db, make_game):
             {"op": "damage", "amount": 2,
              "target": {"kind": "all", "pool": "enemy_player"}}]),
         when="on_turn_start", condition={"active": "self"})])
-    pa.fields.append(FieldState(card=CardInstance(uid=10010152, id=10010152), intensity=3, shikigami=100101))
+    _place_field(g, 0, 10010152, 3)
     g.emit("on_turn_start", player=0)
     g._drain_queue()
     assert pb.health == 22                          # 28 - 3×2
@@ -3992,8 +4043,8 @@ def test_field_op_pick_others(db, make_game):
     _field(db, 10010152, intensity=2)
     g = make_game()
     pa = g.state.players[0]
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=3, shikigami=100101))
-    pa.fields.append(FieldState(card=CardInstance(uid=10010152, id=10010152), intensity=2, shikigami=100101))
+    _place_field(g, 0, 10010151, 3)
+    _place_field(g, 0, 10010152, 2)
     g.emit("on_draw", player=0, count=1)
     g._drain_queue()
     assert pa.fields[0].intensity == 3              # 来源自身不加
@@ -4092,7 +4143,7 @@ def test_after_shield_priority_redirect_beats_transfer(db, make_game):
     pa, pb = g.state.players
     s0 = pa.shikigami[0]
     pb.shield = 0
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=4, shikigami=100101))
+    _place_field(g, 0, 10010151, 4)
     s0.ext["damage_redirects"] = [{"to": "player"}]     # 血蝠之盾挂账（优先级 2 段）
     g.deal_to_shikigami(Ref(player=0, shikigami=0), 3, Ref(player=1, shikigami=0))
     assert pa.fields[0].intensity == 1              # 3 点全额改降幻境耐久
@@ -4117,8 +4168,8 @@ def test_redirect_first_same_name_only(db, make_game):
     pa, pb = g.state.players
     s0 = pa.shikigami[0]
     pb.shield = 0
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=3, shikigami=100101))
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=5, shikigami=100101))
+    _place_field(g, 0, 10010151, 3)
+    _place_field(g, 0, 10010151, 5)
     g.deal_to_shikigami(Ref(player=0, shikigami=0), 2, Ref(player=1, shikigami=0))
     assert [ph.intensity for ph in pa.fields] == [1, 5]     # 仅首个同名代受
     assert s0.health == 4
@@ -4227,7 +4278,7 @@ def test_field_threshold_within_turn_start_block(db, make_game):
     g = make_game()
     pa, pb = g.state.players
     pb.shield = 0
-    pa.fields.append(FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=26, shikigami=100101))
+    _place_field(g, 0, 10010151, 26)
     # 其他途径获得耐久（26 + 10 + 2 = 38 达阈值）：不自毁、不造成伤害
     g._change_field_intensity(0, 0, 10, None, "效果")
     g._drain_queue()
@@ -4326,8 +4377,7 @@ def _grant_redirect(g, player: int, si: int, exclude_sid: int, uses: int = 99) -
     grant = TempGrant(block=_redirect_block(exclude_sid), controller=player,
                       holder=Ref(player=player, shikigami=si),
                       uses=uses, seq=g.state.next_ability_seq())
-    g.state.temp_grants.append(grant)
-    return grant
+    return g._register_temp_grant(grant)
 
 
 def test_damage_redirect_chain_order(db, make_game):
@@ -4371,9 +4421,9 @@ def test_damage_redirect_chain_no_loop(db, make_game):
     g = make_game()
     F.battle_setup(g)
     pb = g.state.players[1]
-    # 能力进场序号：A 先于 B（测试手动定级不登记序号，补登记使 A 先触发）
-    pb.shikigami[0].ability_entry["ability"] = g.state.next_ability_seq()
-    pb.shikigami[1].ability_entry["ability"] = g.state.next_ability_seq()
+    # 能力进场序号：A 先于 B（真实登记入口保持该次序）
+    F.set_level(g, 1, 0)
+    F.set_level(g, 1, 1)
     a, b, c = pb.shikigami[0], pb.shikigami[1], pb.shikigami[2]
     g.deal_to_shikigami(Ref(player=1, shikigami=2), 2, Ref(player=0, shikigami=0))
     assert b.health == 4                # A→B 各一次，最终 B 承受（6-2）

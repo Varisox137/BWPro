@@ -13,12 +13,13 @@ versions:
           - {op: gain_shield, amount: 1, target: {kind: self}}
       triggers:
         - when: on_luck_success
-          condition: {judge: self, card_in_hand: true}
+          trigger_scope: hand
+          condition: {judge: self}
           steps:
-            - {op: add_mod, to: hand, card_id: 10060502, key: enhance, amount: 1}
+            - {op: add_mod, to: instance, key: enhance, amount: 1}
             - op: random_enhance
               card_id: 10060502
-              selection: hand_same_id
+              selection: current_card
               dedupe: current_keywords
               tiers:
                 - {key: haste, keywords_add: [haste]}

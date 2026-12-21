@@ -162,6 +162,7 @@ def test_awakened_energy_defeat_switch_costs_one(switch_game):
     game = switch_game()
     black = game.state.players[0].shikigami[0]
     black.awakened = GUIDE
+    F.set_level(game, 0, 0, 3)
     black.energy = 1
     black.health = 0
 

@@ -159,6 +159,8 @@ class EffectBlock(BaseModel):
                （书翁/三尾狐类能力；气绝/离场仍不触发）
     - trigger_when_defeated: 允许在式神气绝时也触发
                （觉醒·犬神"己方回合结束时复活犬神"类；离场仍不触发）
+    - uses:    战斗牌 temp_grants 的可用次数：1（默认）=一次；None=不限次数，
+               不扣减也不因次数注销，仍受战斗结束等既有边界清除
     """
 
     model_config = ConfigDict(extra="allow")
@@ -166,6 +168,8 @@ class EffectBlock(BaseModel):
     when: str = "on_play"
     mode: Literal["interleaved", "atomic"] = "interleaved"
     timing: Literal["queue", "insert"] | None = None
+    trigger_scope: Literal["game", "hand", "deck"] = "game"
+    uses: int | None = 1  # temp_grants：1=一次；None=不限次数，不因次数注销
     priority: int = 1  # 同事件 insert 批次的结算优先级（升序；同优先级保持收集序）。
     # 约定（定案(7)，伤害事件"护甲计算后"批次）：1=「伤害改为非伤害」类（竹取物语/
     # 新月之哀/日轮之城 redirect_to_field）；2=「伤害目标转移」类（血蝠之盾挂账为
@@ -327,8 +331,8 @@ class CardDef(BaseModel):
     abilities: list[EffectBlock] = Field(default_factory=list)  # 觉醒牌的觉醒能力块（打出时替换式神能力）/ 形态牌的形态能力块（结附期间生效）
     countdown: int | None = None  # 形态牌倒计时初始值（结附时授予式神，离场/气绝移除）
     countdown_effects: EffectBlock | None = None  # 倒计时归零时执行的效果块（重置为初始值后执行）
-    triggers: list[EffectBlock] = Field(default_factory=list)  # 卡牌触发器：游离触发块（when≠on_play），
-    # 不依附在场式神，每次 emit 全库扫描匹配；修饰写入目标由写入动作（add_mod 等）指定
+    triggers: list[EffectBlock] = Field(default_factory=list)  # 卡牌触发器（when≠on_play）：
+    # game 按卡 id/块开局登记；hand/deck 按实际实例随区域进出登记；写入目标由动作指定
     response: EffectBlock | None = None  # 响应牌效果块覆盖：主动使用效果与响应效果结构
     # 不同时（魔音扰心：主动=登记延迟无效化，响应=直接无效化当前用牌），响应收集/复查/
     # 结算改读本块；缺省（None）用 effects
@@ -338,7 +342,7 @@ class CardDef(BaseModel):
     play_condition: dict[str, Any] | None = None  # [条件] 使用前提（福满乾坤）：以条件迷你语言
     # 对控制者求值，不满足则任何方式都不能使用（主动/响应/自动使用统一校验；GUI 可用性显示置灰）
     temp_grants: list[EffectBlock] = Field(default_factory=list)  # 战斗牌专用：发起战斗时注册、
-    # 绑定该次战斗的一次性触发（uses=1，战斗终止点移除未用者）
+    # 绑定该次战斗的临时触发（uses=1 一次 / None 不限；战斗终止点均清除）
     methods: list[PlayMethod] = Field(default_factory=list)  # 使用方式（多择子选项）
     text: str = ""
 

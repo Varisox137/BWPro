@@ -710,7 +710,7 @@ def match_condition(game, condition: dict | None, event: dict, controller: int,
     - {energy_free_available: true} ：控制者本回合觉醒·日和坊免单名额未用（同生共死
       配 any_of 绕过能量门控——名额在时不检测能量）
     - {card_in_hand: true}   ：卡牌触发器（CardDef.triggers）专用——控制者手牌中须
-      有该卡实例才触发（血怒"此牌伤害+1"类手牌限定触发；由 _collect_card_triggers
+      有该卡实例才触发（血怒"此牌伤害+1"类手牌限定触发；由 _pending_from_trigger
       消费，不进本函数的按键循环）
     - {hand_has: <卡牌id>}   ：控制者手牌中有该数据 id 的牌（转化步门控）
     - {hand_lacks: <卡牌id>} ：控制者手牌中没有该数据 id 的牌（天井下"若你手牌中

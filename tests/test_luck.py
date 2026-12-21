@@ -90,7 +90,7 @@ def test_luck_doubling_awakened_frog(db, make_game):
     g.rng = StubRng()               # 骰 1：x=1 恒成功
     a = g.state.players[0]
     a.orb = 9
-    a.shikigami[1].level = 1        # 100102 在场才能监听
+    F.set_level(g, 0, 1)            # 100102 在场并完成监听登记
     h = len(a.hand)
     play(g, 0, 10010251)
     assert len(a.hand) == h + 2     # 未觉醒：then 1 次 + 监听 1 次

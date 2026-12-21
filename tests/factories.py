@@ -115,6 +115,12 @@ def battle_setup(game, levels: dict[int, int] | None = None):
     return pa, pb
 
 
+def set_level(game, player_index: int, index: int, level: int = 1) -> None:
+    """测试装配：设置等级并走能力/倒计时真实进场登记入口。"""
+    game.state.players[player_index].shikigami[index].level = level
+    game._register_ability_countdown(player_index, index)
+
+
 def play(game, player_index: int, defn_id: int, target=None) -> None:
     """发一张牌到玩家手牌并打出（可带目标）。"""
     cmd = {"op": "play_card", "uid": give(game, player_index, defn_id).uid}

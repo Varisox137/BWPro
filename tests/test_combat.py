@@ -490,6 +490,7 @@ def test_scoped_combat_immunity(db, make_game):
     g = make_game()
     pb = g.state.players[1]
     pb.shikigami[1].level = 1  # 能力持有者在场
+    g._register_ability_countdown(1, 1)
     move(g, 1, 1)
     a = g.state.players[0].shikigami[0]
     c = give(g, 0, cid)
@@ -597,6 +598,7 @@ def test_damage_pipeline_batches(db, make_game):
     g = make_game()
     pb = g.state.players[1]
     pb.shikigami[1].level = 1  # 能力持有者在场（1/6）
+    g._register_ability_countdown(1, 1)
     g.deal_to_shikigami(Ref(player=1, shikigami=1), 3, None)
     assert pb.shikigami[1].health == 5  # 伤害被监听者改为 1
     batches = ["on_damage_start", "on_before_shield", "on_after_shield",
@@ -1483,6 +1485,7 @@ def test_turn_end_response_after_queue_effects(db, make_game):
     pa.orb = pb.orb = 1
     pb.shield = 0
     pa.shikigami[1].level = 1                  # 能力持有者在场
+    g._register_ability_countdown(0, 1)
     give(g, 1, cid)
     pass_turns(g, 1)                           # A 回合结束：延时进场先执行 → 战斗区非空
     assert any(c.id == cid for c in pb.hand)   # 响应条件复查失败：未触发
@@ -1681,6 +1684,8 @@ def test_destroy_on_combat_damage_redirected(db, make_game):
     pa.shikigami[0].health = 99                # 扛反击
     pb.shikigami[0].level = 1
     pb.shikigami[1].level = 1
+    g._register_ability_countdown(1, 0)
+    g._register_ability_countdown(1, 1)
     b0, b1 = pb.shikigami[0], pb.shikigami[1]
     move(g, 1, 0)                              # B0 入战斗区
     play(g, 0, cid)                            # A0 战斗牌攻击 B0 → 伤害转移给 B1
@@ -1845,8 +1850,9 @@ def _yako_combat_card(db, cid, keywords=()):
     按单个伤害事件判定；贯通场合按贯通分配前的原始伤害值计——pre_pierce_amount
     payload 键（无贯通时=amount）；{event: pre_pierce_amount, half: true}=减半向下取整）。"""
     grants = [F.EffectBlock(
-        when=w, condition={"kind": "combat", "source_shikigami": "self",
-                           "pre_pierce_amount_ge": 6},
+        when=w, uses=None,
+        condition={"kind": "combat", "source_shikigami": "self",
+                   "pre_pierce_amount_ge": 6},
         steps=[F.Step(op="draw", count=1),
                F.Step(op="heal", amount={"event": "pre_pierce_amount", "half": True},
                       target=T(kind="all", pool="self_player"))])
@@ -1903,6 +1909,27 @@ def test_battle_damage_per_event_trigger(db, make_game):
     assert pb3.health == 28                  # 牌手段溢出 2
     assert len(pa3.zones["deck"]) == deck2 - 1   # 式神段按原始值 6 触发：抽 1
     assert pa3.health == 23                  # 回原始值一半 3
+
+
+def test_unlimited_temp_grant_real_combo(real_game):
+    """真实光影数据：连击两段均达到 6 伤时，每段各抽 1 并恢复。"""
+    g = real_game([100207, 100101, 100102, 100103], check_deck=False)
+    pa, pb = F.battle_setup(g, {0: 1})
+    pa.orb = 9
+    pa.health = 20
+    attacker = pa.shikigami[0]
+    attacker.temp_power = 2                  # 基础 3 + 光影 1 + 临时 2 = 每段至少 6
+    attacker.keywords.append("combo")
+    move(g, 1, 0)
+    pb.shikigami[0].health = 99
+    deck0 = len(pa.deck)
+
+    play(g, 0, 10020703)
+
+    assert len(pa.deck) == deck0 - 2
+    assert pa.health == 26
+    assert all(grant.card is None or grant.card.id != 10020703
+               for grant in g.state.temp_grants)  # 战斗结束边界仍清除不限次数项
 
 
 # ==========================================================================

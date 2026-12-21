@@ -284,13 +284,13 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     from client.gui.battle_scene import FieldOverflowItem, field_queue_layout
     from core.model import FieldState
 
-    assert field_queue_layout(0, 0, 0, 128, 128) == QPointF(68, 630)
-    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(108, 594)
-    assert field_queue_layout(1, 0, 0, 128, 128) == QPointF(68, 142)
-    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(108, 218)
-    assert field_queue_layout(0, 1, 0, 128, 128) == QPointF(68, 142)
-    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(108, 486)
-    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 414
+    assert field_queue_layout(0, 0, 0, 128, 128) == QPointF(22, 630)
+    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(96, 596)
+    assert field_queue_layout(1, 0, 0, 128, 128) == QPointF(22, 142)
+    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(96, 216)
+    assert field_queue_layout(0, 1, 0, 128, 128) == QPointF(22, 142)
+    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(42, 494)
+    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 406
 
     def fake_field_pixmap(field, _db, *, height=None, **_kwargs):
         pixmap = QPixmap(height, height)
@@ -314,17 +314,24 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     assert not isinstance(scene.cards[("field", 1, 0)], FieldOverflowItem)
     first = scene.cards[("field", 0, 0)]
     assert first.pos().y() + first.size.height() == 758
-    assert first.pos() == QPointF(68, 630)
+    assert first.pos() == QPointF(22, 630)
     assert first.zValue() > scene.cards[("shiki", 0, 0)].zValue()
-    assert scene.cards[("field", 1, 0)].pos() == QPointF(68, 142)
+    assert scene.cards[("field", 1, 0)].pos() == QPointF(22, 142)
     assert all(item.acceptedMouseButtons() == Qt.NoButton
                for key, item in scene.cards.items() if key[0] == "field")
     for key, item in scene.cards.items():
         if key[0] != "field":
             continue
         shiki = scene.cards[("shiki", key[1], 0)]
-        assert item.sceneBoundingRect().right() == 196
+        assert item.sceneBoundingRect().right() <= 196
         assert item.sceneBoundingRect().right() <= shiki.pos().x()
+    own_items = [scene.cards[("field", 0, index)] for index in range(5)]
+    for current, following in zip(own_items, own_items[1:]):
+        a = current.sceneBoundingRect()
+        b = following.sceneBoundingRect()
+        center_distance = (abs(a.center().x() - b.center().x())
+                           + abs(a.center().y() - b.center().y()))
+        assert center_distance == (a.width() + b.width()) / 2
 
     view.game.state.players[0].fields = []
     view.game.state.players[1].fields = [
@@ -336,8 +343,8 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     enemy_items = [scene.cards[("field", 1, index)] for index in range(5)]
     assert all(not isinstance(item, FieldOverflowItem) for item in enemy_items)
     assert [item.pos() for item in enemy_items] == [
-        QPointF(68, 142), QPointF(108, 218), QPointF(108, 254),
-        QPointF(108, 290), QPointF(108, 326),
+        QPointF(22, 142), QPointF(96, 216), QPointF(42, 250),
+        QPointF(96, 284), QPointF(42, 318),
     ]
 
 
@@ -4740,9 +4747,10 @@ def test_turn_start_divine_bottom_confirm_closes_and_allows_actions(qapp, gdb, t
     view.start_game(*players, seed=7, first=0, shuffle_team=False, mulligan=False,
                     check_deck=False, config=GameConfig(auto_skip_upgrade=True))
     game = view.game
-    game.state.players[0].shikigami[0].form = CardInstance(uid=9001, id=10050805)
-    game.state.players[0].shikigami[0].level = 2
-    game.state.players[1].shikigami[0].level = 1
+    F.set_level(game, 0, 0, 2)
+    game._attach_form(game.state.players[0], 0, CardInstance(uid=9001, id=10050805),
+                      gdb.cards[10050805])
+    F.set_level(game, 1, 0)
     assert view.end_turn()
     settle_visuals(view)
     settle(view)
@@ -4882,6 +4890,53 @@ def test_hand_animation_multiple_draws_are_fifo_and_leave_single_items(qapp, vie
         assert item.isVisible()
         assert sum(getattr(candidate, "key", None) == item.key
                    for candidate in scene.items()) == 1
+
+
+def test_hand_reflow_starts_with_each_draw(qapp, view):
+    """每张抽牌开始时，已有手牌立即重排到包含该牌、但不含后续牌的位置。"""
+    from client.gui.battle_scene import layout_positions
+
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    player = 1 - view.viewer  # 敌方按入手序排列，新牌必定使已有手牌移位
+    existing = view.game.state.players[player].hand[0]
+    existing_item = scene.cards[("hand", existing.uid)]
+    before = len(view.game.state.timeline)
+    view.game.draw_cards(player, 2)
+    entries = view.game.state.timeline[before:]
+    events = [entry for entry in entries if entry.get("v") == "hand"]
+    scene.sync_state(view.game, view.viewer, {}, True,
+                     pending_entries=entries, play_pending=False)
+    first, second = [scene.cards[("hand", event["u"])] for event in events]
+    for event in events:
+        scene.play_visual_event(event)
+
+    first_reflow = scene._move_animations.get(existing_item)
+    assert first_reflow is not None
+    intermediate = layout_positions(
+        view.game, view.viewer, scene_width=scene.layout_width,
+        excluded_hand={second.uid})[("hand", existing.uid)]
+    intermediate += QPointF(
+        existing_item.default_size.width() - existing_item.size.width(), 0)
+    assert first_reflow.endValue() == intermediate
+    first_reflow.setCurrentTime(first_reflow.duration())
+    qapp.processEvents()
+    assert existing_item.pos() == intermediate
+    first_animation = scene._move_animations[first]
+    for animation in list(scene._visual_animations):
+        if animation is not first_animation:
+            animation.setCurrentTime(animation.duration())
+    qapp.processEvents()
+
+    first_animation.setCurrentTime(2000)
+    qapp.processEvents()
+    assert second in scene._move_animations
+    second_reflow = scene._move_animations.get(existing_item)
+    assert second_reflow is not None
+    final = layout_positions(
+        view.game, view.viewer, scene_width=scene.layout_width)[("hand", existing.uid)]
+    final += QPointF(existing_item.default_size.width() - existing_item.size.width(), 0)
+    assert second_reflow.endValue() == final
 
 
 def test_hand_move_animation_defers_next_draw_layout(qapp, view):
@@ -5594,6 +5649,42 @@ def test_handoff_visual_queue_preserves_old_player_turn_end(qapp, view):
     assert any(entry.get("v") == "move" for entry in view._deferred_visuals)
 
 
+def test_handoff_old_turn_animation_does_not_preview_enemy_countdown(qapp, view, monkeypatch):
+    """旧方动画收尾不得用对方回合开始后的倒计时状态刷新小卡。"""
+    from client.gui import battle_scene
+
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    enemy = view.game.state.players[1].shikigami[0]
+    enemy.countdown = 2
+    enemy.countdown_initial = 2
+    enemy.countdown_block = F.block()
+    enemy.countdown_source = enemy.id
+    view.refresh()
+    settle(view)
+    calls = []
+    original = battle_scene.entity_pixmap
+
+    def record(shiki, *args, **kwargs):
+        calls.append((shiki.countdown, kwargs.get("snapshot")))
+        return original(shiki, *args, **kwargs)
+
+    monkeypatch.setattr(battle_scene, "entity_pixmap", record)
+    view.game.state.timeline.append(
+        {"k": "v", "v": "damage", "p": 0, "s": 0, "amount": 1})
+    assert view.end_turn()
+    animation = scene._visual_animations[0]
+    animation.setCurrentTime(animation.duration())
+    qapp.processEvents()
+
+    assert view._handoff_pending
+    assert calls == []
+
+    view.confirm_handoff()
+    settle_visuals(view)
+    assert any(countdown == 1 for countdown, _snapshot in calls)
+
+
 def test_turn_start_enemy_generation_finishes_before_normal_draw(qapp, gdb, tmp_path):
     from client.gui.battle import HotseatView
 
@@ -5875,6 +5966,72 @@ def test_movement_damage_defeat_and_return_share_linear_queue(qapp, view):
     scene._visual_animations[0].setCurrentTime(scene._visual_animations[0].duration())
     qapp.processEvents()
     assert len(scene._move_animations) == 1
+
+
+def test_deck_reveal_displays_public_card_at_center(qapp, view):
+    from client.gui.battle_scene import HAND_FADE_DURATION, center_hand_position
+
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    top = view.game.current.deck[0]
+    scene.play_visual_event({
+        "k": "v", "v": "reveal", "p": view.viewer, "u": top.uid,
+        "c": top.id, "pub": True})
+
+    assert len(scene._visual_animations) == 1
+    animation = scene._visual_animations[0]
+    item = next(item for item, current in scene._move_animations.items()
+                if current is animation)
+    assert item.revealed and item.cdef.id == top.id
+    animation.setCurrentTime(HAND_FADE_DURATION)
+    qapp.processEvents()
+    assert item.pos() == center_hand_position(scene.layout_width)
+    animation.setCurrentTime(animation.duration())
+    qapp.processEvents()
+    assert item.scene() is None
+
+
+def test_field_art_waits_for_combat_damage_animation(qapp, db, view, monkeypatch):
+    from client.gui import battle_scene
+    from core.model import FieldState
+
+    field_id = 10010151
+    db.cards[field_id] = F.card(
+        field_id, card_type="field", token=True, intensity=6)
+    db.shikigami[100101].abilities = [F.block(
+        F.Step(op="field_op", side="self", pick="all", amount=1),
+        when="on_damage", condition={"source_shikigami": "self", "kind": "combat"})]
+    calls = []
+
+    def fake_field_pixmap(field, _db, *, height=None, **_kwargs):
+        calls.append(field.intensity)
+        pixmap = QPixmap(height, height)
+        pixmap.fill(QColor("#735a91"))
+        return pixmap
+
+    monkeypatch.setattr(battle_scene, "field_pixmap", fake_field_pixmap)
+    start(view, mulligan=False)
+    field = FieldState(
+        card=CardInstance(uid=901, id=field_id), intensity=6, shikigami=100101)
+    view.game.current.fields.append(field)
+    view.refresh()
+    settle(view)
+    assert calls == [6]
+
+    view.game.deal_to_shikigami(
+        Ref(player=1, shikigami=0), 1, Ref(player=0, shikigami=0), kind="combat")
+    view.game._drain_queue()
+    view.refresh()
+    assert field.intensity == 7
+    assert calls == [6]
+    events = [entry for entry in view.game.state.timeline if entry.get("v") == "field"]
+    assert len(events) == 1
+    assert events[0]["u"] == field.card.uid
+    assert (events[0]["old"], events[0]["new"]) == (6, 7)
+    assert view.battle_scene.visual_busy
+
+    settle_visuals(view)
+    assert calls[-1] == 7
 
 
 def test_entity_art_waits_for_damage_animation(qapp, view):

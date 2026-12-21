@@ -65,7 +65,7 @@ def test_once_effect_choice_is_made_by_drawer_only_in_own_turn(db, make_game):
     assert "health_cap" not in game.state.pending_choice["options"]
 
 
-def test_once_effect_discard_half_rounds_up(db, make_game):
+def test_once_effect_discard_half_rounds_down(db, make_game):
     _curse_db(db)
     game = make_game()
     game.state.active = 1
@@ -76,7 +76,7 @@ def test_once_effect_discard_half_rounds_up(db, make_game):
 
     _choose(game, "discard_half")
 
-    assert len(p.hand) == 2
+    assert len(p.hand) == 3
     assert p.ext["curse_used"] == ["discard_half"]
 
 

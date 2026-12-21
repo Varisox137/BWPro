@@ -169,8 +169,8 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
 
 # ---------- 条件迷你语言键白名单 ----------
 # 显式算子键（targets.match_condition 的具名分支）+ 收集器专用键
-# （field_self/field_intensity_ge 由 _collect_fields 消费，card_in_hand 由
-# _collect_card_triggers 消费）+ 事件字段等值键（含通用后缀家族的具名实例：
+# （field_self/field_intensity_ge、card_in_hand/card_position 均由
+# _pending_from_trigger 消费）+ 事件字段等值键（含通用后缀家族的具名实例：
 # _side/_kind/_shikigami/_not_shikigami/_not/_has_fragile/_stunned/_ge/_le）。
 CONDITION_KEYS: set[str] = set({
     # —— 显式算子（match_condition 具名分支）——
@@ -229,7 +229,7 @@ CONDITION_KEYS: set[str] = set({
     "dice_total_ge",  # 最终有效骰点历史之和 >= n
     "draw_index",  # 本次抽牌是控制者本回合第几张（on_card_moved payload）
     # —— 收集器专用（不进 match_condition 按键循环）——
-    "card_in_hand", "field_self", "field_intensity_ge",
+    "card_in_hand", "card_position", "field_self", "field_intensity_ge",
     "memo_ge",  # 步级执行器专用键（同 field_intensity_ge 通道，engine._run_step 消费）：
     # {"key": k, "ge": n} = 块内暂存 ctx.memo[k] ≥ n 才执行该步（百闻一得"若弃了牌
     # 才升级/抽牌"，全卡盘点(2)）

@@ -12,6 +12,7 @@
 - 一个**效果**指一张卡牌、一个能力、一个倒计时的效果，可能包含一个或多个操作；每个效果有对应的队列，效果中延时时机触发的能力在该效果结算完毕后执行。
 - 通常一张卡牌的效果整体为一个效果；部分卡牌为多段效果（如生死无常、吸魂灯、鸦羽疾走），依原版游戏为准。
 - **能力的触发与执行分开**：触发式能力在对应时机满足条件触发后加入队列，在之后的某个时刻依次执行。
+- **登记队列与执行队列分离**：`Game.triggers`（`TriggerRegistry`）按双方分别持久登记当前能力及响应资格；事件到来时从中生成 `_Pending` 快照，再分派到即时时机的临时执行队列或 `Game.queue` 延时执行队列。登记、注销只影响之后的事件，不撤销已经收集的待执行项。
 - **即时时机**：有自己的临时队列——该时机触发的能力全部触发完毕后，依次执行（如"（被）攻击时"）。
 - **延时时机**：没有自己的队列——触发的能力加入当前效果的队列，该效果结算完后执行（如"造成伤害后"、"回合开始时"）。
 - **多个事件并行结算**：将这些事件按顺序生成结算队列，在流程的每个时机依次结算队列中的事件（对这些事件依次执行完一个时机后，再执行下一个时机）。
@@ -22,8 +23,8 @@
 ### 时机与触发顺序
 
 - 所有同名时机按 1、2 等编号依次进行，视为不同时机；同一时机的 ①②③ 表示该时机下不同能力触发的优先级批次。
-- 同一时机的能力触发顺序：**当前回合玩家的能力先于对方 → 优先级高先于低 → 响应牌按所属式神从左往右 → 先入场的能力先于后入场的**。
-- 实现侧："先入场的能力先于后入场"按**能力进场序号**量化（答复(4)——`ability_entry`/`TempGrant.seq` 由全局计数器赋号、收集时按序号升序，键义登记见 terminology「能力进场顺序」行）；气绝后复活伴随能力重新进场记新序号（复活本身不更新式神 entry_order——答复(1)）。
+- 同一时机的能力触发顺序：**当前回合玩家的能力先于对方；每方内部跨式神、形态、灵咒、幻境、牌手、延迟/临时能力、卡牌触发器与响应等来源，统一按登记顺序排列**。响应牌仅在同侧响应候选内部按所属式神从左往右冒泡，不改变其它来源的位置；即时批次随后按 `priority` 稳定排序。
+- 实现侧：每条 `TriggerEntry` 在登记时由全局计数器分配 `seq` 并追加到所属方队尾，事件收集直接读取注册表的物理顺序，不再按来源分别收集、排序后拼接。气绝后复活伴随能力重新进场并取得新序号（复活本身不更新式神 `entry_order`——答复(1)）；`ability_entry`/`TempGrant.seq` 等既有字段保留作兼容与调试信息，键义见 terminology「能力进场顺序」「统一触发队列」行。
 
 ### 效果块的中断性
 
@@ -33,7 +34,7 @@
 
 一个触发式能力"何时执行、第几个执行"由六个旋钮叠加决定；回答"某能力第几个
 执行"按一条判定链依次查：事件默认类别 → 单卡 timing 覆盖 → priority 分层 →
-能力进场序号 → horizon 单元绑定 → 排水模式。其余各章只写事件语义与特有细节，
+统一登记顺序 → horizon 单元绑定 → 排水模式。其余各章只写事件语义与特有细节，
 通用次序规则以本节为准。
 
 1. **事件默认时机类别**（`core/events.py` `EVENT_TIMING`）：事件名 → insert
@@ -49,10 +50,10 @@
    priority 升序稳定排序再执行（同优先级保持收集序）。现约定仅用于伤害管线
    "护甲计算后"批次：1=伤害改为非伤害 / 2=伤害目标转移 / 3=伤害注入（免疫等）。
    例：竹取物语代受（priority 1）先于血蝠之盾转移（优先级 2 段）。
-4. **能力进场顺序**：同事件同 priority 的并列能力按"能力进场序号"升序——式神
-   能力 `ShikigamiState.ability_entry`、卡牌赋予的临时能力 `TempGrant.seq`、
-   幻境能力块 = 结附时刻。例：大天狗与海坊主同持响应牌时，按式神座次/进场顺序
-   决定谁先结算。
+4. **统一登记顺序**：同事件同 priority 的并列能力保持收集顺序——先当前回合方、
+   再敌方，每方按 `TriggerRegistry` 中 `TriggerEntry.seq` 的登记物理顺序；基础/觉醒、
+   形态、灵咒、幻境、牌手、延迟/临时能力、卡牌触发器、法术回响和响应均占用同一
+   序列。响应候选仅内部按所属式神座次冒泡，其它来源不随之重排。
 5. **延时单元绑定 `_Pending.horizon`**：延时待结算项 emit 时记下当前结算单元
    id，只在所属单元完成后才被 `_drain_horizon` 冲刷，中途排水看不到它（压制
    旋钮 6 的冲刷时点）。例：觉醒·山风的复制——余音引起的倒计时减少，其复制要
@@ -84,9 +85,9 @@
 - 响应 = 敌方回合满足条件**必发**（引擎自动结算，非回合方无任何带选择的操作）；等级、费用等其余要求照常；气绝可用性只看卡牌"气绝时可用"标记（与是否响应无关）。
 - **每个空闲点限一张响应牌**（原版）：同一响应窗口（= 两次玩家动作之间的完整结算）内、**同一时机**（事件名）每名玩家至多成功结算一张响应牌；同一窗口内的不同时机（出击宣言时/受伤后……）是不同空闲点，可各响应一张（仍需满足各条件）。**并行事件的同一时机响应合并**：并行事件（如并行伤害的多个受伤事件）是同名事件的多次 emit，共享（窗口, 时机）名额，只触发一次。结算时复查失败（条件/鬼火/使用者不满足）不占用名额，同一时机的下一张可继续响应。空闲点 = 牌手可以行动的时点；一名牌手使用牌/出击后，需队列中所有事件结算结束，才进入下一个空闲点。（实现侧：`Game._response_window`/`_response_used` 记账——apply 的玩家动作指令（play_card/assault/upgrade/end_turn，含 end_turn 级联的对方回合开始）开启新窗口，choose 续答/debug 指令不开。）
 - 满足条件的响应牌在执行效果时选择目标；如果没有目标会自动使用而没有效果。
-- 式神气绝并不影响手牌中对应响应牌的队列位置。
-- **响应牌从左到右的冒泡修正**【实现侧等价于收集时按所属式神位置排序】：抽到一张响应牌后，将其加入己方对应时机触发队列末尾；若此牌所属式神战场区右侧已有相同时机响应牌所属的式神，则与优先级最后且高于其的右侧响应牌交换队列顺序，重复直到所有右侧式神的响应牌顺序低于此响应牌。因幻境"彼岸归航"展示的牌不做冒泡修正，始终在最后响应。
-- 响应牌结算时仍需检测：条件、鬼火、消耗、使用者（收集到结算之间局面可能已变化）。**例外两则**（裁决(7)(9)）：① 声明 `exec_condition` 的响应牌（生死无常）——触发条件只在响应时机（收集时）判定、结算时不复查，改为支付并使用（占名额、发 on_trigger）后、效果执行前检查 exec_condition（己方战斗区有式神——可与触发响应的被攻击式神不同），不满足则牌已使用入墓地、效果不结算；② `response_when_defeated`（舍生）——结算复查时所属式神已气绝仍生效。另：濒死（dying，生命≤0 气绝未结算）式神不能响应使用其卡牌（舍生"青坊主已濒死不可响应"）——例外：响应事件受伤者即自身（自身气绝时机链，射怪鸟事）仍放行；舍生响应时机=己方牌手受伤"护甲计算后"（on_after_shield），条件=面板致命（victim_lethal）或[暴击]无[贯通]翻倍预判致命（crit_lethal）。
+- 式神气绝并不影响手牌中对应响应牌的队列位置。响应牌在进入手牌或动态获得响应资格时登记到所属方统一注册表，离手或资格撤销时注销；同区域重排保留登记位置。
+- **响应牌从左到右的冒泡修正**【实现侧仅在同侧已收集的响应候选内部按所属式神座次排序，其它来源的位置不变】：抽到一张响应牌后，将其加入己方对应时机触发队列末尾；若此牌所属式神战场区右侧已有相同时机响应牌所属的式神，则与优先级最后且高于其的右侧响应牌交换队列顺序，重复直到所有右侧式神的响应牌顺序低于此响应牌。因幻境"彼岸归航"展示的牌不做冒泡修正，始终在最后响应。
+- 响应收集只检查响应资格、时机与响应条件；等级、鬼火、消耗、眩晕、气绝、使用者等使用合法性统一在执行时复查。响应条件原则上也于结算时再次检测（收集到结算之间局面可能已变化）。**例外两则**（裁决(7)(9)）：① 声明 `exec_condition` 的响应牌（生死无常）——触发条件只在响应时机（收集时）判定、结算时不复查，改为支付并使用（占名额、发 on_trigger）后、效果执行前检查 exec_condition（己方战斗区有式神——可与触发响应的被攻击式神不同），不满足则牌已使用入墓地、效果不结算；② `response_when_defeated`（舍生）——结算复查时所属式神已气绝仍生效。另：濒死（dying，生命≤0 气绝未结算）式神不能响应使用其卡牌（舍生"青坊主已濒死不可响应"）——例外：响应事件受伤者即自身（自身气绝时机链，射怪鸟事）仍放行；舍生响应时机=己方牌手受伤"护甲计算后"（on_after_shield），条件=面板致命（victim_lethal）或[暴击]无[贯通]翻倍预判致命（crit_lethal）。
 
 ### 响应使用牌的流程
 
@@ -672,6 +673,7 @@ reason="turn_start"）在 `_start_turn` 内经 drain 结算完才进升级阶段
   - 运势：`luck_dice`（每次实际骰面）、`luck_reroll`（重投标记及原骰点）、`luck_result`（最终结果）；旧 `luck` 仅作客户端兼容入口，拆成骰面与结果两段。
   - 倒计时与复活：`countdown`（普通/复活倒计时及移除快照，复活倒计时即将归零时标 `revive_pending`）、`countdown_proc`（归零能力块执行前）、`revive`（状态恢复后）。
   - 手牌、置库与回合边界：`hand`（抽牌/生成/回手等入手及爆牌渐隐，携带 `p/u/c/from/reason/pub/burst`；`c` 为卡面 id，联机对非公开敌方视角移除，`pub` 表示生成结果是否公开，`burst` 表示不加入手牌而渐隐；抽空牌库仍按牌库布局起点播放；初始调度阶段不发出入手/置库视觉事件）、`deck`（生成或非生成置库，携带 `p/u/c/from/reason/pub`；公开区域原牌与公开生成正面展示，手牌及随机结果默认卡背，联机同样脱敏，初始调度阶段同样不发出）、`invocation_clear`（抽牌灵咒效果块结束后携带 `u`，即使满血无治疗动画也按序清除卡面快照标记）、`turn_start`（回合开始结算前的新行动方边界，供热坐两段交接；不是 `on_turn_start` 的别名）。主动/响应/自动用牌动画仍使用独立的 `k="a"` 条目；对方响应的 `response` 字样由客户端读取 `k="a"` 响应标记后内部生成，不是引擎发出的 `k="v"` 事件。
+  - 牌库顶展示与幻境：`reveal`（公开展示指定方牌库顶原牌，携带 `p/u/c/pub=true`；GUI 从牌库移至双方战斗区中央、停留后返回，双方均可见，联机不脱敏卡面）、`field`（幻境耐久实际变化时携带 `p/u/old/new`；GUI 按 uid 在该时间线帧刷新对应小图，待播期间保留旧耐久，避免后续终值提前显示）。
 - `stat/countdown/countdown_proc/revive/defeated` 以及气绝回位 `move` 可携带结算时点快照 `r`；式神快照含 `keywords` 与 `energy`，牌手快照含 `orb`，小卡边框、卡图和能量/鬼火均按该帧状态更新。GUI 在对应事件开始时应用快照，待播期间不用后续实时状态覆盖卡面。同一效果单元内、同一目标的 `stat` 合并为最终快照，允许隔着同组其他目标合并，因此 AoE 力量/生命只刷新一轮；不同目标共享并行组但不互相合并，移动、伤害、气绝、嵌套效果及其他动画组阻止跨边界合并。形态结附帧与后续效果产生的关键字/边框刷新帧分离，后续效果不得提前并入形态进场帧。`immune` 继承所属伤害事件的并行组 `g`，与同批伤害或其他免疫并行播放。动态光环重算无数值 diff 时不追加 `stat`。
 - 正伤害被护甲、屏障、减伤、覆写、封顶或分段保护首次降为 0 时，可补一个仅用于呈现的 `damage(amount=0)`，GUI 显示 `-0`；它不扣血，也不进入 `on_damage`、吸血或必杀流程。原始 0、免疫、`cancel_damage`、伤害转移与伤害转化不补该事件；同一伤害事件重复归零也只保留一次。
 
@@ -706,11 +708,11 @@ reason="turn_start"）在 `_start_turn` 内经 drain 结算完才进升级阶段
 > 完整设计结论见 `docs/enhance-design.md`；本节为纲要。
 
 - **“增强”不作为统一机制实现**，只是卡面话术；实现层分解为两种通用机制：
-  - **卡牌触发器（triggers）**：游离触发块（when/condition/steps），游戏开始按数据库全量注册；【已实现：emit 时全库扫描匹配，为第三收集来源（式神能力之后、响应牌之前）】
+  - **卡牌触发器（triggers）**：游离触发块（when/condition/steps）按 `trigger_scope` 登记到统一 `TriggerRegistry`：`game` 在首个游戏事件前按当前环境数据库为每方、每卡 id、每块登记一次；`hand`/`deck` 按实际 `CardInstance` 在进入对应区域时登记、离开时注销，同区重排不换序号。事件只匹配已登记条目，不在 emit 时扫描数据库；`hand`/`deck` 的执行上下文携带来源实例，`deck` 可用条件 `card_position: top` 限定实际牌库顶。
   - **实时监测（monitors）**：状态谓词 + 修饰（关键词/数值倍率/追加块/临时触发），读取与打出装配时实时求值，不存储。【主通道已落地：读取时谓词求值=`conditional_keywords`、打出装配注入修饰=`conditional_mods`；monitors 字段本体（数值倍率/追加块/临时触发通道）未实现】
 - **写入三目标**：`hand`（手牌各复制实例）/ `persistent`（(玩家, card_id) 持久）/ `turn`（回合开始清空），由写入原语的 `to` 参数分派。【已实现 hand/persistent（add_mod 原语）；turn store 未实现——"本回合"类需求目前由 card_auras（scope="turn"）、buff_power/player_aura 的 scope="turn" 通道（武士之笛/鼓舞）覆盖】
 - **随机强化**：`random_enhance` 默认 `selection="hand_same_id", dedupe="history", max_count=3`：控制者手牌中同卡 id 实例各自随机赋予一项强化，每实例按 `enhance_got` 独立计数、历史去重，tiers 按 min/max 档位门控。`selection="current_card"` 只强化当前卡牌实例；当前实例已作为来源形态在场时，新关键词同步授予持有者并计入形态离场撤销记录；`dedupe="own_keyword_history"` 只按自身已获得的强化历史去重，不受外来关键词影响；`dedupe="current_keywords"` 按该实例当前实际关键词（定义、实例修饰、光环与条件关键词）去重且不使用次数上限，池空时只跳过随机项。强化写入 mods——keywords_add 并入、form_power_delta/form_health_delta 于 `_attach_form` 结附时叠加形态身材、playable_when_defeated+revive_on_play 使气绝中可用该形态并先复活（`_play_form_card` 读取）。【已实现】
-- **即时装配模型**：结算效果 = 定义块 ⊕ 活跃修饰（打出/读取时装配，用完即弃）；效果块永远共享不可变，块间唯一耦合是事件总线。【已实现：打出装配 _materialize（persistent→实例快照）、enhance 数值参数（{"enhance": true, "base": n}）、卡牌光环 card_auras（关键词/cost_zero 读取时求值）、战斗绑定一次性触发 temp_grants】
+- **即时装配模型**：结算效果 = 定义块 ⊕ 活跃修饰（打出/读取时装配，用完即弃）；效果块永远共享不可变，块间唯一耦合是事件总线。【已实现：打出装配 _materialize（persistent→实例快照）、enhance 数值参数（{"enhance": true, "base": n}）、卡牌光环 card_auras（关键词/cost_zero 读取时求值；`instance=True` 以来源卡 uid 限定单个实例）、战斗绑定临时触发 temp_grants（`uses` 默认 1，`null` 为不限次数）】
 - **条件效果贯通**：`conditional_mods` 可写入实例修饰 `effect_piercing=true`，使该卡牌的效果伤害显式获得贯通；与伤害值 `damage_boost` 一样由 `damage` 动作读取，不要求来源式神持有贯通。
 - **架构不变式**：CardInstance 是对局卡牌唯一身份（区域/形态转换传递同一实例及 mods）；战斗上下文对象化；额外攻击 `launch_attack` 走正常战斗流程（不耗鬼火/出击次数、无战斗牌加成）；`on_card_played` 携带使用位置/方式（play_from/play_method/triggered）。【已实现：play_from ∈ hand/deck/void、triggered ∈ active/response/auto】
 
@@ -737,7 +739,7 @@ reason="turn_start"）在 `_start_turn` 内经 drain 结算完才进升级阶段
 
 - **「眩晕XX」** = 令 XX 角色获得「眩晕」状态；**「若 XX 角色具有眩晕」** = 该角色具有任意未解除的普通或持续眩晕。
 - **数据**：眩晕条目列表——式神 `ShikigamiState.stuns`、牌手 `PlayerState.ext["stuns"]`（同构）；条目 `{"kind": "normal", "turn": n}`（普通眩晕，记施加时的控制者回合号）或 `{"kind": "lasting", ...}`（持续眩晕，已落地——`until_event` 事件名列表 + `watch` 看护 + 条目级 `watch_keys={事件名: [payload 键]}` 主体限定（仅事件所指角色为来源式神本人时解除；英雄无畏 until=[on_before_card_play, on_before_battle_prep, on_shikigami_defeated]）+ `apply_seq`/`apply_uid` 防自解除；详见术语表「眩晕」「持续眩晕施加」行）。角色眩晕（`is_stunned`）= 列表非空：一名角色需所有（普通/持续）眩晕都消除才算解除。
-- **门控**：眩晕的式神不能出击、不能主动使用/响应使用其卡牌（化身使用未加入）；眩晕的牌手不能使己方式神出击（全体）。挂点：出击校验、`_cmd_play_card`、响应收集与结算复查（`_collect_responses`）。
+- **门控**：眩晕的式神不能出击、不能主动使用/响应使用其卡牌（化身使用未加入）；眩晕的牌手不能使己方式神出击（全体）。挂点：出击校验、`_cmd_play_card`、响应使用结算复查（`_settle_response_card`）。
 - **解除**：己方回合结束批次（按角色进场顺序）移除「非本回合施加」的普通眩晕（turn ≠ 当前回合号，`Game._remove_expired_stuns`）；持续眩晕按 until 移除；气绝时清除（复活后需重新施加）。
 - **施加**：`stun` 动作（target 可为式神或牌手，kind 默认 normal）。
 - **眩晕事件**：`stun` 施加后发出 `on_stun`（即时时机 insert，payload {victim, source}；同 on_shield_changed 的变化点发出）——雪女"每回合一次，当你[眩晕]敌方式神时"类挂点（每回合一次配 turn_mark 门控）。
@@ -865,11 +867,11 @@ reason="turn_start"）在 `_start_turn` 内经 drain 结算完才进升级阶段
 
 > 首批实卡：泷夜叉姬/辉夜姬/荒/彼岸花/久次良（`db/03_yueyehuanxiang/02`~`06`，含 20 张幻境牌）。以下机制随该批落地；本批暂定项 15 条已经维护者逐条定案（见各条「定案(n)」标注）。
 
-- **幻境能力触发管线**：能力收集阶段 `Game._collect_fields` 把在场幻境的能力块纳入监听（收集器键 `field_self`=幻境自身 Ref、`field_intensity_ge`=仅耐久 ≥n 时生效）；能力结算时 `ctx.field` 指向来源幻境实体，step 可经 `redirect_to_field` / `field_op` 等引用。`disabled_abilities` / `extra_abilities` 字段服务于叠加合并（见下）。
+- **幻境能力触发管线**：幻境召唤及合并能力变化时，`Game._register_field_triggers` 把能力块登记到统一 `TriggerRegistry`（专用条件键 `field_self`=幻境自身、`field_intensity_ge`=仅耐久 ≥n 时生效）；能力结算时 `ctx.field` 指向来源幻境实体，step 可经 `redirect_to_field` / `field_op` 等引用。`disabled_abilities` / `extra_abilities` 字段服务于叠加合并（见下）。
 - **幻境实体关键字**：幻境牌 def 以 `field_keywords` 声明进场实体的关键字（不经 `keywords`，loader 不校验其实卡子集）。已落地：`health_floor_one`（铃鹿山的秘宝——伤害量保持原样，扣减生命后把牌手生命置回 1；队首幻境仍按原始伤害量降低耐久）、`deck_top_play`（彼岸归航——牌库顶牌可视并可如手牌般使用）、`piercing`（星轨——幻境能力伤害贯通，`_ability_piercing` 判定时并入 `ctx.field.keywords`）；`veil`（方圆之备授予）——**幻境[帷幕]已实现**（定案(11)）：带[帷幕]的幻境不能成为**敌方**效果的目标，`field_op` 取对象类 pick（first/max_intensity）在 side="enemy" 时候选池排除之；无目标效果（all/random/others）与己方效果不受影响。
 - **耐久动态数值**：`_step_amount` 动态键 `{"field_intensity": "self"}`=该幻境当前耐久、`{"field_count": "controller"}`=控制者幻境数；`repeat` 的 count 同样支持 `{"field_intensity": "self"}`。鲸骨·开（力量/护甲 = 幻境数）、月之奥义（重复次数 = 耐久）等按此取值。
 - **定向幻境 op**：`summon_field` / `field_op` / `redirect_to_field` / `boost_change` / `field_rebound` / `draw_until`——键义与逐条定案（choose 交互、pick="all" 按数据 id 升序、首个同名代受、耐久取值链、代受"战斗伤害"口径 = kind: combat 等）登记见 terminology「幻境定向 op 组」「幻境配套参数」行。检索/弃牌配套：`search_deck` pick=choose（按 uid 交互检索，单候选也挂起、无候选空过）+ intensity_boost（入手幻境耐久与手牌卡图 +n）、`discard_pick` card_type（交互弃指定类型牌；空候选不挂起并续跑后续步骤——余辉）。
-- **辉夜姬叠加**（定案(6)）：她的基础/觉醒能力 = 触发点「能力进场时」（`on_ability_enter` 自指）+ 能力在场时的「召唤幻境后」延时时机（`on_summon_field`）——经 `field_merge` 动作合并：其所属牌手幻境队列中存在多个她的幻境时，**保留队列中最后一个**，将其耐久**设置为**所有她的幻境的耐久总和（差量走 `_change_field_intensity` 管线，触发耐久变化事件）；已觉醒则把其他**不同名**幻境的能力块**按幻境牌 id 去重**添加到保留幻境（每种同名幻境的能力不叠加；`mods.merged_ability_ids` 记账，此前合并的 id 随来源幻境传递）；然后**消灭**其他她的幻境（走完整消灭事件流，"被消灭时"能力照常）。召唤一律新建实体，叠加不在召唤事件内联处理。
+- **辉夜姬叠加**（定案(6)）：她的基础/觉醒能力 = 触发点「能力进场时」（`on_ability_enter` 自指）+ 能力在场时的「召唤幻境后」延时时机（`on_summon_field`）——经 `field_merge` 动作合并：其所属牌手幻境队列中存在多个她的幻境时，**保留队列中最后一个**，将其耐久**设置为**所有她的幻境的耐久总和（差量走 `_change_field_intensity` 管线，触发耐久变化事件）；已觉醒则把其他**不同名**幻境的能力块**按幻境牌 id 去重**添加到保留幻境（每种同名幻境的能力不叠加；`mods.merged_ability_ids` 记账，此前合并的 id 随来源幻境传递）；合并后的全部能力（含保留幻境自身能力）重新登记，同一时机固定按 **10030301→10030304→10030305（燕子安贝→佛前石钵→龙首之玉）** 排列，不受销毁先后或自身/额外能力分栏影响；然后**消灭**其他她的幻境（走完整消灭事件流，"被消灭时"能力照常）。召唤一律新建实体，叠加不在召唤事件内联处理。
 - **能力伪关键字与觉醒换绑**：`power_if_field` / `power_per_field` / `power_if_shield` / `power_equal_shield` 登记为能力伪关键字（schema `ABILITY_PSEUDO_KEYWORDS`）——它们属于"式神能力"而非卡牌/实体关键字，写在式神基础能力块或觉醒牌 keywords 中；觉醒时引擎把基础式神的伪关键字移除、改为授予觉醒牌（perm 类别），觉醒后能力来源切换。均为**实时光环**（读取时求值、动态跟随，定案(1)）。stat_aura 伪关键字读取、kind="field_count_stats"（每幻境 +力量/+生命）同批落地。
 - **条件键/算子扩展与逐卡定案**：月坠步级键 `field_intensity_ge`（定案(13) 判定收窄——只在「己方回合开始获得耐久」串内判定，同块共享首次判定快照）、余辉 `play_condition {hand_card_type}`（定案(9)；弃牌步空池安全空过——步骤失败不中断后续步骤）、白骨之盾 `exclude_shikigami`（定案(12)）、`friendly_field`/`friendly_field_intensity_ge`/`field_summon_distinct_ge`/通用 `_le` 后缀、conditional_keywords 算子 `friendly_field`/`deck_field_distinct_ge`——键义与口径逐条登记见 terminology.md「幻境条件键」「目标池与过滤扩展」行。
 - **己方伤害口径**：火照之路/彼岸归航等对己方牌手的自伤以己方牌手自身为伤害来源（source=Ref(player=active)，非 None），计入"己方式神/卡牌/牌手效果造成的伤害"链（`source_side: friendly`）；`ext.self_damage_taken` 记账本局己方伤害（死亡之花[增强]读取）。牌手受伤挂 `on_player_damaged`（payload player=下标），与式神受伤的 `on_damage`（victim=Ref）区分——彼岸花基础/觉醒等自伤链、残阳无影/月之奥义等对敌方牌手伤害的能力均按此接线。
@@ -890,9 +892,9 @@ reason="turn_start"）在 `_start_turn` 内经 drain 结算完才进升级阶段
     故被"日出有曜"类 reset_stats 清除临时修正后仍立即继续生效；灵咒移除
     （气绝/离场/唯一性）即随之失效，无双重扣减；生命上限增益随移除失效时
     钳当前生命到新上限，同 buff_health/dyn 通道口径、不触发事件）；
-  - `abilities`：**能力类**灵咒的触发能力块，结附期间作为该式神的额外能力参与
-    `_collect_abilities` 收集（in_play 门控复用式神能力分支；进场序号 = 结附时刻，
-    记入条目 `ability_seq`），随灵咒移除而失效。能力块含倒计时块（`countdown`
+  - `abilities`：**能力类**灵咒的触发能力块，结附时登记到统一 `TriggerRegistry`
+    （in_play 门控复用式神能力分支；结附时另记条目 `ability_seq`），随灵咒移除而注销。
+    能力块含倒计时块（`countdown`
     非 None）时**不作事件监听**，结附即注册为持有者唯一倒计时（式神级倒计时框架，
     `source=None` 不进 countdown_history；占用倒计时槽、替换当前倒计时）；
     `once=true` 的倒计时块归零时**先移除灵咒再结算归零块**（维护者定案(1)：
@@ -1427,7 +1429,7 @@ payload 的 victim_invocations）/ `turn_count_eq` / `from_coffin_not` /
 ### 四、通用交互与扩展键
 
 - 新增 pending：`divine`（逐张 uid＋top/bottom 作答）、`effect_pick`（不重复效果 id）、`hand_deck_pick`（选择手牌回库顶）。所有 pending 均暂停后续效果队列，作答后按原顺序续跑；回合开始占卜完成前不执行通常抽牌，回合结束交互完成前不切换行动方。热坐与联机共用作答管线；断线恢复保留原进程挂起块的既有限制不变。
-- 新增通用动作/字段包括 `return_to_deck`、`hand_to_deck`、`destroy_deck_top_owner`、`choose_once_effect`、`set_max_health`、`reconcile_defeated_snapshot`、`override_invocation`、`zero_orb_fast`、`consume_on_play`、`defeat_into`、`defeated_actionable`、`cannot_block`、`no_revive`、`permanent_haste`、`clear_orb_on_spend`。
+- 新增通用动作/字段包括 `return_to_deck`、`hand_to_deck`、`destroy_deck_top_owner`、`choose_once_effect`、`set_max_health`、`reconcile_defeated_snapshot`、`override_invocation`、`zero_orb_fast`、`consume_on_play`、`defeat_into`、`defeated_actionable`、`cannot_block`、`no_revive`、`permanent_haste`、`clear_orb_on_spend`。诅咒之眼的 `discard_random(count={hand_count_half: controller})` 按当前手牌数向下取整，与墨染伤害所用的向上取整动态数值键互不影响。
 - 新 ext：`curse_used`（本局不重复选项账本）、`turn_start_defeated` / `prev_turn_start_defeated`（相邻半回合气绝快照）；均登记于 `core/registry.py` 与 terminology.md。
 
 ## 三十九、吉运缘结次批机制（05 包第 4–6 式神，已实现）
@@ -1464,7 +1466,7 @@ payload 的 victim_invocations）/ `turn_count_eq` / `from_coffin_not` /
 ### 二、缘结、对应式神与手牌回库
 
 - 缘结为 `unique=none` 的牌库灵咒。抽到触发时，移动事件与 `on_invocation_drawn` 的上下文新增 `card_target`（所抽牌对应式神 Ref，允许指向气绝者；当前 id 之外同时识别 `defeat_origin`、`transform_owner`、`replace_owner`，幽魂、切换白和其他变形/替换状态仍映射原座次）；神赐良缘据此组合 `revive` 与非永久 `buff_power/buff_health`，存活者同样获得 +1/+1，气绝者先复活再获得。月下花仅使本回合此前已受过缘结效果的式神在使用后获得本回合[迅捷]与[追猎]；牌无对应式神时跳过该目标及 `delay_grant(bind=target)` 登记，抽牌与牌手治疗仍完成。
-- 觉醒缘结神以 `PlayerState.ext["bond_effect_times"]`（本局保留）把缘结的 `draw_trigger`、`on_invocation_drawn` 及其形态联动执行两轮；物理抽牌、灵咒移除和抽到账本仍只执行一次。每轮先结算灵咒基础效果，再结算本轮监听者并排完嵌套队列，然后才收集下一轮；每回合一次的形态在每轮独立判定，不会因翻倍多触发。
+- 觉醒缘结神以 `PlayerState.ext["bond_effect_times"]`（本局保留）把缘结的 `draw_trigger` 步骤在同一原子效果块内执行两轮；物理抽牌、灵咒移除、抽到账本与 `on_invocation_drawn` 仍只执行一次。两次治疗分别产生动画，但青坊主等治疗后延时能力在整块结束后才依次结算，不穿插到两次治疗之间；形态联动也只触发一次。
 - `attach_deck_invocation(field_bonus=...)` 仅在显式声明时按控制者每个同名在场幻境额外结附一张；手牌结附不读取该加成，多个绯色花月可叠加。`draw(invocation=...)` 从牌库中结附指定灵咒的牌里随机抽取，无候选则跳过且不判空库。
 - `attach_invocation(zone="hand", count=N)` 把本次选中的手牌 uid 写入块内 `memo["hand_invocation_uids"]`；`return_to_deck(from_hand_invocation=..., count=N, shuffle=...)` 只回库这些本次新结附且仍在手牌的原实例，既有缘结牌不被重新随机选中，最后统一洗牌。
 

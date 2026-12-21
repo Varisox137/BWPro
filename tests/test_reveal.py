@@ -266,6 +266,7 @@ def test_enter_hand_reveal_passive(db, make_game):
                                 steps=[F.Step(op="draw", count=1)])
     g = make_game()
     pa, pb = F.battle_setup(g, {0: 1})
+    F.set_level(g, 1, 1)
     assert not any(c.mods.get("revealed") for c in pa.hand)  # 起始手牌静默发放
     play(g, 0, C_DRAW)                           # A 抽牌 → 进入敌方手牌：展示
     play(g, 0, C_GEN)                            # A 生成牌入手：同样展示
