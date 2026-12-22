@@ -834,6 +834,44 @@ def test_player_aura_and_delayed_source_metadata(db, make_game):
     assert delayed["secret"] is True
 
 
+def test_player_ability_display_order_and_stack_count(db, make_game):
+    """永久卡牌光环按来源聚合层数，并保留首次进场顺序。"""
+    first, second = 10010191, 10010192
+    db.cards[first] = F.card(first, token=True, steps=[
+        F.Step(op="card_aura", tag="test", damage_boost=1, scope="game")])
+    db.cards[second] = F.card(second, token=True, steps=[
+        F.Step(op="player_aura", when="on_draw", once_key="display_unique",
+               steps=[{"op": "draw", "count": 1}])])
+    g = make_game()
+    g.current.orb = 99
+    F.play(g, 0, first)
+    F.play(g, 0, second)
+    F.play(g, 0, first)
+    F.play(g, 0, second)  # 不可叠加监听重复登记不增加层数
+    entries = g.current.ability_displays
+    assert [(entry["origin"], entry["count"]) for entry in entries] == [
+        (first, 2), (second, 1)]
+    assert [entry["stackable"] for entry in entries] == [True, False]
+    assert entries[0]["seq"] < entries[1]["seq"]
+
+
+def test_player_ability_display_excludes_non_player_or_temporary(db, make_game):
+    """回合/形态/能力绑定及四领主派系光环不进入牌手永久能力队列。"""
+    turn, form, faction = 10010193, 10010194, 10010195
+    db.cards[turn] = F.card(turn, token=True, steps=[
+        F.Step(op="player_aura", when="on_draw", scope="turn", steps=[])])
+    db.cards[form] = F.card(form, token=True, card_type="form", steps=[
+        F.Step(op="card_aura", tag="test", damage_boost=1, scope="form")])
+    db.cards[faction] = F.card(faction, token=True, steps=[
+        F.Step(op="stat_aura", kind="friendly_faction", scope="game",
+               faction="红莲", power=1, health=1)])
+    g = make_game()
+    g.current.orb = 99
+    for cid in (turn, form, faction):
+        F.play(g, 0, cid)
+    assert g.current.ability_displays == []
+
+
 def test_player_delayed_card_id_only_keeps_legacy_unique_origin(db, make_game):
     """card_id-only 上下文仅补展示来源，不把展示回退用于 unique 的规则 origin。"""
     from core.model import ExecContext

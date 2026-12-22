@@ -15,7 +15,7 @@
 
 ## 能力目录
 
-能力目录由代码生成，包含当前运行时注册表与数据模型的 JSON Schema，不手工维护。生成目录：
+能力目录由代码生成，包含当前运行时注册表与数据模型的 JSON Schema，不手工维护。`PlayerState.ability_displays` 也会进入该模型 Schema，但只是永久能力的队列/详情展示数据，不是可供卡牌效果读取的计数账本；层数变化由引擎在能力实际登记时维护。生成目录：
 
 ```bash
 PYTHONIOENCODING=utf-8 ./.venv/Scripts/python.exe -m diy.catalog --output build/diy-catalog.json

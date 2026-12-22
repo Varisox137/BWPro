@@ -899,6 +899,10 @@ def card_aura(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
         aura["holder"] = [ctx.source.player, ctx.source.shikigami]  # 形态/能力离场按持有者移除
     player = game.state.players[ctx.controller]
     player.card_auras.append(aura)
+    if scope == "game":
+        origin = ctx.card.id if ctx.card is not None else ctx.card_id
+        game._register_ability_display(
+            player, f"card_aura:{origin}", ctx, stackable=True)
     if response is not None:
         for card in player.hand:
             game._sync_hand_triggers(player, card)
@@ -1021,6 +1025,10 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
             entry["holder"] = [ctx.source.player, ctx.source.shikigami]  # 形态离场按持有者移除
         p = game.state.players[ctx.controller]
         p.ext.setdefault("stat_auras", []).append(entry)
+        if scope == "game":
+            origin = ctx.card.id if ctx.card is not None else ctx.card_id
+            game._register_ability_display(
+                p, f"stat_aura:{origin}:{kind}:{entry['ids']}", ctx, stackable=True)
         game._refresh_stat_auras()
         game._log(f"{p.name} 的召唤物光环生效（{sorted(int(i) for i in ids)} 力量 {int(power):+d}）")
         return
@@ -1641,6 +1649,7 @@ def gen_replace(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
         sid = int(shikigami)
     p = game.state.players[ctx.controller]
     p.ext["gen_replace"] = {"shikigami": sid, "to_type": to_type}
+    game._register_ability_display(p, "gen_replace", ctx, stackable=False)
     game._log(f"{p.name} 获得生成替换能力（{game.db.shikigami[sid].name}的非"
               f"{to_type}牌改为随机{to_type}牌）")
 
@@ -2436,6 +2445,11 @@ def player_aura(game, ctx, *, targets: list[Ref], when: str,
             "holder": holder, "source": ctx.source,
             **_source_display_metadata(game, ctx)}
     p.auras.append(aura)
+    if scope == "game":
+        origin = ctx.card.id if ctx.card is not None else ctx.card_id
+        game._register_ability_display(
+            p, f"player_aura:{origin}:{once_key or when}", ctx,
+            stackable=once_key is None)
     game.triggers.register(
         controller=ctx.controller, kind="player_aura", block=block,
         holder=Ref(player=ctx.controller, shikigami=ctx.source.shikigami)
@@ -3553,6 +3567,9 @@ def bump_ext(game, ctx, *, targets: list[Ref], key: str, amount: int = 1,
             holder.ext[key] = value  # 直接写入（旗标/名值类键）
         else:
             holder.ext[key] = holder.ext.get(key, 0) + amount
+        if isinstance(holder, PlayerState) and key in {"bond_effect_times", "inv_override"}:
+            game._register_ability_display(
+                holder, f"ext:{key}", ctx, stackable=False)
 
 
 @action("turn_mark")
@@ -5324,6 +5341,7 @@ def inv_bonus_on_kill(game, ctx, *, targets: list[Ref], inv: str,
     p = game.state.players[ctx.controller]
     p.ext.setdefault("inv_bonus_on_kill", []).append(
         {"inv": str(inv), "add": int(add)})
+    game._register_ability_display(p, "inv_bonus_on_kill", ctx, stackable=True)
     game._log(f"{p.name} 获得击杀加成规则（【{inv}】效果 +{int(add)}）")
 
 

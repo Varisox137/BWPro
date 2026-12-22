@@ -487,6 +487,12 @@ class HotseatView(QWidget):
             self.show_shiki_detail(payload)
         elif kind == "player":
             self.show_player_detail(payload.player)
+        elif kind == "field":
+            self.show_card_detail(
+                payload.card,
+                art_options={"display": {"durability": payload.intensity}})
+        elif kind == "player_ability":
+            self.show_card_detail(payload)
         elif kind in ("hand", "deck_top"):
             self.show_card_detail(payload)
         elif kind == "deck_back":
@@ -1121,7 +1127,8 @@ class HotseatView(QWidget):
 
     def show_player_detail(self, pi: int) -> None:
         state = self.game.state.players[pi]
-        if not state.fields and not player_ability_mechanisms(state, pi, self.viewer):
+        if (not state.fields and not state.ability_displays
+                and not player_ability_mechanisms(state, pi, self.viewer)):
             return
         PlayerDetailDialog(self.game, pi, self.viewer, self).exec()
 

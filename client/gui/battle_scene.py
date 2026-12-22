@@ -29,7 +29,7 @@ from client.gui.ui_assets import (
     heal_number_pixmap, load_gui_settings, turn_pixmap, ui_pixmap,
 )
 from core import targets
-from core.model import Ref
+from core.model import CardInstance, FieldState, Ref
 
 _LOGGER = logging.getLogger("bwpro.animation")
 
@@ -55,8 +55,8 @@ PLAYER_SIZE = QSizeF(210, 130)
 FIELD_HEAD_SIZE = 128
 FIELD_SIZE = 88
 FIELD_SPACING = 8
-FIELD_ROW_SHIFT = 47  # 内层银框约占整图 87%；队首与次位的中心 L1 距离为 94
-FIELD_ITEM_RISE = 30  # 47 + 30 = 77，后续内层银框角对角，耐久外沿允许重叠
+FIELD_ROW_SHIFT = 48  # 队首与次位中心 L1=96，银框角之间保留 2px
+FIELD_ITEM_RISE = 31  # 后续中心 L1=79，同样保留 2px 角间距
 HAND_Z = 40
 SHIKI_Z = 10
 FIELD_Z = SHIKI_Z + 1
@@ -177,10 +177,8 @@ def deck_back_layout(player: int, index: int, viewer: int,
 
 def field_queue_layout(player: int, viewer: int, index: int,
                        width: float, height: float) -> QPointF:
-    right = 168  # 与首名准备区式神留出 28px，整队再向左避让。
-    # 奇数槽位靠右，队首与偶数槽位靠左；相邻内层银框中心的 L1 距离等于半径和。
-    center_x = right - FIELD_SIZE / 2 - (
-        FIELD_ROW_SHIFT if index == 0 or index % 2 == 0 else 0)
+    # 第 1/3/5 位与牌手头像中线 x=66 对齐；第 2/4 位向右上错开。
+    center_x = 66 if index % 2 == 0 else 66 + FIELD_ROW_SHIFT
     rise = 0 if index == 0 else FIELD_ROW_SHIFT + (index - 1) * FIELD_ITEM_RISE
     if player != viewer:
         center_y = (4 + PLAYER_SIZE.height() + FIELD_SPACING
@@ -529,7 +527,9 @@ class BattleCardItem(QGraphicsObject):
                     and not QRectF(2, 2, 104, 104).contains(self.mapFromScene(event.scenePos()))):
                 event.accept()
                 return
-            self.scene().read_detail_requested.emit(self.key[0], self.payload)
+            kind = ("player_ability" if self.key[0] == "field"
+                    and getattr(self, "ability_display", False) else self.key[0])
+            self.scene().read_detail_requested.emit(kind, self.payload)
         else:
             self.scene().drag_controller.release(event.scenePos())
         event.accept()
@@ -545,11 +545,16 @@ class FieldOverflowItem(QGraphicsObject):
         self.payload = None
         self.playable = False
         self.text_color = QColor("#26221c")
-        self.setAcceptedMouseButtons(Qt.NoButton)
+        self.setAcceptedMouseButtons(Qt.RightButton)
         self.setZValue(FIELD_Z)
 
     def boundingRect(self):
         return QRectF(QPointF(0, 0), self.size)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if event.button() == Qt.RightButton:
+            self.scene().read_detail_requested.emit("player", Ref(player=self.player))
+        event.accept()
 
     def paint(self, painter: QPainter, option, widget=None):
         del option, widget
@@ -1882,6 +1887,13 @@ class BattleScene(QGraphicsScene):
                     target.orb = snapshot.get("orb", current.orb)
                     target.orb_display_count = snapshot.get(
                         "orb_display_count", min(4, max(2, target.orb)))
+                    target.assaults_left = snapshot.get("assaults_left", current.assaults_left)
+                    target.inspire_power = snapshot.get(
+                        "inspire_power", sum(b.get("power", 0) for b in current.assault_boosts))
+                    target.inspire_shield = snapshot.get(
+                        "inspire_shield", sum(b.get("shield", 0) for b in current.assault_boosts))
+                    target.assault_keyword = snapshot.get(
+                        "assault_keyword", current.ext.get("boost_keyword"))
                     target.health_color = (
                         "red" if target.health < target.max_health
                         else "green" if target.max_health > 30 else "white")
@@ -2268,6 +2280,13 @@ class BattleScene(QGraphicsScene):
                 display_fields[pi] = fields
             else:
                 display_fields[pi] = list(player.fields)
+        # 队列统一由当前幻境与永久能力组成；能力按首次进场顺序位于队尾。
+        display_queue = {
+            pi: ([("field", field) for field in display_fields[pi]]
+                 + [("ability", entry) for entry in sorted(
+                     player.ability_displays, key=lambda entry: entry["seq"])])
+            for pi, player in enumerate(game.state.players)
+        }
         defer_art = bool(animation_entries or self.visual_busy or preserve_drag)
         self._animation_timeline = list(timeline)
         self.game = game
@@ -2282,9 +2301,11 @@ class BattleScene(QGraphicsScene):
         excluded = set(previous_pending) | set(pending_hand)
         positions = layout_positions(game, viewer, scene_width=self.layout_width,
                                      excluded_hand=excluded)
-        for pi, fields in display_fields.items():
-            for index in range(min(5, len(fields))):
-                size = FIELD_HEAD_SIZE if index == 0 else FIELD_SIZE
+        for pi, entries in display_queue.items():
+            for index in range(min(5, len(entries))):
+                # 只有真实队首幻境使用大卡槽；无幻境时能力仍为小卡槽。
+                size = FIELD_HEAD_SIZE if index == 0 and entries[index][0] == "field" \
+                    else FIELD_SIZE
                 positions[("field", pi, index)] = field_queue_layout(
                     pi, viewer, index, size, size)
         self._hand_animation_layouts = {}
@@ -2301,7 +2322,7 @@ class BattleScene(QGraphicsScene):
         self._loading_done = 0
         self._loading_total = sum(
             sum(not shiki.despawned for shiki in player.shikigami) + len(player.hand)
-            + min(5, len(display_fields[pi]))
+            + min(5, len(display_queue[pi]))
             for pi, player in enumerate(game.state.players))
         self.loading.set_progress(0, self._loading_total)
         expected = {key for key in positions
@@ -2335,51 +2356,69 @@ class BattleScene(QGraphicsScene):
                     self.addItem(back)
                     self.deck_backs[deck_key] = back
                 self._sync_deck_back(deck_key, back)
-            for index, field in enumerate(display_fields[pi][:5]):
+            for index, (entry_kind, entry) in enumerate(display_queue[pi][:5]):
                 key = ("field", pi, index)
-                overflow = len(display_fields[pi]) > 5 and index == 4
+                overflow = len(display_queue[pi]) > 5 and index == 4
                 item = self.cards.get(key)
                 if item is not None and isinstance(item, FieldOverflowItem) != overflow:
                     self.removeItem(item)
                     item = None
-                size = FIELD_SIZE if index else FIELD_HEAD_SIZE
+                size = (FIELD_HEAD_SIZE if index == 0 and entry_kind == "field"
+                        else FIELD_SIZE)
                 if item is None:
                     item = (FieldOverflowItem(key) if overflow else
                             BattleCardItem(key, size=QSizeF(size, size)))
-                    item.setZValue(FIELD_Z)
-                    item.setAcceptedMouseButtons(Qt.NoButton)
                     self.addItem(item)
                     self.cards[key] = item
-                previous_uid = getattr(item, "uid", None)
-                previous_intensity = getattr(item, "field_intensity", field.intensity)
+                # 第 2/4 位的耐久组件覆盖相邻前后位；银框本体仍按几何间距排列。
+                item.setZValue(FIELD_Z + (1 if index % 2 else 0))
+                item.setAcceptedMouseButtons(Qt.RightButton)
                 item.player = pi
                 item.index = index
-                item.payload = field
-                if not overflow:
-                    item.cdef = self.db.cards[field.card.id]
-                    item.uid = field.card.uid
-                    item.playable = item.targetable = False
-                    if field.card.uid in pending_field_intensity:
-                        intensity = pending_field_intensity[field.card.uid]
-                    elif defer_art and previous_uid == field.card.uid:
-                        intensity = previous_intensity
-                    else:
-                        intensity = field.intensity
-                    render_field = (field if intensity == field.intensity else
-                                    field.model_copy(update={"intensity": intensity}))
-                    item.field_intensity = intensity
-                    signature = (
-                        field.card.uid, field.card.id, intensity,
-                        field.card.appearance_source, field.card.origin_id,
-                    )
-                    if getattr(item, "_render_signature", None) != signature:
-                        pixmap = field_pixmap(
-                            render_field, self.db, cache_context=art_context, height=size)
-                        item.set_art(pixmap)
-                        item._render_signature = (
-                            signature if pixmap is not None and not pixmap.isNull() else None)
+                item.ability_display = entry_kind == "ability"
                 position = positions[key]
                 item.setPos(position + QPointF(size - item.size.width(), 0))
+                if overflow:
+                    item.update()
+                    self.loading_tick()
+                    continue
+                if entry_kind == "ability":
+                    origin = int(entry["origin"])
+                    card = CardInstance(uid=-int(entry["seq"]), id=origin,
+                                        appearance_source=origin)
+                    render_field = FieldState(card=card, intensity=int(entry["count"]))
+                else:
+                    render_field = entry
+                previous_uid = getattr(item, "uid", None)
+                previous_intensity = getattr(item, "field_intensity", render_field.intensity)
+                item.payload = render_field if entry_kind == "field" else render_field.card
+                item.cdef = self.db.cards[render_field.card.id]
+                item.uid = render_field.card.uid
+                item.playable = item.targetable = False
+                if entry_kind == "field" and render_field.card.uid in pending_field_intensity:
+                    intensity = pending_field_intensity[render_field.card.uid]
+                elif entry_kind == "field" and defer_art and previous_uid == render_field.card.uid:
+                    intensity = previous_intensity
+                else:
+                    intensity = render_field.intensity
+                if intensity != render_field.intensity:
+                    render_field = render_field.model_copy(update={"intensity": intensity})
+                item.field_intensity = intensity
+                glow = entry_kind == "field" and index == 0
+                with_icon = entry_kind == "field"
+                with_number = entry_kind == "field" or entry["stackable"]
+                signature = (
+                    entry_kind, render_field.card.uid, render_field.card.id, intensity,
+                    render_field.card.appearance_source, render_field.card.origin_id,
+                    glow, with_icon, with_number,
+                )
+                if getattr(item, "_render_signature", None) != signature:
+                    pixmap = field_pixmap(
+                        render_field, self.db, cache_context=art_context, height=size,
+                        glow=glow, with_icon=with_icon, with_number=with_number)
+                    item.set_art(pixmap)
+                    item._render_signature = (
+                        signature if pixmap is not None and not pixmap.isNull() else None)
                 item.update()
                 self.loading_tick()
             top_key = ("deck_top", pi)

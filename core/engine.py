@@ -3229,6 +3229,9 @@ class Game:
             # 唯一；空库抽牌不判负，"抽牌前"对敌方牌手打 10 并终止该次抽牌
             # （书翁气绝/变形/替换后能力仍在；_draw_terminate 读取）
             p.ext["deck_out_burn"] = si
+            self._register_ability_display(
+                p, "deck_out_burn", ExecContext(controller=pi, card=card),
+                stackable=False)
         # 能力伪关键字换绑（觉醒替换基础能力）：移除基础式神 def 携带的
         # 伪关键字（如 power_if_field）、授予觉醒牌 keywords 携带的（如
         # power_per_field）——永久类别，气绝/复活随觉醒状态保留；
@@ -4001,6 +4004,27 @@ class Game:
         self.emit("on_card_enter_hand", player=self.state.players.index(p),
                   uid=card.uid, card=card)
 
+    def _register_ability_display(self, player: PlayerState, key: str,
+                                  ctx: ExecContext, *, stackable: bool) -> None:
+        """登记牌手永久能力的展示项；不改变能力本身的规则状态。"""
+        existing = next((entry for entry in player.ability_displays
+                         if entry["key"] == key), None)
+        if existing is not None:
+            if stackable:
+                existing["count"] += 1
+            return
+        origin = ctx.card.id if ctx.card is not None else ctx.card_id
+        cdef = self.db.cards.get(origin) if origin is not None else None
+        player.ability_displays.append({
+            "key": key,
+            "origin": origin,
+            "source_name": cdef.name if cdef is not None else None,
+            "text": cdef.text if cdef is not None else None,
+            "stackable": bool(stackable),
+            "count": 1,
+            "seq": self.state.next_ability_seq(),
+        })
+
     def _appearance_source_id(self, ctx: ExecContext, *,
                               source: CardInstance | None = None) -> int | None:
         """新生成牌继承来源根；只记录数据 id，具体外观仍由各客户端本机解析。"""
@@ -4035,7 +4059,11 @@ class Game:
         if ref.shikigami is None:
             snapshot = {"health": p.health, "max_health": p.max_health,
                         "shield": p.shield, "orb": p.orb,
-                        "orb_display_count": min(4, max(2, p.orb))}
+                        "orb_display_count": min(4, max(2, p.orb)),
+                        "assaults_left": p.assaults_left,
+                        "inspire_power": sum(b.get("power", 0) for b in p.assault_boosts),
+                        "inspire_shield": sum(b.get("shield", 0) for b in p.assault_boosts),
+                        "assault_keyword": p.ext.get("boost_keyword")}
         else:
             s = p.shikigami[ref.shikigami]
             definition = self.db.shikigami[s.id]
@@ -4933,6 +4961,8 @@ class Game:
         """出击时消耗全部出击加成/鼓舞（rules.md 出击流程 4.2-4.3）：
         力量直到本次出击的战斗后（attack_buffs 挂账核销）、护甲获得后保留；战斗牌不消耗。"""
         if not p.assault_boosts:
+            # 普通出击即使没有加成，也须在消耗出击次数后立即刷新牌手组件。
+            self._visual_stat(Ref(player=atk_ref.player))
             return
         power = sum(b.get("power", 0) for b in p.assault_boosts)
         shield = sum(b.get("shield", 0) for b in p.assault_boosts)
@@ -4965,6 +4995,8 @@ class Game:
         if not any(f.get("kind") == "no_consume" for f in p.ext.get("boost_flags", [])):
             p.assault_boosts.clear()
             p.ext.pop("boost_keyword", None)
+        # 战斗牌经 boost_on_combat_card 共用此点；消耗结果先于后续战斗动画呈现。
+        self._visual_stat(Ref(player=atk_ref.player))
 
     def _combat_zone_locked(self, pi: int) -> bool:
         """尘缚之阵锁定：敌方战斗区有"结附带 combat_lock 标记形态"的式神，且己方战斗区有式神。

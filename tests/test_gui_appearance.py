@@ -325,3 +325,24 @@ def test_field_portrait_uses_runtime_durability(monkeypatch, gdb):
     assert seen == {"durability": 0, "height": 88}
     field.intensity = 7
     assert field_pixmap(field, db, height=88, image_only=True) is image
+
+
+def test_field_portrait_component_options(monkeypatch, gdb):
+    from PIL import Image
+    from bwpdiy.render import portrait as portrait_render
+    from client.gui.cardart import field_pixmap
+    from core.model import CardInstance, FieldState
+
+    seen = {}
+
+    def fake_render(lib, elem, art_ref, durability, durability_elem, **kwargs):
+        seen.update(glow=kwargs.get("glow"), with_icon=kwargs.get("with_icon"),
+                    with_number=kwargs.get("with_number"))
+        return Image.new("RGBA", (88, 88))
+
+    monkeypatch.setattr(portrait_render, "render_field_portrait", fake_render)
+    field = FieldState(card=CardInstance(uid=2, id=10030301), intensity=4)
+    image = field_pixmap(field, gdb.at_date(20200624), height=88, image_only=True,
+                         glow=False, with_icon=False, with_number=False)
+    assert image is not None and not image.isNull()
+    assert seen == {"glow": False, "with_icon": False, "with_number": False}

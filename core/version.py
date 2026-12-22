@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 _VERSION_PATTERN = re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
 
 

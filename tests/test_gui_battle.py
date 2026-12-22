@@ -310,13 +310,13 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     from client.gui.battle_scene import FieldOverflowItem, field_queue_layout
     from core.model import FieldState
 
-    assert field_queue_layout(0, 0, 0, 128, 128) == QPointF(13, 630)
-    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(80, 603)
-    assert field_queue_layout(1, 0, 0, 128, 128) == QPointF(13, 142)
-    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(80, 209)
-    assert field_queue_layout(0, 1, 0, 128, 128) == QPointF(13, 142)
-    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(33, 513)
-    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 387
+    assert field_queue_layout(0, 0, 0, 128, 128) == QPointF(2, 630)
+    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(70, 602)
+    assert field_queue_layout(1, 0, 0, 128, 128) == QPointF(2, 142)
+    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(70, 210)
+    assert field_queue_layout(0, 1, 0, 128, 128) == QPointF(2, 142)
+    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(22, 509)
+    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 391
 
     def fake_field_pixmap(field, _db, *, height=None, **_kwargs):
         pixmap = QPixmap(height, height)
@@ -340,10 +340,10 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     assert not isinstance(scene.cards[("field", 1, 0)], FieldOverflowItem)
     first = scene.cards[("field", 0, 0)]
     assert first.pos().y() + first.size.height() == 758
-    assert first.pos() == QPointF(13, 630)
+    assert first.pos() == QPointF(2, 630)
     assert first.zValue() > scene.cards[("shiki", 0, 0)].zValue()
-    assert scene.cards[("field", 1, 0)].pos() == QPointF(13, 142)
-    assert all(item.acceptedMouseButtons() == Qt.NoButton
+    assert scene.cards[("field", 1, 0)].pos() == QPointF(2, 142)
+    assert all(item.acceptedMouseButtons() & Qt.RightButton
                for key, item in scene.cards.items() if key[0] == "field")
     for key, item in scene.cards.items():
         if key[0] != "field":
@@ -352,9 +352,12 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
         assert item.sceneBoundingRect().right() <= 196
         assert item.sceneBoundingRect().right() <= shiki.pos().x()
     own_items = [scene.cards[("field", 0, index)] for index in range(5)]
-    # 134/154 为默认幻境小图的内层银框占比：94 与 77 让银框角对角；
-    # 外沿和耐久可以重叠，不再按完整 128/88 外框强行隔开。
-    for current, following, expected in zip(own_items, own_items[1:], (94, 77, 77, 77)):
+    assert own_items[1].zValue() > own_items[0].zValue()
+    assert own_items[1].zValue() > own_items[2].zValue()
+    assert own_items[3].zValue() > own_items[2].zValue()
+    assert own_items[3].zValue() > own_items[4].zValue()
+    # 内层银框中心间距额外保留 2px，角对应但不完全贴死。
+    for current, following, expected in zip(own_items, own_items[1:], (96, 79, 79, 79)):
         a = current.sceneBoundingRect()
         b = following.sceneBoundingRect()
         center_distance = (abs(a.center().x() - b.center().x())
@@ -372,9 +375,101 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     enemy_items = [scene.cards[("field", 1, index)] for index in range(5)]
     assert all(not isinstance(item, FieldOverflowItem) for item in enemy_items)
     assert [item.pos() for item in enemy_items] == [
-        QPointF(13, 142), QPointF(80, 209), QPointF(33, 239),
-        QPointF(80, 269), QPointF(33, 299),
+        QPointF(2, 142), QPointF(70, 210), QPointF(22, 241),
+        QPointF(70, 272), QPointF(22, 303),
     ]
+
+
+def test_field_queue_dynamic_glow_and_ability_overflow(qapp, view, monkeypatch):
+    """队首泛光随补位更新；省略号计入牌手能力，能力组件按叠加性绘制。"""
+    from client.gui import battle_scene
+    from client.gui.battle_scene import FieldOverflowItem
+    from core.model import FieldState
+
+    calls = {}
+
+    def fake_field_pixmap(field, _db, *, height=None, **kwargs):
+        calls.setdefault(field.card.uid, []).append(kwargs)
+        pixmap = QPixmap(height, height)
+        pixmap.fill(QColor("#735a91"))
+        return pixmap
+
+    monkeypatch.setattr(battle_scene, "field_pixmap", fake_field_pixmap)
+    view.db.cards[10010151] = F.card(10010151, card_type="field", token=True, intensity=6)
+    start(view, mulligan=False)
+    player = view.game.current
+    player.fields = [
+        FieldState(card=CardInstance(uid=i + 1, id=10010151), intensity=6)
+        for i in range(4)
+    ]
+    player.ability_displays = [
+        {"key": "stack", "origin": 10010101, "source_name": "叠加能力",
+         "text": "叠加原文", "stackable": True, "count": 3, "seq": 10},
+        {"key": "unique", "origin": 10010102, "source_name": "唯一能力",
+         "text": "唯一原文", "stackable": False, "count": 1, "seq": 11},
+    ]
+    scene = view.battle_scene
+    scene.sync_state(view.game, 0, {}, True)
+    assert isinstance(scene.cards[("field", 0, 4)], FieldOverflowItem)
+    assert calls[1][-1]["glow"] is True
+    assert all(calls[uid][-1]["glow"] is False for uid in (2, 3, 4))
+
+    player.fields.pop(0)
+    scene.sync_state(view.game, 0, {}, True)
+    assert calls[2][-1]["glow"] is True  # 原第二位补为队首
+    assert not isinstance(scene.cards[("field", 0, 4)], FieldOverflowItem)
+    stack = scene.cards[("field", 0, 3)]
+    unique = scene.cards[("field", 0, 4)]
+    assert stack.ability_display and stack.payload.id == 10010101
+    assert unique.ability_display and unique.payload.id == 10010102
+    assert calls[stack.uid][-1]["glow"] is False
+    assert calls[stack.uid][-1]["with_icon"] is False
+    assert calls[stack.uid][-1]["with_number"] is True
+    assert calls[unique.uid][-1]["with_icon"] is False
+    assert calls[unique.uid][-1]["with_number"] is False
+
+
+def test_field_and_ability_right_click_detail_shortcuts(qapp, view, monkeypatch):
+    """幻境/能力小图分别打开当前原牌；省略号打开所属牌手完整队列。"""
+    from PySide6.QtWidgets import QGraphicsSceneMouseEvent
+    from core.model import FieldState
+
+    view.db.cards[10010151] = F.card(
+        10010151, card_type="field", token=True, intensity=9)
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    player = view.game.current
+    player.fields = [FieldState(
+        card=CardInstance(uid=1, id=10010151), intensity=7)]
+    player.ability_displays = [{
+        "key": "stack", "origin": 10010101, "source_name": "叠加能力",
+        "text": "叠加原文", "stackable": True, "count": 3, "seq": 10,
+    }]
+    details, players = [], []
+    monkeypatch.setattr(view, "show_card_detail",
+                        lambda card, art_options=None: details.append((card, art_options)))
+    monkeypatch.setattr(view, "show_player_detail", players.append)
+    scene.sync_state(view.game, 0, {}, True)
+
+    def right_click(item):
+        event = QGraphicsSceneMouseEvent(QEvent.GraphicsSceneMouseRelease)
+        event.setButton(Qt.RightButton)
+        event.setScenePos(item.scenePos())
+        item.mouseReleaseEvent(event)
+
+    field = player.fields[0]
+    right_click(scene.cards[("field", 0, 0)])
+    right_click(scene.cards[("field", 0, 1)])
+    assert details[0][0] is field.card
+    assert details[0][1]["display"]["durability"] == 7
+    assert details[1][0].id == 10010101
+
+    player.fields.extend(FieldState(
+        card=CardInstance(uid=i + 2, id=10010151), intensity=2)
+        for i in range(5))
+    scene.sync_state(view.game, 0, {}, True)
+    right_click(scene.cards[("field", 0, 4)])
+    assert players == [0]
 
 
 def test_field_queue_sync_reuses_items_and_refreshes_durability(qapp, view, monkeypatch):
@@ -1777,6 +1872,55 @@ def test_assault_timer_finishes_and_refreshes_public_state(qapp, view):
     assert f"生命 {enemy.shikigami[0].health}/{enemy.shikigami[0].max_health}" in target_text
     assert any("战斗开始" in message for _owner, message in view.played_timeline)
     assert view.end_turn_button.isEnabled()
+
+
+def test_assault_consumption_refreshes_player_before_battle(qapp, view):
+    """确认出击并消耗加成后，牌手快照先于出击动画刷新次数与加成。"""
+    start(view, mulligan=False)
+    player = view.game.current
+    player.assault_boosts.append({"power": 2, "shield": 1})
+    player.ext["boost_keyword"] = "combo"
+    before = len(view.game.state.timeline)
+    assert view.assault(0)
+    entries = view.game.state.timeline[before:]
+    stat = next(entry for entry in entries if entry.get("v") == "stat"
+                and entry.get("p") == 0 and entry.get("s") is None)
+    assault = next(entry for entry in entries if entry.get("v") == "assault")
+    assert entries.index(stat) < entries.index(assault)
+    assert stat["r"]["assaults_left"] == 0
+    assert stat["r"]["inspire_power"] == 0
+    assert stat["r"]["inspire_shield"] == 0
+    assert stat["r"]["assault_keyword"] is None
+
+    scene = view.battle_scene
+    scene.reset_animations()
+    scene.sync_state(view.game, 0, view.hand_info(), True,
+                     pending_entries=entries, play_pending=False)
+    scene.play_visual_event(stat)
+    item = scene.cards[("player", 0)]
+    assert item.assaults_left == 0
+    assert item.inspire_power == item.inspire_shield == 0
+    assert item.assault_keyword is None
+    settle_visuals(view)
+
+
+def test_combat_card_boost_consumption_emits_player_snapshot(qapp, db, view):
+    """允许战斗牌消耗出击加成时，也在战斗结算前生成牌手刷新快照。"""
+    db.cards[10010154] = F.card(10010154, card_type="combat", token=True, steps=[])
+    start(view, mulligan=False)
+    player = view.game.current
+    player.orb = 9
+    player.ext["boost_flags"] = [{"kind": "combat_card"}]
+    player.assault_boosts.append({"power": 3, "shield": 0})
+    card = F.give(view.game, 0, 10010154)
+    before = len(view.game.state.timeline)
+    assert view.play_card(card.uid)
+    entries = view.game.state.timeline[before:]
+    stats = [entry for entry in entries if entry.get("v") == "stat"
+             and entry.get("p") == 0 and entry.get("s") is None]
+    assert stats[-1]["r"]["inspire_power"] == 0, [
+        (entry.get("v"), entry.get("r")) for entry in entries]
+    assert player.assault_boosts == []
 
 
 def test_scene_both_combatants_do_not_overlap_preparation(qapp, view):
@@ -3433,6 +3577,7 @@ def test_player_detail_fields_abilities_scroll_and_card_click(qapp, view, monkey
     for cid, name in ((10010151, "幻境甲"), (10010152, "幻境乙")):
         db.cards[cid] = F.card(cid, name=name, card_type="field", intensity=9,
                                text=f"{name}原文。", token=True)
+    db.cards[10010153] = F.card(10010153, name="能力原牌", text="能力原文。", token=True)
     player = view.game.state.players[0]
     player.fields.extend([
         FieldState(card=CardInstance(uid=10010151, id=10010151), intensity=3, shikigami=100101),
@@ -3441,6 +3586,10 @@ def test_player_detail_fields_abilities_scroll_and_card_click(qapp, view, monkey
     player.auras.append({
         "block": F.block(when="on_draw"), "once_key": None, "scope": "game",
         "origin": 10010151, "source_name": "光环来源", "text": "牌手光环原文。",
+    })
+    player.ability_displays.append({
+        "key": "test", "origin": 10010153, "source_name": "能力原牌",
+        "text": "能力原文。", "stackable": False, "count": 1, "seq": 20,
     })
     player.delayed.extend([
         {"block": F.block(when="on_draw"), "chosen": None, "uses": 1,
@@ -3452,12 +3601,12 @@ def test_player_detail_fields_abilities_scroll_and_card_click(qapp, view, monkey
     ])
     player.ext["stuns"] = [{"kind": "normal"}]
     dialog = PlayerDetailDialog(view.game, 0, 0)
-    assert [widget.cdef.id for widget in dialog.field_widgets] == [10010151, 10010152]
+    assert [widget.cdef.id for widget in dialog.field_widgets] == [
+        10010151, 10010152, 10010153]
     assert [widget._art_options["display"]["durability"]
-            for widget in dialog.field_widgets] == [3, 7]
+            for widget in dialog.field_widgets[:2]] == [3, 7]
     assert all(widget._art_height == 512 for widget in dialog.field_widgets)
     assert [(item["name"], item["text"]) for item in dialog.ability_mechanisms] == [
-        ("光环来源", "牌手光环原文。"),
         ("延迟来源", "牌手延迟原文。"),
         ("秘密来源", "秘密延迟原文。"),
         ("眩晕", "normal"),
@@ -3488,7 +3637,6 @@ def test_player_detail_fields_abilities_scroll_and_card_click(qapp, view, monkey
 
     enemy = PlayerDetailDialog(view.game, 0, 1)
     assert [(item["name"], item["text"]) for item in enemy.ability_mechanisms] == [
-        ("光环来源", "牌手光环原文。"),
         ("延迟来源", "牌手延迟原文。"),
         ("眩晕", "normal"),
     ]
@@ -3500,7 +3648,7 @@ def test_player_detail_empty_fields_and_legacy_ability_have_no_placeholder(qapp,
 
     start(view, mulligan=False)
     view.game.state.players[0].auras.append({
-        "block": F.block(when="on_draw"), "once_key": None, "scope": "game",
+        "block": F.block(when="on_draw"), "once_key": None, "scope": "turn",
     })
     dialog = PlayerDetailDialog(view.game, 0, 0)
     assert dialog.field_widgets == []
@@ -6579,7 +6727,8 @@ def test_combat_damage_defeat_and_return_are_parallel_phases(qapp, view):
     view.assault(0)
     entries = [entry for entry in view.game.state.timeline if entry.get("k") == "v"]
     damage = [entry for entry in entries if entry["v"] == "damage"]
-    stats = [entry for entry in entries if entry["v"] == "stat"]
+    stats = [entry for entry in entries if entry["v"] == "stat"
+             and entry.get("s") is not None]  # 排除消耗点的牌手即时快照
     defeats = [entry for entry in entries if entry["v"] == "defeated"]
     returns = [entry for entry in entries
                if entry["v"] == "move" and entry.get("zone") == "ready"]
@@ -6592,7 +6741,9 @@ def test_combat_damage_defeat_and_return_are_parallel_phases(qapp, view):
     damage_indices = [i for i, entry in enumerate(entries) if entry["v"] == "damage"]
     return_indices = [i for i, entry in enumerate(entries)
                       if entry["v"] == "move" and entry.get("zone") == "ready"]
-    assert max(damage_indices) < kinds.index("stat") < kinds.index("defeated") \
+    stat_indices = [i for i, entry in enumerate(entries)
+                    if entry["v"] == "stat" and entry.get("s") is not None]
+    assert max(damage_indices) < min(stat_indices) < kinds.index("defeated") \
         < min(return_indices)
 
 
@@ -6638,6 +6789,8 @@ def test_combat_visual_defeat_snapshot(qapp, view, monkeypatch):
 
     view.assault(0)
     view.timeline_timer.stop()
+    assert [event["v"] for event in scene._visual_events.values()] == ["stat"]
+    advance_visual_animations(scene)  # 先播消耗点的牌手快照，再进入出击动画
     assert [event["v"] for event in scene._visual_events.values()] == ["assault"]
     assert not scene._move_animations
     assert not scene._defeat_visuals

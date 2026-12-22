@@ -11,11 +11,14 @@ from client.gui.mechanisms import mechanism_panel, shiki_keyword_mechanisms, shi
 from client.gui.widgets import DETAIL_COLUMN_SPACING, polish_dialog_buttons
 
 
-def player_ability_mechanisms(player, player_index: int, viewer: int) -> list[dict]:
-    entries = list(player.auras) + [
+def player_ability_mechanisms(player, player_index: int, viewer: int,
+                              *, include_permanent: bool = True) -> list[dict]:
+    entries = [entry for entry in player.auras
+               if include_permanent or entry.get("scope") != "game"] + [
         entry for entry in player.delayed
         if not entry.get("secret") or player_index == viewer
-    ] + [entry for entry in player.card_auras if entry.get("scope") == "game"]
+    ] + ([entry for entry in player.card_auras if entry.get("scope") == "game"]
+         if include_permanent else [])
     entries.extend({"source_name": "眩晕", "text": str(entry.get("kind", "未标明类型"))}
                    for entry in player.ext.get("stuns", []))
     return [

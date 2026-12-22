@@ -34,26 +34,34 @@ class PlayerDetailDialog(QDialog):
         self.content_layout.setSpacing(DETAIL_COLUMN_SPACING)
         self.field_widgets = []
         art_width = 396
-        for field in state.fields:
-            cdef = game.db.cards[field.card.id]
+
+        def append_card(cdef, display, appearance_source):
+            nonlocal art_width
             widget = CardWidget(
-                cdef, db=game.db, display={"durability": field.intensity}, art_height=512,
-                art_options={"appearance_source": (field.card.appearance_source
-                                                   or field.card.origin_id)}
-            )
+                cdef, db=game.db, display=display, art_height=512,
+                art_options={"appearance_source": appearance_source})
             widget.count_label.hide()
             art_width = widget.art_width or art_width
             widget.setFixedWidth(art_width + 24)
             widget.setMinimumHeight(560)
             widget.detail_clicked.connect(
-                lambda selected, card=field.card: CardDetailDialog(
+                lambda selected, source=appearance_source: CardDetailDialog(
                     selected, game.db, self,
-                    art_options={"appearance_source": (card.appearance_source
-                                                       or card.origin_id)}).exec())
+                    art_options={"appearance_source": source}).exec())
             self.content_layout.addWidget(widget)
             self.field_widgets.append(widget)
 
-        self.ability_mechanisms = player_ability_mechanisms(state, player, viewer)
+        for field in state.fields:
+            append_card(
+                game.db.cards[field.card.id], {"durability": field.intensity},
+                field.card.appearance_source or field.card.origin_id)
+        for ability in sorted(state.ability_displays, key=lambda entry: entry["seq"]):
+            origin = ability.get("origin")
+            if origin is not None:
+                append_card(game.db.cards[origin], None, origin)
+
+        self.ability_mechanisms = player_ability_mechanisms(
+            state, player, viewer, include_permanent=False)
         self.ability_panel, self.ability_labels = mechanism_panel(
             self.ability_mechanisms, self, chars_per_line=12, font_scale=1.0,
             max_height=512, width=art_width + 24)

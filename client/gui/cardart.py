@@ -721,7 +721,8 @@ def _render_entity_pixmap(payload_json: str, state_json: str, layout_json: str,
 
 def _render_field_pixmap(art_json: str, layout_json: str, root_text: str,
                          durability: int, height: int | None = None, *,
-                         with_frame: bool = True) -> QImage | None:
+                         with_frame: bool = True, with_icon: bool = True,
+                         with_number: bool = True, glow: bool = True) -> QImage | None:
     try:
         art = json.loads(art_json)
         layout = json.loads(layout_json)
@@ -737,7 +738,8 @@ def _render_field_pixmap(art_json: str, layout_json: str, root_text: str,
             options = {} if height is None else {"height": height}
             image = portrait_render.render_field_portrait(
                 library, elements["duo_frame"], art, durability,
-                elements["durability"], with_frame=with_frame, **options)
+                elements["durability"], with_frame=with_frame,
+                with_icon=with_icon, with_number=with_number, glow=glow, **options)
         finally:
             _RENDER_LIBRARY.reset(token)
         buffer = BytesIO()
@@ -897,11 +899,13 @@ def _cached_entity_pixmap(cache_key: str, payload_json: str, state_json: str,
 @_cache_successful_pixmap
 def _cached_field_pixmap(cache_key: str, art_json: str, layout_json: str,
                          root_text: str, durability: int,
-                         height: int | None = None, *,
-                         with_frame: bool = True) -> QImage | None:
+                         height: int | None = None, *, with_frame: bool = True,
+                         with_icon: bool = True, with_number: bool = True,
+                         glow: bool = True) -> QImage | None:
     del cache_key
     return _render_field_pixmap(
-        art_json, layout_json, root_text, durability, height, with_frame=with_frame)
+        art_json, layout_json, root_text, durability, height, with_frame=with_frame,
+        with_icon=with_icon, with_number=with_number, glow=glow)
 
 
 @_cache_successful_pixmap
@@ -1157,8 +1161,9 @@ def card_pixmap(cdef, db, *, library_dir: Path | None = None,
 def field_pixmap(field, db, *, library_dir: Path | None = None,
                  cache_dir: Path | None = None,
                  cache_context: dict | None = None, height: int | None = None,
-                 image_only: bool = False) -> QPixmap | QImage | None:
-    """以 FieldState 当前耐久合成幻境小图；运行时变体只使用内存缓存。"""
+                 image_only: bool = False, with_icon: bool = True,
+                 with_number: bool = True, glow: bool = True) -> QPixmap | QImage | None:
+    """以 FieldState 当前耐久/层数合成小图；组件开关仅影响临时绘制。"""
     del cache_dir
     path = None
     try:
@@ -1193,6 +1198,9 @@ def field_pixmap(field, db, *, library_dir: Path | None = None,
             "artwork": {"images": [cache_art]},
             "durability": field.intensity,
             "with_frame": with_frame,
+            "with_icon": with_icon,
+            "with_number": with_number,
+            "glow": glow,
         }
         root_text = str(portrait.bwpdiy_root().resolve())
         assets, _library, _render = _renderer(root_text)
@@ -1211,7 +1219,8 @@ def field_pixmap(field, db, *, library_dir: Path | None = None,
         size_args = () if height is None else (height,)
         image = _cached_field_pixmap(
             cache_key, art_json, layout_json, root_text, field.intensity, *size_args,
-            with_frame=with_frame)
+            with_frame=with_frame, with_icon=with_icon,
+            with_number=with_number, glow=glow)
         return image if image_only else _as_pixmap(image)
     except Exception as error:
         log_render_failure("field", field.card.id, portrait.bwpdiy_root(), error, path)

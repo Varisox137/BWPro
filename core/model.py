@@ -310,6 +310,8 @@ class PlayerState(BaseModel):
     # （delay_grant bind="player"，魔音扰心"己方牌手获得"，裁决③）：结构同
     # ShikigamiState.delayed，另含 source_name/text 展示元数据；来源式神气绝/离场不清除，
     # scope="turn" 己方回合开始清除
+    ability_displays: list[dict[str, Any]] = Field(default_factory=list)  # 永久能力展示注册表：
+    # {key, origin, source_name, text, stackable, count, seq}；只驱动队列与详情，不参与结算
     assault_boosts: list[dict[str, Any]] = Field(default_factory=list)  # 出击加成（鼓舞）：
     # {"power", "shield"}；下一次出击时全部消耗（力量战后到期、护甲保留；战斗牌不消耗）
     immunities: list[dict[str, Any]] = Field(default_factory=list)  # 牌手级伤害免疫条目
