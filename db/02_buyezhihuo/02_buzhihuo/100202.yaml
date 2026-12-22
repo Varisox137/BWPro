@@ -4,7 +4,7 @@ versions:
   best: 20200327
   history:
     - date: 20200327
-      faction: 红莲
+      faction: red
       power: 2
       health: 4
       ability:

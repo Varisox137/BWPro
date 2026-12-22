@@ -1,6 +1,6 @@
 type: 式神
 name: 觉
-faction: 青岚
+faction: blue
 power: 2
 health: 5
 description: 己方回合开始时，随机展示一张敌方手牌。

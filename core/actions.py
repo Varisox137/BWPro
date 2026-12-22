@@ -994,6 +994,7 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
     每个使持有者 +power/+health；cap 可把计数封顶（力量阈值存在性用 cap=1）。
     kind="friendly_faction"：来源式神在场时，其他在场同派系己方式神 +power/+health；
     scope=game 跨气绝保留，按来源数据 id 定位当前实体；once_key 防止同一来源重复登记。
+    health 增益生效时当前生命同步增加本轮净增量，失效时只失去上限并钳当前生命。
     scope="form"（缺省）：绑定来源式神当前形态，形态离场时移除（气绝经
     _destroy_form 同路径）。登记时持有者当前生命按新上限回满（形态结附生命回满
     在光环登记之前，此处补齐动态上限部分）。

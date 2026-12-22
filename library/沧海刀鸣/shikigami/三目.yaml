@@ -1,6 +1,6 @@
 type: 式神
 name: 三目
-faction: 紫岩
+faction: purple
 power: 2
 health: 5
 description: 游戏开始时或三目使用紧急委托时，随机将一张‘[[紧急委托]]’置入手牌。

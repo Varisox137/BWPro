@@ -555,7 +555,7 @@
 | --- | --- | --- |
 | 基础能力 | ✅ | 先天[充能]；复活时获得 2 能量（on_shikigami_revived → gain_energy 2） |
 | 01 祝福之愿 | ✅ | 形态 3/6：被攻击时随机另一名己方[充能]式神 +1 能量（TargetSpec keyword 过滤 + random 1） |
-| 02 森之佑 | ✅ | 永久 +1/+1 + 1 甲；[爆能2] 方式（energy_cost=2，effects 追加） |
+| 02 森之佑 | ✅ | 非永久持续 +1/+1 + 1 甲（气绝清除）；[爆能2] 方式（energy_cost=2，effects 追加） |
 | 03 森之力 | ✅ | 眩晕 + 3 伤；[爆能2] 方式带 keywords [fast]（方式临时授予关键字） |
 | 04 自强之愿 | ✅ | 形态 4/6：被攻击时 spend_energy 1 gate → 获 2 甲（不足中止块） |
 | 05 森之守 | ✅ | 授予[帷幕] |
@@ -745,7 +745,7 @@
 | 03 余辉 | ✅ | play_condition {hand_card_type: field}（手牌无幻境牌不可用——match_condition 新键）；discard_pick card_type=field count=1（仅幻境候选，空候选不挂起）→ draw 3 |
 | 04 星陨 | ✅ | 幻境 耐久4；on_turn_start {active: self} → repeat count={field_intensity: self} 套 damage 2 随机敌方角色 + field_op self_field destroy 自毁 |
 | 05 星辰之境 | ✅ | 形态；stat_aura kind=field_count_stats power/health 1（每有一个幻境 +1/+1） |
-| 06 觉醒·荒 | ✅ | 觉醒能力三块：基础同款 on_damage/on_player_damaged（战斗伤害含对牌手 → 全幻境 +1）+ on_card_played {card_type: field, player: self} → grant_keyword haste scope=turn（使用幻境牌时荒得[迅捷]，授予回合结束移除） |
+| 06 觉醒·荒 | ✅ | 觉醒能力三块：基础同款 on_damage/on_player_damaged（战斗伤害含对牌手 → 全幻境 +1）+ on_card_played {card_type: field, player: self} → grant_keyword haste（使用幻境牌时荒得一次性[迅捷]，出击消耗，无回合期限） |
 | 07 月坠 | ✅ | 幻境 耐久15；on_before_field_intensity {field_self} → boost_change +2（"当此牌获得耐久时，效果+2"）；单块 on_turn_start {active: self} 三步：field_op +3 → damage 全体敌方 10 → destroy，后两步各带步级条件 field_intensity_ge 30（伤害先于自毁；仅"召唤并炸 3"一步判定，任意途径块已删，定案） |
 | 08 命运螺旋 | ✅ | 形态；on_card_played {card_type: field, player: self} → grant_immunity scope=next_battle + launch_attack（免疫本次战斗伤害并发动攻击） |
 

@@ -12,5 +12,5 @@ versions:
       effects:
         steps:
           - {op: grant_keyword, keyword: hunt, scope: turn}
-          - {op: buff_power, amount: 3, condition: {friendly_all_faction: 红莲}}
+          - {op: buff_power, amount: 3, condition: {friendly_all_faction: red}}
       text: "[瞬发]。使一个己方式神本回合获得[追猎]。[增强]：{若己方式神都为红莲派系，该式神额外获得3力量。}"

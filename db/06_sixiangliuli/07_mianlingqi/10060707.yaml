@@ -17,22 +17,22 @@ versions:
           required: true
           text: 变为#hl派系
           effects:
-            steps: [{op: change_faction, faction: 红莲, permanent: true, target: {kind: self}}]
+            steps: [{op: change_faction, faction: red, permanent: true, target: {kind: self}}]
         - id: zy
           required: true
           text: 变为#zy派系
           effects:
-            steps: [{op: change_faction, faction: 紫岩, permanent: true, target: {kind: self}}]
+            steps: [{op: change_faction, faction: purple, permanent: true, target: {kind: self}}]
         - id: ql
           required: true
           text: 变为#ql派系
           effects:
-            steps: [{op: change_faction, faction: 青岚, permanent: true, target: {kind: self}}]
+            steps: [{op: change_faction, faction: blue, permanent: true, target: {kind: self}}]
         - id: cy
           required: true
           text: 变为#cy派系
           effects:
-            steps: [{op: change_faction, faction: 苍叶, permanent: true, target: {kind: self}}]
+            steps: [{op: change_faction, faction: green, permanent: true, target: {kind: self}}]
       abilities:
         - when: on_pre_shield_0
           condition:

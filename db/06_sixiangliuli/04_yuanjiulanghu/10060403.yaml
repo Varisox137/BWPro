@@ -15,13 +15,13 @@ versions:
           - op: stat_aura
             kind: friendly_faction
             scope: game
-            faction: 紫岩
+            faction: purple
             power: 1
             health: 1
             once_key: awaken_faction
       abilities:
         - when: on_card_played
-          condition: {player: self, card_faction: 紫岩, card_not_belongs_to: self}
+          condition: {player: self, card_faction: purple, card_not_belongs_to: self}
           steps:
             - {op: buff_health, amount: 1, target: {kind: self}}
       text: "[觉醒]：{己方所有其他紫岩式神获得1力量和1生命。当你使用其他紫岩式神的牌时，源九郎狐获得1生命。}"

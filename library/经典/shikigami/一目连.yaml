@@ -1,6 +1,6 @@
 type: 式神
 name: 一目连
-faction: 苍叶
+faction: green
 power: 2
 health: 6
 description: 一目连的形态牌被消灭时会触发[[倒计时]]效果。

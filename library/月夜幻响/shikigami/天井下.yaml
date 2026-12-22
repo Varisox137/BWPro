@@ -1,6 +1,6 @@
 type: 式神
 name: 天井下
-faction: 紫岩
+faction: purple
 power: 2
 health: 5
 description: 己方回合开始或结束时，若你手牌中没有「[[妖怪屋·灵力]]」，将其置入手牌。

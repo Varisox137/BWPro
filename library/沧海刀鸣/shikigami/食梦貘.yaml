@@ -1,6 +1,6 @@
 type: 式神
 name: 食梦貘
-faction: 紫岩
+faction: purple
 power: 2
 health: 6
 description: 当食梦貘对敌方牌手造成战斗伤害时，随机使敌方牌库里一张牌结附‘[[梦魇]]’。

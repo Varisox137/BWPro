@@ -13,6 +13,6 @@ versions:
       effects:
         steps:
           - op: snapshot_form
-            power: {faction_stats: {faction: 红莲, scope: friendly_others, alive: true, value: count}}
-            health: {faction_stats: {faction: 红莲, scope: friendly_others, alive: true, value: count}}
+            power: {faction_stats: {faction: red, scope: friendly_others, alive: true, value: count}}
+            health: {faction_stats: {faction: red, scope: friendly_others, alive: true, value: count}}
       text: "[贯通]。[增强]：{你每有一个其他未气绝的红莲式神，此牌便获得1力量和1生命。}"

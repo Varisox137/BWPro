@@ -1,6 +1,6 @@
 type: 式神
 name: 烟烟罗的分身
-faction: 青岚
+faction: blue
 power: 2
 health: 4
 description: '[[充能]]。召唤时具有与烟烟罗相同的#ll和#sm以及一半的#nl。'

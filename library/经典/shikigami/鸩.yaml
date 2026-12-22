@@ -1,6 +1,6 @@
 type: 式神
 name: 鸩
-faction: 苍叶
+faction: green
 power: 2
 health: 5
 description: '[[倒计时2]]：使敌方牌手获得2#pj。'

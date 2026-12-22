@@ -9,10 +9,10 @@ versions:
       level: 1
       target: {kind: choose, pool: friendly_shikigami}
       effects:
-        # 永久 +1力量/+1生命（犬神心身炼磨 perm 先例）+1护甲
+        # 未写永久：持续性临时 +1力量/+1生命（气绝清除）+1护甲
         steps:
-          - {op: buff_power, amount: 1, perm: true}
-          - {op: buff_health, amount: 1, perm: true}
+          - {op: buff_power, amount: 1}
+          - {op: buff_health, amount: 1}
           - {op: gain_shield, amount: 1}
       methods:
         # [爆能2]：目标改为所有己方式神（方式 target 覆盖，effects 沿用基础块）

@@ -1,6 +1,6 @@
 type: 式神
 name: 鬼使白
-faction: 红莲
+faction: red
 power: 2
 health: 6
 description: '[[倒计时3]]：切换为‘[[鬼使黑]]’。'

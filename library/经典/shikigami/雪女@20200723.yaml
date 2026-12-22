@@ -1,6 +1,6 @@
 type: 式神
 name: 雪女
-faction: 青岚
+faction: blue
 power: 2
 health: 5
 description: 每回合一次，当你[[眩晕]]敌方式神时，将一张「[[雪球]]」置入手牌。

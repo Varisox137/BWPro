@@ -494,8 +494,9 @@ class Game:
         {"kind", "scope", "holder": [pi, si]}；friendly_faction 以 source_id 定位来源，
         scope="form" 条目形态离场时移除，见 _destroy_form）。全量重算（先归零再逐项施加），
         在手牌数变化（move_card）、
-        事件发出（emit）、战斗伤害快照前等读取点统一调用。动态上限降低时同步钳
-        当前生命；上限不大于 0 时走气绝检查，并抑制检查期间的刷新重入。
+        事件发出（emit）、战斗伤害快照前等读取点统一调用。动态上限增加时当前生命
+        同步增加本轮净增量，降低时钳当前生命；上限不大于 0 时走气绝检查，并抑制
+        检查期间的刷新重入。
         """
         _seen = set() if _seen is None else _seen
         if getattr(self, "_refreshing_stat_auras", False):
@@ -669,12 +670,14 @@ class Game:
             s.ext.pop("_aura_read_health", None)
         for pi, pl in enumerate(self.state.players):
             for si, s in enumerate(pl.shikigami):
-                # 仅动态通道实际变小时钳生命；降低至不大于 0 同样进入正常气绝流程。
-                if s.ext["dyn_health"] >= old_dyn[id(s)]:
-                    continue
-                if s.health > s.max_health:
-                    s.health = s.max_health
-                if s.max_health <= 0:
+                # 动态生命上限增加时，当前生命同步增加本次净增量（直改而非治疗）；
+                # 减少时只钳到新区间。比较本轮最初状态，稳定刷新不会重复加血。
+                delta = s.ext["dyn_health"] - old_dyn[id(s)]
+                if delta > 0 and s.in_play:
+                    s.health = min(s.max_health, s.health + delta)
+                elif delta < 0:
+                    s.health = min(s.health, s.max_health)
+                if delta < 0 and s.max_health <= 0:
                     self._refreshing_stat_auras = True
                     try:
                         self.check_defeated(Ref(player=pi, shikigami=si), reason="动态生命上限")
@@ -5128,6 +5131,9 @@ class Game:
         b.energy = s.energy
         b.stuns = s.stuns
         b.invocations = s.invocations
+        if not restore:
+            # 保留灵咒参与目标形态的生命上限；回满必须在这些灵咒挂载后计算。
+            b.health = b.max_health
         b.entry_order = max(x.entry_order for x in p.shikigami) + 1
         if into == 10050999:
             b.transform_owner = 100509

@@ -1,6 +1,6 @@
 type: 式神
 name: 百目鬼
-faction: 青岚
+faction: blue
 power: 2
 health: 5
 description: 每当己方式神[[占卜]]时，[[投射]]：造成1点伤害。

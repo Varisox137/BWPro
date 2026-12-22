@@ -4,12 +4,12 @@ versions:
   best: 20210330
   history:
     - date: 20210330  # 发布日期
-      faction: 苍叶
+      faction: green
       power: 2
       health: 5
       ability:
         when: on_card_played
-        condition: {player: self, card_faction: 苍叶, card_not_belongs_to: self}
+        condition: {player: self, card_faction: green, card_not_belongs_to: self}
         steps:
-          - {op: buff_power, amount: 1, target: {kind: self}}
+          - {op: buff_power, amount: 1, scope: turn, target: {kind: self}}
       text: "当你使用其他苍叶式神的牌时，净琉璃御前本回合获得1力量。"

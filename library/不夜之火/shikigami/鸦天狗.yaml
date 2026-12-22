@@ -1,6 +1,6 @@
 type: 式神
 name: 鸦天狗
-faction: 苍叶
+faction: green
 power: 1
 health: 6
 description: 当鸦天狗[[移动]]时，[[投射]]：造成1点伤害。

@@ -3,16 +3,20 @@ from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
+import re
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout,
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
     QPushButton, QScrollArea, QStackedWidget, QTextEdit, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from client.deckbuilder import available_shikigami, buildable_cards
+from client.gui.filters import (
+    compile_description_regex, description_matches,
+)
 from client.gui.loading import LoadingIndicator
 from client.gui.portrait import shikigami_portrait
 from client.gui.widgets import (
@@ -90,7 +94,7 @@ class DeckCodeDialog(QDialog):
 
 
 class ShikigamiDialog(QDialog):
-    """按版本包分组的式神选择器，支持全名搜索。"""
+    """按版本包分组的式神选择器，支持与式神录同源的叠加筛选。"""
 
     def __init__(self, db, exclude: set[int] | None = None, parent=None):
         super().__init__(parent)
@@ -101,10 +105,38 @@ class ShikigamiDialog(QDialog):
         self.pool = [d for d in available_shikigami(db)
                      if not exclude or d.id not in exclude]
         layout = QVBoxLayout(self)
+
+        groups = QHBoxLayout()
+        self.pack_combo = QComboBox()
+        self.pack_combo.addItem("全部版本包", None)
+        for number, name in pack_names_for(db).items():
+            self.pack_combo.addItem(name, number)
+        self.pack_combo.currentIndexChanged.connect(self.populate)
+        groups.addWidget(self.pack_combo)
+        self.faction_combo = QComboBox()
+        self.faction_combo.addItem("全部派系", None)
+        for faction in sorted({definition.faction for definition in self.pool}):
+            self.faction_combo.addItem(faction, faction)
+        self.faction_combo.currentIndexChanged.connect(self.populate)
+        groups.addWidget(self.faction_combo)
+        layout.addLayout(groups)
+
+        search = QHBoxLayout()
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText("搜索式神全名")
+        self.search_edit.setFixedWidth(
+            self.search_edit.fontMetrics().horizontalAdvance("测" * 10) + 24)
         self.search_edit.textChanged.connect(self.populate)
-        layout.addWidget(self.search_edit)
+        search.addWidget(self.search_edit)
+        self.description_edit = QLineEdit()
+        self.description_edit.setPlaceholderText("搜索描述文本")
+        self.description_edit.textChanged.connect(self.populate)
+        search.addWidget(self.description_edit, 1)
+        self.regex_checkbox = QCheckBox("启用正则")
+        self.regex_checkbox.toggled.connect(self.populate)
+        search.addWidget(self.regex_checkbox)
+        layout.addLayout(search)
+
         self.tree = QTreeWidget()
         self.tree.setHeaderLabels(["式神名", "派系", "力量/生命"])
         self.tree.setColumnWidth(0, 360)
@@ -121,11 +153,32 @@ class ShikigamiDialog(QDialog):
         self.populate()
 
     def populate(self) -> None:
-        self.tree.clear()
         query = self.search_edit.text().strip()
+        description = self.description_edit.text()
+        try:
+            pattern = compile_description_regex(
+                description, self.regex_checkbox.isChecked())
+        except re.error as error:
+            self.description_edit.setToolTip(f"正则无效：{error}")
+            return  # 保留当前树
+        self.description_edit.setToolTip("")
+        self.tree.clear()
         for number, name in pack_names_for(self.db).items():
-            members = [d for d in self.pool if str(d.id)[1:4] == number
-                       and (not query or query == d.name)]
+            if (self.pack_combo.currentData() is not None
+                    and number != self.pack_combo.currentData()):
+                continue
+            members = []
+            for definition in self.pool:
+                if str(definition.id)[1:4] != number:
+                    continue
+                if (self.faction_combo.currentData() is not None
+                        and definition.faction != self.faction_combo.currentData()):
+                    continue
+                if query and definition.name != query:
+                    continue
+                if not description_matches(self.db, definition.id, description, pattern):
+                    continue
+                members.append(definition)
             if not members:
                 continue
             group = QTreeWidgetItem([name, "", ""])

@@ -1,6 +1,6 @@
 type: 式神
 name: 樱花妖
-faction: 紫岩
+faction: purple
 power: 2
 health: 5
 description: 樱花妖可以为己方气绝式神恢复#sm，若如此做，改为使其[[倒计时]]-1。

@@ -13,6 +13,6 @@ versions:
       effects:
         steps:
           - op: snapshot_form
-            power: {faction_stats: {faction: 青岚, scope: friendly_others,
+            power: {faction_stats: {faction: blue, scope: friendly_others,
                                     alive: true, value: count}}
       text: "[远程]。[增强]：{你每有一个其他未气绝的青岚式神，此牌便获得1力量。}"

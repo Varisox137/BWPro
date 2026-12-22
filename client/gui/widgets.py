@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QFrame, QGraphicsOpacityEffect,
+    QComboBox, QDialog, QDialogButtonBox, QFrame, QGraphicsOpacityEffect,
     QHBoxLayout, QLabel, QMessageBox,
     QPushButton, QSizePolicy, QVBoxLayout, QWidget,
 )
@@ -13,6 +13,7 @@ from client.gui.card_options import CardOption
 from client.gui.cardart import card_pixmap
 from client.gui.mechanisms import card_mechanisms, mechanism_panel
 from client.gui.panning import PanScrollArea
+from db.envs import env_label
 
 
 _DIALOG_BUTTON_TEXT = {
@@ -444,6 +445,11 @@ class CardDetailDialog(QDialog):
                  level_color=None, art_options: dict | None = None,
                  status_entries=None):
         super().__init__(parent)
+        self._cdef = cdef
+        self._current_db = db
+        self._base_db = db
+        self._runtime = runtime
+        self._status_entries = list(status_entries or [])
         self.setWindowTitle(cdef.name)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 12, 12, 12)
@@ -457,6 +463,7 @@ class CardDetailDialog(QDialog):
             detail_art_options["description_suffix"] = runtime["description_suffix"]
         if level_color is not None:
             detail_art_options["level_color"] = level_color
+        self._detail_art_options = detail_art_options
         self.card_widget = CardWidget(
             cdef, db=db, art_height=512, art_options=detail_art_options)
         self.card_widget.count_label.hide()
@@ -490,4 +497,77 @@ class CardDetailDialog(QDialog):
         polish_dialog_buttons(buttons)
         buttons.rejected.connect(self.reject)
         buttons.accepted.connect(self.accept)
-        layout.addWidget(buttons, alignment=Qt.AlignRight)
+        self.buttons = buttons
+        self.version_combo = None
+        raw = (db.raw_cards.get(cdef.id) or db.raw_shikigami.get(cdef.id)
+               if db is not None else None)
+        history = (raw or {}).get("versions", {}).get("history", [])
+        dates = [entry["date"] for entry in history
+                 if isinstance(entry, dict) and isinstance(entry.get("date"), int)]
+        if len(dates) > 1:
+            self.version_combo = QComboBox(self)
+            for date in dates:
+                self.version_combo.addItem(env_label(date), date)
+            self.version_combo.setCurrentIndex(max(0, dates.index(cdef.version)))
+            self.version_combo.currentIndexChanged.connect(self._change_version)
+            bottom = QHBoxLayout()
+            bottom.addWidget(self.version_combo)
+            bottom.addStretch(1)
+            bottom.addWidget(buttons)
+            layout.addLayout(bottom)
+        else:
+            layout.addWidget(buttons, alignment=Qt.AlignRight)
+
+    def _change_version(self, index: int) -> None:
+        date = self.version_combo.itemData(index)
+        db = self._base_db.at_date(date)
+        cdef = db.cards.get(self._cdef.id) or db.shikigami.get(self._cdef.id)
+        if cdef is not None:
+            self._current_db = db
+            self._set_cdef(cdef)
+
+    @staticmethod
+    def _discard_panel(layout, panel) -> None:
+        if panel is not None:
+            layout.removeWidget(panel)
+            panel.hide()
+            panel.deleteLater()
+
+    def _set_cdef(self, cdef) -> None:
+        """版本切换只替换内容控件；弹窗与版本选择器保持原实例。"""
+        self._cdef = cdef
+        self.setWindowTitle(cdef.name)
+        previous_card = self.card_widget
+        card = CardWidget(
+            cdef, db=self._current_db, art_height=512,
+            art_options=self._detail_art_options)
+        card.count_label.hide()
+        art_width = card.art_width or 396
+        panel_width = art_width + 24
+        card.setFixedWidth(panel_width)
+        card.setMinimumHeight(560)
+        self.detail_top.replaceWidget(previous_card, card)
+        previous_card.hide()
+        previous_card.deleteLater()
+        self.card_widget = card
+        self._discard_panel(self.detail_top, self.status_panel)
+        self._discard_panel(self.detail_top, self.mechanism_panel)
+
+        invocation_names = getattr(self._current_db, "invocations", {})
+        status_render = [dict(entry, frame=entry.get("frame") or (
+            "invocation" if entry.get("name") in invocation_names else "skill"))
+                         for entry in self._status_entries]
+        self.status_panel, self.status_labels = mechanism_panel(
+            status_render, self, chars_per_line=12, font_scale=1.0,
+            max_height=512, width=panel_width)
+        self.mechanism_panel, self.mechanism_labels = mechanism_panel(
+            card_mechanisms(cdef, self._runtime, self._current_db), self,
+            chars_per_line=12, font_scale=1.0, max_height=512, width=panel_width)
+        insert_at = 1
+        for panel in (self.status_panel, self.mechanism_panel):
+            if panel is not None:
+                panel.setMinimumHeight(card.minimumHeight())
+                panel.setMaximumHeight(16777215)
+                self.detail_top.insertWidget(insert_at, panel)
+                insert_at += 1
+        self.adjustSize()

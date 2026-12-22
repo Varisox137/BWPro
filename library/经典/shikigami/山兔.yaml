@@ -1,6 +1,6 @@
 type: 式神
 name: 山兔
-faction: 苍叶
+faction: green
 power: 3
 health: 4
 description: 己方回合开始时，[[运势6]]：其他己方式神的[[倒计时]]-1并获得1#ll。

@@ -1,15 +1,20 @@
 """式神录：可筛选总览、单式主页、五卡浏览与单卡详情。"""
 from __future__ import annotations
 
+import re
+
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import (
-    QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QStackedWidget,
+    QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QStackedWidget,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from client.deckbuilder import available_shikigami, buildable_cards
 from client.gui.appearance import CardAppearanceDialog
 from client.gui.loading import LoadingIndicator
+from client.gui.filters import (
+    compile_description_regex, description_matches, description_text,
+)
 from client.gui.widgets import CardDetailDialog, CardWidget
 from db.envs import available_env_dates, env_label, parse_env_input
 from db.packs import pack_names_for
@@ -24,6 +29,7 @@ class ShikigamiCodexView(QWidget):
         super().__init__(parent)
         self.db = db
         self.edb = db
+        self._active_env = None
         self.theme = "light"
         self.pool = available_shikigami(self.edb)
         self.selected_sid = self.pool[0].id if self.pool else None
@@ -64,8 +70,9 @@ class ShikigamiCodexView(QWidget):
         title = QLabel("式神录")
         title.setObjectName("viewTitle")
         overview.addWidget(title)
-        filters = QHBoxLayout()
-        filters.addWidget(QLabel("数据环境"))
+        self.overview_filters = QHBoxLayout()
+        self.env_label = QLabel("数据环境")
+        self.overview_filters.addWidget(self.env_label)
         self.env_combo = QComboBox()
         self.env_combo.setEditable(True)
         self.env_combo.addItem(env_label(None), None)
@@ -73,24 +80,33 @@ class ShikigamiCodexView(QWidget):
             self.env_combo.addItem(env_label(date), date)
         self.env_combo.activated.connect(self.change_environment)
         self.env_combo.lineEdit().editingFinished.connect(self.change_environment)
-        filters.addWidget(self.env_combo)
+        self.overview_filters.addWidget(self.env_combo)
         self.pack_combo = QComboBox()
         self.pack_combo.addItem("全部版本包", None)
         for number, name in pack_names_for(self.db).items():
             self.pack_combo.addItem(name, number)
         self.pack_combo.currentIndexChanged.connect(self._render_shiki_list)
-        filters.addWidget(self.pack_combo)
+        self.overview_filters.addWidget(self.pack_combo)
         self.faction_combo = QComboBox()
         self.faction_combo.addItem("全部派系")
         for faction in sorted({definition.faction for definition in self.pool}):
             self.faction_combo.addItem(faction)
         self.faction_combo.currentTextChanged.connect(self._render_shiki_list)
-        filters.addWidget(self.faction_combo)
+        self.overview_filters.addWidget(self.faction_combo)
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText("搜索式神全名")
+        self.search_edit.setFixedWidth(
+            self.search_edit.fontMetrics().horizontalAdvance("测" * 10) + 24)
         self.search_edit.textChanged.connect(self._render_shiki_list)
-        filters.addWidget(self.search_edit, 1)
-        overview.addLayout(filters)
+        self.overview_filters.addWidget(self.search_edit)
+        self.description_edit = QLineEdit()
+        self.description_edit.setPlaceholderText("搜索描述文本")
+        self.description_edit.textChanged.connect(self._render_shiki_list)
+        self.overview_filters.addWidget(self.description_edit, 1)
+        self.regex_checkbox = QCheckBox("启用正则")
+        self.regex_checkbox.toggled.connect(self._render_shiki_list)
+        self.overview_filters.addWidget(self.regex_checkbox)
+        overview.addLayout(self.overview_filters)
         browser = QHBoxLayout()
         tree_column = QVBoxLayout()
         self.shiki_list = QTreeWidget()
@@ -120,6 +136,8 @@ class ShikigamiCodexView(QWidget):
         self.name_label.setObjectName("viewTitle")
         top.addWidget(self.name_label, 1)
         home.addLayout(top)
+        self.home_filters = QHBoxLayout()
+        home.addLayout(self.home_filters)
         self.card_area = QWidget()
         self.card_area.installEventFilter(self)
         home.addWidget(self.card_area, 1)
@@ -197,12 +215,23 @@ class ShikigamiCodexView(QWidget):
         text = self.env_combo.currentText().split("(", 1)[0].strip()
         return None if text == "标准" else parse_env_input(text)
 
+    def _release_date(self, sid: int) -> int:
+        raw = self.db.raw_shikigami.get(sid, {})
+        dates = [entry.get("date") for entry in raw.get("versions", {}).get("history", [])
+                 if isinstance(entry.get("date"), int)]
+        return min(dates) if dates else self.db.shikigami[sid].version
+
     def change_environment(self, *_args) -> None:
         try:
             env = self.current_env()
         except ValueError:
             return
         show_cards = self.stack.currentWidget() is self.home_page
+        if (show_cards and env is not None and self.selected_sid is not None
+                and env < self._release_date(self.selected_sid)):
+            self.env_combo.setCurrentText(env_label(self._active_env))
+            return
+        self._active_env = env
         self.edb = self.db.at_date(env)
         self.pool = available_shikigami(self.edb)
         if self.selected_sid not in self.edb.shikigami:
@@ -211,10 +240,24 @@ class ShikigamiCodexView(QWidget):
         if show_cards and self.selected_sid is not None:
             self.show_shikigami_cards()
 
+    def _description_text(self, sid: int) -> str:
+        return description_text(self.edb, sid)
+
+    def _matches_description(self, sid: int, query: str, pattern=None) -> bool:
+        return description_matches(self.edb, sid, query, pattern)
+
     def _render_shiki_list(self, *_args) -> None:
         pack = self.pack_combo.currentData()
         faction = self.faction_combo.currentText()
         query = self.search_edit.text().strip()
+        description = self.description_edit.text()
+        try:
+            pattern = compile_description_regex(
+                description, self.regex_checkbox.isChecked())
+        except re.error as error:
+            self.description_edit.setToolTip(f"正则无效：{error}")
+            return  # 保留当前树，不因无效输入清空结果
+        self.description_edit.setToolTip("")
         self.shiki_list.blockSignals(True)
         self.shiki_list.clear()
         groups = {}
@@ -227,6 +270,8 @@ class ShikigamiCodexView(QWidget):
             if faction != "全部派系" and definition.faction != faction:
                 continue
             if query and definition.name != query:
+                continue
+            if not self._matches_description(definition.id, description, pattern):
                 continue
             if pack_number not in groups:
                 group = QTreeWidgetItem([pack_names.get(pack_number, pack_number)])
@@ -258,23 +303,57 @@ class ShikigamiCodexView(QWidget):
             combo.blockSignals(True)
             combo.setCurrentIndex(0)
             combo.blockSignals(False)
-        self.search_edit.blockSignals(True)
-        self.search_edit.clear()
-        self.search_edit.blockSignals(False)
+        for edit in (self.search_edit, self.description_edit):
+            edit.blockSignals(True)
+            edit.clear()
+            edit.blockSignals(False)
+        self.regex_checkbox.blockSignals(True)
+        self.regex_checkbox.setChecked(False)
+        self.regex_checkbox.blockSignals(False)
         self.edb = self.db
+        self._active_env = None
         self.pool = available_shikigami(self.edb)
         self.selected_sid = self.pool[0].id if self.pool else None
         self.page_index = 0
-        self.stack.setCurrentWidget(self.overview_page)
+        self.show_overview()
         self._render_shiki_list()
         return True
 
     def show_overview(self) -> None:
+        self.overview_filters.insertWidget(0, self.env_label)
+        self.overview_filters.insertWidget(1, self.env_combo)
+        self.env_combo.blockSignals(True)
+        self.env_combo.clear()
+        self.env_combo.addItem(env_label(None), None)
+        for date in available_env_dates(self.db):
+            self.env_combo.addItem(env_label(date), date)
+        if self._active_env is not None and self.env_combo.findData(self._active_env) < 0:
+            self.env_combo.addItem(env_label(self._active_env), self._active_env)
+        self.env_combo.setCurrentIndex(max(0, self.env_combo.findData(self._active_env)))
+        self.env_combo.blockSignals(False)
         self.stack.setCurrentWidget(self.overview_page)
+
+    def _restrict_environment_choices(self) -> None:
+        release = self._release_date(self.selected_sid)
+        self.env_combo.blockSignals(True)
+        self.env_combo.clear()
+        self.env_combo.addItem(env_label(None), None)
+        for date in available_env_dates(self.db):
+            if date >= release:
+                self.env_combo.addItem(env_label(date), date)
+        if self._active_env is not None and self.env_combo.findData(self._active_env) < 0:
+            self.env_combo.addItem(env_label(self._active_env), self._active_env)
+        index = self.env_combo.findData(self._active_env)
+        self.env_combo.setCurrentIndex(max(0, index))
+        self._active_env = self.current_env()
+        self.env_combo.blockSignals(False)
 
     def show_shikigami_cards(self) -> None:
         if self.selected_sid not in self.edb.shikigami:
             return
+        self.home_filters.addWidget(self.env_label)
+        self.home_filters.addWidget(self.env_combo)
+        self._restrict_environment_choices()
         self.stack.setCurrentWidget(self.home_page)
         self.page_index = 0
         self._render_cards()

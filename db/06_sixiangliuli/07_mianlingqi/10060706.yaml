@@ -17,26 +17,25 @@ versions:
           steps:
             - {op: change_faction, random_other: true, target: {kind: self}}
         - when: on_faction_changed
-          condition: {target_shikigami: self, new: 红莲}
+          condition: {target_shikigami: self, new: red}
           steps:
             - {op: grant_keyword, keyword: piercing, scope: faction, target: {kind: self}}
             - op: buff_power
               amount: 1
-              perm: true
               target: {kind: all, pool: friendly_shikigami, include_defeated: true}
         - when: on_faction_changed
-          condition: {target_shikigami: self, new: 紫岩}
+          condition: {target_shikigami: self, new: purple}
           steps:
             - {op: grant_keyword, keyword: unyielding, scope: faction, target: {kind: self}}
             - {op: heal, amount: 3, target: {kind: all, pool: self_player}}
             - {op: heal, amount: 3, target: {kind: self}}
         - when: on_faction_changed
-          condition: {target_shikigami: self, new: 青岚}
+          condition: {target_shikigami: self, new: blue}
           steps:
             - {op: grant_keyword, keyword: veil, scope: faction, target: {kind: self}}
             - {op: damage, amount: 1, target: {kind: all, pool: enemy_shikigami}}
         - when: on_faction_changed
-          condition: {target_shikigami: self, new: 苍叶}
+          condition: {target_shikigami: self, new: green}
           steps:
             - {op: grant_keyword, keyword: haste, scope: faction, target: {kind: self}}
             - op: damage

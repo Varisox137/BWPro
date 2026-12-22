@@ -293,39 +293,48 @@ def test_second_faction_card_before_play_and_awaken(pack06_db, awaken):
     assert (pa.shikigami[0].temp_power, pa.shikigami[0].temp_health) == (1, 1)
 
 
-@pytest.mark.parametrize("awaken_id,team,faction,ally_index", [
-    (10060306, FIRE_TEAM, "红莲", 1),
-    (10060403, FOX_TEAM, "紫岩", 3),
+@pytest.mark.parametrize("awaken_id,team,faction,ally_index,base_health", [
+    (10060306, FIRE_TEAM, "红莲", 1, 6),
+    (10060403, FOX_TEAM, "紫岩", 3, 4),
 ])
 def test_awakened_faction_aura_follows_revive_and_faction(
-        pack06_db, awaken_id, team, faction, ally_index):
+        pack06_db, awaken_id, team, faction, ally_index, base_health):
     game = _game(pack06_db, team)
     own, _ = F.battle_setup(game, {0: 3, ally_index: 1})
     other = own.shikigami[ally_index]
     other.faction = faction
+    other.health = 1
 
     F.play(game, 0, awaken_id)
     assert (other.perm_power, other.perm_health) == (0, 0)
     assert (other.temp_power, other.temp_health) == (0, 0)
     assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (1, 1)
+    assert (other.health, other.max_health) == (2, base_health + 1)
 
+    game._refresh_stat_auras()  # 稳定状态的重复刷新不得重复增加当前生命
+    assert other.health == 2
     other.defeated = True
     game._refresh_stat_auras()
     assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (0, 0)
+    assert other.health == 2  # 离场只失去上限；当前生命由新上限钳制
     game._revive(own, 0, ally_index)
     assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (1, 1)
+    assert other.health == base_health + 1
 
     other.faction = "紫岩" if faction == "红莲" else "红莲"
     game._refresh_stat_auras()
     assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (0, 0)
+    assert other.health == base_health
     other.faction = faction
     game._refresh_stat_auras()
     assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (1, 1)
+    assert other.health == base_health + 1
 
     F.play(game, 0, awaken_id)
     auras = [a for a in own.ext["stat_auras"] if a.get("kind") == "friendly_faction"]
     assert len(auras) == 1
     assert (other.ext["dyn_power"], other.ext["dyn_health"]) == (1, 1)
+    assert other.health == base_health + 1  # 重复觉醒登记不重复加血
 
 
 def test_assault_boost_transfer_to_combat_card(pack06_db):
@@ -555,6 +564,8 @@ def test_other_faction_card_played_power_and_awakened_aura(pack06_db, awaken):
 
     F.play(game, 0, 10010201)
     assert pa.shikigami[0].temp_power == 1
+    F.pass_turns(game, 2)
+    assert pa.shikigami[0].temp_power == 0  # 本回合窗口在下次己方回合开始清除
 
 
 def test_hand_luck_enhance_dedupes_current_keywords(pack06_db, monkeypatch):
@@ -916,7 +927,8 @@ def test_field_combat_immunity_after_armor_barrier_and_visual_order(pack06_db):
         game.apply({"op": "assault", "index": 1})
 
         assert ally.health == ally.max_health
-        assert not ally.immunities  # 命中即消耗；屏障提前终止也在事件末清理
+        assert ally.immunities == [{"kind": "combat_damage", "turn": game.state.turn}]
+        # 己方回合内持续有效，不是一次性消耗；提前终止的屏障事件也保留至回合边界。
         if protection == "shield":
             assert ally.shield == 0
             armor = next(i for i, entry in enumerate(game.state.timeline)
@@ -935,7 +947,7 @@ def test_field_combat_immunity_after_armor_barrier_and_visual_order(pack06_db):
             assert not any(entry.get("v") == "immune" and entry.get("p") == 0
                            and entry.get("s") == 1 for entry in game.state.timeline)
 
-            game.state.active = 1
+            F.pass_turns(game, 1)  # 真实推进回合号，己方法术免疫随回合过期
             pb.assaults_left = 1
             pb.orb = 1
             pb.shikigami[0].stuns.clear()
@@ -1095,7 +1107,8 @@ def test_form_faction_change_effects_and_keyword_lifecycle(pack06_db, monkeypatc
     game.emit("on_turn_start", player=0)
     game._drain_queue()
     assert mask.faction == "红莲" and game._has_keyword(mask, "piercing")
-    assert [shiki.perm_power for shiki in pa.shikigami] == [1, 1, 2, 1]  # 茨木另有回合开始 +1
+    assert [shiki.perm_power for shiki in pa.shikigami] == [0, 0, 1, 0]  # 茨木另有永久 +1
+    assert [shiki.temp_power for shiki in pa.shikigami] == [1, 1, 1, 1]  # 红莲为持续性临时力量
 
     pa.health = 20
     mask.health = 1

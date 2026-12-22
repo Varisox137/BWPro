@@ -203,7 +203,8 @@ def test_switch_snapshots_preserve_white_permanents_and_share_status(switch_game
     black.temp_health = 1
     black.perm_power = 1
     black.stuns.append({"kind": "normal", "turn": 1})
-    black.invocations.append({"name": "测试灵咒", "player": 0, "source": None})
+    black.invocations.append({"name": "测试灵咒", "player": 0, "source": None,
+                              "health": 2})
 
     _switch(game, WHITE, "effect")
     white = player.shikigami[0]
@@ -212,6 +213,7 @@ def test_switch_snapshots_preserve_white_permanents_and_share_status(switch_game
     assert (white.temp_power, white.temp_health, white.perm_power) == (0, 0, 0)
     assert white.stuns == black.stuns
     assert white.invocations == black.invocations
+    assert (white.health, white.max_health) == (8, 8)  # 回满须计入保留灵咒的生命上限
 
     white.perm_power = 3
     white.temp_power = 5

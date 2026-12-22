@@ -13,8 +13,8 @@ versions:
       effects:
         steps:
           - op: snapshot_form
-            power: {faction_stats: {faction: 紫岩, scope: friendly_others, alive: true,
+            power: {faction_stats: {faction: purple, scope: friendly_others, alive: true,
                                     value: count}, per: 3}
-            health: {faction_stats: {faction: 紫岩, scope: friendly_others, alive: true,
+            health: {faction_stats: {faction: purple, scope: friendly_others, alive: true,
                                      value: count}, per: 3}
       text: "[不屈]。[增强]：{你每有一个其他未气绝的紫岩式神，此牌便获得3力量和3生命。}"

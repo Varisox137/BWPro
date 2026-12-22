@@ -10,6 +10,6 @@ versions:
       effects:
         steps:
           - op: basic_boost
-            power: {faction_stats: {faction: 红莲, scope: friendly, alive: true, value: count}, per: 2}
-            shield: {faction_stats: {faction: 红莲, scope: friendly, alive: true, value: count}, per: 2}
+            power: {faction_stats: {faction: red, scope: friendly, alive: true, value: count}, per: 2}
+            shield: {faction_stats: {faction: red, scope: friendly, alive: true, value: count}, per: 2}
       text: "[鼓舞]：{获得+X力量、+X护甲}。X为己方存活的红莲式神数量的2倍。"

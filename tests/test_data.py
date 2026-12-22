@@ -26,6 +26,50 @@ from tests.factories import give, move, pass_turns, play
 IDX = 0
 
 
+def test_persistent_stat_gains_are_not_permanent_by_default(gdb):
+    """未写“永久”的非光环力量/生命增益只走临时层，复活不保留。"""
+    for cid in (10010203, 10020302, 10040201, 10040502, 10060706):
+        offending = []
+
+        def walk(value):
+            if isinstance(value, dict):
+                if value.get("op") in ("buff_power", "buff_health") and value.get("perm"):
+                    offending.append(value)
+                for child in value.values():
+                    walk(child)
+            elif isinstance(value, list):
+                for child in value:
+                    walk(child)
+
+        walk(gdb.raw_cards[cid])
+        assert not offending, f"卡牌 {cid} 误把默认持续增益写入永久层"
+
+
+def test_yaml_faction_codes_normalize_only_faction_fields():
+    """英文派系代码仅在派系语义字段映射，文本与颜色外观值保持原样。"""
+    from core.yamlio import safe_load
+
+    data = safe_load(
+        "faction: red\n"
+        "condition: {new: blue, old: purple}\n"
+        "pool: [green, white]\n"
+        "text: '红莲与苍叶保持不变'\n"
+        "description: 红莲\n"
+        "text_block: 红莲\n"
+        "frame_variant: blue\n"
+        "tags: [faction_override:purple]\n"
+        "nested: {faction: red}\n")
+    assert data["faction"] == "红莲"
+    assert data["condition"] == {"new": "青岚", "old": "紫岩"}
+    assert data["pool"] == ["green", "white"]  # 非派系字段不参与映射
+    assert data["text"] == "红莲与苍叶保持不变"
+    assert data["description"] == "红莲"
+    assert data["text_block"] == "红莲"
+    assert data["frame_variant"] == "blue"  # 非派系字段不参与映射
+    assert data["tags"] == ["faction_override:紫岩"]
+    assert data["nested"]["faction"] == "红莲"
+
+
 def test_description_quote_conversion():
     from db.migrate_quotes import convert_text
 

@@ -103,6 +103,20 @@ def qss(theme: str) -> str:
         border: 1px solid {t['line']}; border-radius: 6px;
         padding: 4px 12px; font-size: 14px; text-align: center;
     }}
+    QScrollBar:vertical {{
+        background: transparent; width: 10px; margin: 0;
+    }}
+    QScrollBar:horizontal {{
+        background: transparent; height: 10px; margin: 0;
+    }}
+    QScrollBar::handle {{
+        background: {t['line']}; border-radius: 5px;
+        min-width: 28px; min-height: 28px;
+    }}
+    QScrollBar::handle:hover {{ background: {t['gold']}; }}
+    QScrollBar::handle:pressed {{ background: {t['gold2']}; }}
+    QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
+    QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
     """
 
 

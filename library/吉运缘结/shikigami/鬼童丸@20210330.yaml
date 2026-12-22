@@ -1,6 +1,6 @@
 type: 式神
 name: 鬼童丸
-faction: 紫岩
+faction: purple
 power: 2
 health: 6
 description: 己方回合开始时，若你牌库顶牌是鬼童丸的牌，鬼童丸本回合获得1#ll，否则将该牌置入牌库底。

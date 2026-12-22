@@ -1,6 +1,6 @@
 type: 式神
 name: 樱雪姬
-faction: 青岚
+faction: blue
 power: 2
 health: 5
 description: 每回合当你使用第二张#ql式神的牌时，[[投射]]：造成2点伤害。

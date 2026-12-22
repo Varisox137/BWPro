@@ -4,12 +4,12 @@ versions:
   best: 20210330
   history:
     - date: 20210330  # 发布日期
-      faction: 青岚
+      faction: blue
       power: 2
       health: 5
       ability:
         when: on_before_card_play
-        condition: {player: self, card_faction: 青岚, faction_use_count: 2}
+        condition: {player: self, card_faction: blue, faction_use_count: 2}
         steps:
           - {op: damage, amount: 2, target: {kind: all, pool: projectile}}
       text: "每回合当你使用第二张青岚式神的牌时，[投射]：{造成2点伤害。}"

@@ -5,7 +5,7 @@ versions:
   history:
     - date: 20200327  # 发布日期
       kind: summon
-      faction: 青岚
+      faction: blue
       power: 2
       health: 4
       keywords: [charge]

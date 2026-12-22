@@ -4,12 +4,12 @@ versions:
   best: 20210330
   history:
     - date: 20210330  # 发布日期
-      faction: 紫岩
+      faction: purple
       power: 2
       health: 5
       ability:
         when: on_card_played
-        condition: {player: self, card_faction: 紫岩, card_not_belongs_to: self}
+        condition: {player: self, card_faction: purple, card_not_belongs_to: self}
         steps:
           - {op: buff_health, amount: 1, target: {kind: self}}
       text: "当你使用其他紫岩式神的牌时，源九郎狐获得1生命。"

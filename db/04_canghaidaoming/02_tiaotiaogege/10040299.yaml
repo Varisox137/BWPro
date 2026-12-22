@@ -8,7 +8,7 @@ versions:
     - date: 20200928  # 发布日期（随 04 沧海刀鸣引入）
       kind: transform  # 变形物（占位实体；loader 视同 summon 不入构筑池/测试卡组。
       # 不设 transform_origin 快照——coffin_origin 独立通道，气绝前2/untransform 不触及）
-      faction: 红莲
+      faction: red
       power: 0
       health: 3
       no_attack: true  # 不能攻击（出击校验与 launch_attack 同拦截）
@@ -23,7 +23,7 @@ versions:
       text: "不能攻击。[倒计时1]：{移除此牌，复活原式神。若该式神是跳跳哥哥、跳跳妹妹或跳跳弟弟，使其发起一次攻击，本次战斗获得[不屈]。}"
     - date: 20210330
       kind: transform
-      faction: 红莲
+      faction: red
       power: 0
       health: 3
       no_attack: true

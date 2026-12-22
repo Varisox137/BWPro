@@ -9,6 +9,6 @@ versions:
       level: 2
       effects:
         steps:
-          - {op: divine, count: 3, side: self, condition: {friendly_all_faction: 青岚}}
+          - {op: divine, count: 3, side: self, condition: {friendly_all_faction: blue}}
           - {op: draw, count: 2}
       text: "抽两张牌。[增强]：{若己方式神都为青岚派系，额外先[占卜3]。}"

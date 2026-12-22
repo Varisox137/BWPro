@@ -11,7 +11,7 @@ versions:
       form_health: 6
       # 被变为此形态的式神会临时变为"紫岩"派系（形态 tags faction_override:<派系>；
       # 只动 faction 不动 perm_faction，形态离场经 _destroy_form 还原）
-      tags: [faction_override:紫岩]
+      tags: [faction_override:purple]
       effects:
         steps: []
       text: ""  # raw 无卡面文本

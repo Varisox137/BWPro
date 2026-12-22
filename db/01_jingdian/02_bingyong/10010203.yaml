@@ -15,5 +15,5 @@ versions:
         - when: on_turn_start
           condition: {player: self, shikigami_in_combat: 100102}
           steps:
-            - {op: buff_power, amount: 3, perm: true, target: {kind: self}}
+            - {op: buff_power, amount: 3, target: {kind: self}}
       text: 己方回合开始时若兵俑在战斗区，则获得3力量。

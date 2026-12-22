@@ -1,6 +1,6 @@
 type: 式神
 name: 座敷童子
-faction: 苍叶
+faction: green
 power: 2
 health: 5
 description: 每次[[运势]]判定中，当你投骰子点数为1时，重投一次。

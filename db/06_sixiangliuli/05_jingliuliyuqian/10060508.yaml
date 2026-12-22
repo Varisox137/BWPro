@@ -10,7 +10,7 @@ versions:
       effects:
         steps:
           - {op: grant_immunity, kind: combat_damage, scope: turn,
-             target: {kind: all, pool: friendly_shikigami, faction: 苍叶}}
+             target: {kind: all, pool: friendly_shikigami, faction: green}}
           - {op: launch_attack, random_order: true,
-             target: {kind: all, pool: friendly_shikigami, faction: 苍叶}}
+             target: {kind: all, pool: friendly_shikigami, faction: green}}
       text: "使己方所有苍叶式神本回合获得免疫战斗伤害，然后随机顺序各发动一次攻击。"

@@ -1,6 +1,6 @@
 type: 式神
 name: 书翁
-faction: 青岚
+faction: blue
 power: 1
 health: 5
 description: 起始手牌数量+1。

@@ -15,13 +15,13 @@ versions:
           - op: stat_aura
             kind: friendly_faction
             scope: game
-            faction: 青岚
+            faction: blue
             power: 1
             health: 1
             once_key: awaken_faction
       abilities:
         - when: on_before_card_play
-          condition: {player: self, card_faction: 青岚, faction_use_count: 2}
+          condition: {player: self, card_faction: blue, faction_use_count: 2}
           steps:
             - {op: damage, amount: 2, target: {kind: all, pool: projectile}}
       text: "[觉醒]：{己方所有其他青岚式神获得1力量和1生命。每回合当你使用第二张青岚式神的牌时，[投射]：{造成2点伤害。}}"

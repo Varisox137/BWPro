@@ -4,7 +4,7 @@ versions:
   best: 20200928
   history:
     - date: 20200928  # 发布日期
-      faction: 红莲
+      faction: red
       power: 4
       health: 6
       # 基础能力 = 引擎级伪关键字 replace_action:迟钝：出击/使用战斗牌改为结附

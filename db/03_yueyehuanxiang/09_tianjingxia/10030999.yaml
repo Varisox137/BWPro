@@ -5,7 +5,7 @@ versions:
   history:
     - date: 20200624  # 发布日期
       kind: summon
-      faction: 紫岩
+      faction: purple
       power: 1
       health: 1
       keywords: [haste]  # [迅捷]（先天关键字按永久类别入列，烬染不夜 10020299 先例）

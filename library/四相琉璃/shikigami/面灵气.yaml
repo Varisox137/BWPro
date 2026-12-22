@@ -1,6 +1,6 @@
 type: 式神
 name: 面灵气
-faction: 青岚
+faction: blue
 power: 2
 health: 5
 description: 面灵气受到同派系式神的伤害-1，对不同派系式神造成的伤害+1。

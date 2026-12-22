@@ -13,12 +13,12 @@ versions:
         steps: []
       abilities:
         # 敌方回合开始时，使你结附'鸮之守护'的式神获得1生命（has_invocation
-        # same_source 同源限定 = 结附来源所属牌手为控制者；buff_health perm 永久
-        # 上限修正——"获得生命"非治疗，古尘之壁口径）
+        # same_source 同源限定 = 结附来源所属牌手为控制者；未写永久，buff_health
+        # 走临时上限修正——"获得生命"非治疗，古尘之壁口径）
         - when: on_turn_start
           condition: {active: opponent}
           steps:
-            - {op: buff_health, perm: true, amount: 1,
+            - {op: buff_health, amount: 1,
                target: {kind: all, pool: friendly_shikigami,
                         has_invocation: {name: 鸮之守护, same_source: true}}}
       text: "敌方回合开始时，使你结附‘鸮之守护’的式神获得1生命。"
@@ -32,11 +32,11 @@ versions:
         steps: []
       abilities:
         # 己方回合开始时，使你结附'鸮之守护'的式神获得1生命（同源限定与
-        # perm 上限修正口径同 20200928 版）
+        # 非永久临时上限修正口径同 20200928 版）
         - when: on_turn_start
           condition: {active: self}
           steps:
-            - {op: buff_health, perm: true, amount: 1,
+            - {op: buff_health, amount: 1,
                target: {kind: all, pool: friendly_shikigami,
                         has_invocation: {name: 鸮之守护, same_source: true}}}
       text: "己方回合开始时，使你结附‘鸮之守护’的式神获得1生命。"

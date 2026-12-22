@@ -1,6 +1,6 @@
 type: 式神
 name: 萤草
-faction: 苍叶
+faction: green
 power: 2
 health: 5
 description: 若萤草上有形态，她的形态牌获得[[瞬发]]且使用时抽一张牌。

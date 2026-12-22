@@ -12,7 +12,7 @@ versions:
         steps: []
       abilities:
         - when: on_damage_start
-          condition: {source_side: friendly, source_faction: 苍叶, victim_kind: player}
+          condition: {source_side: friendly, source_faction: green, victim_kind: player}
           steps:
             - {op: boost_damage, amount: 1}
       text: "己方苍叶式神对牌手造成的伤害+1。"

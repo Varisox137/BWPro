@@ -16,20 +16,20 @@ versions:
           required: true
           text: 变为#hl派系
           effects:
-            steps: [{op: change_faction, faction: 红莲, target: {kind: self}}]
+            steps: [{op: change_faction, faction: red, target: {kind: self}}]
         - id: zy
           required: true
           text: 变为#zy派系
           effects:
-            steps: [{op: change_faction, faction: 紫岩, target: {kind: self}}]
+            steps: [{op: change_faction, faction: purple, target: {kind: self}}]
         - id: ql
           required: true
           text: 变为#ql派系
           effects:
-            steps: [{op: change_faction, faction: 青岚, target: {kind: self}}]
+            steps: [{op: change_faction, faction: blue, target: {kind: self}}]
         - id: cy
           required: true
           text: 变为#cy派系
           effects:
-            steps: [{op: change_faction, faction: 苍叶, target: {kind: self}}]
+            steps: [{op: change_faction, faction: green, target: {kind: self}}]
       text: "使用时使面灵气变为任一派系。"

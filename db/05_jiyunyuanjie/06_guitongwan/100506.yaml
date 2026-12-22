@@ -4,7 +4,7 @@ versions:
   best: 20201224
   history:
     - date: 20201224  # 发布日期
-      faction: 紫岩
+      faction: purple
       power: 2
       health: 6
       ability:
@@ -14,7 +14,7 @@ versions:
           - {op: move_deck_top, position: bottom, side: self}
       text: "己方回合开始时，若你牌库顶的牌不是鬼童丸的牌，将该牌置入牌库底。"
     - date: 20210330
-      faction: 紫岩
+      faction: purple
       power: 2
       health: 6
       ability:

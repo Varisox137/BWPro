@@ -4,7 +4,7 @@ versions:
   best: 20210330
   history:
     - date: 20210330  # 发布日期
-      faction: 青岚
+      faction: blue
       power: 2
       health: 5
       abilities:

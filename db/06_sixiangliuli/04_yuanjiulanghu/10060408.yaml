@@ -16,8 +16,8 @@ versions:
             steps:
               - {op: buff_power, amount: 1, perm: true,
                  target: {kind: all, pool: friendly_shikigami, include_defeated: true,
-                          faction: 紫岩}}
+                          faction: purple}}
               - {op: buff_health, amount: 1, perm: true,
                  target: {kind: all, pool: friendly_shikigami, include_defeated: true,
-                          faction: 紫岩}}
+                          faction: purple}}
       text: "本局游戏每个己方回合结束时，己方所有紫岩式神永久获得+1力量和+1生命。（此效果可以叠加，对气绝式神有效）"

@@ -1,6 +1,6 @@
 type: 式神
 name: 大天狗
-faction: 苍叶
+faction: green
 power: 3
 health: 4
 description: 大天狗使用法术后，[[倒计时2]]：再次使用该法术。

@@ -4,7 +4,7 @@ versions:
   best: 20191212
   history:
     - date: 20191212
-      faction: 苍叶
+      faction: green
       power: 2
       health: 6
       text: "青蛙瓷器在你[运势]判定成功过的回合获得2力量。"

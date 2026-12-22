@@ -4,7 +4,7 @@ versions:
   best: 20200928
   history:
     - date: 20200928  # 发布日期
-      faction: 青岚
+      faction: blue
       power: 3
       health: 4
       keywords: [charge]  # [充能]（先天关键字，永久类别：气绝不清除、复活重获）

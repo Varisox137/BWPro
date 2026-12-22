@@ -1,6 +1,6 @@
 type: 式神
 name: 妖琴师
-faction: 苍叶
+faction: green
 power: 3
 health: 4
 description: '[[倒计时3]]：为所有己方角色恢复3点#sm。'

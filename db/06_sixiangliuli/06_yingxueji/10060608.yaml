@@ -12,18 +12,18 @@ versions:
         steps: []
       abilities:
         - when: on_damage_start
-          condition: {active: self, victim_side: friendly, victim_faction: 青岚,
+          condition: {active: self, victim_side: friendly, victim_faction: blue,
                       kind: combat}
           steps:
-            - {op: grant_immunity, kind: combat_damage, scope: once,
+            - {op: grant_immunity, kind: combat_damage, scope: turn, unique: true,
                target: {kind: context, key: victim}}
         - when: on_damage
-          condition: {active: self, source_side: friendly, source_faction: 青岚,
+          condition: {active: self, source_side: friendly, source_faction: blue,
                       kind: combat}
           steps:
             - {op: stun, target: {kind: context, key: victim}}
         - when: on_player_damaged
-          condition: {active: self, source_side: friendly, source_faction: 青岚,
+          condition: {active: self, source_side: friendly, source_faction: blue,
                       kind: combat}
           steps:
             - {op: stun, target: {kind: context, key: damaged_player}}

@@ -1,6 +1,6 @@
 type: 式神
 name: 缘结神
-faction: 紫岩
+faction: purple
 power: 1
 health: 5
 description: 己方回合结束时，随机为你牌库里一张牌结附‘[[缘结]]’。

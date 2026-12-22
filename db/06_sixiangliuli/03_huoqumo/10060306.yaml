@@ -15,13 +15,13 @@ versions:
           - op: stat_aura
             kind: friendly_faction
             scope: game
-            faction: 红莲
+            faction: red
             power: 1
             health: 1
             once_key: awaken_faction
       abilities:
         - when: on_before_card_play
-          condition: {player: self, card_faction: 红莲, faction_use_count: 2}
+          condition: {player: self, card_faction: red, faction_use_count: 2}
           steps:
             - {op: buff_power, amount: 1, target: {kind: self}}
             - {op: buff_health, amount: 1, target: {kind: self}}

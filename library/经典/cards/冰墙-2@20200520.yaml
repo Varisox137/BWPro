@@ -1,6 +1,6 @@
 type: 式神
 name: 冰墙
-faction: 青岚
+faction: blue
 power: 0
 health: 4
 description: 不能发动攻击。[[眩晕]]对其造成战斗伤害的式神。

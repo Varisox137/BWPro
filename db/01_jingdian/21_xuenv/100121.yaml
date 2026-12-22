@@ -4,7 +4,7 @@ versions:
   best: 20200723  # 历史最强 = 20200723（身材 2/5 严格优于发布版 2/4）
   history:
     - date: 20191212
-      faction: 青岚
+      faction: blue
       power: 2
       health: 4
       ability:
@@ -18,7 +18,7 @@ versions:
           - {op: generate, card_id: 10012151}
       text: "每回合一次，当你[眩晕]敌方式神时，将一张‘雪球’置入手牌。"
     - date: 20200723  # 平衡性调整：身材 2/4→2/5
-      faction: 青岚
+      faction: blue
       power: 2
       health: 5
       ability:

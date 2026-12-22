@@ -284,6 +284,59 @@ def test_editor_detail_uses_current_environment_database(qapp, view, monkeypatch
     assert seen["db"].shikigami[factories.TEAM[0]].version == 20260720
 
 
+def test_card_detail_switches_version_in_place(qapp, gdb):
+    """多版本卡在详情底部左侧切换快照；单版本卡不占位。"""
+    from client.gui.widgets import CardDetailDialog
+    from PySide6.QtWidgets import QDialogButtonBox
+
+    db = gdb.at_date(20210422)
+    dialog = CardDetailDialog(db.cards[10060405], db)
+    dialog.show()
+    qapp.processEvents()
+    assert dialog.isVisible()
+    assert dialog.version_combo is not None
+    assert dialog.card_widget.cdef.version == 20210422
+    original = dialog.card_widget
+    dialog.version_combo.setCurrentIndex(0)
+    qapp.processEvents()
+    assert dialog.card_widget is not original
+    assert original.isHidden()
+    assert dialog.card_widget.cdef.version == 20210330
+    assert dialog.isVisible()
+    assert dialog.version_combo.parentWidget() is dialog
+    buttons = dialog.findChild(QDialogButtonBox)
+    assert buttons is not None and dialog.version_combo.x() < buttons.x()
+    dialog.close()
+
+    single = CardDetailDialog(gdb.cards[10010101], gdb)
+    assert single.version_combo is None
+    single.close()
+
+
+def test_shikigami_dialog_filters_stack_with_descriptions(qapp, gdb):
+    """构筑选择器与式神录共用包/派系/全名/描述（可正则）叠加筛选。"""
+    from client.gui.builder import ShikigamiDialog
+
+    dialog = ShikigamiDialog(gdb)
+    dialog.pack_combo.setCurrentIndex(dialog.pack_combo.findData("006"))
+    dialog.faction_combo.setCurrentText("苍叶")
+    dialog.search_edit.setText("九命猫")
+    dialog.description_edit.setText("将她任何区域的专属牌移出游戏")
+    assert dialog.tree.topLevelItemCount() == 1
+    assert dialog.tree.topLevelItem(0).childCount() == 1
+    assert dialog.tree.topLevelItem(0).child(0).data(0, Qt.UserRole) == 100602
+
+    dialog.regex_checkbox.setChecked(True)
+    dialog.description_edit.setText("不能被效果移除.*五个或以上")
+    assert dialog.tree.topLevelItemCount() == 1
+    dialog.description_edit.setText("[")
+    assert dialog.tree.topLevelItemCount() == 1  # 无效正则保留当前结果
+    assert "正则无效" in dialog.description_edit.toolTip()
+    dialog.description_edit.setText("不存在的描述文本")
+    assert dialog.tree.topLevelItemCount() == 0
+    dialog.close()
+
+
 def test_shikigami_selection_matches_codex_theme(qapp, view):
     view.apply_theme("light", THEMES["light"])
     style = view.styleSheet()

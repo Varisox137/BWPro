@@ -1,6 +1,6 @@
 type: 式神
 name: 河童
-faction: 紫岩
+faction: purple
 power: 2
 health: 6
 description: 己方回合每回合一次，当你[[运势]]判定成功时，[[占卜1]]。

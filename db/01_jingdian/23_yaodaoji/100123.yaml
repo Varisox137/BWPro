@@ -4,7 +4,7 @@ versions:
   best: 20191212
   history:
     - date: 20191212
-      faction: 苍叶
+      faction: green
       power: 3
       health: 4
       ability:

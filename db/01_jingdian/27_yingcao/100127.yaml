@@ -4,7 +4,7 @@ versions:
   best: 20191212
   history:
     - date: 20191212
-      faction: 苍叶
+      faction: green
       power: 2
       health: 5
       abilities:
@@ -23,7 +23,7 @@ versions:
             - {op: draw, count: 1}
       text: 萤草的形态牌获得[瞬发]且使用时抽一张牌。
     - date: 20200327
-      faction: 苍叶
+      faction: green
       power: 2
       health: 5
       abilities:

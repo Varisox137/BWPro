@@ -87,6 +87,69 @@ def test_overview_filters_and_shikigami_home(qapp, db, view):
         assert not hasattr(view, attribute)
 
 
+def test_codex_filters_stack_and_description_includes_derived_mechanics(qapp, real_view):
+    """环境/包/派系/全名/描述取交集；机制文本命中后总览仍只显示式神。"""
+    view = real_view
+    view.pack_combo.setCurrentIndex(view.pack_combo.findData("006"))
+    view.faction_combo.setCurrentText("苍叶")
+    view.search_edit.setText("九命猫")
+    view.description_edit.setText("将她任何区域的专属牌移出游戏")
+    assert view.shiki_list.topLevelItemCount() == 1
+    assert view.shiki_list.topLevelItem(0).childCount() == 1
+    assert view.shiki_list.topLevelItem(0).child(0).data(0, Qt.UserRole) == 100602
+
+    view.regex_checkbox.setChecked(True)
+    view.description_edit.setText("不能被效果移除.*五个或以上")
+    assert view.shiki_list.topLevelItemCount() == 1
+    view.description_edit.setText("[")  # 无效正则：保留当前结果
+    assert view.shiki_list.topLevelItemCount() == 1
+    assert "正则无效" in view.description_edit.toolTip()
+
+    view.description_edit.setText("不存在的描述文本")
+    assert view.shiki_list.topLevelItemCount() == 0
+    view.description_edit.clear()
+    view.search_edit.setText("九命.")  # 全名始终精确匹配，不应用描述正则开关
+    assert view.shiki_list.topLevelItemCount() == 0
+    expected_width = view.search_edit.fontMetrics().horizontalAdvance("测" * 10) + 24
+    assert view.search_edit.width() == expected_width
+
+
+def test_codex_environment_moves_with_home_and_filters_release_date(qapp, real_view):
+    view = real_view
+    view.select_shikigami(100603)
+    view.show_shikigami_cards()
+    assert view.home_filters.indexOf(view.env_combo) >= 0
+    dates = [view.env_combo.itemData(i) for i in range(view.env_combo.count())]
+    assert all(date is None or date >= 20210330 for date in dates)
+    view.env_combo.setCurrentText("四相琉璃(20210330)")
+    view.change_environment()
+    view.env_combo.setEditText("20201224")
+    view.change_environment()
+    assert view.current_env() == 20210330
+
+    view.show_overview()
+    assert view.overview_filters.indexOf(view.env_combo) >= 0
+    assert view.home_filters.indexOf(view.env_combo) < 0
+    dates = [view.env_combo.itemData(i) for i in range(view.env_combo.count())]
+    assert 20191212 in dates  # 返回总览后恢复完整环境，不保留当前式神的发布日期下限
+    assert view.current_env() == 20210330
+
+    view.env_combo.setEditText("20260720")
+    view.change_environment()
+    view.show_shikigami_cards()
+    view.show_overview()
+    assert view.current_env() == 20260720  # 非内置自定义日期同样保留
+
+
+def test_description_filter_excludes_unreleased_cards(gdb):
+    """未加入卡牌不进入最新或历史环境的描述筛选语料。"""
+    from client.gui.filters import description_matches
+
+    query = "还使其永久获得1生命且不降低耐久"  # 棺葬（10040251）的独有文本
+    assert not description_matches(gdb, 100402, query)
+    assert not description_matches(gdb.at_date(20200928), 100402, query)
+
+
 def test_codex_loading_covers_only_card_area(qapp, view, monkeypatch):
     original = view._start_loading
     seen = []

@@ -5,7 +5,7 @@ versions:
   history:
     - date: 20201224  # 发布日期
       kind: transform
-      faction: 苍叶
+      faction: green
       power: 2
       health: 0
       keywords: [direct]
@@ -14,7 +14,7 @@ versions:
       text: "[直击]。不能阻挡敌方攻击。"
     - date: 20210107
       kind: transform
-      faction: 苍叶
+      faction: green
       power: 1
       health: 0
       keywords: [direct]

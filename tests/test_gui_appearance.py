@@ -346,3 +346,29 @@ def test_field_portrait_component_options(monkeypatch, gdb):
                          glow=False, with_icon=False, with_number=False)
     assert image is not None and not image.isNull()
     assert seen == {"glow": False, "with_icon": False, "with_number": False}
+
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("orientation", ["horizontal", "vertical"])
+def test_scrollbar_hover_uses_both_theme_palettes(qapp, theme, orientation):
+    """全局滚动条在两种主题、两个方向都使用统一金色悬停反馈。"""
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QScrollBar
+    from client.gui.app import THEMES, qss
+
+    bar = QScrollBar(Qt.Horizontal if orientation == "horizontal" else Qt.Vertical)
+    bar.setStyleSheet(qss(theme))
+    bar.setRange(0, 100)
+    bar.resize(120, 20) if orientation == "horizontal" else bar.resize(20, 120)
+    bar.show()
+    qapp.processEvents()
+    point = QPoint(10, 10)
+    QTest.mouseMove(bar, point)
+    qapp.processEvents()
+    image = bar.grab().toImage()
+    expected = THEMES[theme]["gold"]
+    assert any(image.pixelColor(x, y).name() == expected
+               for x in range(image.width()) for y in range(image.height()))
+    bar.close()

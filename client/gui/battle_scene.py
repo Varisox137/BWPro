@@ -1955,6 +1955,8 @@ class BattleScene(QGraphicsScene):
                 target = positions[("shiki", player, index)]
                 if event.get("zone") == "combat":
                     target = combat_position(self.layout_width, player != self.viewer)
+                # 零距离进场也会被 _animate_position 跳过；先显示新召唤物图元。
+                item.show()
                 self._animate_position(item, target, group=event.get("g"),
                                        timeline_index=event.get("_t"),
                                        trace_id=event.get("_trace"))

@@ -1363,7 +1363,10 @@ def test_summoned_fifth_shikigami_keeps_refresh_and_next_upgrade_available(qapp,
     summon_key = ("shiki", 0, 4)
     assert [positions[("shiki", 0, index)] for index in range(4)] == ready_before
     assert positions[summon_key].x() == 646 and positions[summon_key].y() == 460
-    assert view.battle_scene.cards[summon_key].pos() == positions[summon_key]
+    summoned_item = view.battle_scene.cards[summon_key]
+    assert summoned_item.pos() == positions[summon_key]
+    assert summoned_item.isVisible()
+    assert summoned_item.pixmap is not None and not summoned_item.pixmap.isNull()
 
     summoned = game.state.players[0].shikigami[4]
     summoned.health = 0

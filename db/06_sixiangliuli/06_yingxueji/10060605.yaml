@@ -12,7 +12,7 @@ versions:
         steps: []
       abilities:
         - when: on_before_card_play
-          condition: {player: self, card_faction: 青岚, faction_use_count: 2}
+          condition: {player: self, card_faction: blue, faction_use_count: 2}
           steps:
             - {op: draw, count: 1}
       text: "每回合当你使用第二张青岚式神的牌时，抽一张牌。"

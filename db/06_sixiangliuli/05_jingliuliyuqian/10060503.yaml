@@ -9,7 +9,7 @@ versions:
       level: 1
       target: {kind: choose, pool: any_shikigami}
       conditional_mods:
-        - friendly_all_faction: 苍叶
+        - friendly_all_faction: green
           exclusive_group: all_faction
           mods: {damage_boost: 1, effect_piercing: true}
       effects:

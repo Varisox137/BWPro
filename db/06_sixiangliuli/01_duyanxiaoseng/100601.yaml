@@ -4,7 +4,7 @@ versions:
   best: 20210330
   history:
     - date: 20210330  # 发布日期
-      faction: 紫岩
+      faction: purple
       power: 0
       health: 6
       ability:

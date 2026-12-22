@@ -13,6 +13,6 @@ versions:
       effects:
         steps:
           - op: snapshot_form
-            power: {faction_stats: {faction: 苍叶, scope: friendly_others,
+            power: {faction_stats: {faction: green, scope: friendly_others,
                                     alive: true, value: count}}
       text: "[迅捷]。[增强]：{你每有一个未气绝的其他苍叶式神，此牌便获得1力量。}"

@@ -3710,8 +3710,8 @@ def test_consumed_turn_haste_does_not_remove_later_regular_haste(real_game):
     assert "haste" in s0.one_shot_keywords
 
 
-def test_awakened_haste_turn(real_game):
-    """觉醒·荒使用幻境牌获得的[迅捷]仅持续当回合。"""
+def test_haste_granted_by_card_use_persists_until_consumed(real_game):
+    """未写回合期限的迅捷跨回合保留到出击消耗，不随回合结束移除。"""
     g = real_game([100304, 100101, 100102, 100103], check_deck=False)
     pa, _ = F.battle_setup(g, {0: 2})
     play(g, 0, 10030406)
@@ -3720,7 +3720,7 @@ def test_awakened_haste_turn(real_game):
     s0 = pa.shikigami[0]
     assert "haste" in s0.one_shot_keywords
     pass_turns(g, 1)
-    assert "haste" not in s0.one_shot_keywords
+    assert "haste" in s0.one_shot_keywords
 
 
 def test_awaken_swaps_ability_pseudo_keywords(db, make_game):

@@ -1,6 +1,6 @@
 type: 式神
 name: 孟婆
-faction: 青岚
+faction: blue
 power: 3
 health: 4
 description: 每当孟婆对敌方牌手造成伤害时，将他牌库底一张牌移除。

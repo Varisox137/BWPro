@@ -5,7 +5,7 @@ versions:
   history:
     - date: 20191212
       kind: transform  # 变形物（契约 §2；loader 视同 summon 不入构筑池/测试卡组）
-      faction: 苍叶
+      faction: green
       power: 3
       health: 3
       ability:
