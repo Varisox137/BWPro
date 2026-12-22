@@ -150,7 +150,8 @@ class _DamageEvent:
         "pre_shield_2"=从"护甲计算前2"（贯通修正批次）开始——贯通溢出产生的新事件
         （rules.md 第五章步骤3③），跳过批次 0/1（穿刺/on_damage_start）；
         "pre_shield_0"=从"护甲计算前0"（on_pre_shield_0 批次）开始——伤害目标转移
-        产生的新事件：穿刺/on_damage_start/贯通修正/暴击与卡牌翻倍修饰均不判定
+        产生的新事件：穿刺/on_damage_start/贯通修正与卡牌翻倍修饰不判定；暴击等
+        扣减生命前批次由 before_health_done 决定是否尚未执行
         （"无[贯通]"即贯通修正批次不执行；免疫判定已后移至护甲计算后
         优先级 3，新事件对最终受伤者照常判定；事件生成点的转化与气绝保护仍先行，
         定案"转移链"）。
@@ -168,6 +169,8 @@ class _DamageEvent:
     piercing: bool = False
     start: str = "full"  # 流程起点枚举："full" / "pre_shield_2" / "pre_shield_0"（见上）
     redirect_chain: frozenset = frozenset()
+    before_health_done: bool = False  # 扣减生命前批次是否已执行；贯通提前执行后由
+    # 溢出/转移事件继承，非贯通转移仍可执行尚未进行的暴击等修饰，且全链至多一次
     converted: bool = False  # 已经历过一次转化的伤害（碧羽散华破甲→伤害）：
     # 跳过毒蚀的伤害→破甲转化，防止两个转化类效果来回循环
     fragile: int = 0  # 护甲计算批次消耗的破甲数量（破甲受伤即消耗；on_damage payload
@@ -6391,23 +6394,26 @@ class Game:
         [暴击]关键字本体（critical）的伤害类型不限、反击同享；破魔标记装配的
         ev.crit_pierce 只来自非反击攻击门控。多来源共存不叠加。
 
-        贯通路径在贯通修正批次提前执行（贯通分配按翻倍后口径）；限原始事件
-        （start="full"——贯通溢出/转移衍生的新事件不再二次翻倍）。
+        贯通路径在贯通修正批次提前执行（贯通分配按翻倍后口径）。是否可执行由
+        before_health_done 决定：非贯通转移后仍可执行尚未进行的暴击；贯通溢出或
+        已提前执行的转移事件不得再次翻倍。
         """
-        if ev.start == "full":
-            has_crit = ev.crit_pierce
-            if not has_crit and ev.source is not None and ev.source.shikigami is not None:
-                src_s = self.state.players[ev.source.player].shikigami[ev.source.shikigami]
-                has_crit = self._has_keyword(src_s, "critical")
-            if has_crit:
-                ev.amount *= 2
-                self._log(f"暴击：本次伤害翻倍至 {ev.amount} 点")
+        has_crit = ev.crit_pierce
+        if not has_crit and ev.source is not None and ev.source.shikigami is not None:
+            src_s = self.state.players[ev.source.player].shikigami[ev.source.shikigami]
+            has_crit = self._has_keyword(src_s, "critical")
+        if has_crit:
+            ev.amount *= 2
+            self._log(f"暴击：本次伤害翻倍至 {ev.amount} 点")
 
     def _damage_before_health_batches(self, ev: _DamageEvent) -> None:
-        """翻倍、基础修正与最终修正；普通和贯通提前结算共用本次序。"""
+        """翻倍、基础修正与最终修正；同一伤害链上至多执行一次。"""
+        if ev.before_health_done:
+            return
         self._damage_double_modifiers(ev)
         self._emit_damage_batch("on_before_health", ev)
         self._emit_damage_batch("on_before_health_3", ev)
+        ev.before_health_done = True
 
     def _spawn_redirect(self, ev: _DamageEvent, new_victim: Ref, uid: str) -> None:
         """伤害目标转移（定案"转移链"；redirect_damage_to_self 动作调用）：生成等量、
@@ -6419,7 +6425,8 @@ class Game:
         self._redirect_spawned.append(_DamageEvent(
             source=ev.source, victim=new_victim, amount=ev.amount, kind=ev.kind,
             is_counter=ev.is_counter, converted=ev.converted, start="pre_shield_0",
-            redirect_chain=ev.redirect_chain | {uid}, card=ev.card))
+            redirect_chain=ev.redirect_chain | {uid}, card=ev.card,
+            crit_pierce=ev.crit_pierce, before_health_done=ev.before_health_done))
 
     def _damage_event_flow(self, ev: _DamageEvent, dq: deque[_DamageEvent],
                            victims: list[tuple[Ref, Ref | None, str]],
@@ -6540,6 +6547,8 @@ class Game:
                                        amount=overflow, kind=ev.kind,
                                        is_counter=ev.is_counter,
                                        start="pre_shield_2", card=ev.card,
+                                       crit_pierce=ev.crit_pierce,
+                                       before_health_done=ev.before_health_done,
                                        visual_group=ev.visual_group))
         # 护甲计算前0：面灵气基础/觉醒的派系增减伤锚点；转移新事件由此进入。
         self._emit_damage_batch("on_pre_shield_0", ev)
@@ -6618,7 +6627,8 @@ class Game:
         # （on_after_shield）先结算再转移）：消耗一层挂账，以受伤者的牌手为受伤者、
         # 护甲计算后余量为伤害值重新结算该伤害事件。新事件语义（定案"转移链"）：
         # 等量、同来源、同原因、同属性（无[贯通]），从"护甲计算前0"（on_pre_shield_0）
-        # 开始结算——穿刺/贯通修正/翻倍修饰不再判定（免疫判定后移至本批次优先级 3，
+        # 开始结算——穿刺/贯通修正不再判定；扣减生命前批次按 before_health_done
+        # 继承，避免贯通已提前执行的暴击重复翻倍（免疫判定后移至本批次优先级 3，
         # 新事件对最终受伤者照常判定）；转化与气绝保护仍先行。
         # 挂账消耗式（pop 一层）天然有界，不占用转移链身份（链照旧继承）；伤害类别不限；
         # 原受伤者的屏障不因持挂账而消耗，其护甲先参与计算
@@ -6632,6 +6642,8 @@ class Game:
                                        converted=ev.converted,
                                        start="pre_shield_0",
                                        redirect_chain=ev.redirect_chain,
+                                       crit_pierce=ev.crit_pierce,
+                                       before_health_done=ev.before_health_done,
                                        card=ev.card))
             return
         # 免疫判定（定案"免疫只看最终受伤者"：挂点 = 护甲计算后批次**优先级 3**——

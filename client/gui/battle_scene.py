@@ -2237,6 +2237,11 @@ class BattleScene(QGraphicsScene):
                 pending_field_intensity.setdefault(entry.get("u"), entry.get("old"))
         pending_hand = {entry["u"]: entry for entry in animation_entries
                         if entry.get("k") == "v" and entry.get("v") == "hand"}
+        # 灵咒效果产生的后续同步不再携带原 hand 条目；活动/排队快照须一直保留到
+        # invocation_clear（或既有伤害完成入口），不能按已移除的实例终值提前重绘。
+        for visual in [*self._visual_queue, *self._visual_events.values()]:
+            if visual.get("v") == "hand" and visual.get("inv"):
+                pending_hand.setdefault(visual["u"], visual)
         pending_removed_fields = {
             entry["u"] for entry in animation_entries
             if entry.get("v") == "field" and entry.get("new") == 0}
@@ -2552,7 +2557,10 @@ class BattleScene(QGraphicsScene):
                 target_pos = QPointF(x, position.y())
                 move_animation = self._move_animations.get(item)
                 if move_animation is not None:
-                    move_animation.setEndValue(target_pos)
+                    # 中央抽牌使用 0→1 进度动画，目标位置也已按排队情况锁定；
+                    # 误设 QPointF 终点会破坏插值并造成中途停帧、末帧瞬移。
+                    if not self._visual_events.get(move_animation, {}).get("_central"):
+                        move_animation.setEndValue(target_pos)
                 else:
                     item.setPos(target_pos)
                 for queued in self._visual_queue:

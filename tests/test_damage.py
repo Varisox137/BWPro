@@ -1458,6 +1458,20 @@ def test_damage_redirect_after_armor(db, make_game):
     assert pa.health == 26                           # 余量 2 转移给牌手
 
 
+def test_grant_redirect_after_piercing_does_not_double_critical_twice(db, make_game):
+    """挂账转移与能力转移共用批次完成状态：贯通暴击不得在给牌手时再翻倍。"""
+    g, pa, pb = _game(make_game)
+    s = pa.shikigami[IDX]
+    s.health = 6
+    s.ext["damage_redirects"] = [{"to": "player"}]
+    pa.shield = 0
+    pb.shikigami[0].keywords.append("critical")
+    g.deal_to_shikigami(Ref(player=0, shikigami=IDX), 3, Ref(player=1, shikigami=0),
+                        piercing=True)
+    assert s.health == 6
+    assert pa.health == 24  # 30 - 3×2，而非 30 - 3×2×2
+
+
 # ---------- 作用域战斗伤害免疫的嵌套战斗覆盖（答复(10)：nested 语义） ----------
 
 def test_combat_immunity_nested_scope(db, make_game):
@@ -1592,6 +1606,51 @@ def _redirect_self_block(exclude_sid):
         when="on_after_shield", priority=2,
         condition={"victim_side": "friendly", "victim_kind": "shikigami",
                    "victim_not_shikigami": exclude_sid})
+
+
+def test_damage_redirect_preserves_pending_critical_once(db, make_game):
+    """非贯通暴击尚未到扣减生命前批次就转移：新承伤者只承受一次翻倍。"""
+    db.shikigami[100102].ability = _redirect_self_block(100102)
+    g, pa, pb = _game(make_game)
+    F.set_level(g, 1, 0)
+    F.set_level(g, 1, 1)
+    pa.shikigami[0].keywords.append("critical")
+    g.deal_to_shikigami(Ref(player=1, shikigami=0), 2, Ref(player=0, shikigami=0))
+    assert pb.shikigami[0].health == 4  # 原目标无伤
+    assert pb.shikigami[1].health == 2  # 6 - 2×2，而非只受 2 点
+
+
+def test_damage_redirect_after_piercing_does_not_double_critical_twice(db, make_game):
+    """贯通已在分配前执行暴击：转移后保留事件属性，但不重复翻倍。"""
+    db.shikigami[100102].ability = _redirect_self_block(100102)
+    g, pa, pb = _game(make_game)
+    F.set_level(g, 1, 0)
+    F.set_level(g, 1, 1)
+    pa.shikigami[0].keywords.extend(["critical", "piercing"])
+    pb.shikigami[0].health = 6
+    pb.shikigami[1].health = 12
+    g.deal_to_shikigami(Ref(player=1, shikigami=0), 3, Ref(player=0, shikigami=0))
+    assert pb.shikigami[0].health == 6
+    assert pb.shikigami[1].health == 6  # 12 - 3×2，而非再翻倍至 0
+
+
+def test_piercing_overflow_finishes_before_shikigami_defeat(db, make_game, monkeypatch):
+    """贯通溢出与式神段同队并行：牌手受伤完成后才生成式神气绝。"""
+    g, pa, pb = _game(make_game)
+    pa.shikigami[0].keywords.append("piercing")
+    pb.shikigami[0].health = 1
+    observed = []
+    original = g.check_defeated
+
+    def record(ref, **kwargs):
+        observed.append(pb.health)
+        return original(ref, **kwargs)
+
+    monkeypatch.setattr(g, "check_defeated", record)
+    g.deal_to_shikigami(Ref(player=1, shikigami=0), 5, Ref(player=0, shikigami=0),
+                        piercing=True)
+    assert observed[0] == 26  # 30 - 溢出 4
+    assert pb.shikigami[0].defeated
 
 
 def test_damage_parallel_redirect_dying_taker(db, make_game):

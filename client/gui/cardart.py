@@ -316,7 +316,7 @@ def _layouts(root_text: str, fingerprint: tuple):
     return portrait.load_global_layouts()
 
 
-_RESOURCE_DIRS = ("badges", "duo", "factions", "fonts", "frames", "icons", "levels",
+_RESOURCE_DIRS = ("badges", "portraits", "factions", "fonts", "frames", "icons", "levels",
                   "mech", "numbers", "rarity", "signs", "stats")
 
 
@@ -726,7 +726,7 @@ def _render_field_pixmap(art_json: str, layout_json: str, root_text: str,
         art = json.loads(art_json)
         layout = json.loads(layout_json)
         assets, _shared_library, _render = _renderer(root_text)
-        from bwpdiy.render import duo
+        from bwpdiy.render import portrait as portrait_render
         _install_render_compat()
         library = _asset_library(assets)
         elements = layout["elements"]
@@ -735,7 +735,7 @@ def _render_field_pixmap(art_json: str, layout_json: str, root_text: str,
         token = _RENDER_LIBRARY.set(library)
         try:
             options = {} if height is None else {"height": height}
-            image = duo.render_field_portrait(
+            image = portrait_render.render_field_portrait(
                 library, elements["duo_frame"], art, durability,
                 elements["durability"], with_frame=with_frame, **options)
         finally:

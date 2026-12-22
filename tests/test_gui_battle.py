@@ -588,6 +588,27 @@ def test_invocation_clear_event_refreshes_hand_art(qapp, view, monkeypatch):
     settle_visuals(view)
 
 
+def test_hand_invocation_snapshot_survives_effect_sync(qapp, view):
+    """灵咒效果引发后续状态同步时，入手快照保留到 invocation_clear。"""
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    card = view.game.current.hand[0]
+    hand_event = {"k": "v", "v": "hand", "p": 0, "u": card.uid,
+                  "from": "deck", "reason": "draw", "inv": ["缘结"]}
+    scene.sync_state(view.game, 0, view.hand_info(), True,
+                     pending_entries=[hand_event])
+    item = scene.cards[("hand", card.uid)]
+    assert item._render_signature[2] == "bond"
+
+    scene.sync_state(view.game, 0, view.hand_info(), True, play_pending=False,
+                     pending_entries=[{"k": "v", "v": "heal", "p": 0, "amount": 2}])
+    assert item._render_signature[2] == "bond", list(scene._visual_events.values())
+
+    scene._start_visual_event({"v": "invocation_clear", "u": card.uid})
+    assert item._render_signature[2] is None
+    settle_visuals(view)
+
+
 def test_own_hand_display_sort_preserves_acquisition_sequence(qapp, db, view):
     neutral = F.card(19990001, shikigami=None, token=True)
     db.cards[neutral.id] = neutral
@@ -5012,6 +5033,10 @@ def test_hand_move_animation_defers_next_draw_layout(qapp, view):
     scene.sync_state(view.game, view.viewer, {}, True,
                      pending_entries=entries, play_pending=False)
     assert scene._visual_events[animation]["_target"] == expected
+    assert animation.endValue() == 1.0  # 中央动画仍是进度插值，不能改写为坐标终点
+    animation.setCurrentTime(1000)
+    qapp.processEvents()
+    assert item.pos() == scene._visual_events[animation]["_center"]
     animation.setCurrentTime(2000)
     qapp.processEvents()
     assert item.pos() == expected

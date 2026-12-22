@@ -301,7 +301,7 @@ def test_choice_selection_preserves_size_without_yellow_glow(qapp, db, monkeypat
 
 def test_field_portrait_uses_runtime_durability(monkeypatch, gdb):
     from PIL import Image
-    from bwpdiy.render import duo
+    from bwpdiy.render import portrait as portrait_render
     from client.gui.cardart import field_pixmap
     from core.model import CardInstance, FieldState
 
@@ -311,7 +311,7 @@ def test_field_portrait_uses_runtime_durability(monkeypatch, gdb):
         seen.update(durability=durability, height=kwargs.get("height"))
         return Image.new("RGBA", (88, 88))
 
-    monkeypatch.setattr(duo, "render_field_portrait", fake_render)
+    monkeypatch.setattr(portrait_render, "render_field_portrait", fake_render)
     field = FieldState(card=CardInstance(uid=1, id=10030301), intensity=7)
     db = gdb.at_date(20200624)
     image = field_pixmap(field, db, height=88, image_only=True)

@@ -205,7 +205,7 @@ def _renderer(root_text: str):
     if str(code_root) not in sys.path:
         sys.path.insert(0, str(code_root))
     from bwpdiy.render.assets import AssetLibrary
-    from bwpdiy.render.duo import render_portrait
+    from bwpdiy.render.portrait import render_portrait
 
     assets = root / "assets"
     library = AssetLibrary(assets)

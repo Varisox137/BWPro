@@ -43,7 +43,7 @@ def _add_data(source: Path, destination: str) -> list[str]:
 
 # BWPDIY 渲染目录 + GUI 直接读取的目录；packs/ref、PSD 等开发素材不入包。
 _ASSET_DIRS = (
-    "animations", "assault", "badges", "cardbacks", "dice", "duo", "factions",
+    "animations", "assault", "badges", "cardbacks", "dice", "portraits", "factions",
     "fonts", "frames", "icons", "levels", "mech", "misc", "numbers", "rarity",
     "signs", "stats", "turn_buttons",
 )

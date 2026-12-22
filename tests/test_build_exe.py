@@ -19,6 +19,8 @@ def test_exe_data_include_only_standalone_runtime_resources():
     assert assets / "turn_buttons" / "01cdff18.png" in sources
     assert assets / "dice" / "black_1.png" in sources
     assert assets / "misc" / "unyielding.png" in sources
+    assert assets / "portraits" / "portrait_highlight.png" in sources
+    assert not any(assets / "duo" in path.parents for path in sources)
     assert assets / "app_icon.ico" in sources
     assert any(path.parent == assets / "fonts" for path in sources)
     assert any(build.ROOT / "db" in path.parents and path.suffix == ".yaml"
