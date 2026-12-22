@@ -75,6 +75,24 @@ def test_store_round_trip_and_standard_style(qapp, db, tmp_path, view):
     reloaded.close()
 
 
+def test_editor_menu_controls_align_to_their_labels(qapp, view):
+    """编辑菜单左对齐，提示文字有左留白且紧贴对应输入控件。"""
+    view.new_deck()
+    view.resize(1200, 800)
+    view.show()
+    qapp.processEvents()
+    top = view.editor_page.layout().itemAt(0).layout()
+    labels = {label.text(): label for label in view.editor_page.findChildren(QLabel)}
+    assert top.alignment() & Qt.AlignLeft
+    for text, combo in (("数据环境", view.env_combo), ("卡组规则", view.rules_combo)):
+        label = labels[text]
+        assert label.contentsMargins().left() == 12
+        assert combo.x() == label.x() + label.width() + top.spacing()
+    save_button = next(button for button in view.editor_page.findChildren(QPushButton)
+                       if button.text() == "保存")
+    assert save_button.x() + save_button.width() < view.editor_page.width() - 100
+
+
 def test_new_edit_save_rename_delete_flow(qapp, db, view):
     view.new_deck()
     old, new = factories.TEAM[:2]

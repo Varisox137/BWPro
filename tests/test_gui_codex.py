@@ -121,7 +121,7 @@ def test_codex_environment_moves_with_home_and_filters_release_date(qapp, real_v
     assert view.home_filters.indexOf(view.env_combo) >= 0
     dates = [view.env_combo.itemData(i) for i in range(view.env_combo.count())]
     assert all(date is None or date >= 20210330 for date in dates)
-    view.env_combo.setCurrentText("四相琉璃(20210330)")
+    view.env_combo.setCurrentText("20210330(四相琉璃)")
     view.change_environment()
     view.env_combo.setEditText("20201224")
     view.change_environment()
@@ -139,6 +139,19 @@ def test_codex_environment_moves_with_home_and_filters_release_date(qapp, real_v
     view.show_shikigami_cards()
     view.show_overview()
     assert view.current_env() == 20260720  # 非内置自定义日期同样保留
+
+
+def test_codex_home_environment_matches_overview_geometry(qapp, real_view):
+    """详情页的数据环境控件不拉伸，水平位置与宽度同总览一致。"""
+    view = real_view
+    view.resize(1200, 800)
+    view.show()
+    qapp.processEvents()
+    expected = view.env_combo.geometry()
+    view.show_shikigami_cards()
+    qapp.processEvents()
+    actual = view.env_combo.geometry()
+    assert (actual.x(), actual.width()) == (expected.x(), expected.width())
 
 
 def test_description_filter_excludes_unreleased_cards(gdb):

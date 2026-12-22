@@ -137,6 +137,7 @@ class ShikigamiCodexView(QWidget):
         top.addWidget(self.name_label, 1)
         home.addLayout(top)
         self.home_filters = QHBoxLayout()
+        self.home_filters.setAlignment(Qt.AlignLeft)
         home.addLayout(self.home_filters)
         self.card_area = QWidget()
         self.card_area.installEventFilter(self)

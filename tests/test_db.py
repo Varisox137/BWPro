@@ -444,11 +444,11 @@ def test_env_alias_parse_and_label():
     with pytest.raises(ValueError):
         parse_env_input("abc")
     assert env_label(None) == "标准(最新)"
-    assert env_label(20191212) == "经典(20191212)"   # 同一日期取先登记别名
-    assert env_label(20200327) == "不夜之火(20200327)"
-    assert env_label(20200928) == "沧海刀鸣(20200928)"
-    assert env_label(20201224) == "吉运缘结(20201224)"
-    assert env_label(20210330) == "四相琉璃(20210330)"
+    assert env_label(20191212) == "20191212(经典)"   # 同一日期取先登记别名
+    assert env_label(20200327) == "20200327(不夜之火)"
+    assert env_label(20200928) == "20200928(沧海刀鸣)"
+    assert env_label(20201224) == "20201224(吉运缘结)"
+    assert env_label(20210330) == "20210330(四相琉璃)"
     assert env_label(20251212) == "20251212"
 
 

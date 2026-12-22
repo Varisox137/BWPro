@@ -73,10 +73,10 @@ def parse_env_input(text: str) -> int | None:
 
 
 def env_label(date: int | None) -> str:
-    """环境显示名：None → 标准(最新)；命中别名 → 经典(20191212)；否则日期串。"""
+    """环境显示名：None → 标准(最新)；命中别名 → 20191212(经典)；否则日期串。"""
     if date is None:
         return "标准(最新)"
     for alias, d in ENV_ALIASES.items():
         if d == date:
-            return f"{alias}({date})"
+            return f"{date}({alias})"
     return str(date)
