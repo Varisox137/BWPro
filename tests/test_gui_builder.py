@@ -1830,10 +1830,11 @@ def test_entity_frame_variant_enters_payload(qapp, tmp_path, monkeypatch):
                           library_dir=library_dir, cache_dir=cache_dir)
     assert seen["payload"]["frame_variant"] == "blue"
     assert seen["state"]["frame_variant"] == "blue"
-    monkeypatch.setattr(
-        cardart, "definition_appearance",
-        lambda definition: {"frame_variant": "red" if definition.id == 100101 else "blue",
-                            "art_index": 0})
+    appearance = lambda definition: {"frame_variant": "red" if definition.id == 100101 else "blue",
+                                     "art_index": 0}
+    monkeypatch.setattr(cardart, "definition_appearance", appearance)
+    monkeypatch.setattr(cardart, "entity_appearance",
+                        lambda shiki, _db: appearance(shiki))
     cardart.entity_pixmap(shiki, database, library_dir=library_dir, cache_dir=cache_dir)
     assert seen["state"]["frame_variant"] == "red"
     cardart.entity_pixmap(shiki, database, form=form,

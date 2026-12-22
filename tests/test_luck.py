@@ -11,8 +11,9 @@ cost_delta_player、[条件] play_condition、win_game 均见 test_luck_cards.py
 """
 import pytest
 
+from core import actions
 from core.engine import IllegalAction
-from core.model import Ref
+from core.model import ExecContext, Ref
 from tests import factories as F
 from tests.factories import CHOOSE_ENEMY, give, move, pass_turns, play
 
@@ -244,6 +245,207 @@ def test_transformed_defeat_restores_origin(db, make_game):
     s = b.shikigami[0]
     assert s.id == 100101 and s.defeated
     assert s.transform_origin is None and s.revive_countdown > 0
+
+
+@pytest.mark.parametrize("participant", ["attacker", "defender"])
+def test_battle_transform_does_not_inherit_participants(db, make_game, participant):
+    """战斗事件中任一交战方变形即中止，新实体不继承后续攻击或反击。"""
+    _paper(db)
+    g = make_game()
+    a, b = g.state.players
+    a.orb = 2
+    b.shield = 0
+    if participant == "attacker":
+        db.shikigami[100101].ability = F.block(
+            Step(op="transform", into=PAPER, target=T(kind="self")),
+            when="on_before_assault")
+        F.set_level(g, 0, 0)
+    else:
+        db.shikigami[100102].ability = F.block(
+            Step(op="transform", into=PAPER, target=T(kind="self")),
+            when="on_before_assault")
+        F.set_level(g, 1, 1)
+        move(g, 1, 1)
+    attacker = a.shikigami[0]
+    defender = b.shikigami[1 if participant == "defender" else 0]
+    old_attacker_health = attacker.health
+    old_defender_health = defender.health
+    old_player_health = b.health
+
+    g.apply({"op": "assault", "index": 0})
+
+    assert attacker.health == old_attacker_health
+    assert defender.health == old_defender_health
+    assert b.health == old_player_health
+    if participant == "attacker":
+        assert a.shikigami[0].id == PAPER
+    else:
+        assert b.shikigami[1].id == PAPER
+
+
+def test_awaken_before_transform_applies_to_original(db, make_game):
+    """觉醒前变形：觉醒能力、伪关键字与永久身材写入原式神快照，还原后生效。"""
+    _paper(db)
+    awaken = 10010151
+    db.cards[awaken] = F.card(
+        awaken, subtype="awaken", token=True, awaken_power=1, awaken_health=1,
+        keywords=["power_if_field"],
+        abilities=[F.block(Step(op="draw", count=1), when="on_turn_end")])
+    db.shikigami[100102].ability = F.block(
+        Step(op="transform", into=PAPER, target=T(kind="context", key="target")),
+        when="on_before_awaken")
+    g = make_game()
+    a, _ = g.state.players
+    a.orb = 9
+    F.set_level(g, 0, 1)
+
+    play(g, 0, awaken)
+
+    paper = a.shikigami[0]
+    assert paper.id == PAPER and paper.awakened is None
+    origin = paper.transform_origin
+    assert origin["awakened"] == awaken
+    assert (origin["perm_power"], origin["perm_health"]) == (1, 1)
+    assert "power_if_field" in origin["perm_keywords"]
+    assert (paper.perm_power, paper.perm_health) == (0, 0)
+
+    g._untransform(0, 0)
+    restored = a.shikigami[0]
+    assert restored.awakened == awaken
+    assert (restored.perm_power, restored.perm_health) == (1, 1)
+    assert "power_if_field" in restored.perm_keywords
+    before = len(a.hand)
+    g.emit("on_turn_end", player=0)
+    g._drain_queue()
+    assert len(a.hand) == before + 1
+
+
+def test_battle_immunity_rejects_player_target(db, make_game):
+    """当前战斗免疫仅支持式神，不得退化为牌手永久免疫。"""
+    g = make_game()
+    with pytest.raises(ValueError, match="仅支持式神"):
+        actions.ACTIONS["grant_immunity"](
+            g, ExecContext(controller=0), targets=[Ref(player=0)], scope="battle")
+    assert not g.current.immunities
+
+
+def test_battle_immunity_does_not_cover_nested_battle(db, make_game):
+    """主动战斗牌前置授予只覆盖紧随的本次战斗，嵌套攻击照常造成伤害。"""
+    g = make_game()
+    a, b = g.state.players
+    db.shikigami[100102].ability = F.block(
+        Step(op="turn_mark", key="nested_probe"),
+        Step(op="launch_attack", shikigami="self"),
+        when="on_before_assault", condition={"turn_mark_not": "nested_probe"})
+    F.set_level(g, 1, 1)
+    move(g, 1, 1)
+    attacker = a.shikigami[0]
+    actions.ACTIONS["grant_immunity"](
+        g, ExecContext(controller=0), targets=[Ref(player=0, shikigami=0)], scope="battle")
+    old_health = attacker.health
+
+    g._resolve_combat(Ref(player=0, shikigami=0), attacker)
+
+    assert attacker.health == old_health - 1  # 仅嵌套攻击的 1 点伤害；本战斗反击被免疫
+    assert not attacker.immunities
+
+
+def test_retargeted_transform_does_not_inherit_final_target(db, make_game):
+    """显式改换的最终目标变形时同样中止，多段攻击不由变形物继承。"""
+    _paper(db)
+    g = make_game()
+    a, b = g.state.players
+    F.set_level(g, 1, 1)
+    move(g, 1, 0)
+    atk_ref = Ref(player=0, shikigami=0)
+    g._battle_retarget[1] = [(atk_ref, True, True, Ref(player=1, shikigami=1))]
+    attacker = a.shikigami[0]
+    old_health = attacker.health
+
+    g._resolve_combat(
+        atk_ref, attacker, strikes=2,
+        after_target_steps=(Step(op="transform", into=PAPER),))
+
+    assert attacker.health == old_health
+    assert b.shikigami[1].health == 3
+
+
+def test_awaken_before_transform_rebinds_countdown(db, make_game):
+    """还原时觉醒倒计时覆盖旧基础倒计时，不被变形前快照回滚。"""
+    _paper(db)
+    awaken = 10010151
+    db.shikigami[100101].ability = F.block(Step(op="draw", count=1), countdown=3)
+    db.cards[awaken] = F.card(
+        awaken, subtype="awaken", token=True,
+        abilities=[F.block(Step(op="draw", count=1), countdown=1)])
+    db.shikigami[100102].ability = F.block(
+        Step(op="transform", into=PAPER, target=T(kind="context", key="target")),
+        when="on_before_awaken")
+    g = make_game()
+    a, _ = g.state.players
+    a.orb = 9
+    F.set_level(g, 0, 1)
+    play(g, 0, awaken)
+
+    g._untransform(0, 0)
+
+    restored = a.shikigami[0]
+    assert restored.countdown == 1
+    assert restored.countdown_initial == 1
+    assert restored.countdown_source == awaken
+
+
+def test_untransform_preserves_countdown_without_new_awaken(db, make_game):
+    """已觉醒但变形期间未再觉醒时，仍恢复快照中的剩余倒计时。"""
+    _paper(db)
+    awaken = 10010151
+    countdown_block = F.block(Step(op="draw", count=1), countdown=3)
+    db.cards[awaken] = F.card(awaken, subtype="awaken", token=True,
+                              abilities=[countdown_block])
+    g = make_game()
+    original = g.current.shikigami[0]
+    original.awakened = awaken
+    original.countdown = 2
+    original.countdown_initial = 3
+    original.countdown_block = countdown_block
+    original.countdown_source = awaken
+
+    g._transform_shikigami(g.current, 0, PAPER)
+    g._untransform(0, 0)
+
+    restored = g.current.shikigami[0]
+    assert restored.countdown == 2
+    assert restored.countdown_initial == 3
+    assert restored.countdown_source == awaken
+
+
+def test_awaken_rebound_survives_chained_transform(db, make_game):
+    """连续变形继承最早原式神，也保留变形期间觉醒换绑标记。"""
+    _paper(db)
+    _paper(db, sid=10010198)
+    awaken = 10010151
+    db.shikigami[100101].ability = F.block(Step(op="draw", count=1), countdown=3)
+    db.cards[awaken] = F.card(
+        awaken, subtype="awaken", token=True,
+        abilities=[F.block(Step(op="draw", count=1), countdown=1)])
+    db.shikigami[100102].ability = F.block(
+        Step(op="transform", into=PAPER, target=T(kind="context", key="target")),
+        when="on_before_awaken")
+    g = make_game()
+    a, _ = g.state.players
+    a.orb = 9
+    F.set_level(g, 0, 1)
+    play(g, 0, awaken)
+    assert a.shikigami[0].ext["awaken_rebound"] == awaken
+
+    g._transform_shikigami(a, 0, 10010198)
+    assert a.shikigami[0].ext["awaken_rebound"] == awaken
+    g._untransform(0, 0)
+
+    restored = a.shikigami[0]
+    assert restored.countdown == 1
+    assert restored.countdown_initial == 1
+    assert restored.countdown_source == awaken
 
 
 # ==========================================================================

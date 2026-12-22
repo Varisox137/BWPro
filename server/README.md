@@ -22,6 +22,8 @@ chmod +x scripts/termux_server.sh
 ./scripts/termux_server.sh
 ```
 
+脚本与 `.gitattributes` 统一固定为 LF 换行，避免 Termux 的 `/usr/bin/env` 把 CRLF 解释器行解析成 `bash\r`。旧部署副本若已检出 CRLF，可先执行 `sed -i 's/\r$//' scripts/termux_server.sh` 再运行。
+
 脚本依次检查分支/远端/工作区，自动识别 `origin`（新克隆默认）或 `main` 并执行 `git pull --ff-only <远端> master`，再用
 `uv sync --locked --managed-python --python 3.14 --no-dev` 同步环境，最后直接调用 `.venv/bin/python -m server.main` 启动。
 服务端使用项目统一日志配置（uvicorn `log_config=None`），兼容经 tee 重定向的 stdout。

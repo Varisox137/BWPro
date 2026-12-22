@@ -159,7 +159,7 @@ def test_force_x1_if_form_guarantees_success(gdb, monkeypatch):
     _force_dice(monkeypatch, g, [1])
     play(g, 0, LIZHI)                          # 战斗 +0/+0
     assert pa.ext["dice_history"][-1] == 1     # 骰子照投照计
-    assert any(e.get("kind") == "combat_damage" for e in s.immunities)
+    assert not s.immunities                  # 战斗伤害免疫已随本次战斗结束清除
 
 
 def test_luck_block_gates_form_ability(gdb, monkeypatch):

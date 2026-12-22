@@ -72,6 +72,7 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     "damage_redirects": ("shikigami", CLEAR_ON_DEFEAT),       # 血蝠之盾转移挂账
     "faction_keyword_grants": ("shikigami", CLEAR_FORM_LEAVE),  # 当前形态来源的派系关键词
     "dice_force_six_once": ("shikigami", CLEAR_CONSUME),      # 投掷时消耗
+    "awaken_rebound": ("shikigami", CLEAR_CONSUME),           # 变形期间觉醒换绑（还原时消费）
     "dyn_power": ("shikigami", CLEAR_RECOMPUTE),              # 动态身材光环缓存
     "dyn_health": ("shikigami", CLEAR_RECOMPUTE),
     "_aura_read_power": ("shikigami", CLEAR_RECOMPUTE),      # 迭代时读取上一轮结果

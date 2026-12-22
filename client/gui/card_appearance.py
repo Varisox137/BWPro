@@ -66,8 +66,16 @@ def instance_appearance(card, db, path: Path | None = None) -> dict:
 
 
 def entity_appearance(shiki, db, path: Path | None = None) -> dict:
-    """式神小卡框色始终读取基础式神的式神录设置，不被形态/觉醒覆盖。"""
-    return shikigami_appearance(shiki.id, path)
+    """衍生物优先读自身设置，未设置时回退其基础式神；形态/觉醒不覆盖。"""
+    appearance = shikigami_appearance(shiki.id, path)
+    if appearance["frame_variant"] != "norm":
+        return appearance
+    ext = getattr(shiki, "ext", {}) or {}
+    owner_id = (getattr(shiki, "transform_owner", None)
+                or ext.get("replace_owner"))
+    if owner_id is not None and owner_id != shiki.id:
+        return shikigami_appearance(owner_id, path)
+    return appearance
 
 
 def _save_appearance(section: str, definition_id, frame_variant: str, art_index: int,

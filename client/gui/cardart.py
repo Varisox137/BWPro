@@ -21,7 +21,7 @@ from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication
 
 from client.gui import portrait
-from client.gui.card_appearance import definition_appearance
+from client.gui.card_appearance import definition_appearance, entity_appearance
 from client.gui.portrait import library_root
 from client.gui.renderlog import (
     clear_render_log_dedup, log_cache_failure, log_render_failure)
@@ -1270,9 +1270,13 @@ def entity_pixmap(shiki, db, *, seat: int | None = None, form=None,
         selected = {"artwork": {"images": [art]}}
         if config:
             selected["frame_variant"] = config.get("frame_variant", "norm")
-        appearance_def = db.shikigami.get(shiki.id) or source
-        preference = definition_appearance(appearance_def)
-        if preference["frame_variant"] != "norm":
+        if appearance_source is not None:
+            appearance_def = (db.cards.get(appearance_source)
+                              or db.shikigami.get(appearance_source) or source)
+            preference = definition_appearance(appearance_def)
+        else:
+            preference = entity_appearance(shiki, db)
+        if appearance_source is not None or preference["frame_variant"] != "norm":
             selected["frame_variant"] = preference["frame_variant"]
         if faction_style is not None:
             selected["faction_style"] = faction_style

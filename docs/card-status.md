@@ -380,7 +380,7 @@
 | 01 出千 | ✅ | 战斗 +0/+1；luck_roll{x:4, then:[generate 出千置手]} |
 | 02 岭上开花 | ✅ | 形态 2/7；on_luck_success → buff_power 1（一次性临时持久增益） |
 | 03 九莲宝灯 | ✅ | 形态 3/3；增强 = 进场按 dice_history 去重数 +N/+N |
-| 04 立直 | ✅ | 战斗 +0/+0；luck_roll force_x1_if（有形态阈值视为 1，骰子照投照计）→ grant_immunity；[响应] 青蛙瓷器被攻击时自动使用 |
+| 04 立直 | ✅ | 战斗 +0/+0；luck_roll force_x1_if（有形态阈值视为 1，骰子照投照计）→ grant_immunity(scope=battle) 仅本次战斗（不含嵌套战斗）免疫战斗伤害，终止点清除；[响应] 青蛙瓷器被攻击时自动使用 |
 | 05 骰子炸弹 | ✅ | 已按 raw 与 06 互换（level 2）；20191212 去[瞬发]；luck_roll{x:1} → damage amount_ctx:luck_dice（造成等同骰点的伤害） |
 | 06 门前清 | ✅ | 已按 raw 与 05 互换；形态 2/9；双快照：20191212（best）只留被攻击挂点（on_before_assault {victim_shikigami: self}）/ 20200423 出击或被攻击双挂（attacker/victim 两块，祝福之愿同型）；EffectBlock.luck:4 → gain_shield 2 |
 | 07 转运 | ✅ | 全卡盘点(6) 重写：delay_grant（when=on_battle_end、scope=battle、uses=1，condition {attacker_shikigami: self, hand_count_ge: 2}）→ 该战斗的"战斗后"手牌 ≥2 才运势4；成功则每次生效各判 hand_count_ge:2 → **先延时生成凭空新'转运'使用事件**（auto_use delayed，`_deferred_luck_stack` 深度优先：复用1 整条递归链先于复用2；新实例不继承已展示/灵咒）**再** discard_random 2；觉醒翻倍时两次生效分别判定手牌 |
@@ -404,7 +404,7 @@
 | 99 纸人 | ✅ | 变形物 3/3（kind=transform）；己方回合结束 untransform self |
 | 98 小纸人 | ✅ | 变形物 0/1（kind=transform）；同上 |
 
-变形机制已知缺口（rules.md 第十七章末同载）：①战斗事件中变形不继承交战方——无战斗中止钩子，未实现；②觉醒牌使用事件中变形仅部分实现——快照记 `awakened`，"觉醒替换对原式神生效"的完整管线未落地。
+战斗事件中变形已按参与者对象身份中止，新实体不继承后续攻击或反击；觉醒前变形已将觉醒能力、伪关键字与永久身材归入原式神 `transform_origin`，还原后生效（rules.md 第十七章末同载）。
 
 进场顺序语义（2026-08 落地，rules.md 第十六/十七章）：变形/还原均为再进场——`entry_order` = 本队 max+1（排本队最后）；回合开始倒计时批次按 entry_order 升序动态取序；还原时快照携带的剩余倒计时优先保留、不被能力进场重置初值。戏谑套索机制已存在无需改。关联点 6 条维护者已全部答复定案（复活不更新、召唤物/替换视同新进场、能力进场顺序 ability_entry/TempGrant.seq、批次动态取序、还原时各能力依次进场——见 questions.md 本轮已落实）。
 

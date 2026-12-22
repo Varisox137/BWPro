@@ -3224,9 +3224,18 @@ class Game:
         气绝/复活保留觉醒状态；动态倒计时继承见 _register_ability_countdown(awaken=)。"""
         self.emit("on_before_awaken", player=pi, shikigami=si, uid=uid,
                   target=Ref(player=pi, shikigami=si))
-        self._clear_ability_card_auras(p, pi, si)  # 旧能力离场：其 ability 光环移除
-        self._remove_shikigami_triggers(pi, si)
-        p.shikigami[si].awakened = cdef.id
+        current = p.shikigami[si]
+        transformed = current.transform_origin is not None
+        if transformed:
+            # 觉醒前被变形：觉醒效果属于原式神，不授予变形物。原式神的能力与光环已在
+            # 变形时离场，变形物自身的能力/光环保持，待还原时再按快照注册觉醒能力。
+            current.ext["awaken_rebound"] = cdef.id  # 还原时据实际换绑重绑倒计时
+            st_aw = ShikigamiState.model_validate(current.transform_origin)
+        else:
+            self._clear_ability_card_auras(p, pi, si)  # 旧能力离场：其 ability 光环移除
+            self._remove_shikigami_triggers(pi, si)
+            st_aw = current
+        st_aw.awakened = cdef.id
         if "deck_out_burn" in cdef.tags:
             # 觉醒·书翁（全卡盘点(16) 裁决）：牌手级永久能力——觉醒时获得、
             # 唯一；空库抽牌不判负，"抽牌前"对敌方牌手打 10 并终止该次抽牌
@@ -3239,7 +3248,6 @@ class Game:
         # 伪关键字（如 power_if_field）、授予觉醒牌 keywords 携带的（如
         # power_per_field）——永久类别，气绝/复活随觉醒状态保留；
         # 带冒号参数的伪关键字（replace_action:迟钝）按前缀归入本集合
-        st_aw = p.shikigami[si]
         base_pseudo = {k for k in self.db.shikigami[st_aw.id].keywords
                        if k.split(":", 1)[0] in ABILITY_PSEUDO_KEYWORDS}
         if base_pseudo:
@@ -3249,9 +3257,12 @@ class Game:
             if (kw.split(":", 1)[0] in ABILITY_PSEUDO_KEYWORDS
                     and kw not in st_aw.perm_keywords):
                 st_aw.perm_keywords.append(kw)
-        self._register_ability_countdown(pi, si, awaken=True, visual=True)
-        self._log(f"{self.db.shikigami[p.shikigami[si].id].name} 觉醒")
-        self._settle(f"【觉醒】{self.db.shikigami[p.shikigami[si].id].name} 觉醒"
+        if transformed:
+            current.transform_origin = st_aw.model_dump(exclude={"transform_origin"})
+        else:
+            self._register_ability_countdown(pi, si, awaken=True, visual=True)
+        self._log(f"{self.db.shikigami[st_aw.id].name} 觉醒")
+        self._settle(f"【觉醒】{self.db.shikigami[st_aw.id].name} 觉醒"
                      f"（永久 {cdef.awaken_power:+d}/{cdef.awaken_health:+d}）")
 
     def _queue_awaken_stats(self, pi: int, si: int, cdef: CardDef, card: CardInstance) -> None:
@@ -3272,13 +3283,15 @@ class Game:
             event={"awaken_target": cdef.id})))
 
     def _apply_switched_awaken_stats(self, pend: _Pending) -> bool:
-        """觉醒结算中发生双向切换时，永久身材仍归觉醒方快照；当前实体已承接则走常规步骤。"""
+        """觉醒结算中发生双向切换或变形时，永久身材仍归原式神快照；当前实体已承接则走常规步骤。"""
         awaken_id = int((pend.ctx.event or {}).get("awaken_target", 0))
         ref = pend.ctx.source
         if not awaken_id or ref is None or ref.shikigami is None:
             return False
         current = self.state.players[ref.player].shikigami[ref.shikigami]
-        origin = current.switch_origin
+        origin_key = ("switch_origin" if current.switch_origin is not None
+                      else "transform_origin" if current.transform_origin is not None else None)
+        origin = getattr(current, origin_key) if origin_key is not None else None
         if current.awakened == awaken_id or origin is None \
                 or origin.get("awakened") != awaken_id:
             return False
@@ -3295,9 +3308,9 @@ class Game:
                 original.health += cdef.awaken_health
             actions._record_stat_mod(
                 self, pend.ctx, original, health=cdef.awaken_health, perm=True)
-        current.switch_origin = original.model_dump(exclude={"switch_origin"})
+        setattr(current, origin_key, original.model_dump(exclude={origin_key}))
         self._settle(f"【觉醒】{self.db.shikigami[original.id].name} "
-                     f"永久 {cdef.awaken_power:+d}/{cdef.awaken_health:+d}（切换快照）")
+                     f"永久 {cdef.awaken_power:+d}/{cdef.awaken_health:+d}（原式神快照）")
         return True
 
     def _clear_play_delayed(self, s: ShikigamiState) -> None:
@@ -4466,6 +4479,35 @@ class Game:
         p = self.state.players[atk_ref.player]
         def_pi = 1 - atk_ref.player
         d = self.state.players[def_pi]
+        vic_idx = None
+        defender = None
+        attack_victim = None
+        attack_target = None
+
+        def _set_defender() -> None:
+            nonlocal defender
+            defender = d.shikigami[vic_idx] if vic_idx is not None else None
+
+        def _set_attack_target() -> None:
+            nonlocal attack_target
+            attack_target = (self.state.players[attack_victim.player].shikigami[
+                attack_victim.shikigami]
+                if attack_victim is not None and attack_victim.shikigami is not None else None)
+
+        def _participants_intact() -> bool:
+            """变形后新实体不继承交战方；显式改换目标时先刷新 defender 快照。"""
+            if p.shikigami[atk_ref.shikigami] is not attacker:
+                self._log("攻击方在战斗中变形，战斗中止")
+                return False
+            if vic_idx is not None and d.shikigami[vic_idx] is not defender:
+                self._log("被攻击方在战斗中变形，战斗中止")
+                return False
+            if attack_target is not None and self.state.players[
+                    attack_victim.player].shikigami[attack_victim.shikigami] is not attack_target:
+                self._log("最终攻击目标在战斗中变形，战斗中止")
+                return False
+            return True
+
         # ---- 发起战斗前：有目标的战斗目标再校验（帷幕/气绝/离场）----
         if target is not None:
             # 飘零之舞（assault_any_target）：出击目标可为任意一方的角色（含己方式神/
@@ -4501,12 +4543,16 @@ class Game:
         self.emit("on_before_battle_prep", attacker=atk_ref, origin=origin,
                   battle=self._battle_stack[-1])
         self._drain_queue()
+        if not _participants_intact():
+            return
         if attacker.despawned or (attacker.defeated and not self._defeated_actionable(attacker)):
             self._log("攻击方在战斗准备前气绝/离场，战斗中止")
             return
         # ---- 战斗准备：移动攻击者（具有远程则不移动）；攻击者气绝则终止 ----
         if move and not remote and p.combat_index != atk_ref.shikigami:
             self._enter_combat(p, atk_ref.shikigami)
+        if not _participants_intact():
+            return
         if attacker.despawned or (attacker.defeated and not self._defeated_actionable(attacker)):
             self._log("攻击方在战斗准备阶段气绝/离场，战斗中止")
             return
@@ -4521,6 +4567,7 @@ class Game:
             if vic_idx is not None and getattr(
                     self.db.shikigami[d.shikigami[vic_idx].id], "cannot_block", False):
                 vic_idx = None
+        _set_defender()
         # ---- （被）攻击时（即时时机）----
         cancel_marker = {"cancelled": False}  # 取消本次攻击旗标（cancel_attack 响应置位）
         replace_marker = {"active": False}    # 攻击替换旗标（attack_replace 能力置位）
@@ -4530,12 +4577,15 @@ class Game:
                   battle=self._battle_stack[-1], cancel=cancel_marker,
                   attack_replace=replace_marker, victim_override=victim_override)
         self._drain_queue()
+        if not _participants_intact():
+            return
         override = victim_override["ref"]
         if isinstance(override, Ref):
             target = override
             def_pi = override.player
             d = self.state.players[def_pi]
             vic_idx = override.shikigami
+            _set_defender()
             self._log("本次战斗的被攻击目标已改写")
         if attacker.despawned or (attacker.defeated and not self._defeated_actionable(attacker)):
             self._log("攻击方在伤害结算前气绝/离场，战斗中止")
@@ -4550,6 +4600,7 @@ class Game:
             if vic_idx is not None and getattr(
                     self.db.shikigami[d.shikigami[vic_idx].id], "cannot_block", False):
                 vic_idx = None
+            _set_defender()
         # 交战目标改换：默认排除原交战目标；乱流可选择让原目标留在随机池。
         # 攻击者的最终目标只解析一次，既供延迟条件求值，也供全部攻击段复用。
         retargets = self._battle_retarget.get(self._battle_stack[-1], [])
@@ -4571,6 +4622,7 @@ class Game:
         attack_victim = Ref(player=def_pi, shikigami=vic_idx)
         if attack_retargeted:
             attack_victim = _retarget(atk_ref, attack_victim)
+        _set_attack_target()
         # 战斗牌条件授予/免疫在最终改换目标确定后求值；条件事件提供 attacker/defender。
         bid0 = self._battle_stack[-1]
         pend = self._battle_cond_pending.get(bid0)
@@ -4593,6 +4645,8 @@ class Game:
                 event={"attacker": atk_ref, "defender": attack_victim})
             for step in after_target_steps:
                 self._run_step(step, after_ctx)
+        if not _participants_intact():
+            return
         # 重读攻击方战斗关键字快照与动态身材缓存（使用点读取）："攻击时获得[先攻]"类
         # （火吻之蛇，on_before_assault 监听授予）才能赶上本场战斗的先攻判定
         piercing = self._has_keyword(attacker, "piercing")
@@ -4637,7 +4691,7 @@ class Game:
                                 amount=amount, kind="combat", piercing=piercing)
 
         def _advance_retargeted_victim() -> None:
-            nonlocal attack_victim
+            nonlocal attack_victim, attack_target
             if not (attack_retargeted and piercing) or attack_victim is None \
                     or attack_victim.shikigami is None:
                 return
@@ -4645,6 +4699,7 @@ class Game:
                 attack_victim.shikigami]
             if victim_state.defeated:
                 attack_victim = Ref(player=attack_victim.player)
+                attack_target = None  # 贯通已改打牌手，不再检查旧式神目标
 
         def counter_event() -> _DamageEvent | None:
             vs = d.shikigami[vic_idx]
@@ -4695,6 +4750,8 @@ class Game:
                 self._run_damage_queue(events)
                 if self.state.pending_end:
                     return
+                if not _participants_intact():
+                    return
                 # 显式改换的最终目标气绝：贯通同步推进为其牌手，不重新随机。
                 _advance_retargeted_victim()
                 # 被攻击者气绝：贯通改为对方牌手；先攻（非连击）无贯通终止。
@@ -4726,6 +4783,8 @@ class Game:
                     events.append(ev)
             if events:
                 self._run_damage_queue(events)
+            if not _participants_intact():
+                return
             # 多段攻击（二帚流 multi_strike）：交战阶段后追加 strikes-1 段攻击——反击
             # 只一段（与首段攻击并行），后续段依次单独结算；被攻击者气绝按贯通规则
             # 改为对方牌手，无贯通/攻击者气绝则后续段终止
@@ -4745,6 +4804,8 @@ class Game:
                 if ev is None:
                     break
                 self._run_damage_queue([ev])
+                if not _participants_intact():
+                    return
         # ---- 战斗后：先结算伤害等积累的延时能力；交互未完成时攻击后/战斗结束等待续跑 ----
         bid = self._battle_stack[-1]
         completed = not replace_marker["active"]
@@ -5198,6 +5259,9 @@ class Game:
             transform_owner=owner_id, transform_origin=origin,
             ext={"max_power": d.power},  # 力量历史峰值初值（断臂记账）
             perm_keywords=list(d.keywords))  # 先天关键字按永久类别入列
+        if "awaken_rebound" in s.ext:
+            # 连续变形不继承普通增减益，但须保留原式神在变形期间已觉醒的元数据。
+            b.ext["awaken_rebound"] = s.ext["awaken_rebound"]
         self._remove_holder_triggers(pi, i, ("ability", "form", "invocation", "delayed"))
         p.shikigami[i] = b
         self._clear_ability_card_auras(p, pi, i)  # 原式神能力先离场：其 ability 光环移除
@@ -5350,8 +5414,10 @@ class Game:
                     entry["block"] = EffectBlock.model_validate(entry["block"])
                 if isinstance(entry.get("chosen"), dict):
                     entry["chosen"] = Ref.model_validate(entry["chosen"])
-            self._register_ability_countdown(pi, i)  # 基础/觉醒能力进场
-            if snap_cd[0] is not None:
+            # 只有变形期间实际觉醒换绑才按新能力登记倒计时；普通已觉醒还原仍恢复快照。
+            awaken_changed = s.ext.pop("awaken_rebound", None) is not None
+            self._register_ability_countdown(pi, i, awaken=awaken_changed)  # 基础/觉醒能力进场
+            if snap_cd[0] is not None and not awaken_changed:
                 (restored.countdown, restored.countdown_initial,
                  restored.countdown_block, restored.countdown_once,
                  restored.countdown_source) = snap_cd

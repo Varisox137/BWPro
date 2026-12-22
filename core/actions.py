@@ -3446,6 +3446,8 @@ def grant_immunity(game, ctx, *, targets: list[Ref], scope: str = "turn",
     临时授予时绑定当前伤害事件，事件结束清理未被消耗的条目；
     scope="form"：形态作用域——条目带 form 标记，随形态离场经 _destroy_form 清除
     （霸主为形态牌；气绝清空 immunities 的既有通道同样生效）。
+    scope="battle"：仅当前战斗、仅式神目标——条目绑定当前 battle id，不覆盖嵌套战斗，
+    战斗终止点统一清除（立直）；战斗牌前置效果中绑定紧随其后的本次战斗。
     scope="next_battle"：战斗外授予、绑定目标下一次作为攻击者发起的战斗——挂账
     ext["next_battle_immunities"]，战斗开始时经 _resolve_combat 消费（条目绑定该
     战斗 id，全程免疫其战斗伤害；气绝清除）。倒计时能力块内无战斗上下文，
@@ -3455,12 +3457,14 @@ def grant_immunity(game, ctx, *, targets: list[Ref], scope: str = "turn",
     unique=True：目标已持有同等免疫条目时不再重复授予（维护者答复(3)：不可饶恕
     "若不具有该能力则获得"——回合内多次使用黄金羽只授予一次）。
     """
-    if scope not in ("turn", "perm", "once", "form", "next_battle"):
+    if scope not in ("turn", "perm", "once", "form", "battle", "next_battle"):
         raise ValueError(f"未知 grant_immunity 作用域: {scope}")
     if kind not in ("combat_damage", "effect", "all", "fragile_source"):
         raise ValueError(f"未知 grant_immunity 免疫类别: {kind}")
     if from_side not in (None, "enemy"):
         raise ValueError(f"未知 grant_immunity 来源限定: {from_side}")
+    if scope == "battle" and any(ref.shikigami is None for ref in targets):
+        raise ValueError("grant_immunity(scope=battle) 仅支持式神目标")
     for ref in targets:
         entry: dict = {"kind": kind}
         if from_side is not None:
@@ -3475,6 +3479,8 @@ def grant_immunity(game, ctx, *, targets: list[Ref], scope: str = "turn",
                 entry["damage_event"] = id(damage_event)
         if scope == "form":
             entry["form"] = True  # 形态作用域：形态离场经 _destroy_form 清除（霸主）
+        if scope == "battle" and game._battle_stack:
+            entry["battle"] = game._battle_stack[-1]
         if ref.shikigami is None:
             # 牌手级免疫（舍生）：存 PlayerState.immunities，伤害管线按回合号过期
             pl = game.state.players[ref.player]
@@ -3487,17 +3493,20 @@ def grant_immunity(game, ctx, *, targets: list[Ref], scope: str = "turn",
                               and (scope == "perm" or e.get("turn") == game.state.turn)
                               for e in s.immunities):
                 continue
-            if scope == "next_battle":
-                # 战斗外挂账：下一次作为攻击者的战斗开始时消费（_resolve_combat）
-                s.ext.setdefault("next_battle_immunities", []).append(
-                    {"kind": kind, "from": from_side})
+            if scope == "next_battle" or (scope == "battle" and not game._battle_stack):
+                # 战斗外挂账：下一次作为攻击者的战斗开始时消费（_resolve_combat）。
+                # scope=battle 在战斗牌前置效果中即绑定紧随其后的本次战斗。
+                entry = {"kind": kind, "from": from_side}
+                if scope == "battle":
+                    entry["nested"] = False  # 立直仅限本次战斗，不覆盖其中的嵌套战斗
+                s.ext.setdefault("next_battle_immunities", []).append(entry)
                 game._log(f"{game.db.shikigami[s.id].name} 将在其下一次攻击的战斗中免疫伤害")
                 continue
             s.immunities.append(entry)
             label = {"combat_damage": "战斗伤害", "effect": "非战斗伤害", "all": "所有伤害",
                      "fragile_source": "破甲式神的伤害"}[kind]
             scope_label = {"turn": "本回合", "perm": "持续", "once": "下一次",
-                           "form": "形态在场"}[scope]
+                           "form": "形态在场", "battle": "本次战斗"}[scope]
             game._log(f"{game.db.shikigami[s.id].name} 免疫{label}（{scope_label}）")
 
 

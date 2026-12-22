@@ -1958,6 +1958,7 @@ def test_termux_launcher_syntax_and_dirty_tree_guard(tmp_path, remote):
     from pathlib import Path
 
     script = Path(__file__).parents[1] / "scripts" / "termux_server.sh"
+    assert b"\r" not in script.read_bytes()  # Termux 的 /usr/bin/env 不接受 CRLF 解释器行
     subprocess.run(["bash", "-n", str(script)], check=True)
     text = script.read_text(encoding="utf-8")
     for required in ("git pull --ff-only", "--locked", "--managed-python",

@@ -372,3 +372,41 @@ def test_scrollbar_hover_uses_both_theme_palettes(qapp, theme, orientation):
     assert any(image.pixelColor(x, y).name() == expected
                for x in range(image.width()) for y in range(image.height()))
     bar.close()
+
+
+
+def test_saved_appearance_reaches_entity_renderers(qapp, gdb, monkeypatch):
+    """衍生物回退基础式神框色，也可被自身及生成来源设置覆盖。"""
+    import json
+    from PySide6.QtGui import QImage
+    from client.gui import cardart
+    from client.gui.card_appearance import (
+        save_card_appearance, save_shikigami_appearance,
+    )
+    from core.model import ShikigamiState
+
+    seen = []
+
+    def capture(_key, _payload, state, *_args, **_kwargs):
+        seen.append(json.loads(state)["frame_variant"])
+        return QImage(10, 10, QImage.Format_ARGB32)
+
+    monkeypatch.setattr(cardart, "_cached_entity_pixmap", capture)
+    derived = ShikigamiState(
+        id=10011799, kind="transform", faction="无相", perm_faction="无相",
+        level=1, home_slot=1, base_power=3, base_health=3, health=3,
+        transform_owner=100117, ext={})
+    save_shikigami_appearance(100117, "red")
+    cardart.entity_pixmap(derived, gdb, image_only=True)
+    assert seen[-1] == "red"  # 未单独设置时回退基础式神
+
+    save_shikigami_appearance(10011799, "blue")
+    cardart.entity_pixmap(derived, gdb, image_only=True)
+    assert seen[-1] == "blue"  # 衍生物自身设置优先
+
+    original = ShikigamiState(
+        id=100101, kind="shikigami", faction="红莲", perm_faction="红莲",
+        level=1, home_slot=1, base_power=3, base_health=4, health=4, ext={})
+    save_card_appearance(10010101, "red")
+    cardart.entity_pixmap(original, gdb, appearance_source=10010101, image_only=True)
+    assert seen[-1] == "red"  # 生成来源进入小卡渲染负载
