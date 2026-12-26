@@ -311,12 +311,12 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     from core.model import FieldState
 
     assert field_queue_layout(0, 0, 0, 128, 128) == QPointF(2, 630)
-    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(70, 602)
+    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(68.5, 603.5)
     assert field_queue_layout(1, 0, 0, 128, 128) == QPointF(2, 142)
-    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(70, 210)
+    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(68.5, 208.5)
     assert field_queue_layout(0, 1, 0, 128, 128) == QPointF(2, 142)
-    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(22, 509)
-    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 391
+    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(22, 512)
+    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 388
 
     def fake_field_pixmap(field, _db, *, height=None, **_kwargs):
         pixmap = QPixmap(height, height)
@@ -356,8 +356,8 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     assert own_items[1].zValue() > own_items[2].zValue()
     assert own_items[3].zValue() > own_items[2].zValue()
     assert own_items[3].zValue() > own_items[4].zValue()
-    # 内层银框中心间距额外保留 2px，角对应但不完全贴死。
-    for current, following, expected in zip(own_items, own_items[1:], (96, 79, 79, 79)):
+    # 内层银框角对应并保留约 2px 间隙，首项与后续小图分别按各自缩放对齐。
+    for current, following, expected in zip(own_items, own_items[1:], (93, 77, 77, 77)):
         a = current.sceneBoundingRect()
         b = following.sceneBoundingRect()
         center_distance = (abs(a.center().x() - b.center().x())
@@ -375,8 +375,8 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     enemy_items = [scene.cards[("field", 1, index)] for index in range(5)]
     assert all(not isinstance(item, FieldOverflowItem) for item in enemy_items)
     assert [item.pos() for item in enemy_items] == [
-        QPointF(2, 142), QPointF(70, 210), QPointF(22, 241),
-        QPointF(70, 272), QPointF(22, 303),
+        QPointF(2, 142), QPointF(68.5, 208.5), QPointF(22, 239),
+        QPointF(68.5, 269.5), QPointF(22, 300),
     ]
 
 
@@ -975,9 +975,74 @@ def test_hand_playable_border_colors(qapp, view):
     view.refresh(); settle(view)
     assert view.battle_scene.cards[("hand", free.uid)].border_color == "blue"
     assert view.battle_scene.cards[("hand", multi.uid)].border_color == "green"
-    assert view.battle_scene.cards[("hand", single_free.uid)].border_color == "blue"
-    assert view.battle_scene.cards[("hand", single_paid.uid)].border_color == "yellow"
+    assert view.battle_scene.cards[("hand", single_free.uid)].border_color == "green"
+    assert view.battle_scene.cards[("hand", single_paid.uid)].border_color == "green"
     assert view.battle_scene.cards[("shiki", 0, 0)].border_color == "yellow"
+
+
+def test_single_non_base_usage_has_green_outline(qapp, db, view):
+    """唯一合法项不是基础使用时显示绿色；无合法目标则完全不可操作。"""
+    db.cards[10010151] = F.card(
+        10010151, token=True,
+        methods=[F.method("burst", energy_cost=2, keywords=["fast"])])
+    db.cards[10010152] = F.card(
+        10010152, token=True, cost=0, target=F.T(kind="choose", pool="friendly_defeated"))
+    start(view, mulligan=False)
+    game = view.game
+    game.current.orb = 0
+    game.current.shikigami[0].energy = 2
+    burst = F.give(game, 0, 10010151)
+    no_target = F.give(game, 0, 10010152)
+    view.refresh()
+    settle(view)
+
+    legal = [option for option in game.usage_options(0, burst) if option["ok"]]
+    assert [option["id"] for option in legal] == ["burst"]
+    assert view.battle_scene.cards[("hand", burst.uid)].border_color == "green"
+    assert not game.usage_options(0, no_target)[0]["ok"]
+    assert not view.battle_scene.cards[("hand", no_target.uid)].playable
+
+
+def test_usage_reasons_are_concise_and_prioritized(qapp, db, view):
+    """多择提示使用单行短类别，同时限制按鬼火/能量/等级/眩晕/目标/条件排序。"""
+    from client.gui.card_options import concise_usage_reason, usage_card_option
+
+    assert concise_usage_reason("爆能 X 需要至少 1 点能量") == "能量不足"
+    db.cards[10010151] = F.card(
+        10010151, token=True, level=3,
+        methods=[F.method("burst", energy_cost=2)])
+    db.cards[10010152] = F.card(
+        10010152, token=True, cost=0, target=F.T(kind="choose", pool="friendly_defeated"))
+    db.cards[10010153] = F.card(
+        10010153, token=True, play_condition={"hand_count_ge": 99})
+    db.cards[10010154] = F.card(10010154, token=True, shikigami=100199)
+    start(view, mulligan=False)
+    game = view.game
+    card = F.give(game, 0, 10010151)
+    no_target = F.give(game, 0, 10010152)
+    condition = F.give(game, 0, 10010153)
+    foreign = F.give(game, 0, 10010154)
+
+    def reason(target, method_id=None):
+        usage = next(option for option in game.usage_options(0, target)
+                     if option["id"] == method_id)
+        return usage_card_option(game, 0, target, usage).reason
+
+    game.current.orb = 0
+    game.current.shikigami[0].energy = 0
+    assert reason(card, "burst") == "鬼火不足"
+    game.current.orb = 3
+    game.current.shikigami[0].health = 1  # 避免日和坊生命代偿掩盖能量不足
+    assert reason(card, "burst") == "能量不足"
+    game.current.shikigami[0].energy = 3
+    assert reason(card, "burst") == "等级不足"
+    game.current.shikigami[0].level = 3
+    game.current.shikigami[0].stuns.append({"source": None})
+    assert reason(card, "burst") == "式神眩晕"
+    game.current.shikigami[0].stuns.clear()
+    assert reason(no_target) == "无合法目标"
+    assert reason(condition) == "条件不满足"
+    assert reason(foreign) == "被效果限制"
 
 
 def test_playable_card_uses_alpha_contour_glow_not_tight_box(qapp):
@@ -3106,7 +3171,7 @@ def assert_deck_count_layout(scene, own_count, enemy_count):
                 light = scene.game.state.players[player].ext.get("deck_out_burn") is not None
                 expected = empty_deck_pixmap(light)
             else:
-                expected = cardback_pixmap(side)
+                expected = cardback_pixmap(side).copy(6, 0, 264, 512)
             assert item.pixmap.toImage() == expected.toImage()
             assert item.pos() == positions[key]
             expected_rotations = ((45, 50, 65) if player == scene.viewer
@@ -3847,6 +3912,101 @@ def test_pending_choice_answer(qapp, db, view):
     assert any(card.uid == uid for card in game.state.players[0].hand)
 
 
+def test_pending_choice_minimize_suspends_and_restores_same_dialog(qapp, db, view, monkeypatch):
+    """关闭动作禁用；最小化挂起必答选择，恢复同一实例前禁止其他对局操作。"""
+    from PySide6.QtGui import QCloseEvent
+    from PySide6.QtWidgets import QGraphicsSceneMouseEvent
+
+    cid = 10010151
+    db.cards[cid] = F.card(cid, token=True,
+                           steps=[F.Step(op="deck_top_pick", count=2, times=1)])
+    start(view, mulligan=False)
+    card = F.give(view.game, 0, cid)
+    view.refresh()
+    settle(view)
+    view.play_card(card.uid)
+    settle(view)
+    dialog = view.choice_dialog
+    event = QCloseEvent()
+    dialog.closeEvent(event)
+
+    assert event.isAccepted() is False
+    assert not dialog.isHidden()
+    assert view._suspended_dialog is None
+    assert not dialog.windowFlags() & Qt.WindowCloseButtonHint
+    assert dialog.windowFlags() & Qt.WindowMinimizeButtonHint
+
+    dialog.showMinimized()
+    qapp.processEvents()
+    assert dialog.isHidden()
+    assert view._suspended_dialog is dialog
+    assert view.return_dialog_button.isVisible()
+    assert not view._inputs_open()
+    assert not view.end_turn()
+    return_item = view.battle_scene.return_dialog_item
+    end_item = view.battle_scene.end_turn_item
+    assert return_item.pos().x() + return_item.size().width() < end_item.pos().x()
+    assert (return_item.pos().y() + return_item.size().height() / 2
+            == end_item.pos().y() + end_item.size().height() / 2)
+
+    details = []
+    monkeypatch.setattr(view, "show_shiki_detail", details.append)
+    item = view.battle_scene.cards[("shiki", 0, 0)]
+    right_click = QGraphicsSceneMouseEvent(QEvent.GraphicsSceneMouseRelease)
+    right_click.setButton(Qt.RightButton)
+    right_click.setScenePos(item.scenePos())
+    item.mouseReleaseEvent(right_click)
+    assert details == [Ref(player=0, shikigami=0)]
+
+    view.return_dialog_button.click()
+    assert view.choice_dialog is dialog
+    assert not dialog.isHidden()
+    assert view._suspended_dialog is None
+    assert not view.return_dialog_button.isVisible()
+
+
+def test_mulligan_update_does_not_leave_visible_dialog_suspended(qapp, view):
+    """同类调度候选更新并重新显示时，必须同步解除旧的挂起锁。"""
+    start(view, mulligan=False)
+    pending = {
+        "kind": "mulligan_pick", "player": 0, "remaining": 1,
+        "options": [card.uid for card in view.game.current.hand],
+    }
+    view.game.state.pending_choice = pending
+    view._sync_pending_choice()
+    dialog = view.choice_dialog
+    dialog.showMinimized()
+    qapp.processEvents()
+    assert view._suspended_dialog is dialog
+
+    pending["options"].reverse()
+    view._sync_pending_choice()
+    assert view.choice_dialog is dialog
+    assert not dialog.isHidden()
+    assert view._suspended_dialog is None
+    assert not view.return_dialog_button.isVisible()
+
+
+def test_start_game_discards_suspended_choice_before_opening(qapp, view):
+    """直接重开时旧弹窗不得跨开局动画残留或被恢复按钮重新打开。"""
+    start(view, mulligan=False)
+    view.game.state.pending_choice = {
+        "kind": "deck_top_pick", "player": 0, "remaining": 1,
+        "options": [card.uid for card in view.game.current.deck[:2]],
+    }
+    view._sync_pending_choice()
+    dialog = view.choice_dialog
+    dialog.showMinimized()
+    qapp.processEvents()
+    assert view._suspended_dialog is dialog
+
+    start(view, finish_opening=False)
+    assert view.choice_dialog is not dialog
+    assert dialog.isHidden()
+    assert view._suspended_dialog is None
+    assert not view.return_dialog_button.isVisible()
+
+
 def test_battle_mulligan_choice_dialog_lists_and_replaces_hand(qapp, db, view):
     """云游与初始调度一致：列出当前手牌，选牌替换后刷新候选，可主动结束。"""
     cid = 10010151
@@ -4061,6 +4221,7 @@ def test_discard_pick_choice_dialog_click_maps_uid_and_renews_dialog(qapp, db, v
     second = F.give(game, 0, field_id)
     game._open_discard_pick(0, 2, card_type="field")
     view.refresh()
+    settle(view)
     first_dialog = view.choice_dialog
     first_cards = first_dialog.findChildren(CardWidget)
     assert len(first_cards) == 2
@@ -4079,6 +4240,7 @@ def test_discard_pick_choice_dialog_click_maps_uid_and_renews_dialog(qapp, db, v
     assert first.uid not in [card.uid for card in game.current.graveyard]
     QTest.mouseClick(choice.option_buttons[first.uid], Qt.LeftButton)
     qapp.processEvents()
+    settle(view)
     assert first.uid in [card.uid for card in game.current.graveyard]
     assert game.state.pending_choice["options"] == [second.uid]
     assert first_dialog.isHidden()
@@ -4116,20 +4278,73 @@ def test_hotseat_exit_requires_confirmation(qapp, view, monkeypatch):
     assert view.stack.currentWidget() is view.setup_page
 
 
-def test_hotseat_result_waits_visual_busy(qapp, view):
+def test_effect_revive_refreshes_awaken_haste_and_card_art(qapp, gdb, tmp_path):
+    """效果复活重新授予觉醒迅捷，并同步刷新式神小卡蓝框。"""
+    from client.gui.battle import HotseatView
+
+    view = HotseatView(gdb, store_path=tmp_path / "decks.json")
+    teams = [100119, 100509, 100101, 100102]
+    players = [("玩家A", teams, F.deck_of(*teams)), ("玩家B", teams, F.deck_of(*teams))]
+    view.start_game(*players, seed=7, first=0, shuffle_team=False, mulligan=False,
+                    check_deck=False, config=GameConfig(auto_skip_upgrade=True))
+    game = view.game
+    F.set_level(game, 0, 0, 3)
+    F.set_level(game, 0, 1, 2)
+    awaken = F.give(game, 0, 10050905)
+    assert view.play_card(awaken.uid)
+    settle(view)
+    spirit = game.state.players[0].shikigami[1]
+    spirit.one_shot_keywords.clear()  # 模拟觉醒迅捷已在气绝前消耗
+    game.deal_to_shikigami(Ref(player=0, shikigami=1), 99, None)
+    game._drain_queue()
+    view.refresh()
+    settle(view)
+    assert spirit.defeated
+
+    revive = F.give(game, 0, 10011907)
+    view.refresh()
+    assert view.play_card(revive.uid)
+    settle(view)
+    item = view.battle_scene.cards[("shiki", 0, 1)]
+    assert not spirit.defeated
+    assert spirit.one_shot_keywords.count("haste") == 1
+    assert "haste" in item.keywords
+    assert item.border_color == "blue"
+    view.close()
+    view.deleteLater()
+    qapp.processEvents()
+
+
+def test_hotseat_result_waits_only_for_lethal_player_damage(qapp, view):
+    """终局止于牌手受伤动画，随后直接显示胜负且不再播放气绝。"""
     start(view, mulligan=False)
     scene = view.battle_scene
     enemy = view.game.state.players[1]
     view.game.deal_to_player(1, enemy.health + enemy.shield, None)
     view.game._drain_queue()
     assert view.game.state.winner == 0
+    view.game.state.timeline.extend([
+        {"k": "v", "v": "defeated", "p": 1, "s": 0},
+        {"k": "v", "v": "move", "p": 1, "s": 0, "zone": "ready"},
+    ])
+    started = []
+    original = scene._start_traced_visual
+
+    def track(event):
+        started.append(event["v"])
+        original(event)
+
+    scene._start_traced_visual = track
     view.refresh()
     assert scene.visual_busy
     assert view.result_banner.isHidden()
 
     while scene.visual_busy:
         advance_visual_animations(scene)
+    assert started and started[-1] == "damage"
+    assert "defeated" not in started and "move" not in started
     assert not view.result_banner.isHidden()
+    assert not view.result_back.isHidden()
 
 
 def test_game_over_is_immediate_and_right_click_details_remain_available(qapp, view, monkeypatch):
@@ -4553,8 +4768,8 @@ def test_usage_options_show_all_cards_reasons_and_cancel(qapp, db, view):
     options = dialog.option_view.options
     assert [option.answer for option in options] == ["choice:0", "choice:1"]
     assert [option.enabled for option in options] == [True, False]
-    reason = view.game.usage_options(0, card)[1]["reason"]
-    assert reason in dialog.option_view.reason_labels["choice:1"].text()
+    assert "等级不足" in dialog.option_view.reason_labels["choice:1"].text()
+    assert "达到" not in dialog.option_view.reason_labels["choice:1"].text()
     assert not view._inputs_open()
 
     view.cancel_targeting()
@@ -4563,6 +4778,40 @@ def test_usage_options_show_all_cards_reasons_and_cancel(qapp, db, view):
     assert view.play_card(card.uid)
     view.usage_dialog.option_view.select("choice:0")
     view.usage_dialog.option_view.confirm()
+    qapp.processEvents()
+    settle(view)
+    assert view.usage_dialog is None
+    assert card not in view.game.current.hand
+
+
+def test_usage_dialog_minimize_suspends_without_cancelling_selection(qapp, db, view):
+    """多择牌最小化不等于取消；恢复后保留已选方式并可继续出牌。"""
+    db.cards[10010153] = F.card(10010153, token=True, cost=0, level=0)
+    db.cards[10010154] = F.card(10010154, token=True, cost=0, level=0)
+    db.cards[10010161] = F.card(
+        10010161, token=True, card_type="reinforce", shikigami2=100102,
+        options=[10010153, 10010154])
+    start(view, mulligan=False)
+    card = F.give(view.game, 0, 10010161)
+    view.refresh()
+    settle(view)
+    assert view.play_card(card.uid)
+    dialog = view.usage_dialog
+    dialog.option_view.select("choice:1")
+
+    dialog.showMinimized()
+    qapp.processEvents()
+    assert dialog.isHidden()
+    assert view.usage_dialog is dialog
+    assert view._usage_pending is not None
+    assert view.return_dialog_button.isVisible()
+    assert card in view.game.current.hand
+    assert not view.end_turn()
+
+    view.return_dialog_button.click()
+    assert view.usage_dialog is dialog
+    assert not dialog.isHidden()
+    dialog.option_view.confirm()
     qapp.processEvents()
     settle(view)
     assert view.usage_dialog is None
@@ -4809,6 +5058,93 @@ def test_hand_animation_draw_moves_deck_to_center_then_hand(qapp, view,
     assert item not in scene._move_animations
 
 
+def test_hand_animation_resync_does_not_hide_active_item(qapp, view):
+    """抽牌动画中收到同一原始事件的状态同步，不得隐藏活动图元。"""
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    owner = view.game.current
+    card = owner.deck[0]
+    owner.deck[:] = [card]
+    before = len(view.game.state.timeline)
+    view.game.draw_cards(view.viewer, 1)
+    event = next(entry for entry in view.game.state.timeline[before:]
+                 if entry.get("v") == "hand")
+    scene.sync_state(view.game, view.viewer, {}, True,
+                     pending_entries=[event], play_pending=False)
+    item = scene.cards[("hand", card.uid)]
+    scene.play_visual_event(event)
+    animation = scene._move_animations[item]
+    assert item.isVisible()
+
+    scene.sync_state(view.game, view.viewer, {}, True,
+                     pending_entries=[dict(event)], play_pending=False)
+    assert item.isVisible()
+    animation.setCurrentTime(animation.duration())
+    qapp.processEvents()
+    assert item.isVisible()
+    assert item.pixmap is not None and not item.pixmap.isNull()
+
+
+def test_deck_animation_retains_invocation_snapshot(qapp, view):
+    """结附灵咒的手牌公开置库时，中央原牌与入手动画使用同一状态快照。"""
+    from client.gui.battle_scene import hand_card_status
+    from client.gui.cardart import card_pixmap
+
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    owner = view.game.current
+    card = owner.hand[0]
+    view.db.invocations["缘结"] = InvocationDef(name="缘结", draw_trigger=F.block())
+    view.game.attach_invocation("缘结", player=view.viewer, card=card)
+    view.game.move_card(owner, card, "deck", shuffle=True)
+    event = next(entry for entry in reversed(view.game.state.timeline)
+                 if entry.get("v") == "deck")
+    assert event["inv"] == ["缘结"]
+
+    scene.play_visual_event(event)
+    item = next(iter(scene._move_animations))
+    expected = card_pixmap(
+        view.db.cards[card.id], view.db, height=312,
+        status=hand_card_status(card, invocation_names=event["inv"]),
+        appearance_source=card.appearance_source or card.origin_id)
+    assert item.pixmap.toImage() == expected.toImage()
+
+
+@pytest.mark.parametrize("burst", [False, True])
+def test_hand_animation_front_uses_invocation_snapshot(qapp, view, burst):
+    """敌方公开入手与己方爆牌的中央正面同样绘制入手时灵咒快照。"""
+    from client.gui.battle_scene import hand_card_status
+    from client.gui.cardart import card_pixmap
+
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    view.db.invocations["缘结"] = InvocationDef(name="缘结", draw_trigger=F.block())
+    player = view.viewer if burst else 1 - view.viewer
+    owner = view.game.state.players[player]
+    if burst:
+        owner.hand[:] = [card.model_copy(update={"uid": 9000 + index})
+                         for index, card in enumerate(owner.hand[:1] * 12)]
+        card = owner.deck[0]
+        view.game.attach_invocation("缘结", player=player, card=card)
+        view.game.draw_cards(player, 1)
+    else:
+        card = CardInstance(uid=view.game.state.next_uid, id=owner.hand[0].id)
+        view.game.state.next_uid += 1
+        view.game.attach_invocation("缘结", player=player, card=card)
+        view.game.move_card(owner, card, "hand", reason="generate", public=True)
+    event = next(entry for entry in reversed(view.game.state.timeline)
+                 if entry.get("v") == "hand")
+    scene.sync_state(view.game, view.viewer, {}, True,
+                     pending_entries=[event], play_pending=False)
+    scene.play_visual_event(event)
+    item = scene.cards[("hand", card.uid)]
+    expected = card_pixmap(
+        view.db.cards[card.id], view.db, height=256 if burst else 312,
+        status=hand_card_status(card, invocation_names=event["inv"]),
+        appearance_source=card.appearance_source or card.origin_id)
+    assert item.pixmap.toImage() == expected.toImage()
+
+
 def test_hand_animation_generate_uses_center_and_enemy_cardback(qapp, view):
     from client.gui.ui_assets import cardback_pixmap
 
@@ -4960,6 +5296,32 @@ def test_deck_animation_public_generate_holds_front(qapp, view):
     animation.setCurrentTime(2000)
     qapp.processEvents()
     assert item.scene() is None
+
+
+def test_pending_choice_waits_for_prior_combat_visuals(qapp, gdb, tmp_path):
+    """般若出击致伤触发占卜：移动与牌手伤害动画完成后才显示弹窗。"""
+    from client.gui.battle import HotseatView
+
+    view = HotseatView(gdb, store_path=tmp_path / "decks.json")
+    teams = [100507, 100101, 100102, 100103]
+    players = [("玩家A", teams, F.deck_of(*teams)), ("玩家B", teams, F.deck_of(*teams))]
+    view.start_game(*players, seed=7, first=0, shuffle_team=False, mulligan=False,
+                    check_deck=False, config=GameConfig(auto_skip_upgrade=True))
+    view.game.state.players[1].combat_index = None
+    view.game.state.players[1].shield = 0
+
+    assert view.assault(0)
+    assert view.game.state.pending_choice["kind"] == "divine"
+    assert view.battle_scene.visual_busy
+    assert view.choice_dialog is None
+
+    settle_visuals(view)
+    assert not view.battle_scene.visual_busy
+    assert view.choice_dialog is not None
+    assert not view.choice_dialog.isHidden()
+    view.close()
+    view.deleteLater()
+    qapp.processEvents()
 
 
 def test_turn_start_divine_bottom_confirm_closes_and_allows_actions(qapp, gdb, tmp_path):
@@ -5564,7 +5926,7 @@ def test_hotseat_game_settings_refresh_cardbacks_immediately(qapp, view, monkeyp
     settings = seen["dialog"].findChild(SettingsView)
     settings.choose_cardback("own_cardback")
     deck = view.battle_scene.deck_backs[("deck_back", view.viewer, 0)]
-    expected = cardback_pixmap("own")
+    expected = cardback_pixmap("own").copy(6, 0, 264, 512)
     assert deck.pixmap.toImage() == expected.toImage()
     assert settings.cardback_buttons["own_cardback"].text() == "三途花境"
 
@@ -6058,7 +6420,7 @@ def test_handoff_visual_queue_defers_events_during_old_player_choice(qapp, view)
 
     assert view.viewer == 0
     assert view._handoff_waiting
-    assert view.choice_dialog is not None
+    assert view.choice_dialog is None  # 先等待旧方受伤动画收尾
     assert not view._handoff_pending
     assert [entry["v"] for entry in view._deferred_visuals] == ["turn_start", "luck_dice"]
     animation = scene._visual_animations[0]
@@ -6087,6 +6449,35 @@ def test_handoff_visual_queue_defers_events_during_old_player_choice(qapp, view)
     animation = scene._visual_animations[0]
     assert scene._visual_events[animation]["v"] == "luck_dice"
     assert scene._visual_events[animation]["p"] == 1
+
+
+def test_handoff_choice_result_skips_handoff_and_shows_result(qapp, view):
+    """回合交接等待中作答致死：不再进入下一次切换玩家，直接终止并显示胜负。"""
+    start(view, mulligan=False)
+    view.game.state.active = 1
+    view.game.state.turn += 1
+    choice_uid = view.game.state.players[0].deck[0].uid
+    view.game.state.pending_choice = {
+        "kind": "deck_top_pick", "player": 0, "options": [choice_uid],
+        "count": 1, "remaining": 1,
+    }
+    view.game.state.timeline.append({"k": "v", "v": "turn_start", "p": 1})
+    view.refresh()
+    assert view._handoff_waiting
+    real_apply = view.game.apply
+
+    def lethal_answer(command):
+        real_apply(command)
+        view.game.state.winner = 0
+
+    view.game.apply = lethal_answer
+    assert view.answer_pending(choice_uid)
+    assert view.game.state.winner == 0
+    assert not view._handoff_waiting
+    assert not view._handoff_pending
+    assert not view.battle_scene.visual_busy
+    assert not view.result_banner.isHidden()
+    assert not view.result_back.isHidden()
 
 
 def test_upgrade_visual_busy_locks_inputs_and_focus(qapp, view):
@@ -6652,6 +7043,7 @@ def test_choice_view_transparent_background_and_compact_layout(qapp, db, view):
     first = F.give(view.game, 0, field_id)
     view.game._open_discard_pick(0, 1, card_type="field")
     view.refresh()
+    settle(view)
     dialog = view.choice_dialog
     assert "background: transparent" in dialog.option_view.styleSheet()
     assert dialog.option_view._wrappers[first.uid].layout().spacing() == 0
@@ -6696,9 +7088,10 @@ def test_deck_back_layout_and_pixmap_orientation(qapp, view):
     for player in (0, 1):
         side = "own" if player == view.viewer else "enemy"
         original = cardback_pixmap(side)
+        expected = original.copy(6, 0, 264, 512)  # 去掉原图外框在两侧留下的黑边
         for index in range(3):
             item = view.battle_scene.deck_backs[("deck_back", player, index)]
-            assert item.pixmap.toImage() == original.toImage()
+            assert item.pixmap.toImage() == expected.toImage()
 
 
 def test_move_visual_uses_event_zone_instead_of_final_state(qapp, view):
@@ -7014,7 +7407,7 @@ def test_runtime_enemy_cardback_covers_backs_hands_and_use_animation(qapp, view)
     scene.enemy_cardback = remote
     scene.refresh_cardbacks()
     expected = cardback_pixmap("enemy", name=remote)
-    expected_deck = cardback_pixmap("enemy", name=remote)
+    expected_deck = cardback_pixmap("enemy", name=remote).copy(6, 0, 264, 512)
     enemy = 1 - view.viewer
     assert scene.deck_backs[("deck_back", enemy, 0)].pixmap.toImage() == expected_deck.toImage()
     assert scene.deck_backs[("deck_back", view.viewer, 0)].pixmap.toImage() == own_before

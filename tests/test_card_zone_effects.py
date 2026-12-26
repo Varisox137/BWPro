@@ -1,4 +1,6 @@
 """吉运缘结前置的通用卡牌区域与动态数值效果。"""
+import pytest
+
 from core.model import CardInstance, Ref
 from db.schema import InvocationDef, Step, TargetSpec as T
 from tests import factories
@@ -85,6 +87,7 @@ def test_reveal_deck_top_emits_public_visual(db, make_game):
     assert len(events) == 1
     assert events[0] == {"k": "v", "v": "reveal", "p": 0, "u": top.uid,
                          "c": top.id, "pub": True}
+    assert top.mods["revealed"] is True
 
 
 def test_destroy_deck_top_owner_requires_matching_living_shikigami(db, make_game):
@@ -152,6 +155,40 @@ def test_invocation_override_extends_fast_to_all_friendly_cards(db, make_game):
     other = factories.give(game, 0, 10010201)
     assert game._effective_cost(p, db.cards[other.id], other) == 0
     game.apply({"op": "play_card", "uid": other.uid})
+    assert not p.shikigami[0].invocations
+
+
+@pytest.mark.parametrize("extend_to_all", [False, True], ids=["base", "override"])
+def test_zero_orb_invocation_not_consumed_by_paid_play(db, make_game, extend_to_all):
+    """原有鬼火支付费用后变 0，不追溯触发宵月；觉醒扩域也遵循同一时点。"""
+    db.invocations["测试瞬发灵咒"] = InvocationDef(
+        name="测试瞬发灵咒", unique="unique",
+        zero_orb_fast=True, consume_on_play=True)
+    game = make_game()
+    p = game.state.players[0]
+    game.attach_invocation("测试瞬发灵咒", player=0,
+                           target=Ref(player=0, shikigami=0))
+    if extend_to_all:
+        override_id = 10010157
+        db.cards[override_id] = factories.card(
+            override_id, shikigami=None,
+            steps=[Step(op="override_invocation", name="测试瞬发灵咒",
+                        zero_orb_fast_all=True)])
+        p.shikigami[1].level = 1
+        p.orb = 3
+        setup = factories.give(game, 0, override_id)
+        game.apply({"op": "play_card", "uid": setup.uid})
+
+    p.orb = 1
+    card_id = 10010201 if extend_to_all else 10010101
+    card = factories.give(game, 0, card_id)
+    game.apply({"op": "play_card", "uid": card.uid})
+
+    assert p.orb == 0
+    assert [entry["name"] for entry in p.shikigami[0].invocations] == ["测试瞬发灵咒"]
+
+    second = factories.give(game, 0, card_id)
+    game.apply({"op": "play_card", "uid": second.uid})
     assert not p.shikigami[0].invocations
 
 

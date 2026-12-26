@@ -24,7 +24,9 @@ from client.gui.deck_info import DeckInfoDialog
 from client.gui.divination import DivineDialog
 from client.gui.player_details import PlayerDetailDialog
 from client.gui.ui_assets import end_turn_button_pixmap, ui_pixmap
-from client.gui.widgets import CardChoiceView, CardDetailDialog, ask_confirmation, polish_dialog_buttons
+from client.gui.widgets import (
+    CardChoiceView, CardDetailDialog, SuspendableDialog, ask_confirmation, polish_dialog_buttons,
+)
 from core import targets
 from core.engine import IllegalAction
 from core.model import Ref
@@ -89,7 +91,7 @@ def _choice_options(view: "HotseatView", pending: dict, option_viewer: int,
     return options
 
 
-class ChoiceDialog(QDialog):
+class ChoiceDialog(SuspendableDialog):
     """结算与主动使用共用 CardChoiceView，作答值始终独立于展示。"""
 
     def __init__(self, view: "HotseatView", pending: dict, *, options=None,
@@ -248,6 +250,10 @@ class ChoiceDialog(QDialog):
         if self._on_cancel is not None:
             self._on_cancel()
 
+    def closeEvent(self, event) -> None:
+        """关闭动作禁用；显式“取消”按钮仍走 reject 的原逻辑。"""
+        event.ignore()
+
 
 DeckInvocationDialog = DeckInfoDialog
 
@@ -290,12 +296,14 @@ class HotseatView(QWidget):
         self.choice_dialog: ChoiceDialog | None = None
         self._mulligan_review: ChoiceDialog | None = None
         self.usage_dialog: ChoiceDialog | None = None
+        self._suspended_dialog = None
         self._choice_key = None
         self._choice_generation = 0
         self._handoff_pending = False
         self._handoff_stage = None
         self._handoff_waiting = False
         self._handoff_boundary_seen = False
+        self._result_visual_pending = False
         self.handoff_dialog = None  # 兼容外部检查；热坐交接已改为场景内按钮
         self._timeline_seen = 0
         self._deferred_visuals: list[dict] = []
@@ -382,6 +390,7 @@ class HotseatView(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         self.battle_scene = BattleScene(self.db)
         self.battle_scene.animations_settled.connect(self._render_state)
+        self.battle_scene.animations_settled.connect(self._sync_pending_choice)
         self.battle_view = BattleView(self.battle_scene)
         layout.addWidget(self.battle_view)
 
@@ -409,6 +418,12 @@ class HotseatView(QWidget):
         self.end_turn_button.clicked.connect(self.end_turn)
         self.battle_scene.end_turn_item = self.battle_scene.add_control(
             self.end_turn_button, ("end_turn",), (END_TURN_SIZE, END_TURN_SIZE))
+        self.return_dialog_button = QPushButton("返回弹窗")
+        self.return_dialog_button.setObjectName("battleSmall")
+        self.return_dialog_button.clicked.connect(self.restore_choice_dialog)
+        self.battle_scene.return_dialog_item = self.battle_scene.add_control(
+            self.return_dialog_button, ("return_dialog",), (104, 34))
+        self.battle_scene.return_dialog_item.hide()
 
         self.enemy_hand_label = QLabel()
         self.enemy_hand_label.setObjectName("enemyHandBack")
@@ -631,6 +646,9 @@ class HotseatView(QWidget):
         if seed is None:
             seed = secrets.randbits(32)
         self._clear_usage()
+        self._close_choice_dialog()
+        self._clear_suspended_dialog()
+        self._result_visual_pending = False
         self.battle_scene.reset_animations()
         self.battle_scene.show_loading("正在准备对局")
         try:
@@ -671,6 +689,15 @@ class HotseatView(QWidget):
 
     def refresh(self) -> None:
         if self.game is None:
+            return
+        if self.game.state.winner is not None:
+            self.viewer = self._current_viewer()
+            self.timeline_timer.stop()
+            self._close_handoff()
+            self._deferred_visuals.clear()
+            self._close_choice_dialog()
+            self._render_state()
+            self._enqueue_timeline()
             return
         previous_viewer = self.viewer
         next_viewer = self._current_viewer()
@@ -820,6 +847,17 @@ class HotseatView(QWidget):
             self.end_turn_button.width(), opponent=opponent)))
         self.end_turn_button.setIconSize(self.end_turn_button.size())
 
+    def _terminal_visual_entries(self, entries: list[dict]) -> list[dict]:
+        """终局只保留到致死牌手伤害；其后气绝、移动等事件不再播放。"""
+        if self.game.state.winner is None:
+            return entries
+        loser = 1 - self.game.state.winner if self.game.state.winner in (0, 1) else None
+        terminal = next((index for index in range(len(entries) - 1, -1, -1)
+                         if entries[index].get("v") == "damage"
+                         and entries[index].get("s") is None
+                         and (loser is None or entries[index].get("p") == loser)), None)
+        return entries[:terminal + 1] if terminal is not None else []
+
     def _render_state(self, play_pending=False, show_turn=True, preserve_phase=False) -> None:
         if self._handoff_waiting:
             pending = self.game.state.pending_choice
@@ -856,9 +894,14 @@ class HotseatView(QWidget):
             # 初始调度交接不播放换牌/开局补抽的移动，也不要让手牌等待动画而隐藏。
             pending_entries = [entry for entry in pending_entries
                                if entry.get("v") not in ("hand", "deck")]
+        pending_entries = self._terminal_visual_entries(pending_entries)
         self.battle_scene.sync_state(
             game, self.viewer, info, inputs, pending_entries=pending_entries or None,
             play_pending=play_pending)
+        if state.winner is not None:
+            self._result_visual_pending = bool(
+                self.battle_scene.visual_busy
+                or any(entry.get("k") in ("a", "v") for entry in pending_entries))
         turn_key = (state.turn, state.active)
         track_turn = show_turn and (state.pending_choice is None or state.active == self.viewer)
         if (track_turn and self._last_turn_key is not None and turn_key != self._last_turn_key
@@ -889,9 +932,39 @@ class HotseatView(QWidget):
     def hand_info(self) -> dict[int, dict]:
         return cli.hand_cards_info(self.game, self.viewer)
 
+    def _clear_suspended_dialog(self, dialog=None) -> None:
+        if dialog is not None and self._suspended_dialog is not dialog:
+            return
+        suspended = self._suspended_dialog
+        self._suspended_dialog = None
+        self.battle_scene.return_dialog_item.hide()
+        if suspended is not None and self.game is not None:
+            self._update_input_widgets()
+
+    def suspend_choice_dialog(self, dialog) -> None:
+        if dialog is not self.choice_dialog and dialog is not self.usage_dialog:
+            return
+        self._suspended_dialog = dialog
+        dialog.hide()
+        self.battle_scene.return_dialog_item.show()
+        self._update_input_widgets()
+
+    def restore_choice_dialog(self) -> None:
+        dialog = self._suspended_dialog
+        if dialog is None:
+            return
+        if dialog is not self.choice_dialog and dialog is not self.usage_dialog:
+            self._clear_suspended_dialog()
+            return
+        self._clear_suspended_dialog()
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
+        self._update_input_widgets()
+
     def _inputs_open(self) -> bool:
         return (self.game is not None and not self._handoff_pending
-                and not self._handoff_waiting
+                and not self._handoff_waiting and self._suspended_dialog is None
                 and self.game.state.winner is None
                 and self.game.state.pending_choice is None
                 and self.pending_command is None and self._usage_pending is None
@@ -900,6 +973,8 @@ class HotseatView(QWidget):
 
     def apply_command(self, command: dict) -> bool:
         if self.game is None or self._handoff_pending:
+            return False
+        if self._suspended_dialog is not None and command.get("op") != "choose":
             return False
         if self._handoff_waiting:
             pending = self.game.state.pending_choice
@@ -1000,6 +1075,7 @@ class HotseatView(QWidget):
         dialog = self.usage_dialog
         self.usage_dialog = None
         if dialog is not None:
+            self._clear_suspended_dialog(dialog)
             dialog._on_answer = None
             dialog._on_cancel = None
             dialog.hide()
@@ -1165,6 +1241,7 @@ class HotseatView(QWidget):
         if target is None:
             self._choice_key = None
             return
+        self._clear_suspended_dialog(target)
         if self.choice_dialog is target:
             self.choice_dialog = None
             self._choice_key = None
@@ -1189,7 +1266,14 @@ class HotseatView(QWidget):
         key = (pending.get("kind"), pending.get("player"), pending.get("stage"),
                tuple(pending.get("options", [])), repr(pending.get("previews")))
         if key == self._choice_key and self.choice_dialog is not None:
+            # 联机相同 pending 的新 state 复用弹窗，但须换绑当前 Game/pending。
+            self.choice_dialog._game = self.game
+            self.choice_dialog._pending = pending
             return
+        if self.battle_scene.visual_busy:
+            if self.choice_dialog is not None:
+                self._close_choice_dialog()  # 新 pending 与旧窗不同，先清理过期内容
+            return  # 先播完 pending 之前的移动/伤害等视觉事件，再由收尾信号重入
         if (self.choice_dialog is not None and pending.get("kind") in ("mulligan", "mulligan_pick")
                 and self.choice_dialog._pending.get("kind") == pending.get("kind")):
             self.choice_dialog.update_pending(pending)
@@ -1210,6 +1294,7 @@ class HotseatView(QWidget):
             else:
                 self.choice_dialog = ChoiceDialog(self, pending)
         self._choice_key = key
+        self._clear_suspended_dialog(self.choice_dialog)
         self.choice_dialog.show()
 
     def _confirm_divination(self, dialog: DivineDialog, placements: list[dict]) -> None:
@@ -1259,6 +1344,7 @@ class HotseatView(QWidget):
             dict(entry, _t=start + index)
             for index, entry in enumerate(self.game.state.timeline[start:])])
         self._timeline_seen = len(self.game.state.timeline)
+        entries = self._terminal_visual_entries(entries)
         for entry in entries:
             if self._handoff_stage == "mulligan" and entry.get("v") in ("hand", "deck"):
                 continue
@@ -1270,13 +1356,12 @@ class HotseatView(QWidget):
                 self._deferred_visuals.append(entry)
             else:
                 self._dispatch_timeline_entry(entry)
+        if self.game.state.winner is not None:
+            self._result_visual_pending = self.battle_scene.visual_busy
         if (self.timeline_queue and not self._handoff_pending
                 and not self._handoff_waiting and not self.timeline_timer.isActive()):
             self.timeline_timer.start()
         self._update_input_widgets()
-        if self.game.state.winner is not None and self.battle_scene.visual_busy:
-            self.result_banner.hide()
-            self.result_back.hide()
 
     def _render_log(self) -> None:
         self.log_list.clear()
@@ -1326,8 +1411,9 @@ class HotseatView(QWidget):
         self.battle_scene._sync_focus()
 
     def _show_result(self) -> None:
-        if self.battle_scene.visual_busy:
-            return
+        if self._result_visual_pending:
+            return  # 只等待致死牌手伤害收尾，不再等待其它事件
+        self._result_visual_pending = False
         winner = self.game.state.winner
         if winner in (0, 1):
             name = "won" if winner == self.viewer else "lost"
@@ -1369,14 +1455,14 @@ class HotseatView(QWidget):
         self._choice_generation += 1
         self.timeline_timer.stop()
         self._clear_usage()
+        self._result_visual_pending = False
         self.battle_scene.reset_animations()
         self.battle_scene.hide_banner()
         self.battle_scene.hide_loading()
         self._close_handoff()
         self.close_log()
-        if self.choice_dialog is not None:
-            self.choice_dialog.close()
-            self.choice_dialog = None
+        self._close_choice_dialog()
+        self._clear_suspended_dialog()
         self.game = None
         self.timeline_queue.clear()
         self.played_timeline.clear()

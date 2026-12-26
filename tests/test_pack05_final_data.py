@@ -265,6 +265,22 @@ def test_awaken_haste_consistently_refreshes_on_ability_entry(
     assert spirit.one_shot_keywords.count("haste") == 1
 
 
+def test_awaken_haste_refreshes_on_effect_revive(real_game, gdb):
+    """觉醒迅捷在桃华灼灼等效果复活时同样重新进场，不限倒计时自然复活。"""
+    game, player, _ = _game(real_game, gdb, [100119, BLACK, 100591, 100592])
+    _play(game, 10050905)
+    spirit = player.shikigami[1]
+    game.deal_to_shikigami(Ref(player=0, shikigami=1), 99, None)
+    game._drain_queue()
+    assert spirit.defeated
+    spirit.one_shot_keywords.clear()  # 模拟觉醒迅捷已在气绝前出击消耗
+
+    _play(game, 10011907)
+
+    assert not spirit.defeated
+    assert spirit.one_shot_keywords.count("haste") == 1
+
+
 def test_returned_combat_card_accumulates_power(real_game, gdb):
     game, player, enemy = _game(real_game, gdb, BORE)
     enemy.combat_index = 0

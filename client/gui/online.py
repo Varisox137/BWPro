@@ -133,6 +133,7 @@ class OnlineBattleView(HotseatView):
         self._awaiting_state = False
         self._game_over = False
         self._deferred_state = None
+        self._result_visual_pending = False
         self._choice_key = None
         self._last_turn_key = None
         self._opening_banner_pending = True
@@ -251,6 +252,8 @@ class OnlineBattleView(HotseatView):
         return True  # 镜像不进入等待状态，允许继续拖动
 
     def apply_command(self, command: dict) -> bool:
+        if self._suspended_dialog is not None and command.get("op") != "choose":
+            return False
         if not self._can_send(command):
             return False
         try:
@@ -315,9 +318,8 @@ class OnlineBattleView(HotseatView):
         self._game_over = True
         self.battle_scene.game_over = True
         self.cancel_targeting()
-        if self.choice_dialog is not None:
-            self.choice_dialog.hide()
-            self.choice_dialog = None
+        self._close_choice_dialog()
+        self._clear_suspended_dialog()
         self._choice_key = None
         if winner is None:
             self.result_banner.setText(f"对局终止（{reason}）")

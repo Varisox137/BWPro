@@ -16,6 +16,26 @@ from client.gui.panning import PanScrollArea
 from db.envs import env_label
 
 
+class SuspendableDialog(QDialog):
+    """对局必答弹窗：关闭动作禁用，最小化转交视图挂起而非进入任务栏。"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowFlag(Qt.WindowCloseButtonHint, False)
+        self.setWindowFlag(Qt.WindowMinimizeButtonHint, True)
+
+    def closeEvent(self, event) -> None:
+        event.ignore()
+
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.WindowStateChange and self.isMinimized():
+            self.setWindowState(self.windowState() & ~Qt.WindowMinimized)
+            suspend = getattr(self.parent(), "suspend_choice_dialog", None)
+            if callable(suspend):
+                suspend(self)
+
+
 _DIALOG_BUTTON_TEXT = {
     "Ok": "确定", "Cancel": "取消", "Close": "关闭", "Yes": "是", "No": "否",
     "Apply": "应用", "Open": "打开", "Save": "保存", "Discard": "不保存",

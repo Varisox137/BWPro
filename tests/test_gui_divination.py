@@ -78,6 +78,11 @@ def test_hotseat_divine_dialog_confirm_preserves_order_and_allows_actions(qapp, 
     card = factories.give(game, 0, DIVINE_CARD)
     game.apply({"op": "play_card", "uid": card.uid})
     hotseat.refresh()
+    scene = hotseat.battle_scene
+    while scene._visual_queue or scene._visual_animations:
+        for animation in list(scene._visual_animations):
+            animation.setCurrentTime(animation.duration())
+            qapp.processEvents()
     dialog = hotseat.choice_dialog
 
     assert dialog is not None
@@ -97,6 +102,65 @@ def test_hotseat_divine_dialog_confirm_preserves_order_and_allows_actions(qapp, 
     assert game.state.active == 1
 
 
+def test_hotseat_divine_minimize_restores_same_arrangement(qapp, hotseat):
+    """占卜最小化不确认；恢复后保留上下区排列并继续完成。"""
+    _divine_card(hotseat.db, count=2, side="self")
+    players = [("玩家A", list(factories.TEAM), factories.deck_of(*factories.TEAM)),
+               ("玩家B", list(factories.TEAM), factories.deck_of(*factories.TEAM))]
+    hotseat.start_game(*players, seed=7, first=0, shuffle_team=False, mulligan=False,
+                       config=GameConfig(auto_skip_upgrade=True))
+    game = hotseat.game
+    game.current.orb = 3
+    card = factories.give(game, 0, DIVINE_CARD)
+    game.apply({"op": "play_card", "uid": card.uid})
+    hotseat.refresh()
+    scene = hotseat.battle_scene
+    while scene._visual_queue or scene._visual_animations:
+        for animation in list(scene._visual_animations):
+            animation.setCurrentTime(animation.duration())
+            qapp.processEvents()
+    dialog = hotseat.choice_dialog
+    moved = dialog.top_cards[0]
+    dialog.begin_drag(moved)
+    dialog.update_drag(moved, dialog.bottom_center_global())
+    dialog.finish_drag(moved, dialog.bottom_center_global())
+    before = dialog.placements()
+
+    dialog.showMinimized()
+    qapp.processEvents()
+    assert dialog.isHidden()
+    assert hotseat.choice_dialog is dialog
+    assert hotseat.return_dialog_button.isVisible()
+    assert game.state.pending_choice is not None
+    assert not hotseat.end_turn()
+
+    hotseat.return_dialog_button.click()
+    assert hotseat.choice_dialog is dialog
+    assert not dialog.isHidden()
+    assert dialog.placements() == before
+    assert dialog.bottom_cards == [moved]
+
+    mirrors = []
+    dialog.order_changed.connect(mirrors.append)
+    dragging = dialog.top_cards[0]
+    dialog.begin_drag(dragging)
+    dialog.showMinimized()
+    qapp.processEvents()
+    assert dialog.placements() == before
+    assert dialog.top_cards[0] is dragging
+    assert dialog._drag_card is None
+    assert dialog._drag_origin is None
+    assert dialog.insertion_line.isHidden()
+    assert mirrors == []
+    hotseat.return_dialog_button.click()
+
+    dialog.done_button.click()
+    qapp.processEvents()
+    assert game.state.pending_choice is None
+    assert hotseat.choice_dialog is None
+    assert not hotseat.return_dialog_button.isVisible()
+
+
 def test_hotseat_divine_confirm_closes_during_handoff_animation(qapp, hotseat):
     """热坐交接等待中完成占卜：即使后续动画未播完，也必须关闭已禁用的旧弹窗。"""
     from db.schema import Step
@@ -113,9 +177,14 @@ def test_hotseat_divine_confirm_closes_during_handoff_animation(qapp, hotseat):
     card = factories.give(game, 0, DIVINE_CARD)
     game.apply({"op": "play_card", "uid": card.uid})
     hotseat.refresh()
+    scene = hotseat.battle_scene
+    while scene._visual_queue or scene._visual_animations:
+        for animation in list(scene._visual_animations):
+            animation.setCurrentTime(animation.duration())
+            qapp.processEvents()
     dialog = hotseat.choice_dialog
     assert dialog is not None
-    assert hotseat.battle_scene.visual_busy
+    assert not hotseat.battle_scene.visual_busy
     hotseat._handoff_waiting = True
 
     dialog.done_button.click()

@@ -323,6 +323,30 @@ def test_deck_visual_events_distinguish_source_privacy(db, make_game):
     assert _visible_entries([generated_event], 1)[0]["c"] == generated_id
 
 
+def test_online_private_card_move_sanitizes_invocation_snapshot(db, make_game):
+    """非公开敌方入手/置库同时脱敏卡面 id 与灵咒快照，己方及公开正面保留。"""
+    from db.schema import InvocationDef
+    from server.room import _visible_entries
+
+    game = make_game()
+    game.db.invocations["缘结"] = InvocationDef(name="缘结", draw_trigger=F.block())
+    player = game.state.players[0]
+    card = player.hand[0]
+    game.attach_invocation("缘结", player=0, card=card)
+    game.move_card(player, card, "deck")
+    deck_event = game.state.timeline[-1]
+    game.move_card(player, card, "hand", reason="search")
+    hand_event = game.state.timeline[-1]
+
+    for event in (deck_event, hand_event):
+        assert event["inv"] == ["缘结"]
+        opponent = _visible_entries([event], 1)[0]
+        assert "c" not in opponent and "inv" not in opponent
+        assert _visible_entries([event], 0)[0]["inv"] == ["缘结"]
+        public = dict(event, pub=True)
+        assert _visible_entries([public], 1)[0]["inv"] == ["缘结"]
+
+
 def test_combat_movement_and_card_animation_precede_effects(db, make_game):
     game = make_game()
     pa, pb = F.battle_setup(game)

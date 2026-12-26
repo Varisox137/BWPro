@@ -1559,9 +1559,6 @@ def generate(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
             p.deck.insert(game.rng.randrange(len(p.deck) + 1), inst)
         if not copy_instance:
             game._materialize(p, inst, game.db.cards[inst.id])  # 生成点统一快照
-        # 生成得手的是哪张牌仅所属方可见（改进②）；入墓地等公开区域不打标
-        game._log(f"生成了【{game.db.cards[inst.id].name}】",
-                  owner=ctx.controller if zone in ("hand", "deck") else None)
 
     if copy_instance:
         if ctx.card is None:
@@ -1685,7 +1682,7 @@ def replace_cards(game, ctx, *, targets: list[Ref], shikigami: int | str = "self
                     and game.db.cards[c.id].card_type != exclude_type]
         for c in matching:
             game._log(f"{p.name} 的【{game.db.cards[c.id].name}】被替换")
-            game.move_card(p, c, "graveyard")
+            game.move_card(p, c, "graveyard", reason="effect")
             cid = game.rng.choice(pool)
             inst = CardInstance(uid=game.state.next_uid, id=cid,
                                       appearance_source=c.appearance_source or c.id)
@@ -1814,7 +1811,6 @@ def search_deck(game, ctx, *, targets: list[Ref], shikigami: int | str = "target
     if intensity_boost:
         card.mods["intensity_boost"] = int(intensity_boost)  # 召唤时结算入耐久（五道难题）
     cdef = game._materialize(p, card, cdef)  # 生成点统一快照（置入手牌即获"本局游戏"类增强）
-    game._log(f"从牌库检索了【{cdef.name}】")
     game.shuffle_deck(p)
     game._log(f"{p.name} 洗了牌库")
 
@@ -1855,6 +1851,8 @@ def random_damage(game, ctx, *, targets: list[Ref], amount: int = 0, pool: str,
     if sequential:
         deferred: list[tuple[Ref, Ref | None, str]] = []
         for _ in range(n):
+            if game.state.pending_end or game.state.winner is not None:
+                return
             legal = [r for r in refs if r.shikigami is None
                      or game.state.players[r.player].shikigami[r.shikigami].health > 0]
             if not legal:
@@ -1898,6 +1896,8 @@ def distribute_damage(game, ctx, *, targets: list[Ref], amount: int = 0, pool: s
     from core.engine import _DamageEvent  # 避免模块顶层循环引用
     deferred: list[tuple[Ref, Ref | None, str]] = []
     for _ in range(amount):
+        if game.state.pending_end or game.state.winner is not None:
+            return
         legal = [r for r in refs if r.shikigami is None
                  or game.state.players[r.player].shikigami[r.shikigami].health > 0]
         if not legal:
@@ -2352,6 +2352,8 @@ def draw_until(game, ctx, *, targets: list[Ref], level_sum_ge: int = 1,
         if damage_per_draw:
             game.deal_to_player(ctx.controller, int(damage_per_draw), ctx.source,
                                 spell=spell, card=ctx.card)
+            if game.state.pending_end or game.state.winner is not None:
+                return  # 自伤致死后不再授予抽牌对应能力
         if haste_per_draw:
             sid = game.db.cards[top.id].shikigami
             idx = (game._find_shikigami(p, sid) if sid is not None else None)
@@ -3422,7 +3424,7 @@ def discard(game, ctx, *, targets: list[Ref], shikigami: int | str = "self",
         pool = pool[:count]
     for c in pool:
         game._log(f"{p.name} 弃掉了【{game.db.cards[c.id].name}】")
-        game.move_card(p, c, "graveyard")
+        game.move_card(p, c, "graveyard", reason="effect")
     if ctx.memo is not None:
         ctx.memo["discarded_count"] = len(pool)
 
@@ -3658,6 +3660,8 @@ def launch_attack(game, ctx, *, targets: list[Ref], shikigami: int | str = "self
     random_order=True：把本步已解析目标集合作为攻击者，随机排序后各发起一次；
     轮到已气绝或离场者时由单目标路径跳过。缺省 False 保持原有单目标接口。
     """
+    if game.state.pending_end or game.state.winner is not None:
+        return  # 牌手气绝立即终止，含 random_order 的后续攻击者
     if random_order:
         refs = list(targets)
         game.rng.shuffle(refs)
@@ -3894,7 +3898,11 @@ def repeat(game, ctx, *, targets: list[Ref], count: int | dict,
     if clear_orb:
         game._clear_orb(p, ctx.controller)  # 先清火再执行（全卡盘点(1)，吸魂灯）
     for _ in range(max(0, n)):
+        if game.state.pending_end or game.state.winner is not None:
+            return
         for st in sub:
+            if game.state.pending_end or game.state.winner is not None:
+                return
             game._run_step(st, ctx)
         if mode == "interleaved":
             game._drain_queue()
@@ -3929,8 +3937,6 @@ def move_deck_top(game, ctx, *, targets: list[Ref], position: str = "bottom",
     for _ in range(min(len(p.deck), max(0, int(count)))):
         card = p.deck[0]
         game.move_card(p, card, "deck")
-        game._log(f"{p.name} 牌库顶的【{game.db.cards[card.id].name}】置于牌库底",
-                  owner=pi)
 
 
 @action("reveal_deck_top")
@@ -3947,6 +3953,7 @@ def reveal_deck_top(game, ctx, *, targets: list[Ref], side: str = "self",
     card = p.deck[0]
     cdef = game.db.cards[card.id]
     ctx.memo[memo] = int(cdef.level)
+    card.mods["revealed"] = True  # 已公开展示的实例后续移动仍可公开身份
     game._log(f"展示{p.name}牌库顶的【{cdef.name}】")
     game.state.timeline.append({
         "k": "v", "v": "reveal", "p": pi, "u": card.uid,
@@ -4740,7 +4747,7 @@ def discard_random(game, ctx, *, targets: list[Ref], count: int | dict = 1) -> N
         n = min(n, len(p.hand))
         for c in game.rng.sample(p.hand, n):
             game._log(f"{p.name} 随机弃掉了【{game.db.cards[c.id].name}】")
-            game.move_card(p, c, "graveyard")
+            game.move_card(p, c, "graveyard", reason="effect")
 
 
 # ==================== 不夜之火批次（能量/[爆能]/[移动]/鼓舞扩展） ====================
@@ -5015,8 +5022,7 @@ def return_to_deck(game, ctx, *, targets: list[Ref], shuffle: bool = False,
             store = p.card_mods.setdefault(card.id, {})
             for key, amount in (mods or {}).items():
                 store[key] = store.get(key, 0) + int(amount)
-            game.move_card(p, card, "deck")
-            game._log(f"【{game.db.cards[card.id].name}】置回牌库", owner=ctx.controller)
+            game.move_card(p, card, "deck", shuffle=shuffle)
         if shuffle and cards:
             game.shuffle_deck(p)
         return
@@ -5026,14 +5032,13 @@ def return_to_deck(game, ctx, *, targets: list[Ref], shuffle: bool = False,
     store = p.card_mods.setdefault(card.id, {})
     for key, amount in (mods or {}).items():
         store[key] = store.get(key, 0) + int(amount)
-    game.move_card(p, card, "deck")
+    game.move_card(p, card, "deck", shuffle=shuffle)
     if shuffle:
         game.shuffle_deck(p)
     elif position == "top":
         p.deck.insert(0, p.deck.pop())
     elif position != "bottom":
         raise ValueError(f"未知 return_to_deck 位置: {position}")
-    game._log(f"【{game.db.cards[card.id].name}】置回牌库", owner=ctx.controller)
 
 
 @action("hand_to_deck")
@@ -5699,10 +5704,9 @@ def pick_generate(game, ctx, *, targets: list[Ref], pool: list[int],
             appearance_source=game._appearance_source_id(ctx))
     game.state.next_uid += 1
     cdef = game._materialize(p, inst, cdef)  # 生成点统一快照
-    game.move_card(p, inst, zone, reason="generate")
+    game.move_card(p, inst, zone, reason="generate", public=True)  # 单候选结果确定且公开
     if unique_ext:
         p.ext.setdefault(unique_ext, []).append(cid)
-    game._log(f"生成了【{cdef.name}】")
 
 
 @action("quest_complete")

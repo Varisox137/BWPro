@@ -302,10 +302,178 @@ def test_pending_end_blocks_insert_abilities(db, make_game):
         block_kw={"mode": "atomic"})
     g = make_game()
     b = g.state.players[1]
+    initial_health = [s.health for s in b.shikigami]
     c = give(g, 0, 10010151)
     g.apply({"op": "play_card", "uid": c.uid, "target": Ref(player=1)})
     assert b.defeated is True and g.state.winner == 0
     assert len(b.hand) == 5  # 气绝后的 on_damage 事件不再触发 insert 能力
+    assert [s.health for s in b.shikigami] == initial_health  # 后续伤害步骤立即终止
+    assert not any(entry.get("v") == "defeated" for entry in g.state.timeline)
+
+
+def test_player_defeat_skips_same_event_and_card_wrapup(db, make_game):
+    """致死当拍不再发受伤事件、执行插入能力或进行使用/弹回收尾。"""
+    db.shikigami[100101].ability = F.block(
+        F.Step(op="draw", count=1), when="on_player_damaged", timing="insert")
+    db.cards[10010151] = F.card(
+        10010151, token=True, keywords=["rebound"],
+        target=F.T(kind="choose", pool="enemy_player"), steps=[F.dmg(40)])
+    g = make_game()
+    b = g.state.players[1]
+    card = give(g, 0, 10010151)
+    g.apply({"op": "play_card", "uid": card.uid, "target": Ref(player=1)})
+
+    assert b.defeated and g.state.winner == 0
+    assert len(b.hand) == 5
+    assert "on_player_damaged" not in g.history
+    assert "on_card_played" not in g.history
+    assert card in g.state.players[0].graveyard and card not in g.state.players[0].hand
+
+
+def test_player_defeat_skips_luck_continuation(db, make_game):
+    """运势成功后的致死步骤同样终止后续步骤与使用事件。"""
+    db.cards[10010151] = F.card(
+        10010151, token=True, target=F.T(kind="choose", pool="enemy_player"),
+        steps=[F.dmg(40), F.Step(op="draw", count=1)],
+        block_kw={"luck": 4, "mode": "atomic"})
+    g = make_game()
+    g.rng.randint = lambda _a, _b: 6
+    b = g.state.players[1]
+    card = give(g, 0, 10010151)
+    g.apply({"op": "play_card", "uid": card.uid, "target": Ref(player=1)})
+
+    assert b.defeated and g.state.winner == 0
+    assert len(b.hand) == 5
+    assert "on_card_played" not in g.history
+
+
+def test_player_defeat_stops_assault_wrapup(db, make_game):
+    """普通交战致死后不再补发攻击后/战斗结束，也不播放后续气绝事件。"""
+    g = make_game()
+    a, b = g.state.players
+    a.shikigami[0].base_power = 40
+    b.health = 1
+    b.shield = 0
+    b.combat_index = None
+    g.apply({"op": "assault", "index": 0})
+
+    assert b.defeated and g.state.winner == 0
+    assert "on_after_assault" not in g.history
+    assert "on_battle_end" not in g.history
+    assert not any(entry.get("v") == "defeated" for entry in g.state.timeline)
+
+
+def test_player_defeat_stops_combat_and_extra_attacks(db, make_game):
+    """战斗牌效果或首段额外攻击致死后，不再发起任何后续战斗。"""
+    from core import actions
+    from core.model import ExecContext
+
+    db.cards[10010151] = F.card(
+        10010151, card_type="combat",
+        steps=[F.dmg(40, F.T(kind="all", pool="enemy_player"))])
+    g = make_game()
+    a, b = g.state.players
+    b.health, b.shield, b.combat_index = 1, 0, None
+    card = give(g, 0, 10010151)
+    g.apply({"op": "play_card", "uid": card.uid})
+    assert b.defeated and g.state.winner == 0
+    assert card in a.graveyard
+    assert "on_before_assault" not in g.history
+    assert a.combat_index is None
+
+    g = make_game()
+    a, b = g.state.players
+    b.health, b.shield, b.combat_index = 1, 0, None
+    for shiki in a.shikigami[:2]:
+        shiki.base_power = 40
+    refs = [Ref(player=0, shikigami=index) for index in (0, 1)]
+    actions.ACTIONS["launch_attack"](
+        g, ExecContext(controller=0), targets=refs, random_order=True)
+    assert b.defeated and g.state.winner == 0
+    assert g.history.count("on_before_assault") == 1
+    assert a.combat_index != 1  # 首段攻击者已进场合法，第二名不得再进场
+
+
+@pytest.mark.parametrize("op", ["random_damage", "distribute_damage"])
+def test_player_defeat_stops_multi_wave_damage(db, make_game, op):
+    """多波伤害先命中牌手后，后续波次与延后气绝均停止。"""
+    params = ({"amount": 40, "pool": "enemy_character", "sequential": True}
+              if op == "random_damage" else
+              {"amount": 3, "pool": "enemy_character"})
+    db.cards[10010151] = F.card(10010151, token=True, steps=[F.Step(op=op, **params)])
+    g = make_game()
+    calls = iter((True, False))
+    g.rng.choice = lambda seq: seq[-1] if next(calls, False) else seq[0]
+    b = g.state.players[1]
+    b.health = 1
+    b.shield = 0
+    initial_health = [s.health for s in b.shikigami]
+    card = give(g, 0, 10010151)
+    g.apply({"op": "play_card", "uid": card.uid})
+
+    assert b.defeated and g.state.winner == 0
+    assert [s.health for s in b.shikigami] == initial_health
+    assert not any(entry.get("v") == "defeated" for entry in g.state.timeline)
+
+
+def test_player_defeat_stops_repeat_substeps(db, make_game):
+    """repeat(interleaved) 首轮致死后不再执行后续子步骤或重复轮次。"""
+    db.cards[10010151] = F.card(
+        10010151, token=True, target=F.T(kind="choose", pool="enemy_player"),
+        steps=[F.Step(op="repeat", count=2, mode="interleaved",
+                      steps=[F.dmg(40), F.Step(op="draw", count=1)])])
+    g = make_game()
+    b = g.state.players[1]
+    card = give(g, 0, 10010151)
+    g.apply({"op": "play_card", "uid": card.uid, "target": Ref(player=1)})
+
+    assert b.defeated and g.state.winner == 0
+    assert len(b.hand) == 5
+    assert "on_card_played" not in g.history
+
+
+def test_draw_until_lethal_self_damage_skips_haste(db, make_game):
+    """逐张自伤抽牌致死后，不再授予抽牌对应的迅捷。"""
+    db.cards[10010151] = F.card(10010151, token=True, steps=[
+        F.Step(op="draw_until", level_sum_ge=5,
+               damage_per_draw=1, haste_per_draw=True)])
+    g = make_game()
+    a = g.state.players[0]
+    a.health = 1
+    a.orb = 9
+    play(g, 0, 10010151)
+
+    assert a.defeated and g.state.winner == 1
+    assert all("haste" not in s.one_shot_keywords for s in a.shikigami)
+
+
+def test_battle_end_lethal_skips_reuse(db, make_game, monkeypatch):
+    """战斗结束事件致死时，即使攻击者已气绝也不再调用复用。"""
+    from core import actions
+
+    db.shikigami[100102].ability = F.block(
+        F.dmg(40, F.T(kind="all", pool="enemy_player")), when="on_battle_end")
+    db.cards[10010151] = F.card(
+        10010151, shikigami=100101, card_type="combat",
+        steps=[F.Step(op="reuse_card", on_defeat=True)])
+    calls = []
+    original = actions.ACTIONS["reuse_card"]
+
+    def spy(game, ctx, **kwargs):
+        calls.append(ctx.card)
+        return original(game, ctx, **kwargs)
+
+    monkeypatch.setitem(actions.ACTIONS, "reuse_card", spy)
+    g = make_game()
+    a, b = g.state.players
+    a.shikigami[0].health = 1
+    b.shikigami[0].base_power = 40
+    b.health = 1
+    b.shield = 0
+    g.apply({"op": "assault", "index": 0})
+
+    assert b.defeated and g.state.winner == 0
+    assert calls == []
 
 
 def test_defeat_event_has_source_and_reason(db, make_game):
@@ -603,6 +771,169 @@ def test_before_draw_count_is_remaining(db, make_game):
     g.draw_cards(0, 2)
     g._drain_queue()  # on_before_draw 为即时时机——其实 emit 内已结算；drain 兜底
     assert b.health == 30 - 1 - 2          # 第 1 张 count=2、第 2 张 count=1
+
+
+def test_card_move_log_visibility_and_shuffle_wording(db, make_game):
+    """移动日志：所属方见卡名，对方仅公开实例见卡名；置库与洗库文案分流。"""
+    g = make_game()
+    a, _ = g.state.players
+    card = a.deck[0]
+    name = g.db.cards[card.id].name
+    before = len(g.state.log)
+    g.move_card(a, card, "hand", from_zone="deck", reason="draw")
+    assert g.state.log[before:] == [f"{a.name} 抽到了【{name}】", f"{a.name} 抽了一张牌"]
+    assert g.state.log_vis[before:] == [0, 1]
+
+    g = make_game()
+    a, _ = g.state.players
+    card = a.deck[0]
+    card.mods["revealed"] = True
+    name = g.db.cards[card.id].name
+    before = len(g.state.log)
+    g.move_card(a, card, "hand", from_zone="deck", reason="draw")
+    assert g.state.log[before:] == [f"{a.name} 抽到了【{name}】"]
+    assert g.state.log_vis[before:] == [None]
+
+    g = make_game()
+    a, _ = g.state.players
+    card = a.hand[0]
+    name = g.db.cards[card.id].name
+    before = len(g.state.log)
+    g.move_card(a, card, "deck")
+    assert g.state.log[before:] == [
+        f"{a.name} 将【{name}】置入牌库", f"{a.name} 将一张牌置入牌库"]
+    assert g.state.log_vis[before:] == [0, 1]
+
+    card = a.hand[0]
+    name = g.db.cards[card.id].name
+    before = len(g.state.log)
+    g.move_card(a, card, "deck", shuffle=True)
+    assert g.state.log[before:] == [
+        f"{a.name} 将【{name}】洗入牌库", f"{a.name} 将一张牌洗入牌库"]
+    assert g.state.log_vis[before:] == [0, 1]
+
+    generated = a.hand[0].model_copy(update={"uid": 9001})
+    name = g.db.cards[generated.id].name
+    before = len(g.state.log)
+    g.move_card(a, generated, "hand", reason="generate", public=True)
+    assert g.state.log[before:] == [f"{a.name} 将【{name}】置入手牌"]
+    assert g.state.log_vis[before:] == [None]
+
+
+def test_random_search_log_does_not_reveal_unique_candidate(db, make_game):
+    """随机定向检索即使仅一个候选，也只给所属方显示卡名且无重复旧日志。"""
+    cid = 10010157
+    db.cards[cid] = F.card(cid, steps=[F.Step(op="search_deck", shikigami=100101)])
+    g = make_game()
+    a, _ = g.state.players
+    a.orb = 3
+    card = give(g, 0, cid)
+    before = len(g.state.log)
+    g.apply({"op": "play_card", "uid": card.uid})
+    name = g.db.cards[a.hand[-1].id].name
+
+    move_lines = [line for line in g.state.log[before:] if "置入手牌" in line]
+    assert move_lines == [
+        f"{a.name} 将【{name}】置入手牌", f"{a.name} 将一张牌置入手牌"]
+    move_vis = [vis for line, vis in zip(g.state.log[before:], g.state.log_vis[before:])
+                if "置入手牌" in line]
+    assert move_vis == [0, 1]
+    assert not any("检索了【" in line for line in g.state.log[before:])
+
+
+def test_mulligan_move_logs_use_same_visibility(db, make_game):
+    """调度换牌也按移动双方口径记录，通用调度行不重复泄露实例。"""
+    g = make_game(mulligan=True)
+    a, _ = g.state.players
+    old = a.hand[0]
+    old_name = g.db.cards[old.id].name
+    before = len(g.state.log)
+    g.apply({"op": "mulligan", "player": 0, "uid": old.uid})
+    new = next(card for card in a.hand if card.hand_seq == old.hand_seq)
+    new_name = g.db.cards[new.id].name
+
+    assert g.state.log[before:before + 4] == [
+        f"{a.name} 将【{old_name}】置入牌库",
+        f"{a.name} 将一张牌置入牌库",
+        f"{a.name} 将【{new_name}】置入手牌",
+        f"{a.name} 将一张牌置入手牌",
+    ]
+    assert g.state.log_vis[before:before + 4] == [0, 1, 0, 1]
+    assert g.state.log[before + 4:] == [
+        f"{a.name} 调度了一张手牌（剩余 2 次）", f"{a.name} 进行了调度"]
+
+
+def test_hand_cap_log_merges_burn_without_public_leak(db, make_game):
+    """爆牌合并为一次上限入墓记录，匿名方不读取牌名。"""
+    g = make_game()
+    a, _ = g.state.players
+    while len(a.hand) < 12:
+        F.give(g, 0, 10010101)
+    card = a.deck[0]
+    name = g.db.cards[card.id].name
+    before = len(g.state.log)
+    g.move_card(a, card, "hand", from_zone="deck", reason="draw")
+
+    assert g.state.log[before:] == [
+        f"{a.name} 的手牌已达上限（12），【{name}】置入墓地（爆牌）",
+        f"{a.name} 的手牌已达上限（12），一张牌置入墓地（爆牌）",
+    ]
+    assert g.state.log_vis[before:] == [0, 1]
+
+
+def test_graveyard_move_logs_distinguish_lifecycle_and_effects(db, make_game):
+    """用牌及形态/幻境离场不重复记录入墓，效果弃牌仍按双方口径记录。"""
+    from core.model import FieldState
+
+    g = make_game()
+    a = g.state.players[0]
+    before = len(g.state.log)
+    play(g, 0, 10010101)
+    assert not any("置入墓地" in line for line in g.state.log[before:])
+
+    form_id = 10010190
+    db.cards[form_id] = F.card(form_id, card_type="form")
+    form = give(g, 0, form_id)
+    g._remove_from_zone(a, form)
+    g._attach_form(a, 0, form, db.cards[form_id])
+    before = len(g.state.log)
+    g._destroy_form(a, 0, "测试")
+    assert not any("置入墓地" in line for line in g.state.log[before:])
+
+    field_id = 10010191
+    db.cards[field_id] = F.card(field_id, card_type="field", intensity=3)
+    field_card = give(g, 0, field_id)
+    g._remove_from_zone(a, field_card)
+    field = FieldState(card=field_card, intensity=3)
+    a.fields.append(field)
+    before = len(g.state.log)
+    g._destroy_field(0, field, None, "测试")
+    assert not any("置入墓地" in line for line in g.state.log[before:])
+
+    db.cards[10010101] = F.card(
+        10010101, steps=[F.Step(op="discard", shikigami="all", count=1)])
+    a.orb = 3
+    before = len(g.state.log)
+    play(g, 0, 10010101)
+    move_lines = [line for line in g.state.log[before:] if "置入墓地" in line]
+    assert len(move_lines) == 2
+    assert "【" in move_lines[0] and "一张牌" in move_lines[1]
+
+
+def test_usage_options_reject_empty_target_pool(db, make_game):
+    """使用预检与正式出牌一致：没有合法目标时不可用，出现目标后恢复。"""
+    g = make_game()
+    db.cards[10011905] = F.card(
+        10011905, token=True, target=F.T(kind="choose", pool="friendly_defeated"))
+    card = F.give(g, 0, 10011905)
+    option = g.usage_options(0, card)[0]
+    assert not option["ok"]
+    assert option["reason"] == "没有合法目标"
+
+    F.set_level(g, 0, 1, 1)
+    g.deal_to_shikigami(Ref(player=0, shikigami=1), 99, None)
+    g._drain_queue()
+    assert g.usage_options(0, card)[0]["ok"]
 
 
 def test_card_move_event_payload(db, make_game):

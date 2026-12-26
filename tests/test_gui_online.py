@@ -755,6 +755,133 @@ def test_online_choice_immediate_feedback_sends_once_waits_and_reconnects(qapp, 
     battle.close()
 
 
+def test_online_suspended_choice_reset_clears_restore_entry(qapp, db, make_game):
+    """联机会话重置不得让上一局的挂起弹窗或恢复按钮泄漏到新局。"""
+    game = make_game(mulligan=True)
+    field_id = 10010161
+    db.cards[field_id] = F.card(field_id, shikigami=100101, card_type="field", intensity=3)
+    card = F.give(game, 1, field_id)
+    game._open_discard_pick(1, 1, card_type="field")
+    battle = OnlineBattleView(db, send_command=lambda _command: None)
+    battle.me = 1
+    payload = game.state.model_dump(mode="json")
+    payload["hand_info"] = cli.hand_cards_info(game, 1)
+    battle.set_state(payload, log=[], timeline=[])
+    dialog = battle.choice_dialog
+
+    dialog.showMinimized()
+    qapp.processEvents()
+    assert dialog.isHidden()
+    assert battle._suspended_dialog is dialog
+    assert battle.return_dialog_button.isVisible()
+    battle.reset_session()
+    assert battle._suspended_dialog is None
+    assert not battle.return_dialog_button.isVisible()
+
+    battle.set_state(payload, log=[], timeline=[])
+    assert battle.choice_dialog is not dialog
+    assert not battle.choice_dialog.isHidden()
+    assert battle._suspended_dialog is None
+    battle.close()
+
+
+def test_online_suspended_choice_rebinds_same_pending_state(qapp, db, make_game):
+    """相同 pending 推送复用挂起弹窗时也更新游戏上下文，恢复后可作答。"""
+    game = make_game(mulligan=True)
+    field_id = 10010161
+    db.cards[field_id] = F.card(field_id, shikigami=100101, card_type="field", intensity=3)
+    card = F.give(game, 1, field_id)
+    game._open_discard_pick(1, 1, card_type="field")
+    sent = []
+    battle = OnlineBattleView(db, send_command=sent.append)
+    battle.me = 1
+    payload = game.state.model_dump(mode="json")
+    payload["hand_info"] = cli.hand_cards_info(game, 1)
+    battle.set_state(payload, log=[], timeline=[])
+    dialog = battle.choice_dialog
+    dialog.showMinimized()
+    qapp.processEvents()
+
+    battle.set_state(payload, log=[], timeline=[])
+    assert battle.choice_dialog is dialog
+    battle.return_dialog_button.click()
+    dialog.option_view.select(card.uid)
+    dialog.option_view.confirm(card.uid)
+    qapp.processEvents()
+
+    assert sent == [{"op": "choose", "player": 1, "uid": card.uid}]
+    battle.close()
+
+
+def test_online_pending_resolution_while_suspended_refreshes_inputs(qapp, db, make_game):
+    """挂起中收到 pending 消失的新 state 后，场景与回合按钮必须立即解锁。"""
+    game = make_game(mulligan=False)
+    field_id = 10010161
+    db.cards[field_id] = F.card(field_id, shikigami=100101, card_type="field", intensity=3)
+    F.give(game, 0, field_id)
+    game._open_discard_pick(0, 1, card_type="field")
+    battle = OnlineBattleView(db, send_command=lambda _command: None)
+    battle.me = 0
+    payload = game.state.model_dump(mode="json")
+    payload["hand_info"] = cli.hand_cards_info(game, 0)
+    battle.set_state(payload, log=[], timeline=[])
+    battle.choice_dialog.showMinimized()
+    qapp.processEvents()
+
+    game.state.pending_choice = None
+    resolved = game.state.model_dump(mode="json")
+    resolved["hand_info"] = cli.hand_cards_info(game, 0)
+    battle.set_state(resolved, log=[], timeline=[])
+
+    assert battle._suspended_dialog is None
+    assert battle._inputs_open()
+    assert battle.battle_scene.inputs_open
+    assert battle.end_turn_button.isEnabled()
+    battle.close()
+
+
+def test_online_suspended_mulligan_blocks_public_commands(qapp, db, make_game):
+    """初始调度挂起后，公开 ready/mulligan 方法也不得发送指令。"""
+    game = make_game(mulligan=True)
+    sent = []
+    battle = OnlineBattleView(db, send_command=sent.append)
+    battle.me = 0
+    payload = game.state.model_dump(mode="json")
+    payload["hand_info"] = cli.hand_cards_info(game, 0)
+    battle.set_state(payload, log=[], timeline=[])
+    battle.choice_dialog.showMinimized()
+    qapp.processEvents()
+
+    assert not battle.ready()
+    assert not battle.mulligan(game.current.hand[0].uid)
+    assert sent == []
+    battle.close()
+
+
+def test_online_suspended_usage_blocks_end_turn(qapp, db, make_game):
+    """多择使用方式挂起后，联机结束回合不得绕过界面输入锁。"""
+    game = make_game(mulligan=False)
+    db.cards[10010153] = F.card(10010153, token=True, cost=0, level=0)
+    db.cards[10010154] = F.card(10010154, token=True, cost=0, level=0)
+    db.cards[10010161] = F.card(
+        10010161, token=True, card_type="reinforce", shikigami2=100102,
+        options=[10010153, 10010154])
+    card = F.give(game, 0, 10010161)
+    sent = []
+    battle = OnlineBattleView(db, send_command=sent.append)
+    battle.me = 0
+    payload = game.state.model_dump(mode="json")
+    payload["hand_info"] = cli.hand_cards_info(game, 0)
+    battle.set_state(payload, log=[], timeline=[])
+    assert battle.play_card(card.uid)
+    battle.usage_dialog.showMinimized()
+    qapp.processEvents()
+
+    assert not battle.end_turn()
+    assert sent == []
+    battle.close()
+
+
 def _click_online_choice_without_processing(db, make_game):
     game = make_game(mulligan=True)
     field_id = 10010161
@@ -1149,6 +1276,10 @@ def test_online_game_over_clears_usage_and_pending_choice(
     battle._sync_pending_choice()
     dialog = battle.choice_dialog
     assert dialog is not None and not dialog.isHidden()
+    dialog.showMinimized()
+    qapp.processEvents()
+    assert battle._suspended_dialog is dialog
+    assert battle.return_dialog_button.isVisible()
 
     if winner is not None:
         battle.game.state.winner = winner
@@ -1159,12 +1290,14 @@ def test_online_game_over_clears_usage_and_pending_choice(
     assert battle.choice_dialog is None
     assert battle.choice_dialog is None
     assert battle._choice_key is None
+    assert battle._suspended_dialog is None
+    assert not battle.return_dialog_button.isVisible()
     assert dialog.isHidden()
     assert not battle.result_banner.isHidden()
     battle.close()
 
 
-def test_online_result_waits_visual_busy(qapp, db, make_game):
+def test_online_result_waits_only_for_lethal_player_damage(qapp, db, make_game):
     game = make_game(mulligan=False)
     battle = OnlineBattleView(db, send_command=lambda _cmd: None)
     battle.me = 0
@@ -1175,8 +1308,20 @@ def test_online_result_waits_visual_busy(qapp, db, make_game):
     battle.game.deal_to_player(1, enemy.health + enemy.shield, None)
     battle.game._drain_queue()
     assert battle.game.state.winner == 0
+    battle.game.state.timeline.extend([
+        {"k": "v", "v": "defeated", "p": 1, "s": 0},
+        {"k": "v", "v": "move", "p": 1, "s": 0, "zone": "ready"},
+    ])
     payload = battle.game.state.model_dump(mode="json")
     payload["hand_info"] = cli.hand_cards_info(battle.game, 0)
+    started = []
+    original = scene._start_traced_visual
+
+    def track(event):
+        started.append(event["v"])
+        original(event)
+
+    scene._start_traced_visual = track
     battle.set_state(payload, log=[], timeline=[])
     assert scene.visual_busy
     assert battle.result_banner.isHidden()
@@ -1185,7 +1330,10 @@ def test_online_result_waits_visual_busy(qapp, db, make_game):
         for animation in list(scene._visual_animations):
             animation.setCurrentTime(animation.duration())
             qapp.processEvents()
+    assert started and started[-1] == "damage"
+    assert "defeated" not in started and "move" not in started
     assert not battle.result_banner.isHidden()
+    assert not battle.result_back.isHidden()
     battle.close()
 
 

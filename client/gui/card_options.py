@@ -109,6 +109,19 @@ def resolve_card_option(game, viewer: int, pending: dict, value,
     )
 
 
+def concise_usage_reason(reason: str | None) -> str | None:
+    """多择选项的单行提示：长结算原因归并为固定短类别。"""
+    if not reason:
+        return reason
+    for keyword, text in (
+            ("鬼火不足", "鬼火不足"), ("能量不足", "能量不足"),
+            ("至少 1 点能量", "能量不足"), ("达到", "等级不足"), ("眩晕", "式神眩晕"),
+            ("没有合法目标", "无合法目标"), ("使用条件未满足", "条件不满足")):
+        if keyword in reason:
+            return text
+    return "被效果限制"
+
+
 def usage_card_option(game, player: int, card: CardInstance, usage: dict,
                       runtime: dict | None = None) -> CardOption:
     """手牌使用方式复用同一模型；真实子牌不伪造实例身份。"""
@@ -134,5 +147,5 @@ def usage_card_option(game, player: int, card: CardInstance, usage: dict,
     return CardOption(
         answer=usage["id"], cdef=cdef, instance=card if is_main_card else None,
         art_options=art_options, enabled=usage.get("ok", True),
-        reason=usage.get("reason"), label=usage.get("label"),
+        reason=concise_usage_reason(usage.get("reason")), label=usage.get("label"),
     )

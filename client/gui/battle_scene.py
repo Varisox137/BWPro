@@ -55,8 +55,8 @@ PLAYER_SIZE = QSizeF(210, 130)
 FIELD_HEAD_SIZE = 128
 FIELD_SIZE = 88
 FIELD_SPACING = 8
-FIELD_ROW_SHIFT = 48  # 队首与次位中心 L1=96，银框角之间保留 2px
-FIELD_ITEM_RISE = 31  # 后续中心 L1=79，同样保留 2px 角间距
+FIELD_ROW_SHIFT = 46.5  # 队首与次位中心 L1=93，银框角之间保留约 2px
+FIELD_ITEM_RISE = 30.5  # 后续中心 L1=77，同样保留约 2px 角间距
 HAND_Z = 40
 SHIKI_Z = 10
 FIELD_Z = SHIKI_Z + 1
@@ -200,6 +200,8 @@ def layout_positions(game=None, viewer: int = 0,
         ("log",): QPointF(12, 422),
         ("end_turn",): _end_turn_center(scene_width) - QPointF(
             END_TURN_SIZE / 2, END_TURN_SIZE / 2),
+        ("return_dialog",): _end_turn_center(scene_width) - QPointF(
+            END_TURN_SIZE / 2 + 112, 17),
         ("enemy_hand_label",): QPointF(scene_width - 250, 156),
         ("enemy_deck",): QPointF(scene_width - 250, 268),
         ("own_deck",): QPointF(scene_width - 250, 572),
@@ -927,8 +929,11 @@ class BattleScene(QGraphicsScene):
         cardback = self._cardback_name(player_index) if player.deck else None
         signature = (side, bool(player.deck), light, cardback, self.theme)
         if getattr(back, "_render_signature", None) != signature:
-            pixmap = (self._cardback_pixmap(player_index) if player.deck else
-                      empty_deck_pixmap(light))
+            if player.deck:
+                # 牌库只取卡背牌体内图，去掉原外框在旋转后显露的两侧黑边。
+                pixmap = self._cardback_pixmap(player_index).copy(6, 0, 264, 512)
+            else:
+                pixmap = empty_deck_pixmap(light)
             back.set_art(pixmap)
             back._render_signature = (
                 signature if pixmap is not None and not pixmap.isNull() else None)
@@ -956,7 +961,8 @@ class BattleScene(QGraphicsScene):
         usage = self.game.usage_options(pi, card, play_from="deck")
         legal_usage = [option for option in usage if option["ok"]]
         item.border_color = (
-            "green" if len(legal_usage) > 1 else
+            "green" if len(legal_usage) > 1 or (len(legal_usage) == 1
+                                            and legal_usage[0]["id"] is not None) else
             "blue" if len(legal_usage) == 1 and legal_usage[0]["cost"] == 0 else "yellow")
         target_specs = []
         allows_blank = False
@@ -1635,7 +1641,10 @@ class BattleScene(QGraphicsScene):
             item.cdef = cdef
             item.revealed = cdef is not None
             item.default_size = QSizeF(HAND_SIZE)
-            pixmap = (card_pixmap(cdef, self.db, height=int(HAND_SIZE.height()))
+            pixmap = (card_pixmap(
+                cdef, self.db, height=int(HAND_SIZE.height()),
+                status=(hand_card_status(card, invocation_names=event.get("inv", []))
+                        if card is not None else None))
                       if cdef is not None else self._cardback_pixmap(player))
             item.set_art(pixmap)
             self.cards[("hand", uid)] = item
@@ -1706,6 +1715,8 @@ class BattleScene(QGraphicsScene):
             center_pixmap = card_pixmap(
                 self.db.cards[event["c"]], self.db,
                 height=int(CENTER_HAND_SIZE.height()),
+                status=(hand_card_status(card, invocation_names=event.get("inv", []))
+                        if card is not None else None),
                 appearance_source=(card.appearance_source or card.origin_id)
                 if card is not None else None)
         else:
@@ -1786,6 +1797,8 @@ class BattleScene(QGraphicsScene):
         item.revealed = cdef is not None
         pixmap = (card_pixmap(
             cdef, self.db, height=int(CENTER_HAND_SIZE.height()),
+            status=(hand_card_status(card, invocation_names=event.get("inv", []))
+                    if card is not None else None),
             appearance_source=(card.appearance_source or card.origin_id)
             if card is not None else None) if cdef is not None
                   else self._cardback_pixmap(player))
@@ -2238,6 +2251,15 @@ class BattleScene(QGraphicsScene):
         online_entries = [dict(entry, _t=timeline_indexes.get(id(entry), entry.get("_t")))
                           for entry in online_entries]
         online_entries = self.order_visual_entries(online_entries)
+        if game.state.winner is not None:
+            loser = 1 - game.state.winner if game.state.winner in (0, 1) else None
+            terminal = next((index for index in range(len(online_entries) - 1, -1, -1)
+                             if online_entries[index].get("v") == "damage"
+                             and online_entries[index].get("s") is None
+                             and (loser is None or online_entries[index].get("p") == loser)),
+                            None)
+            online_entries = (online_entries[:terminal + 1]
+                              if terminal is not None else [])
         animation_entries = pending_entries if pending_entries is not None else online_entries
         structured_moves = {(entry["p"], entry["s"]): entry.get("zone")
                             for entry in animation_entries if entry.get("v") == "move"}
@@ -2548,8 +2570,11 @@ class BattleScene(QGraphicsScene):
                     event_key = (card.uid, timeline_index if timeline_index is not None
                                  else id(hand_event))
                     if getattr(item, "_hand_event_key", None) != event_key:
-                        item._hand_event_key = event_key
-                        item.hide()
+                        active = self._visual_events.get(
+                            self._move_animations.get(item), {})
+                        if not (active.get("_central") and active.get("u") == card.uid):
+                            item._hand_event_key = event_key
+                            item.hide()
                 item.cdef = cdef
                 item._hand_refresh = (card, cdef, revealed, detail, owner_seat, own)
                 item.default_size = QSizeF(HAND_SIZE)
@@ -2566,7 +2591,8 @@ class BattleScene(QGraphicsScene):
                 usage = detail.get("usage", [])
                 legal_usage = [option for option in usage if option["ok"]]
                 item.border_color = (
-                    "green" if len(legal_usage) > 1 else
+                    "green" if len(legal_usage) > 1 or (len(legal_usage) == 1
+                                            and legal_usage[0]["id"] is not None) else
                     "blue" if len(legal_usage) == 1 and legal_usage[0]["cost"] == 0
                     else "yellow"
                 )

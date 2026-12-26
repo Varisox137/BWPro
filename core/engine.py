@@ -1037,8 +1037,11 @@ class Game:
                     continue
                 yield Ref(player=pi, shikigami=si), entry, idef
 
-    def _consume_card_invocations(self, p: PlayerState, cdef: CardDef) -> None:
+    def _consume_card_invocations(self, p: PlayerState, cdef: CardDef, *,
+                                  zero_orb: bool) -> None:
         for ref, entry, idef in list(self._invocation_card_entries(p, cdef)):
+            if idef.zero_orb_fast and not zero_orb:
+                continue  # 以支付前鬼火判定；正常付费后归 0 不追溯触发宵月
             if idef.consume_on_play and entry in p.shikigami[ref.shikigami].invocations:
                 self._remove_invocation(p.shikigami[ref.shikigami], entry,
                                         reason="使用卡牌", ref=ref)
@@ -1732,8 +1735,6 @@ class Game:
         if card is None:
             raise IllegalAction("该牌已不在牌库中")
         self.move_card(p, card, "hand", reason="pick")
-        self._log(f"{p.name} 将检视的【{self.db.cards[card.id].name}】置入手牌",
-                  owner=pi)  # 检视内容仅所属方可见（改进②）
         self.shuffle_deck(p)  # 按原文"然后洗牌库"：每次选择后都洗牌
         self.state.pending_choice = None
         if not self._open_deck_top_pick(pi, pending["count"],
@@ -1978,8 +1979,6 @@ class Game:
         self.state.next_uid += 1
         self.move_card(p, inst, "hand", reason="generate")
         cdef = self._materialize(p, inst, cdef)  # 生成点统一快照（断罪 form_power_delta 等）
-        self._log(f"{p.name} 将【{cdef.name}】置入手牌",
-                  owner=pi)  # 生成/检索得手的是哪张牌仅所属方可见（改进②）
         if pending.get("unique_ext"):
             p.ext.setdefault(pending["unique_ext"], []).append(cdef.id)
         self.state.pending_choice = None
@@ -2150,7 +2149,6 @@ class Game:
         if boost:
             card.mods["intensity_boost"] = boost
         cdef = self._materialize(p, card, cdef)
-        self._log(f"{p.name} 将牌库中的【{cdef.name}】置入手牌", owner=pi)
         self.shuffle_deck(p)
         self._log(f"{p.name} 洗了牌库")
         self.state.pending_choice = None
@@ -2188,7 +2186,7 @@ class Game:
         if card is None:
             raise IllegalAction("该牌已不在手牌中")
         self._log(f"{p.name} 弃掉了【{self.db.cards[card.id].name}】")
-        self.move_card(p, card, "graveyard")
+        self.move_card(p, card, "graveyard", reason="effect")
         self.state.pending_choice = None
         if not self._open_discard_pick(pi, pending["remaining"] - 1,
                                        pending.get("card_type")):
@@ -2400,6 +2398,7 @@ class Game:
         p.hand.pop(idx)
         self._sync_hand_triggers(p, card)
         p.deck.insert(self.rng.randint(0, len(p.deck)), card)      # 返回牌库
+        self._log_card_move(p, card, "deck", "hand", None, had_revealed, False)
         self._sync_hand_triggers(p, card)
         new_card = p.deck.pop(self.rng.randint(0, len(p.deck) - 1))  # 再随机抽一张
         self._sync_hand_triggers(p, new_card)
@@ -2413,6 +2412,7 @@ class Game:
         self._sync_hand_triggers(p, new_card)
         if had_revealed:
             new_card.mods["revealed"] = True  # 换入牌原本已展示 → 换出牌获得已展示
+        self._log_card_move(p, new_card, "hand", "deck", None, had_revealed, False)
         self._enter_hand(p, new_card)
 
     def _cmd_ready(self, cmd: dict) -> None:
@@ -2450,6 +2450,19 @@ class Game:
             return f"{which}不合法：{self._ref_display(want)}拥有[帷幕]，不可被指定"
         return f"{which}不合法：须选择{_POOL_DESC.get(spec.pool, spec.pool)}"
 
+    def _usage_target_error(self, p: PlayerState, cdef: CardDef,
+                            method: PlayMethod | None) -> str | None:
+        """与正式出牌同口径：主/第二目标池为空且无 optional 豁免时不可用。"""
+        eff_target = self.card_target(p, cdef, method)
+        for spec in (eff_target, cdef.target2):
+            if spec is None or spec.kind != "choose":
+                continue
+            pool = targets.spec_pool_refs(self, spec, self.state.active, targeted=True)
+            optional = bool((spec.model_extra or {}).get("optional"))
+            if not pool and not optional:
+                return "没有合法目标"
+        return None
+
     def reinforce_sub_option_error(self, pi: int, cdef: CardDef,
                                    choice: int) -> str | None:
         """协战牌子选项合法性预检（裁决(16) GUI 多择引导：列出全部子选项<含不合法>，
@@ -2473,52 +2486,20 @@ class Game:
         cost = self._effective_cost(p, sub)
         if p.orb < cost:
             return f"鬼火不足（需要 {cost}，现有 {p.orb}）"
-        return None
+        return self._usage_target_error(p, sub, None)
 
     def _usage_method_error(self, p: PlayerState, card: CardInstance, cdef: CardDef,
                             method: PlayMethod | None, play_from: str = "hand") -> str | None:
-        """单个使用方式合法性预检（usage_options 手牌/牌库顶展示用，裁决(2)）：与
-        _cmd_play_card 的出牌校验同口径（目标合法性除外——出牌时另行校验），
-        返回不合法原因文本，None = 可用。不变异任何状态（方式授予关键字瞬时
-        装配求值后即还原）。"""
-        if not self._play_condition_met(p, cdef, card):
-            return "使用条件未满足"
+        """单个使用方式合法性预检：与正式出牌同口径，不变异任何状态。
+
+        提示优先级：鬼火 → 能量 → 等级 → 眩晕 → 无合法目标 → 使用条件 → 其它限制。
+        """
         eff_level = method.level if (method and method.level is not None) else cdef.level
         eff_type = method.card_type if (method and method.card_type) else cdef.card_type
-        si: int | None = None
-        if cdef.shikigami is not None:
-            si = self._find_card_owner(p, cdef.shikigami, cdef.id)
-            sdef = self.db.shikigami.get(cdef.shikigami)  # 外来式神的牌（记仇复制
-            sname = sdef.name if sdef is not None else str(cdef.shikigami)  # 等）可能不在本局 db
-            if si is None:
-                if any(st.transform_owner == cdef.shikigami for st in p.shikigami):
-                    return f"{sname} 被变形中"
-                return f"{sname} 未出战"
-            s = p.shikigami[si]
-            if s.stuns:
-                return f"{sname} 眩晕中"
-            if (s.defeated and not self._defeated_actionable(s)
-                    and not self._playable_when_defeated(cdef, card)):
-                fdp_cost = self._form_death_play_cost(p, si, cdef)
-                if fdp_cost is None or not self._can_pay_energy(p, si, fdp_cost):
-                    return f"{sname} 气绝中"
-            if not s.defeated and cdef.only_when_defeated:
-                return f"仅在{sname}气绝时可用"
-            if s.level < eff_level:
-                return f"需要 {sname} 达到 {eff_level} 级"
-        if method is not None and (method.model_extra or {}).get("requires_awaken"):
-            gate = p.shikigami[si] if si is not None else None
-            if gate is None or not gate.awakened or gate.defeated or gate.despawned:
-                return "需要所属式神已觉醒且在场上"
-        if method is None and self._base_method_replaced(p, si, cdef):
-            return "觉醒能力在场：需以指定目标的使用方式出牌"
-        if (eff_type == "combat" and si is not None
-                and p.combat_index != si
-                and not self._has_keyword(p.shikigami[si], "remote")
-                and self._combat_zone_locked(self.state.active)):
-            return "尘缚之阵：准备区式神不能发起不具有远程的战斗"
+        si = (self._find_card_owner(p, cdef.shikigami, cdef.id)
+              if cdef.shikigami is not None else None)
         if method is not None and method.keywords:
-            # 方式授予关键字（爆能获瞬发型）影响费用求值：瞬时装配后还原
+            # 方式授予关键字影响费用：瞬时装配后还原
             old = card.mods.get("keywords_add")
             card.mods["keywords_add"] = list(old or []) + list(method.keywords)
             try:
@@ -2545,6 +2526,44 @@ class Game:
                 need = max(0, int(method.energy_cost) - discount)
                 if not self._can_pay_energy(p, si, need):
                     return f"能量不足（爆能需要 {need}，现有 {p.shikigami[si].energy}）"
+        if cdef.shikigami is not None:
+            sdef = self.db.shikigami.get(cdef.shikigami)
+            sname = sdef.name if sdef is not None else str(cdef.shikigami)
+            if si is None:
+                if any(st.transform_owner == cdef.shikigami for st in p.shikigami):
+                    return f"{sname} 被变形中"
+                return f"{sname} 未出战"
+            s = p.shikigami[si]
+            if s.level < eff_level:
+                return f"需要 {sname} 达到 {eff_level} 级"
+            if s.stuns:
+                return f"{sname} 眩晕中"
+        target_error = self._usage_target_error(p, cdef, method)
+        if target_error is not None:
+            return target_error
+        if not self._play_condition_met(p, cdef, card):
+            return "使用条件未满足"
+        if method is not None and (method.model_extra or {}).get("requires_awaken"):
+            gate = p.shikigami[si] if si is not None else None
+            if gate is None or not gate.awakened or gate.defeated or gate.despawned:
+                return "需要所属式神已觉醒且在场上"
+        if method is None and self._base_method_replaced(p, si, cdef):
+            return "觉醒能力在场：需以指定目标的使用方式出牌"
+        if cdef.shikigami is not None:
+            s = p.shikigami[si]
+            sname = self.db.shikigami[cdef.shikigami].name
+            if (s.defeated and not self._defeated_actionable(s)
+                    and not self._playable_when_defeated(cdef, card)):
+                fdp_cost = self._form_death_play_cost(p, si, cdef)
+                if fdp_cost is None or not self._can_pay_energy(p, si, fdp_cost):
+                    return f"{sname} 气绝中"
+            if not s.defeated and cdef.only_when_defeated:
+                return f"仅在{sname}气绝时可用"
+        if (eff_type == "combat" and si is not None
+                and p.combat_index != si
+                and not self._has_keyword(p.shikigami[si], "remote")
+                and self._combat_zone_locked(self.state.active)):
+            return "尘缚之阵：准备区式神不能发起不具有远程的战斗"
         return None
 
     def _method_energy(self, p: PlayerState, method: PlayMethod | None) -> int | str:
@@ -2853,11 +2872,12 @@ class Game:
                 chosen.append(want2)
         if self._fast_applies(p, cdef, card):
             p.fast_used = True
+        zero_orb_before_payment = p.orb == 0
         self._pay_orb(p, self.state.active, cost, reason="使用卡牌")
         if cost > 0:
             self._visual_stat(Ref(player=self.state.active), reason="orb_spend")
         self._emit_card_animation(self.state.active, uid, cdef)
-        self._consume_card_invocations(p, cdef)
+        self._consume_card_invocations(p, cdef, zero_orb=zero_orb_before_payment)
         if burst_all:
             # 爆能 X：快照当前能量为 X（{"burst_x": true} 读取点），随后全部支付
             energy_cost = p.shikigami[si].energy
@@ -2949,6 +2969,8 @@ class Game:
                 card.mods.pop("keywords_add", None)
         if si is not None:
             self._clear_play_delayed(p.shikigami[si])  # "本次使用期间"延迟能力窗口结束
+        if self.state.pending_end or self.state.winner is not None:
+            return  # 临时修饰已清理；终局不再记账、发使用事件或弹回
         self._account_card_played(p, cdef, card)  # 出牌统一记账（黄金羽等按 tags 计数）
         self._apply_revive_haste(p, card)  # 实例修饰"使用后…气绝倒计时-1"（鎏金幻羽）
         self._emit_card_played(self.state.active, uid, cdef, affected,
@@ -3476,6 +3498,8 @@ class Game:
         def finish() -> None:
             # rules.md 第十三章战斗牌分支：战斗牌先移至墓地，再发起战斗（战斗中的墓地计数等效果可见此牌）
             self.move_card(p, card, "graveyard")
+            if self.state.pending_end or self.state.winner is not None:
+                return  # 牌手气绝立即终止：战斗牌归位后不再发起战斗
             if defeated_entry:
                 if not s.in_play:
                     # 不玩了啦守卫：卡面效果结算完仍未复活——不发起战斗，正常收场
@@ -3641,9 +3665,35 @@ class Game:
                 return zname
         return None
 
+    def _log_card_move(self, p: PlayerState, card: CardInstance, to_zone: str,
+                       src_zone: str | None, reason: str | None, public: bool,
+                       shuffle: bool) -> None:
+        """按双方信息口径记录效果牌移动；常规用牌与离场入墓不重复记录。"""
+        if to_zone == "graveyard" and reason is None:
+            return
+        pi = self.state.players.index(p)
+        name = self.db.cards[card.id].name
+        if to_zone == "hand" and reason == "draw":
+            detailed, generic = f"{p.name} 抽到了【{name}】", f"{p.name} 抽了一张牌"
+        else:
+            verbs = {"hand": "置入手牌", "deck": "洗入牌库" if shuffle else "置入牌库",
+                     "graveyard": "置入墓地", "exiled": "移出游戏"}
+            verb = verbs.get(to_zone, f"移至{to_zone}")
+            detailed = f"{p.name} 将【{name}】{verb}"
+            generic = f"{p.name} 将一张牌{verb}"
+        is_public = bool(public or card.mods.get("revealed")
+                         or "_game_use_prior" in card.mods
+                         or src_zone in ("graveyard", "exiled"))
+        if is_public:
+            self._log(detailed)
+        else:
+            self._log(detailed, owner=pi)
+            self._log(generic, owner=1 - pi)
+
     def move_card(self, p: PlayerState, card: CardInstance, to_zone: str,
                   *, from_zone: str | None = None, reason: str | None = None,
-                  invocation_horizon: int = 0, public: bool = False) -> None:
+                  invocation_horizon: int = 0, public: bool = False,
+                  shuffle: bool = False, log_move: bool = True) -> None:
         """把卡牌移动到指定区域；区域不存在则创建（区域系统保留扩展空间）。
 
         牌移动事件流程（docs/rules.md「牌移动事件流程」）：
@@ -3656,9 +3706,11 @@ class Game:
         抽牌与生成置入手牌共用本条路径，爆牌不视为进入手牌）。
         from_zone 可显式指定原区域名（缺省取 _remove_from_zone 的实检结果；
         card 不在任何已知区域——如测试直接注入——则为 None）。
-        reason 入手路径约定：draw（抽牌）/ generate（生成）/ search（检索）/
-        pick（检视入手）/ hand_cap（爆牌转墓地）；None = 其余（回手/弹回等）。
+        reason 路径约定：draw（抽牌）/ generate（生成）/ search（检索）/
+        pick（检视入手）/ hand_cap（爆牌转墓地）/ effect（需记录日志的效果入墓）；
+        None = 其余（回手/弹回及常规用牌、形态/幻境离场等）。
         public 表示生成结果是否对敌方公开；timeline 另始终携带爆牌 burst 标记供渐隐。
+        shuffle=True 时日志记为“洗入牌库”，否则为“置入牌库”；实际洗牌仍由调用方处理。
         """
         transformed = p.ext.get("card_transforms", {}).get(card.id)
         if transformed is not None:
@@ -3696,6 +3748,21 @@ class Game:
                 self._sync_hand_triggers(p, card)
                 self._enter_hand(p, card)  # 入手统一钩子（爆牌转墓地不视为进入手牌）
         self._refresh_stat_auras()  # 手牌数变化影响动态身材光环（闻世）
+        if log_move and not burst:
+            self._log_card_move(p, card, to_zone, src_zone, reason, public, shuffle)
+        elif log_move:
+            # 爆牌合并记录为“抽取/生成后因上限入墓”，不虚构一次有效入手。
+            is_public = bool(public or card.mods.get("revealed")
+                             or "_game_use_prior" in card.mods
+                             or src_zone in ("graveyard", "exiled"))
+            name = self.db.cards[card.id].name
+            detailed = f"{p.name} 的手牌已达上限（{cap}），【{name}】置入墓地（爆牌）"
+            generic = f"{p.name} 的手牌已达上限（{cap}），一张牌置入墓地（爆牌）"
+            if is_public:
+                self._log(detailed)
+            else:
+                self._log(detailed, owner=pi)
+                self._log(generic, owner=1 - pi)
         payload = dict(player=pi, uid=card.uid, card=card,
                        from_zone=src_zone, to_zone=to_zone, reason=reason)
         if reason == "draw" and not burst:
@@ -3708,9 +3775,7 @@ class Game:
             self._proc_invocations_on_move(p, card, reason, payload,
                                            horizon=invocation_horizon)
         if burst:
-            self._log(f"{p.name} 的手牌已达上限（{cap}），"
-                      f"【{self.db.cards[card.id].name}】置入墓地（爆牌）")
-            self.move_card(p, card, "graveyard", reason="hand_cap")
+            self.move_card(p, card, "graveyard", reason="hand_cap", log_move=False)
         if to_zone == "hand" and self.state.phase != "mulligan":
             event = {"k": "v", "v": "hand", "p": pi, "u": card.uid,
                      "c": card.id, "from": src_zone, "reason": reason,
@@ -3723,9 +3788,12 @@ class Game:
             # 置库：公开区域原牌与公开生成正面展示；手牌/随机结果默认卡背。
             public_face = bool(public or card.mods.get("revealed")
                                or (reason != "generate" and src_zone != "hand"))
-            self.state.timeline.append({
+            event = {
                 "k": "v", "v": "deck", "p": pi, "u": card.uid, "c": card.id,
-                "from": src_zone, "reason": reason, "pub": public_face})
+                "from": src_zone, "reason": reason, "pub": public_face}
+            if card.invocations:
+                event["inv"] = [inv["name"] for inv in card.invocations]
+            self.state.timeline.append(event)
 
     def _proc_invocations_on_move(self, p: PlayerState, card: CardInstance,
                                   reason: str | None, payload: dict,
@@ -4387,16 +4455,18 @@ class Game:
         # 再依次结算本战斗登记的追加攻击（战斗绑定的力量/关键字/临时触发已在上方
         # 终止点核销，追加战斗不享受原战斗牌加成——答复(7)）
         attacker.combat_power = 0  # 本次战斗战力于战斗结束时清除（追加攻击不继承）
-        if refresh_attacker:
+        ended = self.state.pending_end or self.state.winner is not None
+        if refresh_attacker and not ended:
             self._visual_stat(atk_ref)
-        if completed and bid not in self._battle_after_assault_pending:
+        if completed and not ended and bid not in self._battle_after_assault_pending:
             # 战斗结束后（裁决(10)，麓鸣·轰/影杀延时打击层）：战斗被取消或过早终止
             # （攻击者气绝/鸦羽疾走/攻击替换）则 _battle_flow 返回 falsy，不发事件；
             # 事件入延时队列，随即被下方 _drain_queue 冲刷（此时 attack_buffs 已核销，
             # 延时发起的打击不继承本次攻击增益——裁决(2) 影杀次序）
             self.emit("on_battle_end", attacker=atk_ref, battle=bid)
         self._drain_queue()
-        if reuse_on_defeat is not None and defeated_during:
+        if (not self.state.pending_end and self.state.winner is None
+                and reuse_on_defeat is not None and defeated_during):
             actions.ACTIONS["reuse_card"](
                 self, ExecContext(controller=atk_ref.player, source=atk_ref,
                                   card=reuse_on_defeat), targets=[])
@@ -4783,6 +4853,8 @@ class Game:
                     events.append(ev)
             if events:
                 self._run_damage_queue(events)
+            if self.state.pending_end or self.state.winner is not None:
+                return
             if not _participants_intact():
                 return
             # 多段攻击（二帚流 multi_strike）：交战阶段后追加 strikes-1 段攻击——反击
@@ -4814,6 +4886,8 @@ class Game:
             self._drain_queue()
         finally:
             self._battle_pre_after_assault = None
+        if self.state.pending_end or self.state.winner is not None:
+            return completed
         if self.state.pending_choice is not None:
             self._battle_after_assault_pending.add(bid)
             self._append_suspended_after(
@@ -4833,6 +4907,8 @@ class Game:
 
     def _finish_interrupted_assault(self, atk_ref: Ref, bid: int, completed: bool) -> None:
         """伤害后交互作答完成：按序补发攻击后与战斗结束，再结算追加战斗。"""
+        if self.state.pending_end or self.state.winner is not None:
+            return
         attacker = self.state.players[atk_ref.player].shikigami[atk_ref.shikigami]
         self.emit("on_after_assault", attacker=atk_ref, battle=bid)
         self._clear_enraged_after_attack(attacker)  # 激怒在攻击后清除全部实例
@@ -6464,8 +6540,8 @@ class Game:
                         dq.appendleft(new_ev)
                     self._redirect_spawned.clear()
                 total_dealt += ev.dealt
-                if self.state.winner is not None:
-                    return total_dealt
+                if self.state.pending_end or self.state.winner is not None:
+                    return total_dealt  # 牌手气绝：终止剩余伤害、数值刷新与气绝事件
         finally:
             self._damage_shield_visuals.pop()
             self.state.timeline[visual_start:visual_start] = shield_stats
@@ -6889,6 +6965,10 @@ class Game:
                                         "u": ev.card.uid if ev.card is not None else None})
             visual_stats.append(self._stat_event(
                 ev.victim, f"{ev.visual_group}:stat" if ev.visual_group is not None else None))
+            if p.health <= 0:
+                # 扣减生命即牌手气绝：不再执行本事件的幻境/吸血/插入/受伤后结算
+                self._set_pending_end(loser=ev.victim.player, defeat=True)
+                return
             # 幻境耐久扣减（规范第三条：扣减生命完成后立即，早于"受到伤害后"延时时机）
             self._field_intensity_loss(ev.victim.player, ev.amount, ev.source)
             self._queue_lifesteal(ev)  # 吸血对牌手伤害同样生效
@@ -6898,9 +6978,6 @@ class Game:
                       pre_pierce_amount=(ev.pre_pierce_amount
                                          if ev.pre_pierce_amount is not None else ev.amount),
                       battle=self._battle_stack[-1] if self._battle_stack else None)
-            if p.health <= 0:
-                # 牌手气绝 → "待结束"：已入队的触发能力不再执行，此后非系统操作不再触发
-                self._set_pending_end(loser=ev.victim.player, defeat=True)
 
     def _run_damage_inserts(self, ev: "_DamageEvent") -> None:
         """伤害插入帧执行点（"造成/受到伤害后"，裁决(7)(9)：扣减生命后、
@@ -7098,6 +7175,8 @@ class Game:
         变形事件与棺击增益挂此时机）。
         击杀标记等时点批次待相应机制引入（见 docs/rules.md）。
         """
+        if self.state.pending_end or self.state.winner is not None:
+            return  # 牌手气绝后不再补生任何式神气绝事件
         s = self.state.players[ref.player].shikigami[ref.shikigami]
         if reason in ("必杀", "驱魔符") and not s.defeated and s.health > 0:
             # 必杀/驱魔符的延时气绝：伤害本身未致死（未标濒死）时令受伤者气绝
@@ -8244,11 +8323,12 @@ class Game:
             self._log(f"{p.name} 鬼火不足，响应牌【{cdef.name}】未能触发",
                       owner=ctx.controller)
             return True
+        zero_orb_before_payment = p.orb == 0
         self._pay_orb(p, ctx.controller, cost, reason="响应使用")
         if cost > 0:
             self._visual_stat(Ref(player=ctx.controller), reason="orb_spend")
         self._emit_card_animation(ctx.controller, ctx.card.uid, cdef, triggered="response")
-        self._consume_card_invocations(p, cdef)
+        self._consume_card_invocations(p, cdef, zero_orb=zero_orb_before_payment)
         if self._fast_applies(p, cdef, ctx.card):
             p.fast_used = True
         if cdef.options and cdef.card_type != "reinforce":
@@ -8372,6 +8452,8 @@ class Game:
             finally:
                 if ctx.triggered and ctx.card is not None:
                     affected = self._affected_stack.pop()["refs"]
+            if self.state.pending_end or self.state.winner is not None:
+                return  # 牌手气绝后不再补发使用事件或执行弹回等收尾
             # mode == "atomic"：步骤连发，队列留到块外统一结算
             if ctx.triggered and ctx.card is not None:
                 # 响应使用与主动使用生成同样的"卡牌的使用事件"（使用后1，延时时机）
@@ -8394,6 +8476,8 @@ class Game:
                 self._run_step(step, ctx)
             except actions.AbortBlock:
                 return
+            if self.state.pending_end or self.state.winner is not None:
+                return  # 牌手气绝后立即终止本块剩余步骤
             if block.mode == "interleaved":
                 self._drain_queue()  # 步骤之间允许其它效果结算
             if self.state.pending_choice is not None and not ctx.triggered:
@@ -8447,6 +8531,8 @@ class Game:
         # 延时复用进入嵌套 _run_luck_events 的新层并先 drain 完，故每条复用的
         # 整条递归链先于本层后续兄弟（裁决(6)"复用 1 全链先于复用 2"）
         for entry in deferred:
+            if self.state.pending_end or self.state.winner is not None:
+                return
             ctx = ExecContext(controller=entry["controller"], source=entry["source"],
                               chosen=entry["chosen"])
             actions.ACTIONS["auto_use"](self, ctx, targets=[], card_id=entry["card_id"],
@@ -8516,6 +8602,8 @@ class Game:
             })
         # 4-6. 判定后（延时）→ 执行成功/失败效果 → 生效后（延时，预留）
         for ev in events:
+            if self.state.pending_end or self.state.winner is not None:
+                return
             judge = ev["judge"]
             success = ev["success"]
             ctx = ev["ctx"]
@@ -8540,6 +8628,8 @@ class Game:
 
     def _run_luck_continuation(self, ev: dict) -> None:
         """执行运势事件的成功/失败效果：步骤级 then 子步骤 / 块级门控的块 steps。"""
+        if self.state.pending_end or self.state.winner is not None:
+            return
         ctx = ev["ctx"]
         if ev.get("block") is not None:
             self._run_block_steps(ev["block"], ctx)
@@ -8547,6 +8637,8 @@ class Game:
         for st in ev.get("then") or ():
             self._run_step(st, ctx)
             self._drain_queue()  # 与 interleaved 块一致：步骤之间允许其它效果结算
+            if self.state.pending_end or self.state.winner is not None:
+                return
 
     def _emit_luck_success(self, ev: dict) -> None:
         """判定后（延时时机 on_luck_success）：正常发出；判定者方翻倍标记生效时，
@@ -8571,6 +8663,8 @@ class Game:
             self.queue.append(pend)
 
     def _run_step(self, step: Step, ctx: ExecContext) -> None:
+        if self.state.pending_end or self.state.winner is not None:
+            return  # 终局统一防线：任何原子效果步均不得继续执行
         fn = actions.ACTIONS.get(step.op)
         if fn is None:
             raise IllegalAction(f"未知动作: {step.op}")  # 加载时已校验，此处双保险

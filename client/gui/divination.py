@@ -1,13 +1,13 @@
 """占卜双区拖拽弹窗：上方牌顶向下，下方牌底向上。"""
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, Qt, Signal
 from PySide6.QtWidgets import (
     QDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
 )
 
 from client.gui.panning import PanScrollArea
-from client.gui.widgets import CardWidget
+from client.gui.widgets import CardWidget, SuspendableDialog
 
 _CARD_WIDTH = 180
 _CARD_HEIGHT = 278  # 卡图高 256，加 CardWidget 上下边距
@@ -54,7 +54,7 @@ class _DivineCard(CardWidget):
         super().mouseReleaseEvent(event)
 
 
-class DivineDialog(QDialog):
+class DivineDialog(SuspendableDialog):
     """只维护临时排列；落位镜像与最终确认使用不同信号。"""
 
     order_changed = Signal(list)
@@ -230,15 +230,39 @@ class DivineDialog(QDialog):
         self.insertion_line.hide()
         self.order_changed.emit(self.placements())
 
+    def cancel_drag(self) -> None:
+        """异常关闭或 Esc 时回到拖拽前排列，不镜像一次未完成的落位。"""
+        card = self._drag_card
+        if card is None:
+            return
+        zone, index = self._drag_origin
+        card.setParent(self._content(zone))
+        self._row_layout(zone).insertWidget(index, card)
+        self._cards(zone).insert(index, card)
+        card.show()
+        if QWidget.mouseGrabber() is card:
+            card.releaseMouse()
+        self._drag_card = None
+        self._drag_origin = None
+        self._drag_zone = self._drag_index = None
+        self.insertion_line.hide()
+
+    def changeEvent(self, event) -> None:
+        if event.type() == QEvent.WindowStateChange and self.isMinimized():
+            self.cancel_drag()
+        super().changeEvent(event)
+
     def reject(self) -> None:
-        if self._drag_card is not None and QWidget.mouseGrabber() is self._drag_card:
-            self._drag_card.releaseMouse()
-        super().reject()
+        self.cancel_drag()
+        suspend = getattr(self.parent(), "suspend_choice_dialog", None)
+        if callable(suspend):
+            suspend(self)
+        else:
+            super().reject()
 
     def closeEvent(self, event) -> None:
-        if self._drag_card is not None and QWidget.mouseGrabber() is self._drag_card:
-            self._drag_card.releaseMouse()
-        super().closeEvent(event)
+        self.cancel_drag()
+        event.ignore()
 
     def _confirm(self) -> None:
         if self._drag_card is not None:
