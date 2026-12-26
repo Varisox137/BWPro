@@ -2991,16 +2991,16 @@ def auto_use(game, ctx, *, targets: list[Ref], card_id: int,
                 p.zones["exiled"].append(source)
                 game.move_card(p, inst, "hand", reason="generate")
                 played_cdef = sub
-            game._remove_from_zone(p, inst)
             game._log(f"自动使用了手牌的【{played_cdef.name}】")
-            game.move_card(p, inst, "graveyard")
             game._affected_stack.append({"controller": ctx.controller, "refs": []})
             try:
                 marker = game._emit_before_card_play(ctx.controller, inst, played_cdef, "spell",
                                                      play_from="hand")
                 if marker["nullified"]:  # 被无效化：跳过效果、不发使用事件
+                    game.move_card(p, inst, "graveyard")
                     game._log(f"【{played_cdef.name}】的使用被无效化")
                     continue
+                game.move_card(p, inst, "graveyard")
                 game._resolve_block(game._played_block(p, played_cdef, inst, None),
                                     ExecContext(controller=ctx.controller,
                                                 source=ctx.source, card=inst,
@@ -4494,6 +4494,7 @@ def reuse_card(game, ctx, *, targets: list[Ref], on_defeat: bool = False,
                 marker = game._emit_before_card_play(ctx.controller, ctx.card, cdef, "combat",
                                                      play_from="void")
                 if marker["nullified"]:
+                    game.move_card(p, ctx.card, "graveyard")
                     game._log(f"【{cdef.name}】的使用被无效化")
                     return
                 game._resolve_combat_card(p, ctx.source.shikigami, ctx.card, cdef, None,
@@ -4511,9 +4512,11 @@ def reuse_card(game, ctx, *, targets: list[Ref], on_defeat: bool = False,
     try:
         marker = game._emit_before_card_play(ctx.controller, ctx.card, cdef, "spell",
                                              play_from="void")
-        if marker["nullified"]:  # 被无效化：跳过效果、不发使用事件（牌已在墓地）
+        if marker["nullified"]:  # 被无效化：跳过效果、不发使用事件
+            game.move_card(p, ctx.card, "graveyard")
             game._log(f"【{cdef.name}】的使用被无效化")
             return
+        game.move_card(p, ctx.card, "graveyard")
         game._resolve_block(game._played_block(p, cdef, ctx.card, None), ExecContext(
             controller=ctx.controller, source=ctx.source, card=ctx.card,
             chosen=ctx.chosen))

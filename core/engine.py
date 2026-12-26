@@ -2039,6 +2039,8 @@ class Game:
             raise IllegalAction("不是你的选择（等待对应玩家作答）")
         p = self.state.players[pi]
         uid = cmd.get("uid")
+        if uid not in pending["options"]:
+            raise IllegalAction("不在可选择的手牌之列")
         card = next((c for c in p.hand if c.uid == uid), None)
         if card is None:
             raise IllegalAction("手牌中没有这张牌")
@@ -3127,7 +3129,8 @@ class Game:
                                cdef: CardDef, card_type: str,
                                *, play_from: str = "hand") -> dict:
         """"使用前"即时时机（on_before_card_play）统一发点（定案(4)：任意方式/任意
-        位置的使用均发——主动/响应/自动使用同一事件）。
+        位置的使用均发——主动/响应/自动使用同一事件）。调用时先把卡牌移出原区域，
+        再发下列事件；来源暂记 `_play_source_zone`，由后续移动或使用完成清理。
 
         play_from="hand"（主动出牌/响应触发/流霰 from_hand 自动使用）时先发
         on_before_hand_play（使用手牌前，即时时机——魔音扰心响应挂点，全卡盘点(19)：
@@ -3147,6 +3150,18 @@ class Game:
         """
         marker = {"nullified": False}
         pl = self.state.players[player]
+        # 任何使用事件均先离开原区域，再进入“使用手牌前/使用前”两个即时时机。
+        played_from = self._remove_from_zone(pl, card)
+        if played_from is not None:
+            card.mods["_play_source_zone"] = played_from
+            if played_from == "hand":
+                for key in ("shelter", "etch"):
+                    card.mods.pop(key, None)
+            elif played_from == "deck" and card.invocations:
+                card.invocations = []
+                self._log(f"【{self.db.cards[card.id].name}】上结附的灵咒移除（离开牌库）",
+                          owner=player)
+            self._refresh_stat_auras()
         card_faction = self._card_faction(pl, cdef)
         faction_use_count = (int(pl.ext.get("faction_card_use_turn", {}).get(card_faction, 0)) + 1
                              if card_faction is not None else 0)
@@ -3217,6 +3232,7 @@ class Game:
         played = self._card_by_uid(uid)
         if played is not None:
             played.mods.pop("_game_use_prior", None)
+            played.mods.pop("_play_source_zone", None)
         # 委托账本（三目委托机制）：使用牌数（不限主动/响应/自动，定案(3)）/形态牌/
         # 阵容套牌以外/三目使用委托牌。阵容套牌以外口径（定案(5)）：同名牌不在本局
         # 卡组（PlayerState.deck_names，构筑替换后捕获）的使用才计——衍生牌/能力给与
@@ -3446,6 +3462,12 @@ class Game:
         if defeated_entry and not (s.defeated and self._playable_when_defeated(cdef, card)):
             raise IllegalAction(f"{self.db.shikigami[s.id].name} 未在场，"
                                 f"无法使用战斗牌【{cdef.name}】")
+        # 统一发点已在两个“使用前”事件之前离区；未经过该发点的响应战斗在此兜底。
+        played_from = card.mods.get("_play_source_zone")
+        if played_from is None:
+            played_from = self._remove_from_zone(p, card)
+            if played_from is not None:
+                self._refresh_stat_auras()
         # 气绝时可用的战斗牌（不玩了啦"气绝时可用，复活跳跳妹妹"，定案(14)）：
         # 气绝中不获得战力/护甲——先结算卡面效果，结算完未气绝则补齐战力/护甲并
         # 正常发起战斗；仍未气绝则牌入墓地、不发起战斗（不崩守卫）
@@ -3497,7 +3519,7 @@ class Game:
             if not (from_reuse and any(st.op == "reuse_card" for st in grant.steps)))
         def finish() -> None:
             # rules.md 第十三章战斗牌分支：战斗牌先移至墓地，再发起战斗（战斗中的墓地计数等效果可见此牌）
-            self.move_card(p, card, "graveyard")
+            self.move_card(p, card, "graveyard", from_zone=played_from)
             if self.state.pending_end or self.state.winner is not None:
                 return  # 牌手气绝立即终止：战斗牌归位后不再发起战斗
             if defeated_entry:
@@ -3716,7 +3738,9 @@ class Game:
         if transformed is not None:
             card.id = int(transformed)
         removed = self._remove_from_zone(p, card, preserve_zone=to_zone)
-        src_zone = from_zone if from_zone is not None else removed
+        play_source = card.mods.pop("_play_source_zone", None)
+        src_zone = (from_zone if from_zone is not None else
+                    removed if removed is not None else play_source)
         if src_zone == "hand" and to_zone != "hand":
             # 加护/蚀印仅在手牌中有效；离手即移除，之后回手也不恢复。
             for key in ("shelter", "etch"):

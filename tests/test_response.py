@@ -794,6 +794,35 @@ def _response(db, cid, sid=100102):
 
 # ---------- 主动使用 → 一次性无效化 ----------
 
+@pytest.mark.parametrize("card_type", ["spell", "combat", "form", "field"])
+def test_card_leaves_hand_before_before_play_events(db, make_game, monkeypatch, card_type):
+    """任何类型的使用都在两个“使用前”事件之前离手，并清理来源快照。"""
+    cid = 10010150
+    db.cards[cid] = F.card(
+        cid, card_type=card_type, intensity=1 if card_type == "field" else None)
+    game, player, _ = _bcp_game(make_game)
+    card = give(game, 0, cid)
+    seen = []
+    original_emit = game.emit
+
+    def record_emit(name, **payload):
+        if name in ("on_before_hand_play", "on_before_card_play"):
+            seen.append((name, payload["card"] in player.hand))
+        elif name in ("on_card_move", "on_card_moved") and payload["uid"] == card.uid:
+            seen.append((name, payload["from_zone"]))
+        return original_emit(name, **payload)
+
+    monkeypatch.setattr(game, "emit", record_emit)
+    game.apply({"op": "play_card", "uid": card.uid})
+
+    assert seen[:2] == [("on_before_hand_play", False), ("on_before_card_play", False)]
+    if card_type in ("spell", "combat"):
+        assert seen[2:] == [("on_card_move", "hand"), ("on_card_moved", "hand")]
+    else:
+        assert seen[2:] == []
+    assert "_play_source_zone" not in card.mods
+
+
 def test_nullify_proactive_delay_grant(db, make_game):
     """主动使用魔音扰心：下一次敌方用牌被无效化——费用/瞬发名额已付、牌离手进墓地、
     效果不结算、不产生该牌的 on_card_played；一次性延迟能力触发后移除。"""

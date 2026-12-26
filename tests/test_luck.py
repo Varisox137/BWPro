@@ -508,6 +508,7 @@ def test_reuse_card_spell_twice(db, make_game):
     play(g, 0, 10010151)
     assert b.health == hp - 4       # 首次 + 再次，恰好两次
     assert a.orb == 8               # 再次使用不耗鬼火
+    assert any(c.id == 10010151 for c in a.graveyard)  # 复用后原实例仍在墓地
 
 
 

@@ -159,9 +159,13 @@ def test_draw_then_choose_hand_card_to_deck_top(real_game, gdb):
     game, player, _ = _game(real_game, gdb, BORE)
     chosen = F.give(game, 0, 10059101)
     top_before = player.deck[0]
-    _play(game, 10050702)
+    played = _play(game, 10050702)
     assert top_before in player.hand
     assert game.state.pending_choice["kind"] == "hand_deck_pick"
+    assert played not in player.hand  # 使用中即离开原区域，不等效果完成后才离手
+    assert played.uid not in game.state.pending_choice["options"]
+    with pytest.raises(IllegalAction):
+        game.apply({"op": "choose", "player": 0, "uid": played.uid})
     game.apply({"op": "choose", "player": 0, "uid": chosen.uid})
     assert player.deck[0] is chosen and chosen not in player.hand
 

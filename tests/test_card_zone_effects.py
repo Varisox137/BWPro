@@ -72,6 +72,22 @@ def test_hand_to_deck_choice_places_original_on_top_and_skips_empty_hand(db, mak
     assert game.state.pending_choice is None
 
 
+def test_combat_card_leaves_hand_before_hand_to_deck(db, make_game):
+    """战斗牌使用时先离手，只有自身时没有可置库候选。"""
+    cid = 10010157
+    db.cards[cid] = factories.card(
+        cid, card_type="combat", steps=[Step(op="hand_to_deck", position="top")])
+    game = make_game()
+    player = game.state.players[0]
+    player.hand.clear()
+    player.orb = 3
+    card = factories.give(game, 0, cid)
+
+    game.apply({"op": "play_card", "uid": card.uid})
+    assert game.state.pending_choice is None
+    assert card in player.graveyard
+
+
 def test_reveal_deck_top_emits_public_visual(db, make_game):
     cid = 10010156
     db.cards[cid] = factories.card(cid, steps=[Step(op="reveal_deck_top")])
