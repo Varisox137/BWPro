@@ -643,6 +643,7 @@ def test_settings_action_buttons_are_compact_and_left_aligned(qapp, db):
     view = SettingsView(db)
     view.show()
     qapp.processEvents()
+    assert view.recruitment_button.text() == "测试招募"
     buttons = (view.rebuild_button, view.import_diy_button, view.clear_diy_button)
     assert all(button.width() <= 360 for button in buttons)
     assert len({button.x() for button in buttons}) == 1

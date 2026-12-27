@@ -311,17 +311,17 @@ class DeckBuilderView(QWidget):
         top.addWidget(self.env_combo)
         self.rules_combo = QComboBox()
         self.rules_combo.addItem("标准", "standard")
-        self.rules_combo.addItem("自由", "free")
+        self.rules_combo.addItem("无限", "free")
         self.rules_combo.currentIndexChanged.connect(self._change_rules)
         rules_hint = QLabel("卡组规则")
         rules_hint.setContentsMargins(12, 0, 0, 0)
         top.addWidget(rules_hint)
         top.addWidget(self.rules_combo)
+        top.addStretch(1)
         save_button = QPushButton("保存")
         save_button.setObjectName("small")
         save_button.clicked.connect(self.save_editor)
         top.addWidget(save_button)
-        top.addStretch(1)
         layout.addLayout(top)
         self.standard_label = QLabel()
         self.standard_label.setObjectName("standardStatus")
@@ -436,7 +436,6 @@ class DeckBuilderView(QWidget):
             if answer == QMessageBox.Save and not self.save_editor():
                 return False
         self.dirty = False
-        self.deck_page_index = 0
         self.reload_decks()
         return True
 
@@ -575,7 +574,7 @@ class DeckBuilderView(QWidget):
     def _change_rules(self, *_args) -> None:
         rules = self.current_rules()
         if rules is None:
-            text = "自由规则：仅校验当前数据环境可用性与卡牌归属"
+            text = "无限规则：仅校验当前数据环境可用性与卡牌归属"
         else:
             text = "标准规则：" + "；".join(rules_summary(rules))
         self.rules_hint.setText(text + "（仅提示，不阻止保存）")
@@ -658,7 +657,7 @@ class DeckBuilderView(QWidget):
         self.shiki_list.blockSignals(True)
         self.shiki_list.clear()
         edb = self.db.at_date(self.current_env())
-        for sid in self.team:
+        for sid_index, sid in enumerate(self.team):
             definition = edb.shikigami[sid]
             count = sum(self.picks.get(sid, {}).values())
             item = QListWidgetItem(self.shiki_list)
@@ -670,9 +669,9 @@ class DeckBuilderView(QWidget):
             count_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
             row_layout.addWidget(count_label)
             for text, tooltip, callback in (
-                    ("更换", "替换此式神", lambda checked=False, index=len(self.team) - 1:
+                    ("更换", "替换此式神", lambda checked=False, index=sid_index:
                      self.choose_shikigami(index)),
-                    ("移除", "移除此式神", lambda checked=False, index=len(self.team) - 1:
+                    ("移除", "移除此式神", lambda checked=False, index=sid_index:
                      self.remove_shikigami(index))):
                 button = QPushButton(text)
                 button.setObjectName("small")
@@ -845,7 +844,7 @@ class DeckBuilderView(QWidget):
         card_ids = [cid for sid in self.team for cid, n in self.picks.get(sid, {}).items()
                     for _ in range(n)]
         errors = validate_deck(edb, self.team, card_ids, self.current_rules())
-        label = "标准卡组" if self.current_rules() is not None else "自由卡组"
+        label = "标准卡组" if self.current_rules() is not None else "无限卡组"
         self.standard_label.setText(f"✓ {label}" if not errors
                                     else "不符合当前卡组规则：" + "；".join(errors))
         self.standard_label.setProperty("standard", not errors)

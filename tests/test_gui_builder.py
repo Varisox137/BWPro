@@ -76,7 +76,7 @@ def test_store_round_trip_and_standard_style(qapp, db, tmp_path, view):
 
 
 def test_editor_menu_controls_align_to_their_labels(qapp, view):
-    """编辑菜单左对齐，提示文字有左留白且紧贴对应输入控件。"""
+    """编辑菜单左对齐，规则显示为标准/无限，保存按钮位于最右。"""
     view.new_deck()
     view.resize(1200, 800)
     view.show()
@@ -88,9 +88,14 @@ def test_editor_menu_controls_align_to_their_labels(qapp, view):
         label = labels[text]
         assert label.contentsMargins().left() == 12
         assert combo.x() == label.x() + label.width() + top.spacing()
+    assert [view.rules_combo.itemText(index)
+            for index in range(view.rules_combo.count())] == ["标准", "无限"]
+    view.rules_combo.setCurrentIndex(1)
+    assert view.rules_hint.text().startswith("无限规则：")
     save_button = next(button for button in view.editor_page.findChildren(QPushButton)
                        if button.text() == "保存")
-    assert save_button.x() + save_button.width() < view.editor_page.width() - 100
+    assert (save_button.x() + save_button.width()
+            == view.editor_page.width() - top.contentsMargins().right())
 
 
 def test_new_edit_save_rename_delete_flow(qapp, db, view):
@@ -238,6 +243,24 @@ def test_editor_remove_and_replace_buttons(qapp, view):
     view.remove_shikigami(0)
     assert view.team == []
     assert view.selected_sid is None
+
+
+def test_editor_remove_buttons_use_their_own_shikigami_index(qapp, view):
+    view.new_deck()
+    for sid in factories.TEAM[:3]:
+        view.add_shikigami(sid)
+
+    def remove_at(index):
+        row = view.shiki_list.itemWidget(view.shiki_list.item(index))
+        buttons = [child for child in row.children() if hasattr(child, "clicked")]
+        remove = next(button for button in buttons if button.text() == "移除")
+        remove.click()
+        qapp.processEvents()
+
+    remove_at(1)
+    assert view.team == [factories.TEAM[0], factories.TEAM[2]]
+    remove_at(0)
+    assert view.team == [factories.TEAM[2]]
 
 
 def test_environment_options_are_unique(qapp, view):
@@ -508,7 +531,7 @@ def test_editor_card_batch_checks_art_resources_once(qapp, view, monkeypatch):
     assert len(fingerprint_calls) == 1
 
 
-def test_deck_list_five_per_page_and_leave_resets_page(qapp, db, view):
+def test_deck_list_five_per_page_and_leave_preserves_page(qapp, db, view):
     entries = [{"name": f"卡组{index}", "groups": legal_groups(db), "env": None}
                for index in range(6)]
     deckstore.save_decks(db, entries, view.store_path)
@@ -517,8 +540,8 @@ def test_deck_list_five_per_page_and_leave_resets_page(qapp, db, view):
     view.turn_deck_page(1)
     assert len(view.deck_frames) == 1
     assert view.leave_to_menu() is True
-    assert view.deck_page_index == 0
-    assert len(view.deck_frames) == 5
+    assert view.deck_page_index == 1
+    assert len(view.deck_frames) == 1
 
 
 def test_builder_leave_discard_and_reenter_returns_list(qapp, db, tmp_path, monkeypatch):
@@ -1504,7 +1527,12 @@ def test_cardart_engine_payload_mapping(qapp):
                factories.Step(op="buff_power", amount=-1),
                factories.Step(op="buff_power", amount=5, perm=True),
                factories.Step(op="buff_power", amount=7, scope="turn"),
-               factories.Step(op="gain_shield", amount=3)])
+               factories.Step(op="buff_power", amount=4, condition={"unused": True}),
+               factories.Step(op="buff_power", amount=5,
+                              target=factories.T(kind="choose", pool="enemy_shikigami")),
+               factories.Step(op="buff_power", amount=6, no_extract=True),
+               factories.Step(op="gain_shield", amount=3),
+               factories.Step(op="gain_shield", amount=4, condition={"unused": True})])
     database = factories.db_of([primary, secondary], [combat])
     config = {"name": "旧名", "description": "旧文本", "level": 1, "rarity": "R",
               "power+": 99, "shield+": 99, "faction": "紫岩", "faction_style": 3}
@@ -1538,6 +1566,31 @@ def test_cardart_engine_payload_mapping(qapp):
     shiki_data = cardart._card_data(primary, database, {})
     assert shiki_data["type"] == "式神"
     assert shiki_data["power"] == 3 and shiki_data["health"] == 4
+
+
+def test_cardart_combat_power_color_compares_unconditional_baseline(
+        qapp, gdb, tmp_path, monkeypatch):
+    """猫爪未增强 +1 为白字，满足条件后的 +3 才显示绿色。"""
+    from client.gui import cardart
+
+    cardart.clear_cardart_caches()
+    original_renderer = cardart._renderer
+    assets, library, original_render = original_renderer(str(portrait.bwpdiy_root().resolve()))
+    seen = []
+
+    def render(payload, assets_dir, layout=None, **kwargs):
+        seen.append((payload.get("power+"), payload.get("power+_color")))
+        return original_render(payload, assets_dir, layout=layout, **kwargs)
+
+    monkeypatch.setattr(cardart, "_renderer", lambda _root: (assets, library, render))
+    cdef = gdb.cards[10060201]
+    for power in (1, 3):
+        cardart.card_pixmap(cdef, gdb, library_dir=tmp_path / "library",
+                            cache_dir=tmp_path / "cache", display={"power+": power}, height=256)
+
+    assert seen == [(1, None), (3, "green")]
+    monkeypatch.setattr(cardart, "_renderer", original_renderer)
+    cardart.clear_cardart_caches()
 
 
 def test_shikigami_awaken_payload_has_level_star_and_permanent_stats(qapp, tmp_path, monkeypatch):

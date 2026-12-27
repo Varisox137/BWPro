@@ -272,7 +272,7 @@ def test_no_revive_play_gate_and_rebirth_sequence(pack06_db):
     assert cat.in_play and game._can_revive(cat)
     assert len(cat.invocations) == 2
     assert (cat.perm_power, cat.perm_health) == (1, 1)
-    assert cat.one_shot_keywords.count("haste") == 1
+    assert cat.perm_keywords.count("permanent_haste") == 1
     generated = [c for c in pa.hand if c.generated]
     assert len(generated) == 2
     assert all(pack06_db.cards[c.id].card_type == "combat" for c in generated)
@@ -564,8 +564,8 @@ def test_other_faction_card_played_power_and_awakened_aura(pack06_db, awaken):
 
     F.play(game, 0, 10010201)
     assert pa.shikigami[0].temp_power == 1
-    F.pass_turns(game, 2)
-    assert pa.shikigami[0].temp_power == 0  # 本回合窗口在下次己方回合开始清除
+    F.pass_turns(game, 1)
+    assert pa.shikigami[0].temp_power == 0  # 半回合窗口在任一下一回合开始清除
 
 
 def test_hand_luck_enhance_dedupes_current_keywords(pack06_db, monkeypatch):
@@ -739,7 +739,7 @@ def test_continuous_direct_grant_survives_attack(pack06_db):
 
 
 def test_random_order_effect_attacks_then_combat_card(pack06_db, monkeypatch):
-    """净琉璃固定逆序让全部苍叶各攻击一次，随后本牌来源再执行正常战斗。"""
+    """净琉璃让其他苍叶各攻击一次，本牌来源只执行最后的正常战斗。"""
     game = _game(pack06_db, GLASS_TEAM)
     pa, pb = F.battle_setup(game, levels={0: 3, 1: 1, 2: 1, 3: 1})
     pa.shikigami[1].faction = pa.shikigami[2].faction = "苍叶"
@@ -756,8 +756,8 @@ def test_random_order_effect_attacks_then_combat_card(pack06_db, monkeypatch):
     game.emit = record_emit
     F.play(game, 0, 10060508)
 
-    assert attackers == [2, 1, 0, 0]
-    assert pb.health == 22  # 三次效果攻击 + 来源战斗牌攻击，各 2 点
+    assert attackers == [2, 1, 0]
+    assert pb.health == 24  # 两次其他苍叶效果攻击 + 来源最后一次正常战斗
     for index in (0, 1, 2):
         assert any(entry.get("kind") == "combat_damage"
                    for entry in pa.shikigami[index].immunities)

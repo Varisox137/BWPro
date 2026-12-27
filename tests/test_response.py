@@ -1518,6 +1518,26 @@ def test_response_parallel_events_merged(db, make_game):
 
 # ---------- energy_ge 响应门控纳入日和坊代偿/免单（裁决 2(4)，阳炎 20200327 型） ----------
 
+
+def test_response_target_pool_excludes_defeated_upgrade_target(real_game):
+    """阳炎响应不选择气绝的升级者，响应牌与能量均不消耗。"""
+    game = real_game([100205, 100102, 100103, 100104], check_deck=False)
+    pa, pb = F.battle_setup(game, levels={0: 1})
+    card = F.give(game, 0, 10020503)
+    game.apply({"op": "end_turn"})
+    game.state.phase = "upgrade"
+    game.current.upgrades = 1
+    target = pb.shikigami[0]
+    target.defeated = True
+
+    game.apply({"op": "upgrade", "index": 0})
+
+    assert card in pa.hand
+    assert not target.stuns
+
+
+# ---------- energy_ge 响应门控纳入日和坊代偿/免单（裁决 2(4)，阳炎 20200327 型） ----------
+
 RIHEFANG = 100205          # 日和坊（引擎直读 id：基础能力生命代偿 / 觉醒免单）
 RF_AWAKEN = 10020551       # 假觉醒·日和坊
 YANGYAN_FAKE = 10020552    # 假阳炎：on_upgrade 响应 + energy_ge: 3 门控 + 耗 3 能量

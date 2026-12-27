@@ -53,10 +53,14 @@ def test_release_notes_show_only_for_first_launch_of_new_version(qapp, db, tmp_p
 
     win.show_release_notes_once()
     assert stored["last_started_version"] == VERSION
-    assert len(calls) == 1
+    assert len(calls) == 2
     assert calls[0][1] == f"BWPro v{VERSION} 最近更新"
     assert calls[0][2] == notices.RELEASE_NOTES[VERSION]
+    assert calls[1][1] == "长期招募 BWPro 测试人员"
+    assert calls[1][2] == notices.RECRUITMENT_TEXT
+    assert "愿意体验不同机制" in calls[1][2]
+    assert "GitHub Issues 或 QQ" in calls[1][2]
 
     win.show_release_notes_once()
-    assert len(calls) == 1
+    assert len(calls) == 2
     win.close()

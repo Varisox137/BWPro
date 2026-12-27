@@ -22,6 +22,14 @@ def test_game_start_setup(make_game):
     assert a.turn_count == 1 and b.turn_count == 0
 
 
+def test_opening_upgrade_emits_visual_for_both_players(make_game):
+    """双方最左式神开局自动升级均产生升级视觉事件。"""
+    game = make_game()
+    events = [(entry["p"], entry["s"]) for entry in game.state.timeline
+              if entry.get("v") == "upgrade"]
+    assert events == [(0, 0), (1, 0)]
+
+
 def test_first_turn_economy(make_game):
     g = make_game(auto_skip_upgrade=False)
     a, b = g.state.players

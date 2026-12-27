@@ -130,7 +130,8 @@ def _stats_label(game: Game, p, c, render=None) -> str:
 KEYWORD_CN = {
     "fast": "瞬发", "trigger": "响应", "combo": "连击", "initiative": "先攻",
     "piercing": "贯通", "pierce": "穿刺", "remote": "远程", "unyielding": "不屈",
-    "haste": "迅捷", "barrier": "屏障", "enraged": "激怒",
+    "haste": "迅捷", "barrier": "屏障", "enraged": "激怒", "hunt": "追猎",
+    "critical": "暴击", "lethal": "必杀", "lifesteal": "吸血", "veil": "帷幕",
 }
 _KEYWORD_HIDDEN = {"keep_attack_buffs", "pierce_armor"}
 
@@ -162,6 +163,12 @@ _QUEST_KIND_LABELS = {
     "offdeck_play": "套牌外", "enemy_defeat": "敌式神气绝",
     "revive": "己方复活", "quest_used": "委托使用", "round": "回合",
 }
+
+
+def keyword_enhance_suffix(card) -> str:
+    """实例获得的关键词增强，供手牌/牌库与场上详情共用。"""
+    labels = [f"[{label}]" for label in _kw_labels(card.mods.get("keywords_add", []))]
+    return f"（得{'、'.join(labels)}）" if labels else ""
 
 
 def _enhance_description_suffix(game: Game, p, c) -> str | None:
@@ -254,6 +261,12 @@ def _enhance_description_suffix(game: Game, p, c) -> str | None:
         special.append(text)
     suffix = f"（{'，'.join(parts)}）" if parts else ""
     suffix += "".join(f"（{text}）" for text in special)
+    if c.id == 10060502:
+        suffix += keyword_enhance_suffix(c)
+    elif c.id == 10060108:
+        seat = _seat_map(p).get(cd.shikigami)
+        if seat is not None:
+            suffix += f"（已受到{p.shikigami[seat].ext.get('damage_taken_game', 0)}点伤害）"
     return suffix or None
 
 

@@ -117,10 +117,12 @@ def faction_count(game, controller: int, scope: str) -> int:
                 if not s.defeated and not s.despawned and s.level >= 1})
 
 
-def pool_refs(game, pool: str, controller: int, *, targeted: bool = False) -> list[Ref]:
+def pool_refs(game, pool: str, controller: int, *, targeted: bool = False,
+              allow_dying: bool = False) -> list[Ref]:
     """列出 pool 中当前全部合法目标（仅在场式神：存活、未离场、非濒死、等级 >= 1）。
 
     targeted=True（choose 选择/出击目标等有目标的指定）时，持帷幕的敌方式神不可选。
+    allow_dying 仅供气绝前响应复查事件受害者，不放宽普通随机与选择目标池。
     """
     enemy = 1 - controller
     custom = POOL_HANDLERS.get(pool)
@@ -131,7 +133,7 @@ def pool_refs(game, pool: str, controller: int, *, targeted: bool = False) -> li
         return [
             Ref(player=pi, shikigami=i)
             for i, s in enumerate(game.state.players[pi].shikigami)
-            if s.in_play and not s.dying  # 濒死者不进随机与选择目标池
+            if s.in_play and (allow_dying or not s.dying)
             and not (targeted and pi == enemy and _veiled_state(s))
         ]
 
@@ -409,15 +411,17 @@ def gated_defeated_refs(game, pool: str, controller: int) -> list[Ref]:
             if s.defeated and not s.despawned and s.level >= 1]
 
 
-def spec_pool_refs(game, spec, controller: int, *, targeted: bool = False) -> list[Ref]:
+def spec_pool_refs(game, spec, controller: int, *, targeted: bool = False,
+                   allow_dying: bool = False) -> list[Ref]:
     """choose 目标合法性校验用：pool_refs + TargetSpec 额外过滤键（勾诀 power_le；
     legal_targets 与出牌/协战校验共用，保持"能选什么"与"展示什么"一致）。
 
     include_defeated：对 friendly_shikigami / enemy_shikigami / any_shikigami 池把
     未离场的气绝式神一并纳入可选（樱花妖"可以为己方气绝式神恢复生命"类 choose 口径；
     与 resolve() kind=all 分支同口径）。include_player：friendly_injured 池追加
-    受伤的己方牌手（"己方受伤角色"含牌手口径）。"""
-    refs = pool_refs(game, spec.pool, controller, targeted=targeted)
+    受伤的己方牌手（"己方受伤角色"含牌手口径）。allow_dying 仅供气绝前响应复查。"""
+    refs = pool_refs(game, spec.pool, controller, targeted=targeted,
+                     allow_dying=allow_dying)
     extra = spec.model_extra or {}
     if extra.get("any_state") and spec.pool in (
             "friendly_shikigami", "enemy_shikigami", "any_shikigami"):

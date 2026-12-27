@@ -659,6 +659,49 @@ def test_dynamic_description_suffix_uses_existing_ledgers(db, make_game):
     assert _enhance_description_suffix(g, p, card) == f"（造成{hand_size // 2}点伤害）"
 
 
+def test_zone_specific_enhancement_suffixes(real_game):
+    """手牌/牌库与场上详情分别展示关键词、永久迅捷和伤害阶层追加文本。"""
+    from client.gui.details import form_detail_suffix, shiki_detail_suffix
+    from client.presentation import _enhance_description_suffix
+    from core.model import CardInstance
+
+    game = real_game([100605, 100102, 100103, 100104], check_deck=False)
+    player = game.current
+    card = give(game, 0, 10060502)
+    card.mods["keywords_add"] = ["haste", "piercing"]
+    assert _enhance_description_suffix(game, player, card) == "（得[迅捷]、[贯通]）"
+
+    shiki = player.shikigami[0]
+    for form_id in (10060308, 10060808):
+        shiki.form = CardInstance(uid=form_id, id=form_id)
+        shiki.form.mods["keywords_add"] = ["haste", "piercing"]
+        assert form_detail_suffix(game, Ref(player=0, shikigami=0)) == "（得[迅捷]、[贯通]）"
+
+    shiki.form = CardInstance(uid=10060108, id=10060108)
+    shiki.form.mods["enhance"] = 2
+    assert form_detail_suffix(game, Ref(player=0, shikigami=0)) == "（非战斗伤害+2）"
+    shiki.form.mods["enhance"] = 6
+    assert form_detail_suffix(game, Ref(player=0, shikigami=0)) == "（非战斗+6并[贯通]）"
+    shiki.id = 100601
+    shiki.ext["damage_taken_game"] = 12
+    assert _enhance_description_suffix(game, player, shiki.form) == "（已受到12点伤害）"
+
+    shiki.id = 100602
+    shiki.one_shot_keywords.append("haste")
+    assert shiki_detail_suffix(game, Ref(player=0, shikigami=0)) == ""
+    shiki.perm_keywords.append("permanent_haste")
+    assert shiki_detail_suffix(game, Ref(player=0, shikigami=0)) == "（得永久[迅捷]）"
+
+
+def test_keyword_suffix_uses_chinese_labels_and_highlight():
+    from client.presentation import keyword_enhance_suffix
+    from core.model import CardInstance
+
+    card = CardInstance(uid=1, id=10060502)
+    card.mods["keywords_add"] = ["hunt", "critical", "lethal", "lifesteal", "veil"]
+    assert keyword_enhance_suffix(card) == "（得[追猎]、[暴击]、[必杀]、[吸血]、[帷幕]）"
+
+
 def test_hand_trigger_aura_is_per_instance(db, make_game):
     cid = 10010177
     db.cards[cid] = F.card(

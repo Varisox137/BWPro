@@ -60,6 +60,7 @@ EXT_KEYS: dict[str, tuple[str, str]] = {
     # ---- 式神宿主 ----
     "spell_echo": ("shikigami", CLEAR_OWN_TURN_START),        # 法术回响序列（涅槃业火）
     "turn_power": ("shikigami", CLEAR_OWN_TURN_START),        # 钩子：同步扣 temp_power
+    "turn_power_any": ("shikigami", CLEAR_ANY_TURN_START),    # 钩子：半回合同步扣 temp_power
     "min_health_turn": ("shikigami", CLEAR_ANY_TURN_START),   # 狂啸生命下限
     "move_count_turn": ("shikigami", CLEAR_ANY_TURN_START),   # 本回合 [移动] 次数
     "damage_taken_turn": ("shikigami", CLEAR_ANY_TURN_START),  # 本回合所受伤害之和

@@ -1560,6 +1560,24 @@ def test_combat_card_field_summon_choice_precedes_initiative_battle(real_game):
     assert pa.shikigami[0].health == pa.shikigami[0].max_health
 
 
+def test_visual_stat_refreshes_dynamic_aura_snapshot(db, make_game):
+    """生成小卡 stat 快照前必须重算动态光环，不能沿用旧缓存。"""
+    game = make_game()
+    player = game.current
+    player.ext["stat_auras"] = [
+        {"kind": "friendly_faction", "scope": "game", "source_id": 100101,
+         "faction": "红莲", "power": 1, "health": 1}]
+    other = player.shikigami[1]
+    other.level = 1
+    assert other.ext["dyn_power"] == 0 and other.ext["dyn_health"] == 0
+
+    game._visual_stat(Ref(player=0, shikigami=1))
+
+    snapshot = game.state.timeline[-1]["r"]
+    assert snapshot["power"] == 2
+    assert snapshot["health"] == snapshot["max_health"] == 7
+
+
 def test_dynamic_stat_aura(db, make_game):
     """动态身材光环（stat_aura，ext dyn_power/dyn_health 通道）：
     - 闻世型（self_hand_count）：打出后身材 = 1+手牌数，抽牌即变；形态离场光环移除。

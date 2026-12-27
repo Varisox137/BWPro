@@ -55,8 +55,8 @@ PLAYER_SIZE = QSizeF(210, 130)
 FIELD_HEAD_SIZE = 128
 FIELD_SIZE = 88
 FIELD_SPACING = 8
-FIELD_ROW_SHIFT = 46.5  # 队首与次位中心 L1=93，银框角之间保留约 2px
-FIELD_ITEM_RISE = 30.5  # 后续中心 L1=77，同样保留约 2px 角间距
+FIELD_ROW_SHIFT = 45.5  # 队首与次位中心 L1=91，左右内框角对角贴近
+FIELD_ITEM_RISE = 33.5  # 后续中心 L1=79，上下相邻内框保留清晰角间距
 HAND_Z = 40
 SHIKI_Z = 10
 FIELD_Z = SHIKI_Z + 1
@@ -1153,7 +1153,7 @@ class BattleScene(QGraphicsScene):
         else:
             self._set_opening_stage(next_stage)
 
-    def hide_opening(self) -> None:
+    def hide_opening(self, *, start_queued: bool = True) -> None:
         self.opening_timer.stop()
         self._opening_stage = None
         self._opening_game = None
@@ -1161,6 +1161,8 @@ class BattleScene(QGraphicsScene):
         self.opening_item.hide()
         self.opening_accent_item.hide()
         self.opening_background.hide()
+        if start_queued:
+            self._start_queued_visuals()
 
     def show_loading(self, prefix: str) -> None:
         self.loading.start(prefix)
@@ -1525,6 +1527,8 @@ class BattleScene(QGraphicsScene):
         return ("shiki", player, index) if index is not None else ("player", player)
 
     def _animation_can_start(self, event: dict) -> bool:
+        if self._opening_stage is not None and event.get("v") == "upgrade":
+            return False
         target = self._visual_target_key(event)
         active = list(self._visual_events.values())
         if any(self._visual_target_key(current) == target for current in active):
@@ -1543,6 +1547,10 @@ class BattleScene(QGraphicsScene):
             event.get("dice"), len(self._visual_queue), len(self._visual_animations))
 
     def _start_traced_visual(self, event: dict) -> None:
+        if self._opening_stage is not None and event.get("v") == "upgrade":
+            self._trace_visual("wait", event)
+            self._visual_queue.append(event)
+            return  # 开局升级须等阵容与先后手遮罩结束，其他事件保持原有时序
         stage = "delegate" if event.get("v") in ("move", "hand") else "start"
         self._trace_visual(stage, event)
         self._start_visual_event(event)
@@ -1598,7 +1606,7 @@ class BattleScene(QGraphicsScene):
         if kind not in ("defeated", "luck", "luck_dice", "luck_reroll", "luck_result",
                         "heal", "damage", "immune", "response", "upgrade", "move",
                         "assault", "stat", "countdown", "countdown_proc", "revive", "hand",
-                        "deck", "reveal", "field", "invocation_clear"):
+                        "deck", "reveal", "field", "invocation_clear", "faction"):
             return
         if kind == "response" and int(event.get("p", -1)) == self.viewer:
             return  # 仅提示对方响应
@@ -2012,6 +2020,12 @@ class BattleScene(QGraphicsScene):
                 220, 220, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             layers = [(left, QPointF(-left.width(), -left.height() / 2)),
                       (right, QPointF(0, -right.height() / 2))]
+        elif kind == "faction":
+            code = {"红莲": "red", "紫岩": "purple", "青岚": "blue", "苍叶": "green"}.get(
+                event.get("new"), "red")
+            word = ui_pixmap(f"factions/{code}_2.png").scaled(
+                128, 128, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            layers = [(word, QPointF(-word.width() / 2, -word.height() / 2))]
         elif kind == "upgrade":
             color = load_gui_settings()["upgrade_variant"] or "yellow"
             word = ui_pixmap(f"animations/up_{color}.png").scaled(
@@ -2041,13 +2055,13 @@ class BattleScene(QGraphicsScene):
                 180, 180, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             layers = [(result, QPointF(-result.width() / 2, -result.height() / 2 - 12))]
         item = BattleVisualItem(layers)
-        item.setProperty("assetName", kind)
+        item.setProperty("assetName", f"faction_{code}_2" if kind == "faction" else kind)
         item.setPos(center)
         item.setZValue(DRAG_Z + 15)
         item.setOpacity(0)
         self.addItem(item)
         animation = QVariantAnimation(self)
-        animation.setDuration(650)
+        animation.setDuration(2000 if kind == "faction" else 650)
         animation.setStartValue(0.0)
         animation.setEndValue(1.0)
         self._visual_animations.append(animation)
@@ -2176,7 +2190,7 @@ class BattleScene(QGraphicsScene):
     def reset_animations(self) -> None:
         for event in (*self._visual_events.values(), *self._visual_queue):
             self._trace_visual("cancel", event)
-        self.hide_opening()
+        self.hide_opening(start_queued=False)
         for item, animation in list(self._move_animations.items()):
             event = self._visual_events.get(animation, {})
             if event.get("_central"):
@@ -2332,6 +2346,19 @@ class BattleScene(QGraphicsScene):
                     else FIELD_SIZE
                 positions[("field", pi, index)] = field_queue_layout(
                     pi, viewer, index, size, size)
+        # 召唤物已离场仍保留原图元到受伤、气绝与回位动画结束；活动动画期间的
+        # 间接同步也不能仅因本批 animation_entries 为空而提前删除图元。
+        retained_visuals = [*animation_entries, *self._visual_queue,
+                            *self._visual_events.values()]
+        retained_despawned = {
+            ("shiki", entry.get("p"), entry.get("s")) for entry in retained_visuals
+            if entry.get("v") in ("defeated", "move") and entry.get("s") is not None
+            and game.state.players[entry["p"]].shikigami[entry["s"]].despawned}
+        for key in retained_despawned:
+            if key not in positions:
+                item = self.cards.get(key)
+                positions[key] = (QPointF(item.pos()) if item is not None else
+                                  combat_position(self.layout_width, key[1] != self.viewer))
         self._hand_animation_layouts = {}
         pending_order = list(dict.fromkeys([*previous_pending, *pending_hand]))
         for uid in pending_order:
@@ -2344,13 +2371,14 @@ class BattleScene(QGraphicsScene):
         }
         art_context = {}
         self._loading_done = 0
-        self._loading_total = sum(
+        self._loading_total = len(retained_despawned) + sum(
             sum(not shiki.despawned for shiki in player.shikigami) + len(player.hand)
             + min(5, len(display_queue[pi]))
             for pi, player in enumerate(game.state.players))
         self.loading.set_progress(0, self._loading_total)
         expected = {key for key in positions
                     if key[0] in ("hand", "shiki", "player", "deck_top", "field")}
+        expected |= set(retained_despawned)
         expected |= {("hand", uid) for uid in self._hand_animation_layouts}
         for key in set(self.cards) - expected:
             item = self.cards.pop(key)
@@ -2485,9 +2513,9 @@ class BattleScene(QGraphicsScene):
             item.update()
 
             for index, shiki in enumerate(player.shikigami):
-                if shiki.despawned:
-                    continue
                 key = ("shiki", pi, index)
+                if shiki.despawned and key not in retained_despawned:
+                    continue
                 item = self.cards.get(key)
                 created = item is None
                 if item is None:
@@ -2537,15 +2565,19 @@ class BattleScene(QGraphicsScene):
                         retreat = next((seat for (player, seat), zone in structured_moves.items()
                                         if player == pi and zone == "ready" and seat != index),
                                        None)
-                        item.setPos(positions.get(("shiki", pi, retreat), positions[key]))
+                        item.setPos(positions.get(
+                            ("shiki", pi, retreat),
+                            combat_position(self.layout_width, pi != viewer)))
                         item.hide()
                     else:
-                        item.setPos(positions[key])
+                        item.setPos(positions.get(
+                            key, combat_position(self.layout_width, pi != viewer)))
                 elif previous_game is None:
                     if structured_moves.get((pi, index)) == "ready":
                         item.setPos(combat_position(self.layout_width, pi != viewer))
                     else:
-                        item.setPos(positions[key])
+                        item.setPos(positions.get(
+                            key, combat_position(self.layout_width, pi != viewer)))
                 elif not defer_art and (pi, index) not in structured_moves:
                     self._animate_position(item, positions[key])
                 item.update()

@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 from client.gui.cardart import card_pixmap, seat_level_color, shikigami_pixmap
 from client.gui.mechanisms import mechanism_panel, shiki_keyword_mechanisms, shikigami_mechanisms
 from client.gui.widgets import DETAIL_COLUMN_SPACING, polish_dialog_buttons
+from client.presentation import keyword_enhance_suffix
 
 
 def player_ability_mechanisms(player, player_index: int, viewer: int,
@@ -144,16 +145,33 @@ def shiki_detail_suffix(game, ref) -> str:
         return f"（本局游戏已使用过{player.quest_counts.get('quest_used', 0)}张牌）"
     if shiki.id == 100128 and shiki.awakened == 10012805:
         return f"（效果+{shiki.ext.get('zhen_proc', 0)}）"
+    if shiki.id == 100602 and "permanent_haste" in shiki.perm_keywords:
+        return "（得永久[迅捷]）"
     return ""
 
 
 def form_detail_suffix(game, ref) -> str:
-    """形态自身光环的动态数值（不进手牌角标的来源说明）。"""
+    """场上形态自身的动态增强与特殊效果，与手牌/牌库后缀分离。"""
     shiki = game.state.players[ref.player].shikigami[ref.shikigami]
-    if shiki.form is not None and shiki.form.id == 10011507:
+    if shiki.form is None:
+        return ""
+    if shiki.form.id in (10060308, 10060808):
+        return keyword_enhance_suffix(shiki.form)
+    if shiki.form.id == 10060108:
+        tier = int(shiki.form.mods.get("enhance", 0))
+        return "（非战斗+6并[贯通]）" if tier >= 6 else "（非战斗伤害+2）"
+    if shiki.form.id == 10011507:
         count = game.state.players[ref.player].ext.get("lianmo_used_game", 0)
         return f"（战斗牌额外+{count}/+{count}）"
     return ""
+
+
+_FORM_FACTION_TEXT = {
+    "红莲": "[贯通]。己方回合开始时，使面灵气随机变为另一派系。当面灵气变为红莲派系时，己方所有式神获得1力量。",
+    "紫岩": "[不屈]。己方回合开始时，使面灵气随机变为另一派系。当面灵气变为紫岩派系时，使己方牌手和面灵气恢复3生命。",
+    "青岚": "[帷幕]。己方回合开始时，使面灵气随机变为另一派系。当面灵气变为青岚派系时，对敌方所有式神造成1点伤害。",
+    "苍叶": "[迅捷]。己方回合开始时，使面灵气随机变为另一派系。当面灵气变为苍叶派系时，对敌方随机式神造成2点伤害。",
+}
 
 
 class ShikigamiDetailDialog(QDialog):
@@ -219,11 +237,14 @@ class ShikigamiDetailDialog(QDialog):
         self.form_art_pixmap = None
         if shiki.form is not None:
             form_def = game.db.cards[shiki.form.id]
+            form_overrides = {}
+            if shiki.form.id == 10060706 and shiki.faction in _FORM_FACTION_TEXT:
+                form_overrides["description_override"] = _FORM_FACTION_TEXT[shiki.faction]
             self.form_art_pixmap = card_pixmap(
                 form_def, game.db, height=512,
                 level_color=seat_level_color(ref.shikigami),
                 appearance_source=(shiki.form.appearance_source or shiki.form.origin_id),
-                description_suffix=form_detail_suffix(game, ref))
+                description_suffix=form_detail_suffix(game, ref), **form_overrides)
             self.form_art_label = QLabel()
             self.form_art_label.setAlignment(Qt.AlignCenter)
             self.form_art_label.setFixedSize(self.main_art_label.size())

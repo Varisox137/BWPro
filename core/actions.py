@@ -446,8 +446,10 @@ def buff_power(game, ctx, *, targets: list[Ref], amount: int | dict = 0, perm: b
 
     已气绝式神不能获得非永久增益，但可以获得永久增益（"已气绝状态"定案）；
     0 级未在场/已离场式神不受影响。
-    scope="turn"：临时增益记账到 ext["turn_power"]，回合开始时随该通道一并清除
+    scope="turn"：临时增益记账到 ext["turn_power"]，己方回合开始时清除
     （武士之笛/鼓舞类"本回合"增益；与 perm 互斥，数据侧只对临时增益使用）。
+    scope="half_turn"：临时增益记账到 ext["turn_power_any"]，任一回合开始时清除
+    （净琉璃御前基础/觉醒"本回合"增益，双方各自的回合独立计算）。
     scope="battle"：临时增减记账到引擎 _battle_temp_power，当前战斗终止点核销
     （和气满满"失败则本次战斗力量减少等同此时力量"，全卡盘点(12)）。
     amount 为字典（{"power_of": "target"}）时是逐目标动态数值（_run_step 直通，
@@ -472,6 +474,8 @@ def buff_power(game, ctx, *, targets: list[Ref], amount: int | dict = 0, perm: b
                 s.temp_power += amt
                 if scope == "turn":
                     s.ext["turn_power"] = s.ext.get("turn_power", 0) + amt
+                elif scope == "half_turn":
+                    s.ext["turn_power_any"] = s.ext.get("turn_power_any", 0) + amt
                 elif scope == "battle" and game._battle_stack:
                     bid = game._battle_stack[-1]
                     game._battle_temp_power.setdefault(bid, []).append((ref, amt))
@@ -1222,6 +1226,9 @@ def change_faction(game, ctx, *, targets: list[Ref], faction: str | None = None,
             game._remove_faction_keyword_grants(s, s.form.uid)
         s.faction = new
         game._visual_stat(ref)
+        game._log(f"{game.db.shikigami[s.id].name} 变为【{new}】派系")
+        game.state.timeline.append({"k": "v", "v": "faction",
+                                    "p": ref.player, "s": ref.shikigami, "new": new})
         game.emit("on_faction_changed", target=ref, old=old, new=new, source=ctx.source)
 
 

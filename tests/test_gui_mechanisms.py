@@ -24,6 +24,48 @@ def qapp():
     app.processEvents()
 
 
+def test_shikigami_form_detail_uses_current_faction_text(qapp, real_game, monkeypatch):
+    """轮回之面在派系变化后显示对应派系的完整形态文本。"""
+    from core.model import CardInstance
+
+    game = real_game([100607, 100101, 100103, 100115], check_deck=False)
+    shiki = game.current.shikigami[0]
+    shiki.form = CardInstance(uid=10060706, id=10060706)
+    shiki.faction = "红莲"
+    seen = {}
+
+    def capture(_cdef, _db, **kwargs):
+        seen.update(kwargs)
+        return QPixmap(20, 20)
+
+    monkeypatch.setattr("client.gui.details.card_pixmap", capture)
+    dialog = ShikigamiDetailDialog(game, Ref(player=0, shikigami=0), 0)
+    text = seen.get("description_override", "")
+    assert "红莲派系" in text and "获得1力量" in text
+    assert "随机变为另一派系" in text
+    dialog.close()
+
+
+def test_other_form_detail_does_not_use_mask_faction_text(qapp, real_game, monkeypatch):
+    """其他形态不得被面灵气的派系文本误覆写。"""
+    from core.model import CardInstance
+
+    game = real_game([100607, 100101, 100103, 100115], check_deck=False)
+    shiki = game.current.shikigami[0]
+    shiki.form = CardInstance(uid=10010151, id=10010151)
+    shiki.faction = "红莲"
+    seen = {}
+
+    def capture(_cdef, _db, **kwargs):
+        seen.update(kwargs)
+        return QPixmap(20, 20)
+
+    monkeypatch.setattr("client.gui.details.card_pixmap", capture)
+    dialog = ShikigamiDetailDialog(game, Ref(player=0, shikigami=0), 0)
+    assert "description_override" not in seen
+    dialog.close()
+
+
 def test_card_detail_renders_keyword_mechanisms(qapp):
     from client.gui.mechanisms import card_mechanisms
 

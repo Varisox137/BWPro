@@ -413,6 +413,7 @@ class MainWindow(QMainWindow):
             notices.RELEASE_NOTES.get(
                 update.VERSION, "本版本包含最新的规则、界面与稳定性改进。"))
         save_gui_settings({"last_started_version": update.VERSION})
+        notices.show_text_dialog(self, "长期招募 BWPro 测试人员", notices.RECRUITMENT_TEXT)
 
     def closeEvent(self, event):
         page = self.stack.currentWidget()

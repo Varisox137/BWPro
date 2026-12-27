@@ -215,7 +215,7 @@ def test_engine_emits_immune_and_upgrade_visuals(db, make_game):
     pa.upgrades = 1
     index = game.legal_upgrade_indices(0)[0]
     game.apply({"op": "upgrade", "index": index})
-    upgrade = next(entry for entry in game.state.timeline
+    upgrade = next(entry for entry in reversed(game.state.timeline)
                    if entry.get("k") == "v" and entry.get("v") == "upgrade")
     assert (upgrade["p"], upgrade["s"]) == (0, index)
 

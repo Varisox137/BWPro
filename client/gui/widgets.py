@@ -463,7 +463,7 @@ class CardDetailDialog(QDialog):
 
     def __init__(self, cdef, db=None, parent=None, runtime: dict | None = None,
                  level_color=None, art_options: dict | None = None,
-                 status_entries=None):
+                 status_entries=None, show_versions: bool = True):
         super().__init__(parent)
         self._cdef = cdef
         self._current_db = db
@@ -524,7 +524,7 @@ class CardDetailDialog(QDialog):
         history = (raw or {}).get("versions", {}).get("history", [])
         dates = [entry["date"] for entry in history
                  if isinstance(entry, dict) and isinstance(entry.get("date"), int)]
-        if len(dates) > 1:
+        if show_versions and len(dates) > 1:
             self.version_combo = QComboBox(self)
             for date in dates:
                 self.version_combo.addItem(env_label(date), date)

@@ -535,7 +535,7 @@ class HotseatView(QWidget):
     def show_deck_status_detail(self, payload: dict) -> None:
         """牌库已知卡详情：使用弹窗内脱敏状态条目，不反查隐藏实例。"""
         CardDetailDialog(payload["cdef"], self.db, self,
-                         status_entries=payload["status_entries"]).exec()
+                         status_entries=payload["status_entries"], show_versions=False).exec()
 
     def _scene_action(self, command: dict) -> bool:
         op = command.get("op")
@@ -1227,14 +1227,14 @@ class HotseatView(QWidget):
             detail_art_options.setdefault("appearance_source", source_id)
         CardDetailDialog(cdef, self.db, self, runtime=runtime,
                          level_color=seat_level_color(seat),
-                         art_options=detail_art_options).exec()
+                         art_options=detail_art_options, show_versions=False).exec()
 
     def show_card_option_detail(self, option) -> None:
         if option.instance is not None:
             self.show_card_detail(option.instance, art_options=option.art_options)
         elif option.cdef is not None:
             CardDetailDialog(option.cdef, self.db, self,
-                             art_options=option.art_options).exec()
+                             art_options=option.art_options, show_versions=False).exec()
 
     def _close_choice_dialog(self, dialog=None) -> None:
         target = dialog or self.choice_dialog

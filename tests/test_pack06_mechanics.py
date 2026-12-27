@@ -158,6 +158,9 @@ def test_faction_change_event_permanence_and_random_other(db, make_game):
         "target": Ref(player=0, shikigami=0), "old": "红莲", "new": "青岚",
         "source": Ref(player=0, shikigami=0),
     }]
+    assert game.state.log[-1] == f"{db.shikigami[100101].name} 变为【青岚】派系"
+    assert game.state.timeline[-1] == {
+        "k": "v", "v": "faction", "p": 0, "s": 0, "new": "青岚"}
 
     F.play(game, 0, 10010151)
     assert len(events) == 1
@@ -645,7 +648,8 @@ def test_rebirth_removal_precedes_revive_and_later_bonuses(db, make_game):
             Step(op="attach_invocation", name="九命", count=2, target=T(kind="self")),
             Step(op="buff_power", amount=1, perm=True, target=T(kind="self")),
             Step(op="buff_health", amount=1, perm=True, target=T(kind="self")),
-            Step(op="grant_keyword", keyword="haste", target=T(kind="self")),
+            Step(op="grant_keyword", keyword="permanent_haste", cls="perm",
+                 target=T(kind="self")),
             Step(op="generate", card_type="combat", count=2),
         ],
     )
@@ -663,7 +667,7 @@ def test_rebirth_removal_precedes_revive_and_later_bonuses(db, make_game):
     assert cat.in_play and game._can_revive(cat)
     assert len(cat.invocations) == 2
     assert (cat.perm_power, cat.perm_health) == (1, 1)
-    assert cat.one_shot_keywords.count("haste") == 1
+    assert cat.perm_keywords.count("permanent_haste") == 1
     generated = [c for c in player.hand if c.generated]
     assert len(generated) == 2
     assert all(db.cards[c.id].card_type == "combat" for c in generated)
@@ -976,6 +980,53 @@ def test_stat_aura_cycle_detection_includes_noninitial_transient(db, make_game, 
 
     assert player.shikigami[0].ext["transient_probe"] == 6
     assert any("状态刷新循环" in str(entry) for entry in game.state.timeline)
+
+
+def test_power_eq_health_is_evaluated_after_other_auras_and_power_zero(db, make_game):
+    """力量=生命最后求值，先叠加其他光环与力量覆写，不能直接读取初始力量。"""
+    game = make_game()
+    player = game.current
+    player.ext["stat_auras"] = [
+        {"kind": "friendly_faction", "scope": "game", "source_id": 100101,
+         "faction": "红莲", "power": 1, "health": 1}]
+    shiki = player.shikigami[1]
+    shiki.level = 1
+    shiki.faction = "红莲"
+    shiki.base_power = 2
+    shiki.base_health = 4
+    shiki.health = 4
+    shiki.perm_keywords.append("power_eq_health")
+
+    game._refresh_stat_auras()
+    assert shiki.eff_power == 6  # 基础力量 2 + 光环 1 + 生命 5 - 基础力量 2 = 6
+
+    shiki.ext["power_zero"] = True
+    game._refresh_stat_auras()
+    assert shiki.eff_power == 1  # 基础力量与力量=生命均被覆写，其他光环 +1 仍保留
+
+
+def test_dynamic_lethal_aura_emits_single_defeated_stat_snapshot(db, make_game):
+    """动态生命上限致死时，后续小卡刷新不得重入并重复记录气绝者快照。"""
+    game = make_game()
+    player = game.current
+    source, victim = player.shikigami[:2]
+    source.level = 1
+    source.faction = "红莲"
+    victim.level = 1
+    victim.faction = "红莲"
+    victim.base_health = 1
+    victim.health = 1
+    player.ext["stat_auras"] = [
+        {"kind": "friendly_faction", "scope": "game", "source_id": source.id,
+         "faction": "红莲", "health": -1}]
+
+    game._refresh_stat_auras()
+
+    assert victim.defeated
+    snapshots = [event for event in game.state.timeline
+                 if event.get("k") == "v" and event.get("v") == "stat"
+                 and event.get("p") == 0 and event.get("s") == 1]
+    assert len(snapshots) == 1
 
 
 def test_friendly_faction_stat_aura_tracks_sources_and_once_key(db, make_game):

@@ -455,6 +455,14 @@ class Game:
             s.temp_power -= turn_power
         s.stat_mods[:] = [entry for entry in s.stat_mods if entry.get("scope") != "turn"]
 
+    @staticmethod
+    def _ext_clear_turn_power_any(s: ShikigamiState) -> None:
+        """turn_power_any（半回合临时力量）：任一下一回合开始同步扣减。"""
+        turn_power = s.ext.pop("turn_power_any", 0)
+        if turn_power:
+            s.temp_power -= turn_power
+        s.stat_mods[:] = [entry for entry in s.stat_mods if entry.get("scope") != "half_turn"]
+
     def _ext_clear_spell_echo(self, s: ShikigamiState) -> None:
         echo = s.ext.pop("spell_echo", None)
         if echo is not None:
@@ -487,6 +495,16 @@ class Game:
     # ---------- 连续型动态身材光环（读取时求值的缓存通道） ----------
 
     def _refresh_stat_auras(self, _iteration=0, _seen=None, _origin=None) -> None:
+        if getattr(self, "_refreshing_stat_auras", False):
+            return
+        self._refreshing_stat_auras = True
+        try:
+            self._refresh_stat_auras_impl(_iteration, _seen, _origin)
+        finally:
+            self._refreshing_stat_auras = False
+
+    def _refresh_stat_auras_impl(self, _iteration=0, _seen=None, _origin=None,
+                                 _power_eq_dependency_done=False) -> None:
         """刷新动态身材光环缓存（ext["dyn_power"]/["dyn_health"]；eff_power/max_health
         读取时叠加，见 model.ShikigamiState）。
 
@@ -499,8 +517,6 @@ class Game:
         检查期间的刷新重入。
         """
         _seen = set() if _seen is None else _seen
-        if getattr(self, "_refreshing_stat_auras", False):
-            return
         holders = [s for pl in self.state.players for s in pl.shikigami]
         previous = {(pi, i): (int(s.ext.get("dyn_power", 0)), int(s.ext.get("dyn_health", 0)))
                     for pi, pl in enumerate(self.state.players)
@@ -513,7 +529,7 @@ class Game:
         for s in holders:
             s.ext["dyn_power"] = 0
             s.ext["dyn_health"] = 0
-        # 先计算生命/护甲等覆写型力量，再求值依赖这些力量的条件光环；否则缓存清零后
+        # 先计算护甲等覆写型力量，再求值依赖这些力量的条件光环；否则缓存清零后
         # friendly_other_count 等条件只会读到基础值，无法在同一次刷新中收敛。
         for pi, pl in enumerate(self.state.players):
             for s in pl.shikigami:
@@ -527,9 +543,6 @@ class Game:
                     s.ext["dyn_power"] += 1
                 if self._has_keyword(s, "power_equal_shield"):
                     s.ext["dyn_power"] += max(0, s.shield) - (
-                        s.base_power + s.perm_power + s.temp_power)
-                if self._has_keyword(s, "power_eq_health"):
-                    s.ext["dyn_power"] += max(0, s.health) - (
                         s.base_power + s.perm_power + s.temp_power)
                 if self.state.active != pi:
                     for kw in s.keywords:
@@ -638,6 +651,22 @@ class Game:
                                              for e in s.invocations):
                             s.ext["dyn_power"] += int(aura.get("power", 0))
                             s.ext["dyn_health"] += int(aura.get("health", 0))
+        # 力量=生命的优先级低于其他身材光环：先将基础力量替换为其他光环
+        # 结算后的生命，再保留其他光环增减；power_zero 同时抑制该基础力量替换，
+        # 但按既有口径不消除其他光环增减。
+        for pi, pl in enumerate(self.state.players):
+            for si, s in enumerate(pl.shikigami):
+                if (not s.in_play or s.ext.get("power_zero")
+                        or not self._has_keyword(s, "power_eq_health")):
+                    continue
+                health = s.health
+                health_delta = s.ext["dyn_health"] - _origin[(pi, si)][1]
+                if health_delta > 0:
+                    health = min(s.max_health, health + health_delta)
+                elif health_delta < 0:
+                    health = min(health, s.max_health)
+                s.ext["dyn_power"] += max(0, health) - (
+                    s.base_power + s.perm_power + s.temp_power)
         current = {(pi, i): (int(s.ext["dyn_power"]), int(s.ext["dyn_health"]))
                    for pi, pl in enumerate(self.state.players)
                    for i, s in enumerate(pl.shikigami)}
@@ -645,7 +674,14 @@ class Game:
         changed_since_entry = current != previous
         repeated = state in _seen
         exhausted = _iteration + 1 >= MAX_STAT_AURA_PASSES
-        if changed_since_entry and not repeated and not exhausted:
+        # 力量=生命后置于其他光环后，依赖其力量的条件光环需要一轮依赖重读；
+        # 即使缓存与入口相同也要补该轮，但不得把稳定状态误报为循环。
+        power_eq_dependency = (
+            not _power_eq_dependency_done
+            and any(pl.ext.get("stat_auras") for pl in self.state.players)
+            and any(s.in_play and self._has_keyword(s, "power_eq_health")
+                    for pl in self.state.players for s in pl.shikigami))
+        if (changed_since_entry or power_eq_dependency) and not repeated and not exhausted:
             # 下一轮计算从基础值重写 dyn，但条件读取经 overlay 看到本轮结果。
             # 普通局面不进入此分支；每次变化至多追加一轮，直至稳定或发现状态环。
             for pi, pl in enumerate(self.state.players):
@@ -653,8 +689,11 @@ class Game:
                     power, health = current[(pi, i)]
                     s.ext["_aura_read_power"] = power
                     s.ext["_aura_read_health"] = health
+            next_seen = _seen | {state} if changed_since_entry else _seen
             try:
-                self._refresh_stat_auras(_iteration + 1, _seen | {state}, _origin)
+                self._refresh_stat_auras_impl(
+                    _iteration + 1, next_seen, _origin,
+                    _power_eq_dependency_done or power_eq_dependency)
             finally:
                 for s in holders:
                     s.ext.pop("_aura_read_power", None)
@@ -678,11 +717,7 @@ class Game:
                 elif delta < 0:
                     s.health = min(s.health, s.max_health)
                 if delta < 0 and s.max_health <= 0:
-                    self._refreshing_stat_auras = True
-                    try:
-                        self.check_defeated(Ref(player=pi, shikigami=si), reason="动态生命上限")
-                    finally:
-                        self._refreshing_stat_auras = False
+                    self.check_defeated(Ref(player=pi, shikigami=si), reason="动态生命上限")
         changed = []
         for pi, player in enumerate(self.state.players):
             for i, shiki in enumerate(player.shikigami):
@@ -1574,6 +1609,7 @@ class Game:
             if p.shikigami:
                 p.shikigami[0].level = 1  # 最左侧式神自动升至 1 级，其余 0 级未在场
                 self._register_ability_countdown(pi, 0)  # 能力进场：注册倒计时能力块
+                self.state.timeline.append({"k": "v", "v": "upgrade", "p": pi, "s": 0})
         self.state.players[1].shield += self.config.second_player_shield  # 后手补偿
         # 先手玩家抽 1（其后手首个回合由回合开始阶段补抽，见 _start_turn）
         self.draw_cards(self.state.active, 1)
@@ -4205,6 +4241,7 @@ class Game:
         允许隔着其他目标的同组刷新合并，因此 AoE 力量、生命两步只产生一轮小卡刷新；
         伤害/嵌套效果会推进 epoch，不会跨结算边界合并。reason 仅作展示区分。
         """
+        self._refresh_stat_auras()  # 快照先采用最新动态光环，再生成小卡刷新帧
         horizon = self._horizon_stack[-1] if self._horizon_stack else None
         epoch = self._visual_stat_epoch
         if group is None and horizon is not None:
@@ -6959,13 +6996,13 @@ class Game:
                     and ev.victim not in self._affected_stack[-1]["refs"]):
                 # 出牌效果实际伤害过的敌方式神（答复(7)：己方式神/牌手不计，去重）
                 self._affected_stack[-1]["refs"].append(ev.victim)
-            self._queue_lifesteal(ev)  # 伤害后（延时，优先级 1 锚点）：吸血生成恢复生命事件
             self._run_damage_inserts(ev)  # 造成伤害后：伤害插入帧立即插入（先于延时批次）
             self.emit("on_damage", victim=ev.victim, amount=ev.amount, source=ev.source,
                       kind=ev.kind, fragile=ev.fragile,
                       pre_pierce_amount=(ev.pre_pierce_amount
                                          if ev.pre_pierce_amount is not None else ev.amount),
                       battle=self._battle_stack[-1] if self._battle_stack else None)
+            self._queue_lifesteal(ev)  # 本次伤害事件完成后立即治疗，不进入延时批次
         else:
             # 铃鹿山的秘宝（幻境实体关键字 health_floor_one）：伤害量保持原样，
             # 仅钳制扣减生命的结果；后续幻境耐久、吸血与伤害记账仍读原始伤害量。
@@ -6995,13 +7032,13 @@ class Game:
                 return
             # 幻境耐久扣减（规范第三条：扣减生命完成后立即，早于"受到伤害后"延时时机）
             self._field_intensity_loss(ev.victim.player, ev.amount, ev.source)
-            self._queue_lifesteal(ev)  # 吸血对牌手伤害同样生效
             self._run_damage_inserts(ev)  # 受到伤害后：伤害插入帧立即插入（先于延时批次）
             self.emit("on_player_damaged", player=ev.victim.player, amount=ev.amount,
                       source=ev.source, kind=ev.kind,
                       pre_pierce_amount=(ev.pre_pierce_amount
                                          if ev.pre_pierce_amount is not None else ev.amount),
                       battle=self._battle_stack[-1] if self._battle_stack else None)
+            self._queue_lifesteal(ev)  # 牌手伤害事件完成后同样立即治疗
 
     def _run_damage_inserts(self, ev: "_DamageEvent") -> None:
         """伤害插入帧执行点（"造成/受到伤害后"，裁决(7)(9)：扣减生命后、
@@ -7054,8 +7091,9 @@ class Game:
     def _queue_lifesteal(self, ev: _DamageEvent) -> None:
         """关键字"吸血"（rules.md ch5 批次 10①）：
         来源式神具有 lifesteal 时，生成"以其控制者牌手为执行者、治疗量 = 该次伤害值"
-        的恢复生命事件——延时、优先级 1 锚点：以合成 _Pending 入队（先于同批延时能力结算），
-        治疗走 Game.heal 管线。来源式神在结算前气绝不影响（先触发后执行）。
+        的恢复生命事件——在该伤害事件之后立即执行 Game.heal 管线，不排入延时批次。
+        连击的先攻治疗因此早于交战；贯通的式神/牌手伤害分别生成一次治疗，且均早于下一段攻击。
+        来源式神在结算前气绝不影响（先触发后执行）。
 
         吸血判定除来源式神关键字外也读来源卡牌实例关键字（猩红之月"你的法术牌获得
         [吸血]"——card_aura 授予的关键字经 _card_keywords 读取时求值，法术牌伤害
@@ -7071,10 +7109,7 @@ class Game:
                 self.state.players[ev.source.player], cdef, ev.card)
         if not has:
             return
-        block = EffectBlock(steps=[Step(
-            op="heal", amount=ev.amount, target=TargetSpec(kind="all", pool="self_player"))])
-        self.queue.append(_Pending(block, ExecContext(
-            controller=ev.source.player, source=ev.source, is_ability=True)))
+        self.heal(Ref(player=ev.source.player), ev.amount, ev.source, reason="吸血")
 
     def _player_immune(self, p: PlayerState, ev: _DamageEvent) -> bool:
         """牌手伤害免疫（舍生"本回合你免疫所有伤害"）：条目 {"kind": "all", "turn": 回合号}；
@@ -7329,6 +7364,7 @@ class Game:
         s.temp_power = 0  # 临时修正气绝时清除（复活只保留永久修正）
         # 本回合力量挂账同步清除，避免负增益在回合开始核销时反向变成复活后加成。
         s.ext.pop("turn_power", None)
+        s.ext.pop("turn_power_any", None)
         s.temp_health = 0
         s.stat_mods[:] = [entry for entry in s.stat_mods if entry.get("perm")]
         # 持续/一次性关键字气绝时清除；逐实例移除以同步派系/回合来源账本，永久关键字保留。
@@ -7347,7 +7383,12 @@ class Game:
         s.health = 0
         name = self.db.shikigami[s.id].name
         if s.kind == "summon":
-            # 召唤物死亡即离场：不进气绝复活流程
+            # 召唤物死亡即离场：不进气绝复活流程，但保留受伤/气绝表现后再移除图元。
+            defeat_group = f"{visual_group}:defeat" if visual_group is not None else None
+            snapshot = self._stat_event(ref, defeat_group)["r"]
+            self.state.timeline.append(
+                {"k": "v", "v": "defeated", "p": ref.player, "s": ref.shikigami,
+                 "g": defeat_group, "r": snapshot})
             self._settle(f"【气绝】{name} 离场（召唤物）")
             self._despawn(owner, ref.shikigami)
         else:
@@ -8317,6 +8358,19 @@ class Game:
                 holder=Ref(player=ctx.controller, shikigami=si)
                 if si is not None else None):
             return True
+        # 响应的事件目标同样须属于卡牌 choose 目标池，不能以 context 引用绕过合法性。
+        # 气绝前响应的受害者已进入濒死状态，仅在此时机允许其留在目标池。
+        allow_dying = (ctx.event or {}).get("name") == "on_before_defeat"
+        if cdef.target.kind == "choose" and ctx.event is not None:
+            for step in resp_blk.steps:
+                spec = step.target
+                if spec is None or spec.kind != "context" or spec.key not in ("target", "victim"):
+                    continue
+                ref = ctx.event.get(spec.key)
+                if ref is not None and ref not in targets.spec_pool_refs(
+                        self, cdef.target, ctx.controller, targeted=True,
+                        allow_dying=allow_dying):
+                    return True
         # 裁决(7)：声明 exec_condition 的响应牌（生死无常），触发条件只在响应时机
         # （收集时）判定；结算时不复查触发条件，改为支付后、执行前检查 exec_condition
         if cdef.shikigami is not None:
@@ -8371,7 +8425,8 @@ class Game:
         # 不在合法池则无目标——自动使用而没有效果，如古尘之盾"对其自动使用"）
         if cdef.target.kind == "choose" and ctx.event is not None:
             v = ctx.event.get("victim")
-            if isinstance(v, Ref) and v in targets.pool_refs(self, cdef.target.pool, ctx.controller):
+            if isinstance(v, Ref) and v in targets.pool_refs(
+                    self, cdef.target.pool, ctx.controller, allow_dying=allow_dying):
                 ctx.chosen = [v]
         self._response_used[ctx.controller] = (
             self._response_window, (ctx.event or {}).get("name"))  # 成功结算才占用本时机名额

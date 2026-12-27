@@ -249,6 +249,10 @@ def _card_data(cdef, db, config: dict) -> dict:
         power = shield = 0
         for step in cdef.effects.steps:
             extra = step.model_extra or {}
+            if step.target is not None and step.target.kind != "self":
+                continue
+            if step.condition or extra.get("no_extract"):
+                continue
             amount = extra.get("amount")
             if isinstance(amount, dict):
                 amount = amount.get("base")

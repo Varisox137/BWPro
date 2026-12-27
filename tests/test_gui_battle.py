@@ -59,6 +59,13 @@ def advance_visual_animations(scene, animations=None):
 def settle_visuals(view):
     scene = view.battle_scene
     while scene._visual_queue or scene._visual_animations:
+        if scene._opening_stage is not None and not scene._visual_animations:
+            # 开局期间视觉事件只排队；测试收尾器须像真实计时器一样推进遮罩，
+            # 否则队列非空但没有可推进的活动动画，会在这里空转。
+            scene._opening_frame = scene._opening_frames
+            scene._advance_opening()
+            QApplication.processEvents()
+            continue
         advance_visual_animations(scene)
 
 
@@ -311,12 +318,12 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     from core.model import FieldState
 
     assert field_queue_layout(0, 0, 0, 128, 128) == QPointF(2, 630)
-    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(68.5, 603.5)
+    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(67.5, 604.5)
     assert field_queue_layout(1, 0, 0, 128, 128) == QPointF(2, 142)
-    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(68.5, 208.5)
+    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(67.5, 207.5)
     assert field_queue_layout(0, 1, 0, 128, 128) == QPointF(2, 142)
-    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(22, 512)
-    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 388
+    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(22, 504)
+    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 396
 
     def fake_field_pixmap(field, _db, *, height=None, **_kwargs):
         pixmap = QPixmap(height, height)
@@ -357,7 +364,7 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     assert own_items[3].zValue() > own_items[2].zValue()
     assert own_items[3].zValue() > own_items[4].zValue()
     # 内层银框角对应并保留约 2px 间隙，首项与后续小图分别按各自缩放对齐。
-    for current, following, expected in zip(own_items, own_items[1:], (93, 77, 77, 77)):
+    for current, following, expected in zip(own_items, own_items[1:], (91, 79, 79, 79)):
         a = current.sceneBoundingRect()
         b = following.sceneBoundingRect()
         center_distance = (abs(a.center().x() - b.center().x())
@@ -375,8 +382,8 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     enemy_items = [scene.cards[("field", 1, index)] for index in range(5)]
     assert all(not isinstance(item, FieldOverflowItem) for item in enemy_items)
     assert [item.pos() for item in enemy_items] == [
-        QPointF(2, 142), QPointF(68.5, 208.5), QPointF(22, 239),
-        QPointF(68.5, 269.5), QPointF(22, 300),
+        QPointF(2, 142), QPointF(67.5, 207.5), QPointF(22, 241),
+        QPointF(67.5, 274.5), QPointF(22, 308),
     ]
 
 
@@ -454,7 +461,7 @@ def test_field_and_ability_right_click_detail_shortcuts(qapp, view, monkeypatch)
     def right_click(item):
         event = QGraphicsSceneMouseEvent(QEvent.GraphicsSceneMouseRelease)
         event.setButton(Qt.RightButton)
-        event.setScenePos(item.scenePos())
+        event.setScenePos(item.sceneBoundingRect().center())
         item.mouseReleaseEvent(event)
 
     field = player.fields[0]
@@ -3284,6 +3291,21 @@ def test_card_detail_passes_structured_render_stats(qapp, db, monkeypatch):
     dialog.close()
 
 
+def test_battle_card_detail_hides_environment_switch(qapp, view, monkeypatch):
+    """对局详情只显示当前版本，构筑详情仍可切换数据环境。"""
+    start(view, mulligan=False)
+    card = F.give(view.game, 0, 10010101)
+    view.db.raw_cards[card.id] = {
+        "versions": {"history": [{"date": 20200101}, {"date": 20260720}]}}
+    seen = {}
+    monkeypatch.setattr(QDialog, "exec", lambda dialog: seen.setdefault("dialog", dialog))
+    view.show_card_detail(card)
+    assert seen["dialog"].version_combo is None
+    builder_dialog = CardDetailDialog(view.db.cards[card.id], view.db)
+    assert builder_dialog.version_combo is not None
+    builder_dialog.close()
+
+
 def test_card_detail_appends_only_enhance_missing_from_badges(qapp, db, view, monkeypatch):
     spell_id, combat_id = 10010151, 10010152
     db.cards[spell_id] = F.card(spell_id, token=True, steps=[
@@ -4073,6 +4095,34 @@ def test_search_deck_choice_dialog_single_option(qapp, db, view):
     assert info["render"]["durability"] == 8
     assert info["stats"] == "耐久8"
     assert game.state.pending_choice is None
+
+
+def test_despawned_shiki_item_survives_until_defeat_animation_finishes(qapp, db, view):
+    """召唤物离场后仍保留图元到气绝/回位动画结束，再按终态清理。"""
+    summon_id = 900001
+    db.shikigami[summon_id] = F.shiki(summon_id, kind="summon")
+    start(view, mulligan=False)
+    enemy = view.game.state.players[1]
+    enemy.shikigami.append(enemy.shikigami[0].model_copy(
+        update={"id": summon_id, "kind": "summon", "home_slot": None}))
+    enemy.combat_index = 4
+    view.refresh()
+    key = ("shiki", 1, 4)
+    assert key in view.battle_scene.cards
+
+    enemy.shikigami[4].health = 0
+    view.game.check_defeated(Ref(player=1, shikigami=4), reason="测试")
+    view.game._drain_queue()
+    view.refresh()
+    assert key in view.battle_scene.cards
+    scene = view.battle_scene
+    scene.play_visual_event(next(entry for entry in reversed(view.game.state.timeline)
+                                if entry.get("v") == "defeated"))
+    scene.sync_state(view.game, view.viewer, {}, True, pending_entries=[], play_pending=False)
+    assert key in view.battle_scene.cards
+
+    settle(view)
+    assert key not in view.battle_scene.cards
 
 
 def test_field_summon_choice_dialog_horizontal_cards_click_closes(qapp, db, view, monkeypatch):
@@ -7112,6 +7162,61 @@ def test_move_visual_uses_event_zone_instead_of_final_state(qapp, view):
     scene.play_visual_event({"v": "move", "p": 0, "s": 0, "zone": "ready"})
     animation = scene._move_animations[item]
     assert animation.endValue() == QPointF(196, 520)
+
+
+def test_move_events_preserve_ready_between_repeated_attacks(qapp, view):
+    """连续攻击的换位不得丢弃中间的准备区回位。"""
+    from client.gui.battle_scene import combat_position
+
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    item = scene.cards[("shiki", 0, 0)]
+    scene.play_visual_event({"v": "move", "p": 0, "s": 0, "zone": "combat"})
+    scene.play_visual_event({"v": "move", "p": 0, "s": 0, "zone": "ready"})
+    scene.play_visual_event({"v": "move", "p": 0, "s": 0, "zone": "combat"})
+
+    assert [event["zone"] for event in scene._visual_queue
+            if event.get("v") == "move"] == ["ready", "combat"]
+    for zone in ("combat", "ready", "combat"):
+        animation = scene._move_animations[item]
+        assert animation.endValue() == (
+            combat_position(scene.layout_width, False) if zone == "combat"
+            else QPointF(196, 520))
+        animation.setCurrentTime(animation.duration())
+        qapp.processEvents()
+
+
+def test_faction_change_visual_uses_current_shiki_center(qapp, view):
+    """派系变更图标在小卡中心按 0.5/1/0.5 秒渐现、保持、渐隐。"""
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    item = scene.cards[("shiki", 0, 0)]
+    scene.play_visual_event({"v": "faction", "p": 0, "s": 0, "new": "青岚"})
+    animation = scene._visual_animations[0]
+    visual = scene._visual_items[animation]
+    assert animation.duration() == 2000
+    assert visual.property("assetName") == "faction_blue_2"
+    assert visual.pos() == item.sceneBoundingRect().center()
+    animation.setCurrentTime(250)
+    assert visual.opacity() == pytest.approx(0.5)
+    animation.setCurrentTime(1000)
+    assert visual.opacity() == 1
+    animation.setCurrentTime(1750)
+    assert visual.opacity() == pytest.approx(0.5)
+    animation.setCurrentTime(2000)
+    qapp.processEvents()
+    assert visual.scene() is None
+
+
+def test_opening_upgrade_waits_for_opening_sequence(qapp, view):
+    """开局升级动画必须等 opening 遮罩结束后再播放。"""
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    scene.show_opening_sequence(view.game, view.viewer)
+    scene.play_visual_event({"v": "upgrade", "p": 0, "s": 0})
+    assert scene._visual_queue
+    scene.hide_opening()
+    assert scene._visual_animations
 
 
 def test_combat_damage_defeat_and_return_are_parallel_phases(qapp, view):

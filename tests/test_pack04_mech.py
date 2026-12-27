@@ -1687,6 +1687,22 @@ def test_invocation_countdown_lane_after_normal(db, make_game):
     assert pb.health == 30  # 灵咒车道不再处理：迟钝未发起攻击
 
 
+def test_response_allows_dying_victim_at_defeat(real_game):
+    """不弃响应允许濒死的受害者，气绝前仍正确写入替换旗标。"""
+    game = real_game([100402, 100102, 100103, 100104], check_deck=False)
+    pa, _ = F.battle_setup(game, levels={0: 1})
+    card = F.give(game, 0, 10040203)
+    victim = pa.shikigami[0]
+    victim.health = 0
+    victim.dying = True
+    game.state.active = 1  # 响应牌只由非回合方收集
+
+    game.check_defeated(Ref(player=0, shikigami=0))
+
+    assert card in pa.graveyard
+    assert victim.ext["coffin_on_defeat"] == 10040299
+
+
 # ---------- 非召唤物目标过滤（not_summon，不弃定案(12)） ----------
 
 def test_not_summon_target_filter(db, make_game):

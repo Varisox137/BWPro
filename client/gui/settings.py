@@ -156,6 +156,12 @@ class SettingsView(QWidget):
         self.diy_guide_button.clicked.connect(lambda: QDesktopServices.openUrl(
             QUrl.fromLocalFile(str(resource_root() / "diy" / "DIY指南.md"))))
         update_row.addWidget(self.diy_guide_button)
+        self.recruitment_button = QPushButton("测试招募")
+        self.recruitment_button.setObjectName("small")
+        self.recruitment_button.clicked.connect(
+            lambda: notices.show_text_dialog(self, "长期招募 BWPro 测试人员",
+                                             notices.RECRUITMENT_TEXT))
+        update_row.addWidget(self.recruitment_button)
         update_row.addStretch(1)
         layout.addLayout(update_row)
         self.update_status_label = QLabel()

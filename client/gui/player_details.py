@@ -47,7 +47,7 @@ class PlayerDetailDialog(QDialog):
             widget.detail_clicked.connect(
                 lambda selected, source=appearance_source: CardDetailDialog(
                     selected, game.db, self,
-                    art_options={"appearance_source": source}).exec())
+                    art_options={"appearance_source": source}, show_versions=False).exec())
             self.content_layout.addWidget(widget)
             self.field_widgets.append(widget)
 

@@ -1281,6 +1281,40 @@ def test_on_after_heal_zero_amount_not_triggers(db, make_game):
     assert g.history.count("on_after_heal") == n    # 无新的"治疗后"事件
 
 
+# ---------- 连击 / 贯通与即时吸血 ----------
+
+
+def test_lifesteal_between_combo_strikes_and_piercing_parallel_damage(db, make_game):
+    """先攻吸血早于交战；贯通对式神与牌手各治疗一次，并先于第二段攻击。"""
+    game = make_game()
+    pa, pb = F.battle_setup(game)
+    attacker = pa.shikigami[0]
+    attacker.keywords.extend(["lifesteal", "combo", "piercing"])
+    pa.health = 20
+    pb.combat_index = 0
+    pb.shikigami[0].health = 2
+    pb.shikigami[0].base_power = 0
+    pb.shikigami[0].ext["min_health_turn"] = True
+    events = []
+    original_emit = game.emit
+
+    def record_emit(name, **payload):
+        if name in ("on_damage", "on_player_damaged", "on_after_heal"):
+            events.append(name)
+        return original_emit(name, **payload)
+
+    game.emit = record_emit
+    game.apply({"op": "assault", "index": 0})
+
+    assert events == [
+        "on_damage", "on_after_heal",
+        "on_player_damaged", "on_after_heal",
+        "on_damage", "on_after_heal",
+        "on_player_damaged", "on_after_heal",
+    ]
+    assert pa.health == 26  # 两次攻击各产生 2 点式神治疗 + 1 点溢出治疗
+
+
 # ---------- 延迟吸血授予（初拥型：可叠加、与[吸血]关键字叠加） ----------
 
 def test_delayed_lifesteal_grant_stacks(db, make_game):
