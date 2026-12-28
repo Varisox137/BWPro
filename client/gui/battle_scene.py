@@ -55,8 +55,8 @@ PLAYER_SIZE = QSizeF(210, 130)
 FIELD_HEAD_SIZE = 128
 FIELD_SIZE = 88
 FIELD_SPACING = 8
-FIELD_ROW_SHIFT = 45.5  # 队首与次位中心 L1=91，左右内框角对角贴近
-FIELD_ITEM_RISE = 33.5  # 后续中心 L1=79，上下相邻内框保留清晰角间距
+FIELD_ROW_SHIFT = 50.5  # 队首与次位中心 L1=101，银框可见边切线贴合
+FIELD_ITEM_RISE = 18.5  # 后续中心 L1=69，上下相邻银框切线贴合
 HAND_Z = 40
 SHIKI_Z = 10
 FIELD_Z = SHIKI_Z + 1
@@ -1972,7 +1972,9 @@ class BattleScene(QGraphicsScene):
             if item is not None:
                 positions = layout_positions(
                     self.game, self.viewer, scene_width=self.layout_width)
-                target = positions[("shiki", player, index)]
+                target = positions.get(
+                    ("shiki", player, index),
+                    combat_position(self.layout_width, player != self.viewer))
                 if event.get("zone") == "combat":
                     target = combat_position(self.layout_width, player != self.viewer)
                 # 零距离进场也会被 _animate_position 跳过；先显示新召唤物图元。
@@ -2089,6 +2091,13 @@ class BattleScene(QGraphicsScene):
             key = (int(event.get("p", 0)), int(event.get("s", 0)))
             self._defeat_visuals.discard(key)
             self._refresh_defeated_entity(*key, snapshot=event.get("r"))
+            shiki = self.game.state.players[key[0]].shikigami[key[1]]
+            if shiki.despawned:
+                # 召唤物气绝动画结束即离场，不保留“气绝时间无限”的小卡。
+                card_key = ("shiki", *key)
+                card = self.cards.pop(card_key, None)
+                if card is not None:
+                    self.removeItem(card)
         if event.get("v") == "damage" and event.get("u") is not None:
             # 梦魇：入手快照标记保留到该牌伤害动画结束，再按当前实例状态重绘
             hand = self.cards.get(("hand", event["u"]))
@@ -2427,8 +2436,8 @@ class BattleScene(QGraphicsScene):
                             BattleCardItem(key, size=QSizeF(size, size)))
                     self.addItem(item)
                     self.cards[key] = item
-                # 第 2/4 位的耐久组件覆盖相邻前后位；银框本体仍按几何间距排列。
-                item.setZValue(FIELD_Z + (1 if index % 2 else 0))
+                # 奇数位的耐久组件覆盖偶数位；银框本体仍按几何间距排列。
+                item.setZValue(FIELD_Z + (1 if not index % 2 else 0))
                 item.setAcceptedMouseButtons(Qt.RightButton)
                 item.player = pi
                 item.index = index

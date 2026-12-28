@@ -341,12 +341,12 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     from core.model import FieldState
 
     assert field_queue_layout(0, 0, 0, 128, 128) == QPointF(2, 630)
-    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(67.5, 604.5)
+    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(72.5, 599.5)
     assert field_queue_layout(1, 0, 0, 128, 128) == QPointF(2, 142)
-    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(67.5, 207.5)
+    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(72.5, 212.5)
     assert field_queue_layout(0, 1, 0, 128, 128) == QPointF(2, 142)
-    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(22, 504)
-    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 396
+    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(22, 544)
+    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 356
 
     def fake_field_pixmap(field, _db, *, height=None, **_kwargs):
         pixmap = QPixmap(height, height)
@@ -382,12 +382,12 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
         assert item.sceneBoundingRect().right() <= 196
         assert item.sceneBoundingRect().right() <= shiki.pos().x()
     own_items = [scene.cards[("field", 0, index)] for index in range(5)]
-    assert own_items[1].zValue() > own_items[0].zValue()
-    assert own_items[1].zValue() > own_items[2].zValue()
-    assert own_items[3].zValue() > own_items[2].zValue()
-    assert own_items[3].zValue() > own_items[4].zValue()
-    # 内层银框角对应并保留约 2px 间隙，首项与后续小图分别按各自缩放对齐。
-    for current, following, expected in zip(own_items, own_items[1:], (91, 79, 79, 79)):
+    assert own_items[0].zValue() > own_items[1].zValue()
+    assert own_items[2].zValue() > own_items[1].zValue()
+    assert own_items[2].zValue() > own_items[3].zValue()
+    assert own_items[4].zValue() > own_items[3].zValue()
+    # 奇数位耐久组件覆盖偶数位；内层银框按可见尺寸 101/69px 切线排列。
+    for current, following, expected in zip(own_items, own_items[1:], (101, 69, 69, 69)):
         a = current.sceneBoundingRect()
         b = following.sceneBoundingRect()
         center_distance = (abs(a.center().x() - b.center().x())
@@ -405,8 +405,8 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     enemy_items = [scene.cards[("field", 1, index)] for index in range(5)]
     assert all(not isinstance(item, FieldOverflowItem) for item in enemy_items)
     assert [item.pos() for item in enemy_items] == [
-        QPointF(2, 142), QPointF(67.5, 207.5), QPointF(22, 241),
-        QPointF(67.5, 274.5), QPointF(22, 308),
+        QPointF(2, 142), QPointF(72.5, 212.5), QPointF(22, 231),
+        QPointF(72.5, 249.5), QPointF(22, 268),
     ]
 
 
@@ -4267,6 +4267,53 @@ def test_despawned_shiki_item_survives_until_defeat_animation_finishes(qapp, db,
 
     settle(view)
     assert key not in view.battle_scene.cards
+
+
+def test_despawned_move_event_uses_combat_fallback_position(qapp, db, view):
+    """召唤物已离场时不再按布局字典取座次，回位动画不得抛 KeyError 卡死。"""
+    summon_id = 900001
+    db.shikigami[summon_id] = F.shiki(summon_id, kind="summon")
+    start(view, mulligan=False)
+    enemy = view.game.state.players[1]
+    enemy.shikigami.append(enemy.shikigami[0].model_copy(
+        update={"id": summon_id, "kind": "summon", "home_slot": None}))
+    enemy.combat_index = 4
+    view.refresh()
+    key = ("shiki", 1, 4)
+    assert key in view.battle_scene.cards
+
+    enemy.shikigami[4].health = 0
+    view.game.check_defeated(Ref(player=1, shikigami=4), reason="测试")
+    view.game._drain_queue()
+    view.refresh()
+    scene = view.battle_scene
+    scene._start_visual_event({"v": "move", "p": 1, "s": 4, "zone": "ready"})
+    assert key in scene.cards
+
+
+def test_summon_item_removed_immediately_after_defeat_visual(qapp, db, view):
+    """召唤物在气绝动画结束即移除，不依赖后续全量同步，也不显示无限气绝。"""
+    summon_id = 900001
+    db.shikigami[summon_id] = F.shiki(summon_id, kind="summon")
+    start(view, mulligan=False)
+    enemy = view.game.state.players[1]
+    enemy.shikigami.append(enemy.shikigami[0].model_copy(
+        update={"id": summon_id, "kind": "summon", "home_slot": None}))
+    enemy.combat_index = 4
+    view.refresh()
+    key = ("shiki", 1, 4)
+    assert key in view.battle_scene.cards
+
+    enemy.shikigami[4].health = 0
+    view.game.check_defeated(Ref(player=1, shikigami=4), reason="测试")
+    view.game._drain_queue()
+    view.refresh()
+    scene = view.battle_scene
+    scene.animations_settled.disconnect()
+    scene.play_visual_event(next(entry for entry in reversed(view.game.state.timeline)
+                                if entry.get("v") == "defeated"))
+    advance_visual_animations(scene)
+    assert key not in scene.cards
 
 
 def test_field_summon_choice_dialog_horizontal_cards_click_closes(qapp, db, view, monkeypatch):
