@@ -2443,9 +2443,15 @@ class Game:
         p.hand.pop(idx)
         self._sync_hand_triggers(p, card)
         p.deck.insert(self.rng.randint(0, len(p.deck)), card)      # 返回牌库
+        logging.getLogger("bwpro.battle").info(
+            "调度换出：player=%s uid=%s id=%s name=%s hand->deck",
+            self.state.players.index(p), card.uid, card.id, self.db.cards[card.id].name)
         self._log_card_move(p, card, "deck", "hand", None, had_revealed, False)
         self._sync_hand_triggers(p, card)
         new_card = p.deck.pop(self.rng.randint(0, len(p.deck) - 1))  # 再随机抽一张
+        logging.getLogger("bwpro.battle").info(
+            "调度换入：player=%s uid=%s id=%s name=%s deck->hand",
+            self.state.players.index(p), new_card.uid, new_card.id, self.db.cards[new_card.id].name)
         self._sync_hand_triggers(p, new_card)
         if new_card.invocations:
             # 换出牌结附的灵咒直接移除而不生效（rules.md 第二十一章；调度非抽牌）
@@ -8109,7 +8115,7 @@ class Game:
                 return None
             cond = block.condition
             if cond and "field_self" in cond:
-                if event.get("field") != ph_idx:
+                if event.get("player") != pi or event.get("field") != ph_idx:
                     return None
                 cond = {k: v for k, v in cond.items() if k != "field_self"} or None
             if cond and "field_intensity_ge" in cond:

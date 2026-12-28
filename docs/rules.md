@@ -874,7 +874,7 @@ reason="turn_start"）在 `_start_turn` 内经 drain 结算完才进升级阶段
 
 > 首批实卡：泷夜叉姬/辉夜姬/荒/彼岸花/久次良（`db/03_yueyehuanxiang/02`~`06`，含 20 张幻境牌）。以下机制随该批落地；本批暂定项 15 条已经维护者逐条定案（见各条「定案(n)」标注）。
 
-- **幻境能力触发管线**：幻境召唤及合并能力变化时，`Game._register_field_triggers` 把能力块登记到统一 `TriggerRegistry`（专用条件键 `field_self`=幻境自身、`field_intensity_ge`=仅耐久 ≥n 时生效）；能力结算时 `ctx.field` 指向来源幻境实体，step 可经 `redirect_to_field` / `field_op` 等引用。`disabled_abilities` / `extra_abilities` 字段服务于叠加合并（见下）。
+- **幻境能力触发管线**：幻境召唤及合并能力变化时，`Game._register_field_triggers` 把能力块登记到统一 `TriggerRegistry`（专用条件键 `field_self`=同一玩家的同一队列位置，双方同位幻境不互相匹配；`field_intensity_ge`=仅耐久 ≥n 时生效）；能力结算时 `ctx.field` 指向来源幻境实体，step 可经 `redirect_to_field` / `field_op` 等引用。`disabled_abilities` / `extra_abilities` 字段服务于叠加合并（见下）。
 - **幻境实体关键字**：幻境牌 def 以 `field_keywords` 声明进场实体的关键字（不经 `keywords`，loader 不校验其实卡子集）。已落地：`health_floor_one`（铃鹿山的秘宝——伤害量保持原样，扣减生命后把牌手生命置回 1；队首幻境仍按原始伤害量降低耐久）、`deck_top_play`（彼岸归航——牌库顶牌可视并可如手牌般使用）、`piercing`（星轨——幻境能力伤害贯通，`_ability_piercing` 判定时并入 `ctx.field.keywords`）；`veil`（方圆之备授予）——**幻境[帷幕]已实现**（定案(11)）：带[帷幕]的幻境不能成为**敌方**效果的目标，`field_op` 取对象类 pick（first/max_intensity）在 side="enemy" 时候选池排除之；无目标效果（all/random/others）与己方效果不受影响。
 - **耐久动态数值**：`_step_amount` 动态键 `{"field_intensity": "self"}`=该幻境当前耐久、`{"field_count": "controller"}`=控制者幻境数；`repeat` 的 count 同样支持 `{"field_intensity": "self"}`。鲸骨·开（力量/护甲 = 幻境数）、月之奥义（重复次数 = 耐久）等按此取值。
 - **定向幻境 op**：`summon_field` / `field_op` / `redirect_to_field` / `boost_change` / `field_rebound` / `draw_until`——键义与逐条定案（choose 交互、pick="all" 按数据 id 升序、首个同名代受、耐久取值链、代受"战斗伤害"口径 = kind: combat 等）登记见 terminology「幻境定向 op 组」「幻境配套参数」行。检索/弃牌配套：`search_deck` pick=choose（按 uid 交互检索，单候选也挂起、无候选空过）+ intensity_boost（入手幻境耐久与手牌卡图 +n）、`discard_pick` card_type（交互弃指定类型牌；空候选不挂起并续跑后续步骤——余辉）。

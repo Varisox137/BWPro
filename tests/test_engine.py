@@ -240,6 +240,22 @@ def test_deck_out_loss(make_game):
     assert g.state.winner == 1
 
 
+def test_mulligan_diagnostic_log_records_both_directions(make_game, caplog):
+    """调度诊断日志记录换出与换入卡牌的 UID、id 和移动方向。"""
+    game = make_game()
+    game.state.phase = "mulligan"
+    game.current.mulligans_left = 1
+    card = game.current.hand[0]
+    caplog.set_level("INFO", logger="bwpro.battle")
+
+    game.apply({"op": "mulligan", "player": 0, "uid": card.uid})
+
+    assert "调度换出" in caplog.text and "调度换入" in caplog.text
+    assert f"uid={card.uid}" in caplog.text
+    assert f"id={card.id}" in caplog.text
+    assert "hand->deck" in caplog.text and "deck->hand" in caplog.text
+
+
 def test_move_swap_and_combat_trade(make_game):
     g = make_game()
     g.apply({"op": "debug_move", "args": {"player": 0, "index": 0}})

@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import html
+import logging
 import secrets
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPointF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLayout,
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLayout,
     QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QStackedWidget,
     QVBoxLayout, QWidget,
 )
@@ -24,7 +25,8 @@ from client.gui.deck_info import DeckInfoDialog
 from client.gui.divination import DivineDialog
 from client.gui.player_details import PlayerDetailDialog
 from client.gui.ui_assets import (
-    description_font_family, end_turn_button_pixmap, normalize_player_name, ui_pixmap,
+    description_font_family, end_turn_button_pixmap, load_gui_settings, normalize_player_name,
+    ui_pixmap,
 )
 from client.gui.widgets import (
     CardChoiceView, CardDetailDialog, SuspendableDialog, ask_confirmation, polish_dialog_buttons,
@@ -522,7 +524,31 @@ class HotseatView(QWidget):
         self.battle_scene.target_requested.connect(self._scene_target)
         self.battle_scene.read_detail_requested.connect(self._scene_read_detail)
         self.battle_scene.opening_finished.connect(self._offer_mulligan_start)
+        application = QApplication.instance()
+        if application is not None:
+            application.installEventFilter(self)
+            self.destroyed.connect(self._remove_ui_event_filter)
         self._apply_description_font()
+
+    def eventFilter(self, watched, event):
+        if isinstance(watched, QPushButton) and event.type() == QEvent.MouseButtonRelease:
+            logging.getLogger("bwpro.ui").info(
+                "按钮点击：text=%s objectName=%s window=%s",
+                watched.text(), watched.objectName(), watched.window().windowTitle())
+        elif isinstance(watched, QDialog) and event.type() in (QEvent.Show, QEvent.Close):
+            action = "显示" if event.type() == QEvent.Show else "关闭"
+            logging.getLogger("bwpro.ui").info(
+                "弹窗%s：title=%s", action, watched.windowTitle())
+        return False
+
+    def _remove_ui_event_filter(self) -> None:
+        application = QApplication.instance()
+        if application is not None:
+            application.removeEventFilter(self)
+
+    def closeEvent(self, event) -> None:
+        self._remove_ui_event_filter()
+        super().closeEvent(event)
 
     def _apply_description_font(self) -> None:
         widgets = (
@@ -688,7 +714,11 @@ class HotseatView(QWidget):
         kwargs.setdefault("deck_rules", self.current_rules())
         self._choice_generation += 1
         if seed is None:
-            seed = secrets.randbits(32)
+            settings = load_gui_settings()
+            if settings["fixed_seed_enabled"] == "1":
+                seed = int(settings["fixed_seed"])
+            else:
+                seed = secrets.randbits(32)
         self._clear_usage()
         self._close_choice_dialog()
         self._clear_suspended_dialog()

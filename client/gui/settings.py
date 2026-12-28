@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QIcon
+from PySide6.QtGui import QDesktopServices, QIcon, QIntValidator
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
-    QPushButton, QStyle, QToolButton, QVBoxLayout, QWidget,
+    QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
+    QMessageBox, QPushButton, QStyle, QToolButton, QVBoxLayout, QWidget,
 )
 
 from client.gui import cardart, notices
@@ -182,6 +182,21 @@ class SettingsView(QWidget):
         name_row.addStretch(1)
         layout.addLayout(name_row)
 
+        seed_row = QHBoxLayout()
+        self.fixed_seed_checkbox = QCheckBox("固定本机 RNG seed")
+        self.fixed_seed_checkbox.setChecked(settings["fixed_seed_enabled"] == "1")
+        self.fixed_seed_edit = QLineEdit(settings["fixed_seed"])
+        self.fixed_seed_edit.setMaxLength(10)
+        self.fixed_seed_edit.setMaximumWidth(160)
+        self.fixed_seed_edit.setValidator(QIntValidator(0, 2147483647, self.fixed_seed_edit))
+        self.fixed_seed_edit.setEnabled(self.fixed_seed_checkbox.isChecked())
+        self.fixed_seed_checkbox.toggled.connect(self.toggle_fixed_seed)
+        self.fixed_seed_edit.editingFinished.connect(self.save_fixed_seed)
+        seed_row.addWidget(self.fixed_seed_checkbox)
+        seed_row.addWidget(self.fixed_seed_edit)
+        seed_row.addStretch(1)
+        layout.addLayout(seed_row)
+
         def add_option_row(entries):
             row = QHBoxLayout()
             for key, label in entries:
@@ -236,6 +251,13 @@ class SettingsView(QWidget):
         name = normalize_player_name(self.player_name_edit.text())
         self.player_name_edit.setText(name)
         save_gui_settings({"player_name": name})
+
+    def toggle_fixed_seed(self, checked: bool) -> None:
+        self.fixed_seed_edit.setEnabled(checked)
+        save_gui_settings({"fixed_seed_enabled": "1" if checked else "0"})
+
+    def save_fixed_seed(self) -> None:
+        save_gui_settings({"fixed_seed": self.fixed_seed_edit.text() or "1"})
 
     def choose_cardback(self, key: str) -> None:
         button = self.cardback_buttons[key]

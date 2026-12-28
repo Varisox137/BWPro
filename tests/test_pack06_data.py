@@ -129,6 +129,19 @@ def test_player_combat_redirect_then_damage_reduction(pack06_db):
     game._drain_queue()
     assert monk.health == 16
 
+    pb.orb = 9
+    pb.shikigami[0].level = 2
+    game.state.active = 1
+    F.play(game, 1, 10060104)  # 敌方同名形态不给己方额外减伤，双方各只减自己的 1
+    game.state.active = 0
+    enemy_monk = pb.shikigami[0]
+    enemy_monk.base_health = enemy_monk.health = 20
+    game.deal_to_shikigami(Ref(player=0, shikigami=0), 3, None)
+    game.deal_to_shikigami(Ref(player=1, shikigami=0), 3, None)
+    game._drain_queue()
+    assert monk.health == 14
+    assert enemy_monk.health == 18
+
 
 def test_other_friendly_character_damage_redirect(pack06_db):
     game = _game(pack06_db, MONK_TEAM)
@@ -656,6 +669,19 @@ def test_field_damage_boost_any_kind_and_both_players(pack06_db):
     game.deal_to_player(1, 2, source)
     game._drain_queue()
     assert pb.health == 25
+
+    pb.orb = 9
+    pb.shikigami[0].level = 2
+    game.state.active = 1
+    F.play(game, 1, 10060504)  # 敌方同名牌不修饰己方来源，双方各只计自己的 +1
+    game.state.active = 0
+    pa.shikigami[0].faction = "苍叶"
+    game.deal_to_player(1, 2, source)
+    game._drain_queue()
+    assert pb.health == 22
+    game.deal_to_player(0, 2, Ref(player=1, shikigami=0))
+    game._drain_queue()
+    assert pa.health == 24
 
 
 def test_countdown_luck_reduction_and_direct_attack(pack06_db):

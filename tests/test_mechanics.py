@@ -2830,6 +2830,13 @@ def test_shield_gain_boost_form_aura(db, make_game):
     assert pb.shikigami[0].shield == -2             # 敌方角色获得破甲 1+1（牌手同 -2）
     play(g, 0, 10010200)
     assert pb.shield == -1                          # 敌方获得护甲不加：-2 + 1（未 +2）
+    pb.orb = 9
+    g.state.active = 1
+    play(g, 1, form)                                # 双方同名光环不叠加成 +2
+    g.state.active = 0
+    pa.shikigami[1].shield = 0
+    g._change_shield(Ref(player=0, shikigami=1), 1, "test")
+    assert pa.shikigami[1].shield == 2
 
 
 def test_max_shield_or_fragile_amount(db, make_game):
@@ -3370,6 +3377,23 @@ def test_boost_change_positive_only(db, make_game):
     assert pa.fields[0].intensity == 16
 
 
+def test_boost_change_ignores_other_player_same_slot(db, make_game):
+    """双方同位月坠不叠加修饰：己方荒获得 1 耐久时仅自身 +2，合计 +3。"""
+    _field(db, 10010151, intensity=1, abilities=[F.block(
+        F.Step(op="boost_change", amount=2), when="on_before_field_intensity",
+        condition={"field_self": True})])
+    game = make_game()
+    pa, pb = game.state.players
+    _place_field(game, 0, 10010151, 1)
+    _place_field(game, 1, 10010151, 1)
+
+    game._change_field_intensity(0, 0, 1, None, "效果")
+    game._drain_queue()
+
+    assert pa.fields[0].intensity == 4  # 初始 1 + 原变化 1 + 自身修正 2
+    assert pb.fields[0].intensity == 1
+
+
 def test_field_rebound_loses_ability(db, make_game):
     """荒海"被消灭时，将此牌回手并失去此能力"（field_rebound 挂
     on_before_field_destroy）：场上原牌回手且实例登记 disabled_abilities——
@@ -3396,6 +3420,25 @@ def test_field_rebound_loses_ability(db, make_game):
     assert not any(c.id == 10010151 for c in pa.hand)    # 已失去回手能力
     assert sum(c.id == 10010151 for c in pa.graveyard) == 1
     assert pa.graveyard[-1] is original
+
+
+def test_field_rebound_ignores_other_player_same_slot(db, make_game):
+    """field_self 同时匹配所属玩家与队列位置：敌方同位幻境消灭时荒海不回手。"""
+    _field(db, 10010151, intensity=2, abilities=[F.block(
+        F.Step(op="field_rebound"), when="on_before_field_destroy",
+        condition={"field_self": True})])
+    _field(db, 10010152, intensity=2)
+    game = make_game()
+    pa, pb = game.state.players
+    rebound = _place_field(game, 0, 10010151, 2)
+    _place_field(game, 1, 10010152, 2)
+
+    game._change_field_intensity(1, 0, -2, None, "test")
+    game._drain_queue()
+
+    assert pa.fields == [rebound]
+    assert rebound.card not in pa.hand
+    assert pb.fields == []
 
 
 def test_draw_until_level_sum(db, make_game):

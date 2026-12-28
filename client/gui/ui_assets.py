@@ -86,6 +86,7 @@ def load_gui_settings(path: Path | None = None) -> dict[str, str]:
         "end_turn_variant": "golden", "opponent_turn_variant": "golden",
         "defeated_variant": "rose", "upgrade_variant": "yellow",
         "player_name": "玩家", "last_started_version": "",
+        "fixed_seed_enabled": "0", "fixed_seed": "1",
     }
     try:
         stored = json.loads(path.read_text(encoding="utf-8"))

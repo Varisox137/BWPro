@@ -222,6 +222,41 @@ def test_battle_labels_use_card_description_font(qapp, view):
     assert all(widget.font().family() == expected for widget in widgets)
 
 
+def test_fixed_seed_setting_controls_hotseat_rng(qapp, view):
+    """固定 seed 设置持久化，启用输入后热坐初始手牌可重复。"""
+    from client.gui.settings import SettingsView
+    from client.gui.ui_assets import load_gui_settings
+
+    settings = SettingsView(view.db)
+    assert not settings.fixed_seed_edit.isEnabled()
+    settings.fixed_seed_checkbox.setChecked(True)
+    assert settings.fixed_seed_edit.isEnabled()
+    settings.fixed_seed_edit.setText("123")
+    settings.fixed_seed_edit.editingFinished.emit()
+    saved = load_gui_settings()
+    assert saved["fixed_seed_enabled"] == "1" and saved["fixed_seed"] == "123"
+    settings.close()
+
+    view.start_game(player_tuple("玩家A"), player_tuple("玩家B"), first=0,
+                    shuffle_team=False, mulligan=False)
+    first = [[card.id for card in player.hand] for player in view.game.state.players]
+    view.start_game(player_tuple("玩家A"), player_tuple("玩家B"), first=0,
+                    shuffle_team=False, mulligan=False)
+    second = [[card.id for card in player.hand] for player in view.game.state.players]
+    assert first == second
+
+
+def test_ui_click_and_dialog_events_are_logged(qapp, view, caplog):
+    """GUI 按钮与弹窗事件写入独立 UI 诊断日志，不进局内对局记录。"""
+    caplog.set_level("INFO", logger="bwpro.ui")
+    start(view)
+    dialog = view.choice_dialog
+    QTest.mouseClick(dialog.done_button, Qt.LeftButton)
+    qapp.processEvents()
+    assert "按钮点击" in caplog.text
+    assert "弹窗" in caplog.text
+
+
 def test_summon_entity_uses_card_artwork_config(qapp, gdb):
     """石钵等召唤物的卡图配置位于 cards 目录，小卡不得退成灰底占位。"""
     from client.gui.cardart import entity_pixmap
@@ -2841,6 +2876,22 @@ def test_mulligan_answer_recovers_from_stale_context(qapp, view, monkeypatch):
                         lambda *_args: setattr(view, "viewer", 1) or False)
     dialog.option_view.select(uid)
     dialog.option_view.confirm(uid)
+    qapp.processEvents()
+    assert dialog.isEnabled()
+
+
+def test_mulligan_failed_answer_reenables_same_pending_dialog(qapp, view, monkeypatch):
+    """相同 pending 的作答失败也必须恢复可点击，不能因复用提前返回而灰屏。"""
+    start(view)
+    dialog = view.choice_dialog
+    uid = dialog.option_view.options[0].answer
+    monkeypatch.setattr(view, "mulligan_with_review", lambda *_args: False)
+    dialog._answer(uid)
+    pending = dialog._pending
+    view._choice_key = (pending.get("kind"), pending.get("player"), pending.get("stage"),
+                        tuple(pending.get("options", [])), repr(pending.get("previews")))
+    dialog.setEnabled(False)  # 与 _answer 的禁用状态一致，随后同步相同 pending
+    view._sync_pending_choice()
     qapp.processEvents()
     assert dialog.isEnabled()
 
