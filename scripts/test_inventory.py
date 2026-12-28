@@ -54,13 +54,13 @@ def main():
             candidates = sorted(
                 (tag for tag in tags if re.fullmatch(r"v\d+\.\d+\.\d+", tag)),
                 key=lambda tag: tuple(map(int, tag[1:].split("."))))
-            versions[commit] = candidates[0] if candidates else "v0.1.0 之前"
+            versions[commit] = candidates[0] if candidates else ""
         return versions[commit]
 
     lines = [
         "# 测试项清单（自动生成）", "",
         f"- 当前共 {len(tests)} 个测试函数；来源版本按 Git 历史中首次出现该测试名的提交及其后首个 Release 标签判定。",
-        "- “引入原因”保留对应提交主题，测试 docstring 保留当时的行为说明；未提交的新用例标记为当前工作区。",
+        "- “引入原因”保留对应提交主题，测试 docstring 保留当时的行为说明；无法考据来源版本的留空。",
         "- 本清单只作审计索引，不替代测试本身；删除冗余时须复核行为覆盖，不删除结算/安全硬门禁。", "",
         "<!-- 由 `python scripts/test_inventory.py` 生成，请勿手工维护行号。 -->", "",
     ]
@@ -73,7 +73,7 @@ def main():
                   "| 测试项 | 引入版本 | 引入原因 | 行为说明 |", "|---|---|---|---|"]
         for name, lineno, doc in items:
             commit = intro.get(name)
-            version = version_for(commit[0]) if commit else "当前工作区"
+            version = version_for(commit[0]) if commit else ""
             reason = (commit[1] if commit else "尚未提交").replace("|", "\\|")
             summary = (doc.split("\n", 1)[0] if doc else "（无 docstring）").replace("|", "\\|")
             lines.append(

@@ -1,7 +1,7 @@
 # 测试项清单（自动生成）
 
 - 当前共 2411 个测试函数；来源版本按 Git 历史中首次出现该测试名的提交及其后首个 Release 标签判定。
-- “引入原因”保留对应提交主题，测试 docstring 保留当时的行为说明；未提交的新用例标记为当前工作区。
+- “引入原因”保留对应提交主题，测试 docstring 保留当时的行为说明；无法考据来源版本的留空。
 - 本清单只作审计索引，不替代测试本身；删除冗余时须复核行为覆盖，不删除结算/安全硬门禁。
 
 <!-- 由 `python scripts/test_inventory.py` 生成，请勿手工维护行号。 -->
@@ -10,76 +10,76 @@
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_balance_2021_effects.py:22 `test_destroy_damaged_enemy_and_damage_response` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | 记仇 20210204：主动消灭本回合伤害来源，牌手受敌方式神伤害时响应其来源。 |
-| `tests/test_balance_2021_effects.py:39 `test_three_six_enhancement_grants_haste_only_in_new_version` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | 送祝福 20210330：三次 6 点增强追加[迅捷]，旧环境不提前获得。 |
-| `tests/test_balance_2021_effects.py:54 `test_field_play_divines_before_entry` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | 彼岸归航 20210330：使用时先占卜 2，再按既有幻境流程进场。 |
-| `tests/test_balance_2021_effects.py:64 `test_coffin_family_attack_has_battle_immunity` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | 棺材 20210330：复活跳跳家族后的当次攻击免疫战斗伤害，不再获得[不屈]。 |
-| `tests/test_balance_2021_effects.py:71 `test_combat_damage_to_player_attaches_invocation` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | 麓鸣·穿 20210330：命中式神不结附，伤害敌方牌手后才结附八尺琼曲玉。 |
-| `tests/test_balance_2021_effects.py:84 `test_divine_gain_orb_also_attaches_invocation` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | 月海潮生 20210204：占卜与得火后，为追月神结附宵月。 |
-| `tests/test_balance_2021_effects.py:92 `test_reconcile_snapshot_scopes_destroy_and_revive` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | 月盈则亏 20210204：只消灭敌方旧气绝者，只复活己方旧存活者。 |
-| `tests/test_balance_2021_effects.py:114 `test_deck_top_match_grants_turn_power` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | 鬼童丸 20210330：牌顶本家牌改为本回合 +1 力量，非本家牌仍置底。 |
-| `tests/test_balance_2021_effects.py:136 `test_damage_auto_use_has_once_per_turn_gate` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | 冥界领路人 20210304：受伤自动使用魂狩改为每回合一次。 |
-| `tests/test_balance_2021_effects.py:145 `test_reveal_top_scales_damage_and_empty_deck_is_noop` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_effects.py:169 `test_combat_power_applies_to_active_and_response` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_effects.py:184 `test_transformed_spell_loses_new_fast_keyword` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_effects.py:194 `test_awaken_keyword_recovers_after_revive` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_effects.py:207 `test_enter_combat_response_requires_holder_in_combat` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_effects.py:222 `test_removed_followup_immunity_allows_counter_damage` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_effects.py:238 `test_revive_bonus_is_unconditional_and_enhancement_moves` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_effects.py:22 `test_destroy_damaged_enemy_and_damage_response` |  | feat(平衡性): 补录 2021 年版本改动 | 记仇 20210204：主动消灭本回合伤害来源，牌手受敌方式神伤害时响应其来源。 |
+| `tests/test_balance_2021_effects.py:39 `test_three_six_enhancement_grants_haste_only_in_new_version` |  | feat(平衡性): 补录 2021 年版本改动 | 送祝福 20210330：三次 6 点增强追加[迅捷]，旧环境不提前获得。 |
+| `tests/test_balance_2021_effects.py:54 `test_field_play_divines_before_entry` |  | feat(平衡性): 补录 2021 年版本改动 | 彼岸归航 20210330：使用时先占卜 2，再按既有幻境流程进场。 |
+| `tests/test_balance_2021_effects.py:64 `test_coffin_family_attack_has_battle_immunity` |  | feat(平衡性): 补录 2021 年版本改动 | 棺材 20210330：复活跳跳家族后的当次攻击免疫战斗伤害，不再获得[不屈]。 |
+| `tests/test_balance_2021_effects.py:71 `test_combat_damage_to_player_attaches_invocation` |  | feat(平衡性): 补录 2021 年版本改动 | 麓鸣·穿 20210330：命中式神不结附，伤害敌方牌手后才结附八尺琼曲玉。 |
+| `tests/test_balance_2021_effects.py:84 `test_divine_gain_orb_also_attaches_invocation` |  | feat(平衡性): 补录 2021 年版本改动 | 月海潮生 20210204：占卜与得火后，为追月神结附宵月。 |
+| `tests/test_balance_2021_effects.py:92 `test_reconcile_snapshot_scopes_destroy_and_revive` |  | feat(平衡性): 补录 2021 年版本改动 | 月盈则亏 20210204：只消灭敌方旧气绝者，只复活己方旧存活者。 |
+| `tests/test_balance_2021_effects.py:114 `test_deck_top_match_grants_turn_power` |  | feat(平衡性): 补录 2021 年版本改动 | 鬼童丸 20210330：牌顶本家牌改为本回合 +1 力量，非本家牌仍置底。 |
+| `tests/test_balance_2021_effects.py:136 `test_damage_auto_use_has_once_per_turn_gate` |  | feat(平衡性): 补录 2021 年版本改动 | 冥界领路人 20210304：受伤自动使用魂狩改为每回合一次。 |
+| `tests/test_balance_2021_effects.py:145 `test_reveal_top_scales_damage_and_empty_deck_is_noop` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_effects.py:169 `test_combat_power_applies_to_active_and_response` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_effects.py:184 `test_transformed_spell_loses_new_fast_keyword` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_effects.py:194 `test_awaken_keyword_recovers_after_revive` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_effects.py:207 `test_enter_combat_response_requires_holder_in_combat` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_effects.py:222 `test_removed_followup_immunity_allows_counter_damage` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_effects.py:238 `test_revive_bonus_is_unconditional_and_enhancement_moves` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
 
 ## tests/test_balance_2021_stats.py（15 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_balance_2021_stats.py:15 `test_20210204_turn_start_armor_gain` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:28 `test_20210330_form_level_and_base_stats` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:49 `test_awaken_stat_versions_preserve_rules` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:67 `test_corrected_awaken_release_stats` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:74 `test_20210107_combat_power_buff` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:86 `test_20210107_form_base_stats` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:98 `test_20210107_transform_stats_and_keywords` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:114 `test_20210304_defeat_switch_energy_cost` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:154 `test_balance_snapshot_versions` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:164 `test_20210422_card_levels` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:168 `test_20210520_awaken_and_form_stats` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:180 `test_combat_power_snapshots` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:189 `test_20210422_form_energy_costs` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:196 `test_form_versions_have_no_entry_effect` | v0.1.0 之前 | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
-| `tests/test_balance_2021_stats.py:202 `test_20210605_form_stats_preserve_rules` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:15 `test_20210204_turn_start_armor_gain` |  | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:28 `test_20210330_form_level_and_base_stats` |  | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:49 `test_awaken_stat_versions_preserve_rules` |  | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:67 `test_corrected_awaken_release_stats` |  | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:74 `test_20210107_combat_power_buff` |  | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:86 `test_20210107_form_base_stats` |  | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:98 `test_20210107_transform_stats_and_keywords` |  | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:114 `test_20210304_defeat_switch_energy_cost` |  | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:154 `test_balance_snapshot_versions` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:164 `test_20210422_card_levels` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:168 `test_20210520_awaken_and_form_stats` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:180 `test_combat_power_snapshots` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:189 `test_20210422_form_energy_costs` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:196 `test_form_versions_have_no_entry_effect` |  | fix(平衡性): 录入四相琉璃同期调整并修正旧卡面 | （无 docstring） |
+| `tests/test_balance_2021_stats.py:202 `test_20210605_form_stats_preserve_rules` |  | feat(四相琉璃): 实装面灵气派系切换 | （无 docstring） |
 
 ## tests/test_build_exe.py（9 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_build_exe.py:9 `test_exe_data_include_only_standalone_runtime_resources` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_build_exe.py:9 `test_exe_data_include_only_standalone_runtime_resources` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
 | `tests/test_build_exe.py:48 `test_exe_build_uses_local_application_icon` | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
 | `tests/test_build_exe.py:70 `test_exe_smoke_requires_cache_reuse_and_skipped_manifest` | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_build_exe.py:102 `test_exe_smoke_requires_libyaml` | v0.1.0 之前 | perf(测试): 提高并发并加固缓存隔离 | （无 docstring） |
+| `tests/test_build_exe.py:102 `test_exe_smoke_requires_libyaml` |  | perf(测试): 提高并发并加固缓存隔离 | （无 docstring） |
 | `tests/test_build_exe.py:114 `test_exe_version_uses_shared_runtime_constant` | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
 | `tests/test_build_exe.py:122 `test_launcher_dispatches_apply_update_before_gui` | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
 | `tests/test_build_exe.py:139 `test_launcher_passes_hidden_cleanup_to_normal_gui_startup` | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
 | `tests/test_build_exe.py:157 `test_exe_prunes_releases_before_smoke_failure` | v0.4.0 | fix(界面): 修正构建清理与浏览状态重置 | （无 docstring） |
-| `tests/test_build_exe.py:194 `test_prune_releases_keeps_only_current_zip_and_checksum` | v0.1.0 之前 | build(发布): 打包仅保留本次版本与校验文件 | （无 docstring） |
+| `tests/test_build_exe.py:194 `test_prune_releases_keeps_only_current_zip_and_checksum` |  | build(发布): 打包仅保留本次版本与校验文件 | （无 docstring） |
 
 ## tests/test_card_zone_effects.py（15 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_card_zone_effects.py:9 `test_return_to_deck_shuffles_and_accumulates_same_name_damage` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_card_zone_effects.py:37 `test_dynamic_values_count_defeated_and_source_level` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_card_zone_effects.py:52 `test_hand_to_deck_choice_places_original_on_top_and_skips_empty_hand` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_card_zone_effects.py:75 `test_combat_card_leaves_hand_before_hand_to_deck` | v0.1.0 之前 | fix(结算): 统一卡牌使用前离区顺序 | 战斗牌使用时先离手，只有自身时没有可置库候选。 |
-| `tests/test_card_zone_effects.py:91 `test_reveal_deck_top_emits_public_visual` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_card_zone_effects.py:109 `test_destroy_deck_top_owner_requires_matching_living_shikigami` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_card_zone_effects.py:131 `test_zero_orb_invocation_fast_and_consume_on_play` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_card_zone_effects.py:151 `test_invocation_override_extends_fast_to_all_friendly_cards` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_card_zone_effects.py:178 `test_zero_orb_invocation_not_consumed_by_paid_play` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 原有鬼火支付费用后变 0，不追溯触发宵月；觉醒扩域也遵循同一时点。 |
-| `tests/test_card_zone_effects.py:211 `test_field_clears_orb_only_after_actual_spend` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_card_zone_effects.py:234 `test_drawn_card_belongs_to_holder_triggers_attach_only_while_alive` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_card_zone_effects.py:255 `test_detach_all_invocations_and_full_heal` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_card_zone_effects.py:279 `test_consume_orb_can_target_opponent_with_zero_floor` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_card_zone_effects.py:294 `test_add_mod_persistent_defaults_to_played_card` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_card_zone_effects.py:308 `test_orb_change_condition_matches_exact_new_value` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:9 `test_return_to_deck_shuffles_and_accumulates_same_name_damage` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:37 `test_dynamic_values_count_defeated_and_source_level` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:52 `test_hand_to_deck_choice_places_original_on_top_and_skips_empty_hand` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:75 `test_combat_card_leaves_hand_before_hand_to_deck` |  | fix(结算): 统一卡牌使用前离区顺序 | 战斗牌使用时先离手，只有自身时没有可置库候选。 |
+| `tests/test_card_zone_effects.py:91 `test_reveal_deck_top_emits_public_visual` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_card_zone_effects.py:109 `test_destroy_deck_top_owner_requires_matching_living_shikigami` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:131 `test_zero_orb_invocation_fast_and_consume_on_play` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:151 `test_invocation_override_extends_fast_to_all_friendly_cards` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:178 `test_zero_orb_invocation_not_consumed_by_paid_play` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 原有鬼火支付费用后变 0，不追溯触发宵月；觉醒扩域也遵循同一时点。 |
+| `tests/test_card_zone_effects.py:211 `test_field_clears_orb_only_after_actual_spend` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:234 `test_drawn_card_belongs_to_holder_triggers_attach_only_while_alive` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:255 `test_detach_all_invocations_and_full_heal` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:279 `test_consume_orb_can_target_opponent_with_zero_floor` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:294 `test_add_mod_persistent_defaults_to_played_card` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_card_zone_effects.py:308 `test_orb_change_condition_matches_exact_new_value` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
 
 ## tests/test_client.py（19 项）
 
@@ -89,7 +89,7 @@
 | `tests/test_client.py:53 `test_hand_stats_live_enhance` | v0.3.0 | feat(客户端): 场况入队尾、对手回合输入门控、按视角终局与手牌实时增强数值 | 持久增强未装配进实例时也计入手牌显示，且不污染实例修饰。 |
 | `tests/test_client.py:78 `test_hand_render_stats_share_runtime_evaluation` | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
 | `tests/test_client.py:88 `test_hand_awaken_render_stats_share_label` | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_client.py:100 `test_hand_awaken_schema_stats_render` | v0.1.0 之前 | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
+| `tests/test_client.py:100 `test_hand_awaken_schema_stats_render` |  | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
 | `tests/test_client.py:110 `test_hand_aura_display_live` | v0.3.0 | fix(引擎): 守护追猎响应、光环手牌显示、气绝硬门控与检索洗牌修正（第十三阶段） | 手牌光环实时反映数值与授予关键字。 |
 | `tests/test_client.py:131 `test_result_text_by_viewer` | v0.3.0 | feat(客户端): 场况入队尾、对手回合输入门控、按视角终局与手牌实时增强数值 | （无 docstring） |
 | `tests/test_client.py:140 `test_normalize_and_display_server_url` | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | （无 docstring） |
@@ -113,7 +113,7 @@
 | `tests/test_combat.py:43 `test_combo_kill_second_strike_still_resolves` | v0.4.0 | fix(对战): 修正结算动画与卡牌实例回手 | 连击：先攻阶段消灭被攻击者后仍执行第二段；无贯通时第二段继续以原角色为目标， |
 | `tests/test_combat.py:60 `test_combo_kill_revive_second_strike_original` | v0.3.0 | feat(铃鹿御前): 02包第7位式神全卡+20200520平衡数据；贯通连击重选目标改正 | 连击第一段击杀的被攻击者在求值点前已复活：战斗继续，第二段打回原目标 |
 | `tests/test_combat.py:86 `test_combo_piercing_retarget_player` | v0.3.0 | feat: 战斗关键字与全量伤害管线（4 式神 32 卡第一批） | 连击+贯通：先攻阶段消灭被攻击者后，交战阶段被攻击者改为敌方牌手。 |
-| `tests/test_combat.py:102 `test_combo_piercing_explicit_retarget_player` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 显式改目标的连击贯通：最终目标先攻气绝后，第二段改打对应牌手且不重新随机。 |
+| `tests/test_combat.py:102 `test_combo_piercing_explicit_retarget_player` |  | feat(四相琉璃): 实装面灵气派系切换 | 显式改目标的连击贯通：最终目标先攻气绝后，第二段改打对应牌手且不重新随机。 |
 | `tests/test_combat.py:136 `test_combo_hits_player_twice` | v0.3.0 | feat: 战斗关键字与全量伤害管线（4 式神 32 卡第一批） | 连击对牌手：先攻与交战阶段各造成一次伤害。 |
 | `tests/test_combat.py:147 `test_initiative_skips_clash` | v0.3.0 | feat: 战斗关键字与全量伤害管线（4 式神 32 卡第一批） | 先攻 initiative：先攻阶段造成伤害，交战阶段不再造成（仍吃反击）。 |
 | `tests/test_combat.py:161 `test_piercing_overflow` | v0.3.0 | feat: 战斗关键字与全量伤害管线（4 式神 32 卡第一批） | 贯通：伤害超过当前生命的部分改对敌方牌手造成（同队列新事件）。 |
@@ -148,7 +148,7 @@
 | `tests/test_combat.py:768 `test_base_ability_active_self_only` | v0.3.0 | refactor(引擎): 区域 removed 并入 exiled；测试函数机制化命名并合并同机制用例 | 白狼基础能力：非己方回合不触发（active: self 限定）。 |
 | `tests/test_combat.py:782 `test_awaken_replaces_ability_and_perm_stats` | v0.3.0 | refactor(引擎): 区域 removed 并入 exiled；测试函数机制化命名并合并同机制用例 | 觉醒·白狼：+2/+2 永久修正；能力替换为任意伤害版（法术伤害也触发，伤害 4）。 |
 | `tests/test_combat.py:810 `test_awaken_persists_through_revive` | v0.3.0 | refactor(引擎): 区域 removed 并入 exiled；测试函数机制化命名并合并同机制用例 | 觉醒状态气绝/复活保留：永久修正与觉醒能力在复活后仍生效。 |
-| `tests/test_combat.py:831 `test_awaken_rebind_and_stats_survive_inserted_defeat` | v0.1.0 之前 | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 普通式神在觉醒牌插入结算中气绝，仍保留能力替换并获得永久身材。 |
+| `tests/test_combat.py:831 `test_awaken_rebind_and_stats_survive_inserted_defeat` |  | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 普通式神在觉醒牌插入结算中气绝，仍保留能力替换并获得永久身材。 |
 | `tests/test_combat.py:856 `test_awaken_shield_kept_and_stacked` | v0.3.0 | refactor(引擎): op 注册表与测试精简复查（第十一阶段） | 觉醒·兵俑：打出 +3 护甲且不再于己方回合开始移除；之后每己方回合开始 +3（替换基础 +2）。 |
 | `tests/test_combat.py:897 `test_launch_attack_basic` | v0.3.0 | feat(引擎): 落地凤凰火/山童/协战底层 11 项引擎扩展 | launch_attack：不耗鬼火/出击次数，准备区自动进战斗区，空战斗区时攻击牌手。 |
 | `tests/test_combat.py:911 `test_launch_attack_with_counter` | v0.3.0 | feat(引擎): 落地凤凰火/山童/协战底层 11 项引擎扩展 | launch_attack 走正常战斗流程：敌方战斗区有式神时照常吃反击。 |
@@ -184,7 +184,7 @@
 | `tests/test_combat.py:1468 `test_turn_end_response_after_queue_effects` | v0.3.0 | feat(卡牌): 姑获鸟与酒吞童子全卡及协战主牌入库 | 回合结束响应排序（旧版偷袭答复3；现为合成场景，无实卡使用回合结束响应）： |
 | `tests/test_combat.py:1508 `test_initiative_granted_on_attack_strikes_first` | v0.3.0 | feat(引擎): 第十四阶段机制——弹回/庇佑/伤害转化/动态身材光环/抽牌替换/战中调度/爆牌等 | 火吻之蛇型先攻：攻击时结算（on_before_assault）授予的先攻在伤害快照前生效 |
 | `tests/test_combat.py:1533 `test_combat_card_field_summon_choice_precedes_initiative_battle` | v0.3.0 | fix(引擎): 战斗牌交互完成后发起战斗 | 残阳无影的选择召唤属于战斗牌效果：作答并召唤幻境后才入墓、发起一次战斗； |
-| `tests/test_combat.py:1563 `test_visual_stat_refreshes_dynamic_aura_snapshot` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 生成小卡 stat 快照前必须重算动态光环，不能沿用旧缓存。 |
+| `tests/test_combat.py:1563 `test_visual_stat_refreshes_dynamic_aura_snapshot` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 生成小卡 stat 快照前必须重算动态光环，不能沿用旧缓存。 |
 | `tests/test_combat.py:1581 `test_dynamic_stat_aura` | v0.3.0 | feat(引擎): 第十四阶段机制——弹回/庇佑/伤害转化/动态身材光环/抽牌替换/战中调度/爆牌等 | 动态身材光环（stat_aura，ext dyn_power/dyn_health 通道）： |
 | `tests/test_combat.py:1616 `test_combat_damage_temp_grant_insert_before_burst_followup` | v0.3.3 | fix(对局): 修复爆能时序与详情动画显示 | 战斗牌受伤临时触发按 insert 结算：原攻击后先结附破甲，爆能追加战斗再吃破甲。 |
 | `tests/test_combat.py:1627 `test_destroy_on_combat_damage_transformed` | v0.3.0 | feat(引擎): 第十四阶段机制——弹回/庇佑/伤害转化/动态身材光环/抽牌替换/战中调度/爆牌等 | 夺命型[增强]：击杀账本（kill_total，check_defeated 单点记账）≥2 后， |
@@ -195,7 +195,7 @@
 | `tests/test_combat.py:1826 `test_conditional_critical_combat` | v0.4.0 | fix(卡牌): 同步原始数据修订与结算 | 义道（10020708）：攻击有破甲的式神时获得[暴击]；牌手不是式神， |
 | `tests/test_combat.py:1847 `test_critical_keyword_not_stacking` | v0.3.0 | feat(引擎): 暴击/贯通/吸血定案——暴击锚定扣减生命前2、贯通修正次序重排（翻倍后口径分配）、关键字不叠加；破魔符改伤害开始时按受伤者置位（防守侧不生效）；手牌显示统一使用方式枚举usage_options（含爆能/协战子选项，预留蓄力/赐能扩展）；docs/tests精简复查 | 裁决(3)：[暴击] 不叠加生效（可临时共存多个来源）——式神已持 critical 时 |
 | `tests/test_combat.py:1884 `test_battle_damage_per_event_trigger` | v0.3.0 | fix(引擎): 维护者定案——光影改单伤害事件触发、义道按[暴击]时机限定来源、连击无贯通击杀终止战斗 | 光影按单个伤害事件判定：该次伤害 >=6 才触发——贯通场合按贯通分配前的原始 |
-| `tests/test_combat.py:1932 `test_unlimited_temp_grant_real_combo` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | 真实光影数据：连击两段均达到 6 伤时，每段各抽 1 并恢复。 |
+| `tests/test_combat.py:1932 `test_unlimited_temp_grant_real_combo` |  | feat(引擎): 统一触发队列并完善对局表现 | 真实光影数据：连击两段均达到 6 伤时，每段各抽 1 并恢复。 |
 | `tests/test_combat.py:1957 `test_counter_damage_matches_combat_kind` | v0.3.0 | refactor(伤害): 伤害分类三类化——战斗（含反击，counter独立kind删除改is_counter属性）/法术（法术牌效果）/其他（能力/灵咒/幻境等）；存量约20处kind:combat条件自动获得含反击口径；泷夜叉姬幻境等临时写法回正；反击击杀入账本、反击触发替身有测试锁死 | 反击伤害合并入战斗分类："受到/造成战斗伤害"条件（kind: combat）对反击同样 |
 | `tests/test_combat.py:1978 `test_counter_kill_counts_kill_ledger` | v0.3.0 | refactor(伤害): 伤害分类三类化——战斗（含反击，counter独立kind删除改is_counter属性）/法术（法术牌效果）/其他（能力/灵咒/幻境等）；存量约20处kind:combat条件自动获得含反击口径；泷夜叉姬幻境等临时写法回正；反击击杀入账本、反击触发替身有测试锁死 | 反击击杀计入击杀账本（kill_total/kill_by 按消灭来源记账——三类化后反击与 |
 | `tests/test_combat.py:1993 `test_stat_merge_does_not_cross_visual_boundaries` | v0.3.0 | fix(对局): 合并同源数值刷新并补充零伤害动画 | 同目标相邻增益也不能跨伤害、移动或气绝视觉事件合并。 |
@@ -208,9 +208,9 @@
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_combat_reuse_on_defeat.py:8 `test_conditional_combat_keywords_when_defeated` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_combat_reuse_on_defeat.py:25 `test_combat_card_reuses_same_instance_if_attacker_defeated` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_combat_reuse_on_defeat.py:51 `test_conditional_keyword_removal_suppresses_inherent_direct` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_combat_reuse_on_defeat.py:8 `test_conditional_combat_keywords_when_defeated` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_combat_reuse_on_defeat.py:25 `test_combat_card_reuses_same_instance_if_attacker_defeated` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_combat_reuse_on_defeat.py:51 `test_conditional_keyword_removal_suppresses_inherent_direct` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
 
 ## tests/test_countdown.py（62 项）
 
@@ -218,8 +218,8 @@
 |---|---|---|---|
 | `tests/test_countdown.py:62 `test_ability_countdown_registered_at_game_start` | v0.3.0 | feat(引擎): 式神级倒计时框架与机制地基模型扩展（阶段A0-A2） | 能力进场（对局开始）：基础能力的倒计时块注册三要素；首个回合开始已 -1。 |
 | `tests/test_countdown.py:74 `test_set_countdown_replaces_ability` | v0.3.0 | feat(引擎): 式神级倒计时框架与机制地基模型扩展（阶段A0-A2） | set_countdown：替换当前倒计时能力（initial/once 按参数，来源 = 式神 id）。 |
-| `tests/test_countdown.py:93 `test_zero_resets_before_resolution` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 原版顺序：循环型先重置为初值并刷新，再执行归零块；生效后记录来源 id。 |
-| `tests/test_countdown.py:108 `test_direct_countdown_self_delta_stops_at_event_budget` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 归零块直接自减也必须停止；不能在 emit 返回后继续递归归零。 |
+| `tests/test_countdown.py:93 `test_zero_resets_before_resolution` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 原版顺序：循环型先重置为初值并刷新，再执行归零块；生效后记录来源 id。 |
+| `tests/test_countdown.py:108 `test_direct_countdown_self_delta_stops_at_event_budget` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 归零块直接自减也必须停止；不能在 emit 返回后继续递归归零。 |
 | `tests/test_countdown.py:124 `test_once_countdown_removed_after_trigger` | v0.3.0 | feat(引擎): 式神级倒计时框架与机制地基模型扩展（阶段A0-A2） | 一次型（once）倒计时：生效后移除而非重置。 |
 | `tests/test_countdown.py:145 `test_countdown_visual_natural_zero_cycle` | v0.3.0 | feat(对局): 补齐倒计时与复活视觉事件 | 原版归零顺序依次留下减少至 0、重置初值、归零块生效前的快照。 |
 | `tests/test_countdown.py:160 `test_countdown_visual_effect_delta` | v0.3.0 | feat(对局): 补齐倒计时与复活视觉事件 | 效果减少在实际字段修改后记录新值，不等待后续结算读取实时状态。 |
@@ -232,7 +232,7 @@
 | `tests/test_countdown.py:276 `test_countdown_visual_once_zero_removes` | v0.3.0 | feat(对局): 补齐倒计时与复活视觉事件 | 一次型归零在生效快照后记录移除状态，而非残留实时倒计时。 |
 | `tests/test_countdown.py:296 `test_revive_countdown_visual_zero_then_revive` | v0.3.0 | feat(对局): 补齐倒计时与复活视觉事件 | 自然复活先展示气绝中的 0，再展示已复活快照。 |
 | `tests/test_countdown.py:318 `test_revive_countdown_visual_effect_delta_paths` | v0.3.0 | feat(对局): 补齐倒计时与复活视觉事件 | revive 与 include_revive 两条效果路径都记录复活倒计时变化。 |
-| `tests/test_countdown.py:346 `test_countdown_replaced_during_zero_keeps_new` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 旧能力虽在归零前重置，但不得覆盖归零块内新注册的能力。 |
+| `tests/test_countdown.py:346 `test_countdown_replaced_during_zero_keeps_new` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 旧能力虽在归零前重置，但不得覆盖归零块内新注册的能力。 |
 | `tests/test_countdown.py:361 `test_countdown_delta_immediate_zero_and_increase` | v0.3.0 | feat(引擎): 式神级倒计时框架与机制地基模型扩展（阶段A0-A2） | countdown_delta 减到 ≤0 立即走归零流程（与回合开始批次同路径）；增加则延长。 |
 | `tests/test_countdown.py:380 `test_form_replaces_ability_countdown` | v0.3.0 | feat(引擎): 式神级倒计时框架与机制地基模型扩展（阶段A0-A2） | 形态结附授予的倒计时替换能力倒计时；形态离场仅清除形态授予的倒计时—— |
 | `tests/test_countdown.py:403 `test_form_countdown_zero_records_history` | v0.3.0 | feat(引擎): 式神级倒计时框架与机制地基模型扩展（阶段A0-A2） | 形态倒计时归零：来源记账为形态牌 id；离场后倒计时清除。 |
@@ -345,45 +345,45 @@
 | `tests/test_damage.py:1218 `test_fragile_on_damage_gated_by_dying` | v0.3.0 | feat(规则): thoughts全卡盘点桃花妖~一目连条目(1)-(20)落实——花信风可选气绝目标、跳跳弟弟破甲濒死门控、觉醒雪女眩晕限式神、流霰目标豁免帷幕、雪童子免疫嵌套战斗保有、雪融之时封3改护甲后挂点、不祥之刃限战斗伤害、大合奏固定顺序、觉醒神乐歌可减气绝倒计时、魔音扰心使用手牌前新时机+延迟能力unique、一目连形态离场致死检查补实现；docs同步 | 跳跳弟弟基础/觉醒能力（全卡盘点(2)）："若跳跳弟弟生命>0"门控——致死伤害 |
 | `tests/test_damage.py:1237 `test_on_after_heal_player_side_condition` | v0.3.0 | fix(引擎): 月夜幻响批次12条暂定项按维护者定案对齐 | on_after_heal（治疗后，延时时机）牌手条件组合 {target_kind: player, |
 | `tests/test_damage.py:1261 `test_on_after_heal_zero_amount_not_triggers` | v0.3.0 | fix(引擎): 月夜幻响批次12条暂定项按维护者定案对齐 | 恢复量为 0 不触发"治疗后"（on_after_heal——维护者答复(1) 定案：0 治疗不触发）； |
-| `tests/test_damage.py:1287 `test_lifesteal_between_combo_strikes_and_piercing_parallel_damage` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 先攻吸血早于交战；贯通对式神与牌手各治疗一次，并先于第二段攻击。 |
+| `tests/test_damage.py:1287 `test_lifesteal_between_combo_strikes_and_piercing_parallel_damage` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 先攻吸血早于交战；贯通对式神与牌手各治疗一次，并先于第二段攻击。 |
 | `tests/test_damage.py:1320 `test_delayed_lifesteal_grant_stacks` | v0.3.0 | feat(引擎/数据): 月夜幻响首批4式神（吸血姬/山风/孟婆/天井下）35卡落地 | 初拥型"本回合获得造成战斗伤害时为其牌手恢复等量生命"（delay_grant bind=chosen |
 | `tests/test_damage.py:1367 `test_delayed_lifesteal_grant_combat_only` | v0.3.0 | fix(引擎): 月夜幻响批次12条暂定项按维护者定案对齐 | 初拥型延迟吸血限战斗伤害类别（kind: combat，维护者答复(9) 定案；三类化合并后 |
 | `tests/test_damage.py:1406 `test_card_aura_lifesteal_on_spell_damage` | v0.3.0 | feat(引擎/数据): 月夜幻响首批4式神（吸血姬/山风/孟婆/天井下）35卡落地 | 猩红之月型"你的法术牌获得[吸血]"：card_aura(keywords=["lifesteal"], |
 | `tests/test_damage.py:1434 `test_damage_redirect_to_player` | v0.3.0 | feat(引擎/数据): 月夜幻响首批4式神（吸血姬/山风/孟婆/天井下）35卡落地 | 血蝠之盾型伤害转移（grant_redirect）：下一次将受到的伤害以其牌手为受伤者重新 |
 | `tests/test_damage.py:1467 `test_damage_redirect_after_armor` | v0.3.0 | fix(引擎): 月夜幻响批次12条暂定项按维护者定案对齐 | 伤害转移挂点 = 护甲计算后批次优先级 2（rules.md 第五章步骤6②，维护者答复(5) 定案）： |
-| `tests/test_damage.py:1495 `test_grant_redirect_after_piercing_does_not_double_critical_twice` | v0.1.0 之前 | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 挂账转移与能力转移共用批次完成状态：贯通暴击不得在给牌手时再翻倍。 |
+| `tests/test_damage.py:1495 `test_grant_redirect_after_piercing_does_not_double_critical_twice` |  | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 挂账转移与能力转移共用批次完成状态：贯通暴击不得在给牌手时再翻倍。 |
 | `tests/test_damage.py:1511 `test_combat_immunity_nested_scope` | v0.3.0 | fix(引擎): 月夜幻响批次12条暂定项按维护者定案对齐 | 作用域战斗伤害免疫的嵌套覆盖（维护者答复(10) 定案）：nested=True 的免疫条目 |
 | `tests/test_damage.py:1553 `test_cancel_damage_after_shield_lethal_gate` | v0.3.0 | feat(盘点): 不夜之火全卡盘点21条落实——damage并行通道(群鸦乱舞)、move into_combat+atomic(羽迹)、on_before_battle_prep新事件+英雄无畏解除时机修正、不夜之舞响应不耗出击加成、初会之舞收窄为出击式神、惊鸿之舞19分支门控对齐raw(enemy_alive_exists/enemy_power_ge/prefer_alive)、光影贯通按分配前原始值(pre_pierce_amount)、分身继承气绝分支+护甲眩晕同步(on_stun_released)、无孔不入复制同方式+实例状态+觉醒换绑(_awaken_rebind提炼)、日和坊生命代偿收窄自身、镰鼬基础能力任一牌手、声东击西响应重做(终止原战斗+新攻击)、同生共死改护甲计算后+cancel_damage终止伤害；docs同步 | 同生共死重做（全卡盘点(17)）：致死判定按护甲计算后伤害值（damage_lethal 读 |
 | `tests/test_damage.py:1584 `test_cancel_damage_triggers_even_when_immune` | v0.3.0 | feat(盘点): 不夜之火全卡盘点21条落实——damage并行通道(群鸦乱舞)、move into_combat+atomic(羽迹)、on_before_battle_prep新事件+英雄无畏解除时机修正、不夜之舞响应不耗出击加成、初会之舞收窄为出击式神、惊鸿之舞19分支门控对齐raw(enemy_alive_exists/enemy_power_ge/prefer_alive)、光影贯通按分配前原始值(pre_pierce_amount)、分身继承气绝分支+护甲眩晕同步(on_stun_released)、无孔不入复制同方式+实例状态+觉醒换绑(_awaken_rebind提炼)、日和坊生命代偿收窄自身、镰鼬基础能力任一牌手、声东击西响应重做(终止原战斗+新攻击)、同生共死改护甲计算后+cancel_damage终止伤害；docs同步 | 同生共死（全卡盘点(17)）：免疫类效果固定在"护甲计算后"批次最晚（优先级 3） |
 | `tests/test_damage.py:1601 `test_cancel_damage_energy_free_bypass` | v0.3.0 | feat(盘点): 不夜之火全卡盘点21条落实——damage并行通道(群鸦乱舞)、move into_combat+atomic(羽迹)、on_before_battle_prep新事件+英雄无畏解除时机修正、不夜之舞响应不耗出击加成、初会之舞收窄为出击式神、惊鸿之舞19分支门控对齐raw(enemy_alive_exists/enemy_power_ge/prefer_alive)、光影贯通按分配前原始值(pre_pierce_amount)、分身继承气绝分支+护甲眩晕同步(on_stun_released)、无孔不入复制同方式+实例状态+觉醒换绑(_awaken_rebind提炼)、日和坊生命代偿收窄自身、镰鼬基础能力任一牌手、声东击西响应重做(终止原战斗+新攻击)、同生共死改护甲计算后+cancel_damage终止伤害；docs同步 | 同生共死免单豁免（全卡盘点(17)）：本回合觉醒·日和坊免单名额未用时不检测 |
-| `tests/test_damage.py:1645 `test_damage_redirect_preserves_pending_critical_once` | v0.1.0 之前 | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 非贯通暴击尚未到扣减生命前批次就转移：新承伤者只承受一次翻倍。 |
-| `tests/test_damage.py:1657 `test_damage_redirect_after_piercing_does_not_double_critical_twice` | v0.1.0 之前 | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 贯通已在分配前执行暴击：转移后保留事件属性，但不重复翻倍。 |
-| `tests/test_damage.py:1671 `test_piercing_overflow_finishes_before_shikigami_defeat` | v0.1.0 之前 | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 贯通溢出与式神段同队并行：牌手受伤完成后才生成式神气绝。 |
+| `tests/test_damage.py:1645 `test_damage_redirect_preserves_pending_critical_once` |  | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 非贯通暴击尚未到扣减生命前批次就转移：新承伤者只承受一次翻倍。 |
+| `tests/test_damage.py:1657 `test_damage_redirect_after_piercing_does_not_double_critical_twice` |  | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 贯通已在分配前执行暴击：转移后保留事件属性，但不重复翻倍。 |
+| `tests/test_damage.py:1671 `test_piercing_overflow_finishes_before_shikigami_defeat` |  | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 贯通溢出与式神段同队并行：牌手受伤完成后才生成式神气绝。 |
 | `tests/test_damage.py:1690 `test_damage_parallel_redirect_dying_taker` | v0.3.0 | feat(规则): thoughts遗留裁决批——不灭之火气绝原地复活拦截+效果消灭触发、入棺气绝事件计击杀回归、并行AOE泛化(羽刃暴风/淬毒damage+佛光heal parallel、转化回退队列结算、转移濒死互动)、英雄无畏解除挂点改气绝前1、energy_ge响应门控走_can_pay_energy(代偿/免单,修响应条件holder传递)、日出有曜清power_zero覆写层；docs与questions归档 | 并行×转移互动（裁决 2(1)，羽刃暴风式并行 AOE）：被转移到的实际承伤者在 |
 | `tests/test_damage.py:1711 `test_damage_parallel_deparallelize_on_fragile_conversion` | v0.3.0 | feat(规则): thoughts遗留裁决批——不灭之火气绝原地复活拦截+效果消灭触发、入棺气绝事件计击杀回归、并行AOE泛化(羽刃暴风/淬毒damage+佛光heal parallel、转化回退队列结算、转移濒死互动)、英雄无畏解除挂点改气绝前1、energy_ge响应门控走_can_pay_energy(代偿/免单,修响应条件holder传递)、日出有曜清power_zero覆写层；docs与questions归档 | 并行中途转队列（裁决 2(1)，清姬-淬毒）：来源持伤害转化能力 |
-| `tests/test_damage.py:1748 `test_player_heals_are_parallel` | v0.1.0 之前 | fix(对局): 修正调度交互与牌库动画结算 | 佛印对双方牌手同批恢复，两个治疗前时点均先于任何治疗时。 |
-| `tests/test_damage.py:1766 `test_card_heal_triggers_after_whole_effect` | v0.1.0 之前 | fix(对局): 修正调度交互与牌库动画结算 | 佛光全部治疗完成后，青坊主再按己方牌手实际恢复次数逐个触发。 |
+| `tests/test_damage.py:1748 `test_player_heals_are_parallel` |  | fix(对局): 修正调度交互与牌库动画结算 | 佛印对双方牌手同批恢复，两个治疗前时点均先于任何治疗时。 |
+| `tests/test_damage.py:1766 `test_card_heal_triggers_after_whole_effect` |  | fix(对局): 修正调度交互与牌库动画结算 | 佛光全部治疗完成后，青坊主再按己方牌手实际恢复次数逐个触发。 |
 | `tests/test_damage.py:1779 `test_heal_parallel_queue` | v0.3.0 | feat(规则): thoughts遗留裁决批——不灭之火气绝原地复活拦截+效果消灭触发、入棺气绝事件计击杀回归、并行AOE泛化(羽刃暴风/淬毒damage+佛光heal parallel、转化回退队列结算、转移濒死互动)、英雄无畏解除挂点改气绝前1、energy_ge响应门控走_can_pay_energy(代偿/免单,修响应条件holder传递)、日出有曜清power_zero覆写层；docs与questions归档 | 并行治疗通道（裁决 2(1)，佛光第二段"为其操控者的所有角色"）：parallel |
 | `tests/test_damage.py:1801 `test_heal_parallel_converted_to_sequential_damage` | v0.3.0 | feat(规则): thoughts遗留裁决批——不灭之火气绝原地复活拦截+效果消灭触发、入棺气绝事件计击杀回归、并行AOE泛化(羽刃暴风/淬毒damage+佛光heal parallel、转化回退队列结算、转移濒死互动)、英雄无畏解除挂点改气绝前1、energy_ge响应门控走_can_pay_energy(代偿/免单,修响应条件holder传递)、日出有曜清power_zero覆写层；docs与questions归档 | 法界唯心下的并行治疗（裁决 2(1)，佛光）：并行治疗在"治疗前"被转化 |
 | `tests/test_damage.py:1833 `test_zero_damage_visual_from_positive_damage` | v0.3.0 | fix(对局): 合并同源数值刷新并补充零伤害动画 | 正伤害被防护/减伤/覆写/封顶归零：只发一个 -0，不进入实际伤害规则。 |
 | `tests/test_damage.py:1866 `test_zero_damage_visual_excludes_non_damage_terminations` | v0.3.0 | fix(对局): 合并同源数值刷新并补充零伤害动画 | 原始 0、免疫、终止、转移与转化均不补发 -0。 |
 | `tests/test_damage.py:1890 `test_zero_damage_visual_emitted_once_per_event` | v0.3.0 | fix(对局): 修正零伤去重与数值合并边界 | 减 3→增 3→减 3，及护甲归零后的后续修正，同一事件都只发一个 -0。 |
-| `tests/test_damage.py:1913 `test_pre_shield_0_and_before_health_3_event_order` | v0.1.0 之前 | feat(引擎): 增加派系伤害时点与倍率修正 | 同派系 4 伤先由守护减为 3，再由觉醒面灵气型能力减半向上取整为 2。 |
-| `tests/test_damage.py:1942 `test_before_health_3_after_critical_for_normal_and_piercing` | v0.1.0 之前 | feat(引擎): 增加派系伤害时点与倍率修正 | 普通与贯通路径均为 3 暴击至 6、基础减伤至 5、最终减半向上取整至 3。 |
-| `tests/test_damage.py:1961 `test_pre_shield_0_double_precedes_combat_fragile_conversion` | v0.1.0 之前 | feat(引擎): 增加派系伤害时点与倍率修正 | 不同派系反击在护甲计算前 0 翻倍，随后仍由毒蚀转化为等量破甲。 |
+| `tests/test_damage.py:1913 `test_pre_shield_0_and_before_health_3_event_order` |  | feat(引擎): 增加派系伤害时点与倍率修正 | 同派系 4 伤先由守护减为 3，再由觉醒面灵气型能力减半向上取整为 2。 |
+| `tests/test_damage.py:1942 `test_before_health_3_after_critical_for_normal_and_piercing` |  | feat(引擎): 增加派系伤害时点与倍率修正 | 普通与贯通路径均为 3 暴击至 6、基础减伤至 5、最终减半向上取整至 3。 |
+| `tests/test_damage.py:1961 `test_pre_shield_0_double_precedes_combat_fragile_conversion` |  | feat(引擎): 增加派系伤害时点与倍率修正 | 不同派系反击在护甲计算前 0 翻倍，随后仍由毒蚀转化为等量破甲。 |
 | `tests/test_damage.py:1992 `test_zero_damage_visual_piercing_and_segmented_protection` | v0.3.0 | fix(对局): 修正零伤去重与数值合并边界 | 贯通护甲归零与森罗之阵分段保护归零均只向原受伤者发一个 -0。 |
-| `tests/test_damage.py:2017 `test_real_faction_damage_base_and_awakened_replacement` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 正式面灵气基础/觉醒按当前派系增减或缩放伤害，觉醒替换而非叠加基础能力。 |
-| `tests/test_damage.py:2038 `test_real_awakened_faction_half_after_guard_and_rounds_up` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 觉醒面灵气同派系受伤：4 先由鸮之守护减至 3，再最终减半向上取整为 2。 |
-| `tests/test_damage.py:2054 `test_real_awakened_faction_double_precedes_combat_fragile` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 不同派系攻击在护甲计算前 0 翻倍，再被响应毒蚀转化为等量破甲。 |
-| `tests/test_damage.py:2080 `test_revive_countdown_memo_and_repeat_base_addition` | v0.1.0 之前 | feat(四相琉璃): 实装阿修罗己方伤害体系 | revive 在复活清倒计时前写 memo；repeat 的 memo 次数可与基础一次相加。 |
-| `tests/test_damage.py:2104 `test_recursive_projectile_cycle_is_capped` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 初版鬼使白在双方锁血时互相投射，递归事件必须在统一入口截断。 |
+| `tests/test_damage.py:2017 `test_real_faction_damage_base_and_awakened_replacement` |  | feat(四相琉璃): 实装面灵气派系切换 | 正式面灵气基础/觉醒按当前派系增减或缩放伤害，觉醒替换而非叠加基础能力。 |
+| `tests/test_damage.py:2038 `test_real_awakened_faction_half_after_guard_and_rounds_up` |  | feat(四相琉璃): 实装面灵气派系切换 | 觉醒面灵气同派系受伤：4 先由鸮之守护减至 3，再最终减半向上取整为 2。 |
+| `tests/test_damage.py:2054 `test_real_awakened_faction_double_precedes_combat_fragile` |  | feat(四相琉璃): 实装面灵气派系切换 | 不同派系攻击在护甲计算前 0 翻倍，再被响应毒蚀转化为等量破甲。 |
+| `tests/test_damage.py:2080 `test_revive_countdown_memo_and_repeat_base_addition` |  | feat(四相琉璃): 实装阿修罗己方伤害体系 | revive 在复活清倒计时前写 memo；repeat 的 memo 次数可与基础一次相加。 |
+| `tests/test_damage.py:2104 `test_recursive_projectile_cycle_is_capped` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 初版鬼使白在双方锁血时互相投射，递归事件必须在统一入口截断。 |
 
 ## tests/test_data.py（153 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_data.py:29 `test_persistent_stat_gains_are_not_permanent_by_default` | v0.1.0 之前 | feat(版本): 完成 0.8.1 界面与结算修正 | 未写“永久”的非光环力量/生命增益只走临时层，复活不保留。 |
-| `tests/test_data.py:48 `test_yaml_faction_codes_normalize_only_faction_fields` | v0.1.0 之前 | feat(版本): 完成 0.8.1 界面与结算修正 | 英文派系代码仅在派系语义字段映射，文本与颜色外观值保持原样。 |
+| `tests/test_data.py:29 `test_persistent_stat_gains_are_not_permanent_by_default` |  | feat(版本): 完成 0.8.1 界面与结算修正 | 未写“永久”的非光环力量/生命增益只走临时层，复活不保留。 |
+| `tests/test_data.py:48 `test_yaml_faction_codes_normalize_only_faction_fields` |  | feat(版本): 完成 0.8.1 界面与结算修正 | 英文派系代码仅在派系语义字段映射，文本与颜色外观值保持原样。 |
 | `tests/test_data.py:73 `test_description_quote_conversion` | v0.3.0 | refactor(文本): 统一卡牌描述嵌套引号 | （无 docstring） |
 | `tests/test_data.py:82 `test_quote_migration_preserves_file_bytes` | v0.3.0 | refactor(文本): 统一卡牌描述嵌套引号 | （无 docstring） |
 | `tests/test_data.py:115 `test_card_identity_matches_raw` | v0.3.0 | fix(数据): 校正山兔卡牌身份映射 | 山兔 05–08 的 id、名称与 20191212 基础数据一一对应。 |
@@ -470,7 +470,7 @@
 | `tests/test_data.py:1696 `test_temp_power_all_allies` | v0.3.0 | feat(数据): 觉/酒吞/判官/青坊主/青行灯/青蛙瓷器/清姬/犬神/山童接入 20191212 公测开服数据 | 怒吼：所有己方式神临时 +1 力量（含山童自身；气绝清除层）。 |
 | `tests/test_data.py:1705 `test_power_zero_enemy_turn` | v0.3.0 | refactor(引擎): op 注册表与测试精简复查（第十一阶段） | 笨拙：敌方回合力量覆写为 0，己方回合开始解除。 |
 | `tests/test_data.py:1717 `test_pierce_strips_shield_before_damage` | v0.3.0 | refactor(引擎): op 注册表与测试精简复查（第十一阶段） | 碎岩[穿刺]：先移除目标全部护甲再结算伤害；+2 战力/+2 一次性护甲。 |
-| `tests/test_data.py:1731 `test_pierce_strips_barrier_before_damage` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | 碎岩[穿刺]：与护甲一样，目标的屏障也不能阻止本次战斗伤害。 |
+| `tests/test_data.py:1731 `test_pierce_strips_barrier_before_damage` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | 碎岩[穿刺]：与护甲一样，目标的屏障也不能阻止本次战斗伤害。 |
 | `tests/test_data.py:1743 `test_awaken_enemy_effect_immunity` | v0.3.0 | refactor(引擎): op 注册表与测试精简复查（第十一阶段） | 觉醒·山童：免疫敌方非战斗伤害——己方来源与战斗伤害不免疫。 |
 | `tests/test_data.py:1758 `test_counter_piercing_response` | v0.3.0 | refactor(引擎): op 注册表与测试精简复查（第十一阶段） | 伺机：敌方回合开始登记"此牌 +2 力量"光环（card_id 谓词）；山童被攻击时响应 |
 | `tests/test_data.py:1776 `test_perm_power_enhance_snapshot` | v0.3.0 | refactor(引擎): op 注册表与测试精简复查（第十一阶段） | 崩山增强：山童每永久 1 力量，战斗区/准备区伤害各自 +1（先怪力：5/2）。 |
@@ -495,7 +495,7 @@
 | `tests/test_data.py:2093 `test_search_deck_miss_no_shuffle` | v0.3.0 | fix(引擎): 守护追猎响应、光环手牌显示、气绝硬门控与检索洗牌修正（第十三阶段） | 检索未命中（花信风）：牌库中没有该式神的牌时检索落空——不补牌也不洗牌 |
 | `tests/test_data.py:2105 `test_search_deck_target_any_state` | v0.3.5 | fix(结算): 修正花信风目标与焰尾力量光环 | 检索目标含未升级与气绝（花信风）：任一己方式神均可选并检索其牌。 |
 | `tests/test_data.py:2121 `test_random_injured_heal` | v0.3.0 | feat(数据): 犬神（100115）、桃花妖（100119）全卡落地（21 式神 169 卡） | 随机受伤治疗（丰实/盛开）：进场与己方回合开始时随机为受伤己方式神恢复 |
-| `tests/test_data.py:2138 `test_repeat_heal_interleaves_triggered_stat_updates` | v0.1.0 之前 | fix(对局): 修复目标选择、占卜与手牌动画 | 重复治疗的每轮都先结算其永久赋益；同一目标的力量/生命刷新合并为一个动画。 |
+| `tests/test_data.py:2138 `test_repeat_heal_interleaves_triggered_stat_updates` |  | fix(对局): 修复目标选择、占卜与手牌动画 | 重复治疗的每轮都先结算其永久赋益；同一目标的力量/生命刷新合并为一个动画。 |
 | `tests/test_data.py:2166 `test_inspire_assault_boost` | v0.3.0 | feat(数据): 犬神（100115）、桃花妖（100119）全卡落地（21 式神 169 卡） | 鼓舞（桃之夭夭）：不消耗鬼火；+2战力/+2护甲出击加成下一次出击全部消耗。 |
 | `tests/test_data.py:2188 `test_spirit_form_self_heal_on_friendly_player_heal` | v0.3.0 | feat(盘点+修复): 海坊主/觉/酒吞/判官/青坊主实现定案核验（灵能改治疗后延时、狂啸后置钳制、生死无常执行前复查exec_condition、舍生暴击预判+濒死门控、法界唯心重做heal反转通道、读心any_state+变形归属）；fix(幻境): 泷夜叉姬幻境代受含反击伤害、CLI场况显示双方幻境队列；feat(存储): 本地卡组迁移~/.bwpro/decks.json；docs: rules.md精简158行+去thoughts引用+行号指针改章节名；数据: 快照日期回正20200723 | 灵能（裁决(1)）：挂"治疗后"（on_after_heal 延时）——海坊主为己方牌手实际 |
 | `tests/test_data.py:2205 `test_sea_shield_delayed_heal_source_is_chosen` | v0.3.0 | feat(盘点+修复): 海坊主/觉/酒吞/判官/青坊主实现定案核验（灵能改治疗后延时、狂啸后置钳制、生死无常执行前复查exec_condition、舍生暴击预判+濒死门控、法界唯心重做heal反转通道、读心any_state+变形归属）；fix(幻境): 泷夜叉姬幻境代受含反击伤害、CLI场况显示双方幻境队列；feat(存储): 本地卡组迁移~/.bwpro/decks.json；docs: rules.md精简158行+去thoughts引用+行号指针改章节名；数据: 快照日期回正20200723 | 沧海之盾（裁决(2)）："为你恢复2点生命"的来源是被选己方式神（bind=chosen） |
@@ -540,7 +540,7 @@
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_db.py:29 `test_fast_yaml_preserves_safe_nested_semantics` | v0.1.0 之前 | perf(数据): 使用 C YAML 加速安全解析 | （无 docstring） |
+| `tests/test_db.py:29 `test_fast_yaml_preserves_safe_nested_semantics` |  | perf(数据): 使用 C YAML 加速安全解析 | （无 docstring） |
 | `tests/test_db.py:39 `test_card_id_must_be_8_digits` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
 | `tests/test_db.py:48 `test_shikigami_id_6_or_8_digits` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
 | `tests/test_db.py:60 `test_version_must_be_8_digit_date` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
@@ -582,9 +582,9 @@
 | `tests/test_deck.py:14 `test_valid_deck` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
 | `tests/test_deck.py:18 `test_requires_four_shikigami` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
 | `tests/test_deck.py:33 `test_faction_limit_excluding_wuxiang` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
-| `tests/test_deck.py:43 `test_standard_faction_limit_starts_at_four_phase_date` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | 20210330 起标准卡组限两派；此前仅取消派系项，其余结构约束不变。 |
-| `tests/test_deck.py:60 `test_new_game_uses_supplied_environment_rules` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | 旧环境四派系卡组通过开局复核；复核使用调用方给定的环境规则。 |
-| `tests/test_deck.py:73 `test_store_standard_flag_resolves_each_entry_environment` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | 同一批本地卡组可各自使用不同环境；标准标记分别按条目环境计算。 |
+| `tests/test_deck.py:43 `test_standard_faction_limit_starts_at_four_phase_date` |  | feat(界面): 完善详情机制、环境规则与资源打包 | 20210330 起标准卡组限两派；此前仅取消派系项，其余结构约束不变。 |
+| `tests/test_deck.py:60 `test_new_game_uses_supplied_environment_rules` |  | feat(界面): 完善详情机制、环境规则与资源打包 | 旧环境四派系卡组通过开局复核；复核使用调用方给定的环境规则。 |
+| `tests/test_deck.py:73 `test_store_standard_flag_resolves_each_entry_environment` |  | feat(界面): 完善详情机制、环境规则与资源打包 | 同一批本地卡组可各自使用不同环境；标准标记分别按条目环境计算。 |
 | `tests/test_deck.py:89 `test_origin_conflict` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
 | `tests/test_deck.py:98 `test_neutral_banned` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
 | `tests/test_deck.py:104 `test_token_banned` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
@@ -618,37 +618,37 @@
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_deck_info.py:17 `test_deck_info_groups_unknown_ranges_and_hides_ids` | v0.1.0 之前 | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
-| `tests/test_deck_info.py:37 `test_deck_knowledge_survives_non_shuffle_moves_and_shuffle_clears_it` | v0.1.0 之前 | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
-| `tests/test_deck_info.py:59 `test_enemy_divination_knowledge_belongs_to_source_and_shuffle_clears_all_viewers` | v0.1.0 之前 | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
-| `tests/test_deck_info.py:82 `test_card_status_entries_are_ordered_and_remove_hand_only_effects` | v0.1.0 之前 | feat(对局): 完善状态详情与调度交互 | 状态条目固定排序、每种灵咒去重；加护/蚀印离开手牌即移除且回手不恢复。 |
-| `tests/test_deck_info.py:98 `test_online_deck_info_is_per_viewer_and_never_serializes_unknown_ids` | v0.1.0 之前 | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
+| `tests/test_deck_info.py:17 `test_deck_info_groups_unknown_ranges_and_hides_ids` |  | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
+| `tests/test_deck_info.py:37 `test_deck_knowledge_survives_non_shuffle_moves_and_shuffle_clears_it` |  | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
+| `tests/test_deck_info.py:59 `test_enemy_divination_knowledge_belongs_to_source_and_shuffle_clears_all_viewers` |  | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
+| `tests/test_deck_info.py:82 `test_card_status_entries_are_ordered_and_remove_hand_only_effects` |  | feat(对局): 完善状态详情与调度交互 | 状态条目固定排序、每种灵咒去重；加护/蚀印离开手牌即移除且回手不恢复。 |
+| `tests/test_deck_info.py:98 `test_online_deck_info_is_per_viewer_and_never_serializes_unknown_ids` |  | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
 
 ## tests/test_defeated_actionable_form.py（8 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_defeated_actionable_form.py:27 `test_defeated_transform_preserves_countdown_and_allows_actions` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_defeated_actionable_form.py:50 `test_defeated_transform_restores_original_at_zero` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_defeated_actionable_form.py:66 `test_no_revive_keeps_spirit_and_permanent_haste` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_defeated_actionable_form.py:85 `test_cannot_block_entity_is_bypassed_by_untargeted_attack` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_defeated_actionable_form.py:101 `test_spirit_defeat_does_not_run_defeat_flow_twice` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_defeated_actionable_form.py:113 `test_awaken_keywords_survive_defeat_transform` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_defeated_actionable_form.py:137 `test_spirit_permanent_power_stacks_without_leaking_to_original` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_defeated_actionable_form.py:163 `test_ids_power_aura_applies_to_actionable_defeated_entity` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_defeated_actionable_form.py:27 `test_defeated_transform_preserves_countdown_and_allows_actions` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_defeated_actionable_form.py:50 `test_defeated_transform_restores_original_at_zero` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_defeated_actionable_form.py:66 `test_no_revive_keeps_spirit_and_permanent_haste` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_defeated_actionable_form.py:85 `test_cannot_block_entity_is_bypassed_by_untargeted_attack` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_defeated_actionable_form.py:101 `test_spirit_defeat_does_not_run_defeat_flow_twice` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_defeated_actionable_form.py:113 `test_awaken_keywords_survive_defeat_transform` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_defeated_actionable_form.py:137 `test_spirit_permanent_power_stacks_without_leaking_to_original` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_defeated_actionable_form.py:163 `test_ids_power_aura_applies_to_actionable_defeated_entity` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
 
 ## tests/test_divination.py（8 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_divination.py:26 `test_divine_orders_each_card_on_top_and_bottom` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_divination.py:47 `test_divine_batch_placements_match_sequential_order` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_divination.py:67 `test_divine_mirror_does_not_move_cards` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_divination.py:84 `test_divine_batch_rejects_duplicate_without_mutating_deck` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_divination.py:101 `test_divine_enemy_deck_is_controlled_by_source_and_emits_actual_count` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_divination.py:126 `test_divine_bonus_only_applies_to_source_friendly_shikigami` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_divination.py:153 `test_divine_pending_choice_sanitizes_target_deck_for_non_operator` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_divination.py:175 `test_divine_bonus_requires_shikigami_source` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_divination.py:26 `test_divine_orders_each_card_on_top_and_bottom` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_divination.py:47 `test_divine_batch_placements_match_sequential_order` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_divination.py:67 `test_divine_mirror_does_not_move_cards` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_divination.py:84 `test_divine_batch_rejects_duplicate_without_mutating_deck` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_divination.py:101 `test_divine_enemy_deck_is_controlled_by_source_and_emits_actual_count` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_divination.py:126 `test_divine_bonus_only_applies_to_source_friendly_shikigami` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_divination.py:153 `test_divine_pending_choice_sanitizes_target_deck_for_non_operator` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_divination.py:175 `test_divine_bonus_requires_shikigami_source` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
 
 ## tests/test_diy.py（21 项）
 
@@ -701,34 +701,34 @@
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_diy_tooling.py:21 `test_catalog_tracks_runtime_registries` | v0.1.0 之前 | feat(DIY): 新增能力目录与 JSON Schema 检查 | （无 docstring） |
-| `tests/test_diy_tooling.py:32 `test_catalog_sorts_registries_and_exports_schemas` | v0.1.0 之前 | feat(DIY): 新增能力目录与 JSON Schema 检查 | （无 docstring） |
-| `tests/test_diy_tooling.py:71 `test_catalog_exports_current_model_schemas` | v0.1.0 之前 | fix(DIY): 加固能力目录写入与校验 | （无 docstring） |
-| `tests/test_diy_tooling.py:89 `test_catalog_reads_registries_at_call_time` | v0.1.0 之前 | feat(DIY): 新增能力目录与 JSON Schema 检查 | （无 docstring） |
-| `tests/test_diy_tooling.py:126 `test_catalog_write_creates_parent_directories` | v0.1.0 之前 | fix(DIY): 加固能力目录写入与校验 | （无 docstring） |
-| `tests/test_diy_tooling.py:134 `test_catalog_check_rejects_invalid_utf8` | v0.1.0 之前 | fix(DIY): 加固能力目录写入与校验 | （无 docstring） |
-| `tests/test_diy_tooling.py:142 `test_catalog_write_and_check_detect_stale_content` | v0.1.0 之前 | feat(DIY): 新增能力目录与 JSON Schema 检查 | （无 docstring） |
-| `tests/test_diy_tooling.py:155 `test_catalog_cli_output_and_check_exit_codes` | v0.1.0 之前 | feat(DIY): 新增能力目录与 JSON Schema 检查 | （无 docstring） |
-| `tests/test_diy_tooling.py:187 `test_doctor_path_validation_returns_package_counts` | v0.1.0 之前 | feat(DIY): 增加子进程隔离校验 | （无 docstring） |
-| `tests/test_diy_tooling.py:199 `test_doctor_path_failure_does_not_pollute_parent_registries` | v0.1.0 之前 | feat(DIY): 增加子进程隔离校验 | （无 docstring） |
-| `tests/test_diy_tooling.py:222 `test_doctor_protocol_validation_returns_package_counts` | v0.1.0 之前 | feat(DIY): 增加子进程隔离校验 | （无 docstring） |
-| `tests/test_diy_tooling.py:236 `test_doctor_protocol_validation_rejects_invalid_schema` | v0.1.0 之前 | feat(DIY): 增加子进程隔离校验 | （无 docstring） |
-| `tests/test_diy_tooling.py:248 `test_doctor_cli_reports_success_and_failure` | v0.1.0 之前 | feat(DIY): 增加子进程隔离校验 | （无 docstring） |
-| `tests/test_diy_tooling.py:276 `test_doctor_worker_redirects_validation_stdout` | v0.1.0 之前 | fix(DIY): 隔离校验协议输出 | （无 docstring） |
-| `tests/test_diy_tooling.py:298 `test_import_package_rejects_invalid_package_without_writing` | v0.1.0 之前 | fix(DIY): 隔离校验协议输出 | （无 docstring） |
-| `tests/test_diy_tooling.py:312 `test_import_package_failure_preserves_existing_version` | v0.1.0 之前 | fix(DIY): 隔离校验协议输出 | （无 docstring） |
-| `tests/test_diy_tooling.py:334 `test_import_package_does_not_execute_or_store_python` | v0.1.0 之前 | fix(DIY): 隔离校验协议输出 | （无 docstring） |
-| `tests/test_diy_tooling.py:354 `test_doctor_worker_command_matches_runtime` | v0.1.0 之前 | fix(DIY): 完善冻结校验与跨包检查 | （无 docstring） |
-| `tests/test_diy_tooling.py:375 `test_launcher_dispatches_diy_doctor_before_gui` | v0.1.0 之前 | fix(DIY): 完善冻结校验与跨包检查 | （无 docstring） |
-| `tests/test_diy_tooling.py:393 `test_import_package_rejects_conflict_with_own_content` | v0.1.0 之前 | fix(DIY): 完善冻结校验与跨包检查 | （无 docstring） |
-| `tests/test_diy_tooling.py:425 `test_import_package_rejects_conflict_with_existing_download` | v0.1.0 之前 | fix(DIY): 完善冻结校验与跨包检查 | （无 docstring） |
+| `tests/test_diy_tooling.py:21 `test_catalog_tracks_runtime_registries` |  | feat(DIY): 新增能力目录与 JSON Schema 检查 | （无 docstring） |
+| `tests/test_diy_tooling.py:32 `test_catalog_sorts_registries_and_exports_schemas` |  | feat(DIY): 新增能力目录与 JSON Schema 检查 | （无 docstring） |
+| `tests/test_diy_tooling.py:71 `test_catalog_exports_current_model_schemas` |  | fix(DIY): 加固能力目录写入与校验 | （无 docstring） |
+| `tests/test_diy_tooling.py:89 `test_catalog_reads_registries_at_call_time` |  | feat(DIY): 新增能力目录与 JSON Schema 检查 | （无 docstring） |
+| `tests/test_diy_tooling.py:126 `test_catalog_write_creates_parent_directories` |  | fix(DIY): 加固能力目录写入与校验 | （无 docstring） |
+| `tests/test_diy_tooling.py:134 `test_catalog_check_rejects_invalid_utf8` |  | fix(DIY): 加固能力目录写入与校验 | （无 docstring） |
+| `tests/test_diy_tooling.py:142 `test_catalog_write_and_check_detect_stale_content` |  | feat(DIY): 新增能力目录与 JSON Schema 检查 | （无 docstring） |
+| `tests/test_diy_tooling.py:155 `test_catalog_cli_output_and_check_exit_codes` |  | feat(DIY): 新增能力目录与 JSON Schema 检查 | （无 docstring） |
+| `tests/test_diy_tooling.py:187 `test_doctor_path_validation_returns_package_counts` |  | feat(DIY): 增加子进程隔离校验 | （无 docstring） |
+| `tests/test_diy_tooling.py:199 `test_doctor_path_failure_does_not_pollute_parent_registries` |  | feat(DIY): 增加子进程隔离校验 | （无 docstring） |
+| `tests/test_diy_tooling.py:222 `test_doctor_protocol_validation_returns_package_counts` |  | feat(DIY): 增加子进程隔离校验 | （无 docstring） |
+| `tests/test_diy_tooling.py:236 `test_doctor_protocol_validation_rejects_invalid_schema` |  | feat(DIY): 增加子进程隔离校验 | （无 docstring） |
+| `tests/test_diy_tooling.py:248 `test_doctor_cli_reports_success_and_failure` |  | feat(DIY): 增加子进程隔离校验 | （无 docstring） |
+| `tests/test_diy_tooling.py:276 `test_doctor_worker_redirects_validation_stdout` |  | fix(DIY): 隔离校验协议输出 | （无 docstring） |
+| `tests/test_diy_tooling.py:298 `test_import_package_rejects_invalid_package_without_writing` |  | fix(DIY): 隔离校验协议输出 | （无 docstring） |
+| `tests/test_diy_tooling.py:312 `test_import_package_failure_preserves_existing_version` |  | fix(DIY): 隔离校验协议输出 | （无 docstring） |
+| `tests/test_diy_tooling.py:334 `test_import_package_does_not_execute_or_store_python` |  | fix(DIY): 隔离校验协议输出 | （无 docstring） |
+| `tests/test_diy_tooling.py:354 `test_doctor_worker_command_matches_runtime` |  | fix(DIY): 完善冻结校验与跨包检查 | （无 docstring） |
+| `tests/test_diy_tooling.py:375 `test_launcher_dispatches_diy_doctor_before_gui` |  | fix(DIY): 完善冻结校验与跨包检查 | （无 docstring） |
+| `tests/test_diy_tooling.py:393 `test_import_package_rejects_conflict_with_own_content` |  | fix(DIY): 完善冻结校验与跨包检查 | （无 docstring） |
+| `tests/test_diy_tooling.py:425 `test_import_package_rejects_conflict_with_existing_download` |  | fix(DIY): 完善冻结校验与跨包检查 | （无 docstring） |
 
 ## tests/test_engine.py（59 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
 | `tests/test_engine.py:12 `test_game_start_setup` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
-| `tests/test_engine.py:25 `test_opening_upgrade_emits_visual_for_both_players` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 双方最左式神开局自动升级均产生升级视觉事件。 |
+| `tests/test_engine.py:25 `test_opening_upgrade_emits_visual_for_both_players` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 双方最左式神开局自动升级均产生升级视觉事件。 |
 | `tests/test_engine.py:33 `test_first_turn_economy` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
 | `tests/test_engine.py:44 `test_upgrade_phase_gating` | v0.3.0 | feat: 将升级阶段从主要阶段分离；修正形态牌离场手牌逻辑 | 升级阶段：只能执行 upgrade；升级耗尽或无目标后进入主要阶段。 |
 | `tests/test_engine.py:60 `test_mulligan_flow` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 游戏开始阶段：调度 → 双方确认 → 入场升级 → 先手抽 1；换入牌继承换出牌的 hand_seq。 |
@@ -748,14 +748,14 @@
 | `tests/test_engine.py:265 `test_passive_only_in_play_and_own_turn` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 被动只在式神情在场时触发，且只打在场目标（0 级不可被指定）。 |
 | `tests/test_engine.py:280 `test_player_defeat_pending_end` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 牌手气绝 → 待结束：已入队的触发能力不再执行；后续伤害/治疗对气绝牌手不再生效。 |
 | `tests/test_engine.py:299 `test_pending_end_blocks_insert_abilities` | v0.3.0 | fix: 穿刺/待结束/瞬发名额边界 + 组织结构小修（审查批） | 待结束：牌手气绝后，同一结算链内后续事件不再触发 insert 时机能力。 |
-| `tests/test_engine.py:322 `test_player_defeat_skips_same_event_and_card_wrapup` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 致死当拍不再发受伤事件、执行插入能力或进行使用/弹回收尾。 |
-| `tests/test_engine.py:341 `test_player_defeat_skips_luck_continuation` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 运势成功后的致死步骤同样终止后续步骤与使用事件。 |
-| `tests/test_engine.py:358 `test_player_defeat_stops_assault_wrapup` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 普通交战致死后不再补发攻击后/战斗结束，也不播放后续气绝事件。 |
-| `tests/test_engine.py:374 `test_player_defeat_stops_combat_and_extra_attacks` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 战斗牌效果或首段额外攻击致死后，不再发起任何后续战斗。 |
-| `tests/test_engine.py:406 `test_player_defeat_stops_multi_wave_damage` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多波伤害先命中牌手后，后续波次与延后气绝均停止。 |
-| `tests/test_engine.py:427 `test_player_defeat_stops_repeat_substeps` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | repeat(interleaved) 首轮致死后不再执行后续子步骤或重复轮次。 |
-| `tests/test_engine.py:443 `test_draw_until_lethal_self_damage_skips_haste` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 逐张自伤抽牌致死后，不再授予抽牌对应的迅捷。 |
-| `tests/test_engine.py:458 `test_battle_end_lethal_skips_reuse` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 战斗结束事件致死时，即使攻击者已气绝也不再调用复用。 |
+| `tests/test_engine.py:322 `test_player_defeat_skips_same_event_and_card_wrapup` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 致死当拍不再发受伤事件、执行插入能力或进行使用/弹回收尾。 |
+| `tests/test_engine.py:341 `test_player_defeat_skips_luck_continuation` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 运势成功后的致死步骤同样终止后续步骤与使用事件。 |
+| `tests/test_engine.py:358 `test_player_defeat_stops_assault_wrapup` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 普通交战致死后不再补发攻击后/战斗结束，也不播放后续气绝事件。 |
+| `tests/test_engine.py:374 `test_player_defeat_stops_combat_and_extra_attacks` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 战斗牌效果或首段额外攻击致死后，不再发起任何后续战斗。 |
+| `tests/test_engine.py:406 `test_player_defeat_stops_multi_wave_damage` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多波伤害先命中牌手后，后续波次与延后气绝均停止。 |
+| `tests/test_engine.py:427 `test_player_defeat_stops_repeat_substeps` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | repeat(interleaved) 首轮致死后不再执行后续子步骤或重复轮次。 |
+| `tests/test_engine.py:443 `test_draw_until_lethal_self_damage_skips_haste` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 逐张自伤抽牌致死后，不再授予抽牌对应的迅捷。 |
+| `tests/test_engine.py:458 `test_battle_end_lethal_skips_reuse` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 战斗结束事件致死时，即使攻击者已气绝也不再调用复用。 |
 | `tests/test_engine.py:487 `test_defeat_event_has_source_and_reason` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 气绝事件要素：来源、气绝者、原因（载荷供能力条件匹配）。 |
 | `tests/test_engine.py:513 `test_hand_cap_burns_excess` | v0.3.0 | feat(引擎): 第十四阶段机制——弹回/庇佑/伤害转化/动态身材光环/抽牌替换/战中调度/爆牌等 | 爆牌（hand_cap=12）：移入手牌超上限的牌转而置入墓地——抽牌与 |
 | `tests/test_engine.py:538 `test_empty_deck_burn_replaces_loss` | v0.3.0 | feat(引擎): 第十四阶段机制——弹回/庇佑/伤害转化/动态身材光环/抽牌替换/战中调度/爆牌等 | 觉醒·书翁型空库替换（全卡盘点(16) 裁决：牌手级永久能力，觉醒落点写 |
@@ -763,19 +763,19 @@
 | `tests/test_engine.py:617 `test_draw_to_pick_replaces_turn_draw` | v0.3.0 | feat(引擎): 第十四阶段机制——弹回/庇佑/伤害转化/动态身材光环/抽牌替换/战中调度/爆牌等 | 明心型通常抽牌终止（全卡盘点(13)：回合开始触发型）——在场形态能力：己方回合 |
 | `tests/test_engine.py:663 `test_termination_sources_terminate_multi_draw` | v0.3.0 | feat(协战): 繁花似锦本体入库；樱吹雪改敌我同池整波重复+觉醒门控、落英缤纷羁绊含牌手；tests 精简合并（-136行） | 多张抽牌事件的终止语义（答复(4)）：三类终止源——明心一次性能力（盘点(13)， |
 | `tests/test_engine.py:729 `test_draw_pipeline_per_card_events` | v0.3.0 | feat(引擎): 抽牌/牌移动事件管线重构+灵咒机制框架（结附事件/唯一式神唯一/抽到触发三口径）——沧海刀鸣准备 | 多抽采用尾递归：每张的移动与抽到触发结算完后，才递归抽取下一张； |
-| `tests/test_engine.py:740 `test_multi_draw_tail_recursion_resumes_after_choice` | v0.1.0 之前 | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 首张抽到触发产生交互时，后续牌留在牌库；作答后按原顺序续抽并结算灵咒。 |
+| `tests/test_engine.py:740 `test_multi_draw_tail_recursion_resumes_after_choice` |  | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 首张抽到触发产生交互时，后续牌留在牌库；作答后按原顺序续抽并结算灵咒。 |
 | `tests/test_engine.py:768 `test_before_draw_count_is_remaining` | v0.3.0 | feat(引擎): 抽牌/牌移动事件管线重构+灵咒机制框架（结附事件/唯一式神唯一/抽到触发三口径）——沧海刀鸣准备 | on_before_draw 的 count = 剩余抽取数（"抽X张"= 抽牌前插入结算"抽X-1张"的递归语义）。 |
-| `tests/test_engine.py:784 `test_card_move_log_visibility_and_shuffle_wording` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 移动日志：所属方见卡名，对方仅公开实例见卡名；置库与洗库文案分流。 |
-| `tests/test_engine.py:831 `test_random_search_log_does_not_reveal_unique_candidate` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 随机定向检索即使仅一个候选，也只给所属方显示卡名且无重复旧日志。 |
-| `tests/test_engine.py:852 `test_mulligan_move_logs_use_same_visibility` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 调度换牌也按移动双方口径记录，通用调度行不重复泄露实例。 |
-| `tests/test_engine.py:874 `test_hand_cap_log_merges_burn_without_public_leak` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 爆牌合并为一次上限入墓记录，匿名方不读取牌名。 |
-| `tests/test_engine.py:892 `test_graveyard_move_logs_distinguish_lifecycle_and_effects` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 用牌及形态/幻境离场不重复记录入墓，效果弃牌仍按双方口径记录。 |
-| `tests/test_engine.py:931 `test_usage_options_reject_empty_target_pool` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 使用预检与正式出牌一致：没有合法目标时不可用，出现目标后恢复。 |
+| `tests/test_engine.py:784 `test_card_move_log_visibility_and_shuffle_wording` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 移动日志：所属方见卡名，对方仅公开实例见卡名；置库与洗库文案分流。 |
+| `tests/test_engine.py:831 `test_random_search_log_does_not_reveal_unique_candidate` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 随机定向检索即使仅一个候选，也只给所属方显示卡名且无重复旧日志。 |
+| `tests/test_engine.py:852 `test_mulligan_move_logs_use_same_visibility` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 调度换牌也按移动双方口径记录，通用调度行不重复泄露实例。 |
+| `tests/test_engine.py:874 `test_hand_cap_log_merges_burn_without_public_leak` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 爆牌合并为一次上限入墓记录，匿名方不读取牌名。 |
+| `tests/test_engine.py:892 `test_graveyard_move_logs_distinguish_lifecycle_and_effects` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 用牌及形态/幻境离场不重复记录入墓，效果弃牌仍按双方口径记录。 |
+| `tests/test_engine.py:931 `test_usage_options_reject_empty_target_pool` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 使用预检与正式出牌一致：没有合法目标时不可用，出现目标后恢复。 |
 | `tests/test_engine.py:947 `test_card_move_event_payload` | v0.3.0 | feat(引擎): 抽牌/牌移动事件管线重构+灵咒机制框架（结附事件/唯一式神唯一/抽到触发三口径）——沧海刀鸣准备 | 牌移动事件载荷贯通：抽牌 = deck→hand/reason="draw"（条件匹配触发）； |
 | `tests/test_engine.py:968 `test_invocation_draw_trigger_on_draw` | v0.3.0 | feat(引擎): 抽牌/牌移动事件管线重构+灵咒机制框架（结附事件/唯一式神唯一/抽到触发三口径）——沧海刀鸣准备 | 卡牌灵咒"抽到触发"：触发位于牌移动事件内部的延时时机——抽牌事件完成时 |
 | `tests/test_engine.py:986 `test_invocation_removed_silently_on_non_draw_to_hand` | v0.3.0 | feat(引擎): 抽牌/牌移动事件管线重构+灵咒机制框架（结附事件/唯一式神唯一/抽到触发三口径）——沧海刀鸣准备 | 卡牌灵咒：检索等非抽牌入手静默移除（不触发"抽到触发"块）。 |
 | `tests/test_engine.py:1002 `test_invocation_draw_trigger_on_hand_cap_burst` | v0.3.0 | feat(引擎): 抽牌/牌移动事件管线重构+灵咒机制框架（结附事件/唯一式神唯一/抽到触发三口径）——沧海刀鸣准备 | 卡牌灵咒：爆牌仍触发并移除——先发 deck→hand（reason="draw"）移动事件， |
-| `tests/test_engine.py:1023 `test_end_turn_choice_pauses_turn_transition` | v0.1.0 之前 | fix(对局): 修正交互时序、多抽顺序与灵咒卡面 | 回合结束中的占卜作答前，不得提前切换行动方或执行下一回合。 |
+| `tests/test_engine.py:1023 `test_end_turn_choice_pauses_turn_transition` |  | fix(对局): 修正交互时序、多抽顺序与灵咒卡面 | 回合结束中的占卜作答前，不得提前切换行动方或执行下一回合。 |
 | `tests/test_engine.py:1043 `test_invocation_draw_trigger_order_multi_draw` | v0.3.0 | refactor(引擎): 抽牌事件改严格递归结构——延时挂起移动+插入结算抽X-1，空库判定与灵咒顺序口径归档 | 多张抽牌按牌库顶向下依次入手，各牌的移动与灵咒也保持该顺序。 |
 | `tests/test_engine.py:1065 `test_invocation_shikigami_buff_ability_and_defeat` | v0.3.0 | feat(引擎): 抽牌/牌移动事件管线重构+灵咒机制框架（结附事件/唯一式神唯一/抽到触发三口径）——沧海刀鸣准备 | 式神灵咒：效果类增减益结附期间生效（类光环层——读取时求值，非临时修正）； |
 | `tests/test_engine.py:1089 `test_invocation_unique_removes_same_source_only` | v0.3.0 | feat(引擎): 抽牌/牌移动事件管线重构+灵咒机制框架（结附事件/唯一式神唯一/抽到触发三口径）——沧海刀鸣准备 | [唯一]：结附后移除双方全场同源同名灵咒（移除在结附之后；新结附自身保留； |
@@ -811,9 +811,9 @@
 | `tests/test_enhance.py:569 `test_hand_count_half_amount` | v0.3.0 | feat(引擎): 第十四阶段机制——弹回/庇佑/伤害转化/动态身材光环/抽牌替换/战中调度/爆牌等 | 墨染型数值键 hand_count_half：按控制者当前手牌数一半（向上取整——全卡盘点(14) |
 | `tests/test_enhance.py:591 `test_shikigami_has_form_condition` | v0.3.0 | feat(引擎): 第十四阶段机制——弹回/庇佑/伤害转化/动态身材光环/抽牌替换/战中调度/爆牌等 | 萤火点点型形态条件算子（shikigami_has_form）：己方回合开始时，若来源式神 |
 | `tests/test_enhance.py:618 `test_dynamic_description_suffix_uses_existing_ledgers` | v0.4.0 | fix(对战): 修正结算动画与卡牌实例回手 | 角标外的增强/条件计数进入卡面括号；大合奏按固定能力顺序逐项列出。 |
-| `tests/test_enhance.py:662 `test_zone_specific_enhancement_suffixes` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 手牌/牌库与场上详情分别展示关键词、永久迅捷和伤害阶层追加文本。 |
-| `tests/test_enhance.py:696 `test_keyword_suffix_uses_chinese_labels_and_highlight` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | （无 docstring） |
-| `tests/test_enhance.py:705 `test_hand_trigger_aura_is_per_instance` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_enhance.py:662 `test_zone_specific_enhancement_suffixes` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 手牌/牌库与场上详情分别展示关键词、永久迅捷和伤害阶层追加文本。 |
+| `tests/test_enhance.py:696 `test_keyword_suffix_uses_chinese_labels_and_highlight` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | （无 docstring） |
+| `tests/test_enhance.py:705 `test_hand_trigger_aura_is_per_instance` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
 
 ## tests/test_field.py（5 项）
 
@@ -823,7 +823,7 @@
 | `tests/test_field.py:37 `test_field_effect_summon_generates_original_card` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
 | `tests/test_field.py:65 `test_field_play_preserves_revealed_event_payload` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
 | `tests/test_field.py:88 `test_field_deck_play_clears_invocation_without_move_events` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_field.py:112 `test_field_level_aura_covers_other_shikigami` | v0.1.0 之前 | fix(对局): 修正调度交互与牌库动画结算 | 火照之路授予所有己方式神的 1 级牌瞬发，而非仅来源式神的牌。 |
+| `tests/test_field.py:112 `test_field_level_aura_covers_other_shikigami` |  | fix(对局): 修正调度交互与牌库动画结算 | 火照之路授予所有己方式神的 1 级牌瞬发，而非仅来源式神的牌。 |
 
 ## tests/test_gui.py（11 项）
 
@@ -831,10 +831,10 @@
 |---|---|---|---|
 | `tests/test_gui.py:25 `test_menu_navigation_and_theme` | v0.3.0 | feat(gui): PySide6桌面客户端骨架——主菜单/视图栈/浅深主题切换 | （无 docstring） |
 | `tests/test_gui.py:72 `test_menu_footer_disclaimer_removed` | v0.3.0 | feat(gui): 完善阶段信息与迅捷操作框 | （无 docstring） |
-| `tests/test_gui.py:80 `test_main_menu_buttons_stay_centered_and_readable` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
-| `tests/test_gui.py:93 `test_theme_palettes_follow_bwpdiy_colors` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui.py:80 `test_main_menu_buttons_stay_centered_and_readable` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui.py:93 `test_theme_palettes_follow_bwpdiy_colors` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
 | `tests/test_gui.py:112 `test_settings_show_shared_version_and_manual_update_entry` | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_gui.py:122 `test_window_close_only_confirms_live_battle` | v0.1.0 之前 | fix(对局): 修复目标选择、占卜与手牌动画 | 窗口关闭不复用返回主菜单；非对局直接关闭，对局中可取消或确认关闭。 |
+| `tests/test_gui.py:122 `test_window_close_only_confirms_live_battle` |  | fix(对局): 修复目标选择、占卜与手牌动画 | 窗口关闭不复用返回主菜单；非对局直接关闭，对局中可取消或确认关闭。 |
 | `tests/test_gui.py:179 `test_closed_window_ignores_stale_update_callback` | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
 | `tests/test_gui.py:196 `test_frozen_update_zip_is_staged_outside_onedir` | v0.5.0 | feat(发布): 改用 onedir ZIP 并统一调度交互，更新至 0.5.0 | （无 docstring） |
 | `tests/test_gui.py:214 `test_update_requires_download_and_restart_confirmations_even_in_battle` | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
@@ -854,12 +854,12 @@
 | `tests/test_gui_appearance.py:163 `test_card_widget_passes_frame_variant_override` | v0.3.0 | feat(界面): 支持卡牌牌框切换与本机外观偏好 | （无 docstring） |
 | `tests/test_gui_appearance.py:174 `test_appearance_dialog_menu_frame_order_back_and_confirm` | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | （无 docstring） |
 | `tests/test_gui_appearance.py:222 `test_codex_left_click_detail_and_right_click_appearance` | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | （无 docstring） |
-| `tests/test_gui_appearance.py:255 `test_codex_overview_has_no_right_click_appearance` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
-| `tests/test_gui_appearance.py:278 `test_choice_selection_preserves_size_without_yellow_glow` | v0.1.0 之前 | fix(对局): 统一选择状态并完善占卜拖拽 | （无 docstring） |
-| `tests/test_gui_appearance.py:302 `test_field_portrait_uses_runtime_durability` | v0.1.0 之前 | feat(界面): 增加双方幻境队列显示 | （无 docstring） |
-| `tests/test_gui_appearance.py:330 `test_field_portrait_component_options` | v0.1.0 之前 | feat(客户端): 完善幻境队列并发布 0.8.0 | （无 docstring） |
-| `tests/test_gui_appearance.py:354 `test_scrollbar_hover_uses_both_theme_palettes` | v0.1.0 之前 | feat(版本): 完成 0.8.1 界面与结算修正 | 全局滚动条在两种主题、两个方向都使用统一金色悬停反馈。 |
-| `tests/test_gui_appearance.py:378 `test_saved_appearance_reaches_entity_renderers` | v0.1.0 之前 | fix(版本): 完成 0.8.1 结算与牌框修正 | 衍生物回退基础式神框色，也可被自身及生成来源设置覆盖。 |
+| `tests/test_gui_appearance.py:255 `test_codex_overview_has_no_right_click_appearance` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui_appearance.py:278 `test_choice_selection_preserves_size_without_yellow_glow` |  | fix(对局): 统一选择状态并完善占卜拖拽 | （无 docstring） |
+| `tests/test_gui_appearance.py:302 `test_field_portrait_uses_runtime_durability` |  | feat(界面): 增加双方幻境队列显示 | （无 docstring） |
+| `tests/test_gui_appearance.py:330 `test_field_portrait_component_options` |  | feat(客户端): 完善幻境队列并发布 0.8.0 | （无 docstring） |
+| `tests/test_gui_appearance.py:354 `test_scrollbar_hover_uses_both_theme_palettes` |  | feat(版本): 完成 0.8.1 界面与结算修正 | 全局滚动条在两种主题、两个方向都使用统一金色悬停反馈。 |
+| `tests/test_gui_appearance.py:378 `test_saved_appearance_reaches_entity_renderers` |  | fix(版本): 完成 0.8.1 结算与牌框修正 | 衍生物回退基础式神框色，也可被自身及生成来源设置覆盖。 |
 
 ## tests/test_gui_assets.py（18 项）
 
@@ -877,10 +877,10 @@
 | `tests/test_gui_assets.py:190 `test_engine_emits_actual_heal_visuals_only` | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
 | `tests/test_gui_assets.py:205 `test_engine_emits_immune_and_upgrade_visuals` | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
 | `tests/test_gui_assets.py:227 `test_engine_emits_damage_visuals_for_shikigami_and_player` | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
-| `tests/test_gui_assets.py:242 `test_hand_visual_events_cover_draw_generate_return_and_burst` | v0.1.0 之前 | feat(对局): 重做抽牌与生成入手动画 | 入手事件携带卡面/公开性；爆牌以 burst 标记进入渐隐动画。 |
-| `tests/test_gui_assets.py:278 `test_generate_public_metadata_and_online_sanitization` | v0.1.0 之前 | feat(对局): 重做抽牌与生成入手动画 | 明确 id 的生成默认公开，随机池默认非公开；联机仅隐藏非公开卡面 id。 |
-| `tests/test_gui_assets.py:303 `test_deck_visual_events_distinguish_source_privacy` | v0.1.0 之前 | feat(对局): 补充置库动画与公开性标记 | （无 docstring） |
-| `tests/test_gui_assets.py:330 `test_online_private_card_move_sanitizes_invocation_snapshot` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 非公开敌方入手/置库同时脱敏卡面 id 与灵咒快照，己方及公开正面保留。 |
+| `tests/test_gui_assets.py:242 `test_hand_visual_events_cover_draw_generate_return_and_burst` |  | feat(对局): 重做抽牌与生成入手动画 | 入手事件携带卡面/公开性；爆牌以 burst 标记进入渐隐动画。 |
+| `tests/test_gui_assets.py:278 `test_generate_public_metadata_and_online_sanitization` |  | feat(对局): 重做抽牌与生成入手动画 | 明确 id 的生成默认公开，随机池默认非公开；联机仅隐藏非公开卡面 id。 |
+| `tests/test_gui_assets.py:303 `test_deck_visual_events_distinguish_source_privacy` |  | feat(对局): 补充置库动画与公开性标记 | （无 docstring） |
+| `tests/test_gui_assets.py:330 `test_online_private_card_move_sanitizes_invocation_snapshot` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 非公开敌方入手/置库同时脱敏卡面 id 与灵咒快照，己方及公开正面保留。 |
 | `tests/test_gui_assets.py:354 `test_combat_movement_and_card_animation_precede_effects` | v0.3.0 | fix(对局): 修正动画时序与设置预览 | （无 docstring） |
 | `tests/test_gui_assets.py:382 `test_remote_cardback_override_rejects_unknown_names_and_paths` | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
 
@@ -889,27 +889,27 @@
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
 | `tests/test_gui_battle.py:122 `test_hand_art_preserves_runtime_and_detail` | v0.3.0 | feat(gui): 接入本地卡图配置与内容寻址缓存 | （无 docstring） |
-| `tests/test_gui_battle.py:163 `test_summon_entity_uses_card_artwork_config` | v0.1.0 之前 | fix(界面): 修复开局素材、调度与幻境显示 | 石钵等召唤物的卡图配置位于 cards 目录，小卡不得退成灰底占位。 |
+| `tests/test_gui_battle.py:163 `test_summon_entity_uses_card_artwork_config` |  | fix(界面): 修复开局素材、调度与幻境显示 | 石钵等召唤物的卡图配置位于 cards 目录，小卡不得退成灰底占位。 |
 | `tests/test_gui_battle.py:189 `test_startup_only_lists_standard_and_enters_game` | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
 | `tests/test_gui_battle.py:209 `test_hotseat_setup_environment_controls_game_database` | v0.3.3 | feat(客户端): 完善 DIY 配置与联机自动重连 | （无 docstring） |
-| `tests/test_gui_battle.py:227 `test_hotseat_standard_rules_follow_data_environment` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui_battle.py:227 `test_hotseat_standard_rules_follow_data_environment` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
 | `tests/test_gui_battle.py:239 `test_hotseat_diy_toggle_refreshes_available_decks` | v0.3.3 | feat(客户端): 完善 DIY 配置与联机自动重连 | （无 docstring） |
 | `tests/test_gui_battle.py:262 `test_hotseat_free_rules_include_nonstandard_diy_deck` | v0.3.4 | feat(客户端): 拆分数据环境与卡组规则 | （无 docstring） |
 | `tests/test_gui_battle.py:286 `test_perspective_reuses_slots_and_continuous_ellipse` | v0.3.0 | fix(gui): 优化卡组与对局视觉布局 | （无 docstring） |
-| `tests/test_gui_battle.py:315 `test_field_queue_direction_and_overflow` | v0.1.0 之前 | feat(界面): 增加双方幻境队列显示 | （无 docstring） |
-| `tests/test_gui_battle.py:390 `test_field_queue_dynamic_glow_and_ability_overflow` | v0.1.0 之前 | feat(客户端): 完善幻境队列并发布 0.8.0 | 队首泛光随补位更新；省略号计入牌手能力，能力组件按叠加性绘制。 |
-| `tests/test_gui_battle.py:439 `test_field_and_ability_right_click_detail_shortcuts` | v0.1.0 之前 | feat(客户端): 完善幻境队列并发布 0.8.0 | 幻境/能力小图分别打开当前原牌；省略号打开所属牌手完整队列。 |
-| `tests/test_gui_battle.py:482 `test_field_queue_sync_reuses_items_and_refreshes_durability` | v0.1.0 之前 | feat(界面): 增加双方幻境队列显示 | （无 docstring） |
+| `tests/test_gui_battle.py:315 `test_field_queue_direction_and_overflow` |  | feat(界面): 增加双方幻境队列显示 | （无 docstring） |
+| `tests/test_gui_battle.py:390 `test_field_queue_dynamic_glow_and_ability_overflow` |  | feat(客户端): 完善幻境队列并发布 0.8.0 | 队首泛光随补位更新；省略号计入牌手能力，能力组件按叠加性绘制。 |
+| `tests/test_gui_battle.py:439 `test_field_and_ability_right_click_detail_shortcuts` |  | feat(客户端): 完善幻境队列并发布 0.8.0 | 幻境/能力小图分别打开当前原牌；省略号打开所属牌手完整队列。 |
+| `tests/test_gui_battle.py:482 `test_field_queue_sync_reuses_items_and_refreshes_durability` |  | feat(界面): 增加双方幻境队列显示 | （无 docstring） |
 | `tests/test_gui_battle.py:542 `test_hand_status_badges` | v0.4.0 | feat(界面): 完善后台重建与手牌状态标记 | （无 docstring） |
-| `tests/test_gui_battle.py:563 `test_status_card_art_keeps_unmarked_frame_height` | v0.1.0 之前 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
-| `tests/test_gui_battle.py:580 `test_hand_hit_shape_uses_alpha_instead_of_rectangle` | v0.1.0 之前 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
-| `tests/test_gui_battle.py:606 `test_placeholder_hand_art_is_transparent_and_keeps_top_hit` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | 占位插画不加底衬，且其透明外延不把点击让给下层手牌。 |
+| `tests/test_gui_battle.py:563 `test_status_card_art_keeps_unmarked_frame_height` |  | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:580 `test_hand_hit_shape_uses_alpha_instead_of_rectangle` |  | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_gui_battle.py:606 `test_placeholder_hand_art_is_transparent_and_keeps_top_hit` |  | feat(界面): 完善详情机制、环境规则与资源打包 | 占位插画不加底衬，且其透明外延不把点击让给下层手牌。 |
 | `tests/test_gui_battle.py:620 `test_scene_hand_order_reveal_and_overlay` | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
 | `tests/test_gui_battle.py:642 `test_nightmare_snapshot_cleared_after_damage` | v0.4.0 | feat(界面): 完善后台重建与手牌状态标记 | （无 docstring） |
-| `tests/test_gui_battle.py:667 `test_invocation_clear_event_refreshes_hand_art` | v0.1.0 之前 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
-| `tests/test_gui_battle.py:693 `test_hand_invocation_snapshot_survives_effect_sync` | v0.1.0 之前 | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 灵咒效果引发后续状态同步时，入手快照保留到 invocation_clear。 |
+| `tests/test_gui_battle.py:667 `test_invocation_clear_event_refreshes_hand_art` |  | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:693 `test_hand_invocation_snapshot_survives_effect_sync` |  | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 灵咒效果引发后续状态同步时，入手快照保留到 invocation_clear。 |
 | `tests/test_gui_battle.py:714 `test_own_hand_display_sort_preserves_acquisition_sequence` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:742 `test_hand_layout_spacing_and_vertical_anchor` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_battle.py:742 `test_hand_layout_spacing_and_vertical_anchor` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
 | `tests/test_gui_battle.py:771 `test_hand_layout_shifts_shikigami_slots_left` | v0.3.0 | feat(gui): 优化手牌半高与密集布局 | （无 docstring） |
 | `tests/test_gui_battle.py:782 `test_hand_spacing_twelve_cards_avoid_shikigami_and_keep_placeholder` | v0.3.0 | feat(gui): 优化手牌半高与密集布局 | （无 docstring） |
 | `tests/test_gui_battle.py:806 `test_hand_spacing_highlighted_fallback_cards_avoid_shikigami` | v0.3.0 | fix(gui): 预留手牌高亮外扩间距 | （无 docstring） |
@@ -920,8 +920,8 @@
 | `tests/test_gui_battle.py:917 `test_battle_page_has_zero_outer_margins` | v0.3.0 | fix(gui): 调整对局布局与出牌动画 | （无 docstring） |
 | `tests/test_gui_battle.py:955 `test_shiki_card_has_no_extra_stat_text_badge` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_battle.py:961 `test_hand_playable_border_colors` | v0.3.0 | feat(gui): 修正卡图比例与操作阶段反馈 | （无 docstring） |
-| `tests/test_gui_battle.py:990 `test_single_non_base_usage_has_green_outline` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 唯一合法项不是基础使用时显示绿色；无合法目标则完全不可操作。 |
-| `tests/test_gui_battle.py:1013 `test_usage_reasons_are_concise_and_prioritized` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多择提示使用单行短类别，同时限制按鬼火/能量/等级/眩晕/目标/条件排序。 |
+| `tests/test_gui_battle.py:990 `test_single_non_base_usage_has_green_outline` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 唯一合法项不是基础使用时显示绿色；无合法目标则完全不可操作。 |
+| `tests/test_gui_battle.py:1013 `test_usage_reasons_are_concise_and_prioritized` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多择提示使用单行短类别，同时限制按鬼火/能量/等级/眩晕/目标/条件排序。 |
 | `tests/test_gui_battle.py:1055 `test_playable_card_uses_alpha_contour_glow_not_tight_box` | v0.3.0 | feat(gui): 完善机制说明与多择用牌交互 | （无 docstring） |
 | `tests/test_gui_battle.py:1089 `test_operation_glow_bounds_cover_scene_update_region` | v0.3.0 | fix(gui): 清理联机多择状态并补全光效边界 | （无 docstring） |
 | `tests/test_gui_battle.py:1107 `test_phase_label_shows_two_lines_and_remaining_upgrades` | v0.3.0 | feat(gui): 完善阶段信息与迅捷操作框 | （无 docstring） |
@@ -929,23 +929,23 @@
 | `tests/test_gui_battle.py:1137 `test_haste_assault_border_is_blue_for_all_keyword_sources` | v0.3.0 | feat(gui): 完善阶段信息与迅捷操作框 | （无 docstring） |
 | `tests/test_gui_battle.py:1150 `test_haste_upgrade_border_remains_yellow` | v0.3.0 | fix(gui): 限制迅捷蓝框至战斗阶段 | （无 docstring） |
 | `tests/test_gui_battle.py:1161 `test_one_shot_haste_border_returns_yellow_after_assault` | v0.3.0 | feat(gui): 完善阶段信息与迅捷操作框 | （无 docstring） |
-| `tests/test_gui_battle.py:1174 `test_initial_mulligan_waits_for_opening_and_reviews_final_hand` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_gui_battle.py:1212 `test_initial_mulligan_dialog_closes_before_each_handoff` | v0.1.0 之前 | fix(对局): 修正交互时序、多抽顺序与灵咒卡面 | （无 docstring） |
-| `tests/test_gui_battle.py:1258 `test_initial_mulligan_has_no_hand_or_deck_visual_events` | v0.1.0 之前 | fix(对局): 修正调度交互与动画帧顺序 | （无 docstring） |
-| `tests/test_gui_battle.py:1269 `test_initial_mulligan_completion_has_no_hand_motion` | v0.1.0 之前 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
-| `tests/test_gui_battle.py:1308 `test_initial_mulligan_keeps_background_scene_stable` | v0.1.0 之前 | fix(对局): 修复调度闪烁与选项布局 | （无 docstring） |
-| `tests/test_gui_battle.py:1330 `test_mulligan_rebuild_keeps_dialog_geometry_stable` | v0.1.0 之前 | fix(界面): 修复开局素材、调度与幻境显示 | 同数候选换牌时不得短暂收起选项区，否则主窗口右侧会随弹窗缩放矢闪。 |
+| `tests/test_gui_battle.py:1174 `test_initial_mulligan_waits_for_opening_and_reviews_final_hand` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_gui_battle.py:1212 `test_initial_mulligan_dialog_closes_before_each_handoff` |  | fix(对局): 修正交互时序、多抽顺序与灵咒卡面 | （无 docstring） |
+| `tests/test_gui_battle.py:1258 `test_initial_mulligan_has_no_hand_or_deck_visual_events` |  | fix(对局): 修正调度交互与动画帧顺序 | （无 docstring） |
+| `tests/test_gui_battle.py:1269 `test_initial_mulligan_completion_has_no_hand_motion` |  | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:1308 `test_initial_mulligan_keeps_background_scene_stable` |  | fix(对局): 修复调度闪烁与选项布局 | （无 docstring） |
+| `tests/test_gui_battle.py:1330 `test_mulligan_rebuild_keeps_dialog_geometry_stable` |  | fix(界面): 修复开局素材、调度与幻境显示 | 同数候选换牌时不得短暂收起选项区，否则主窗口右侧会随弹窗缩放矢闪。 |
 | `tests/test_gui_battle.py:1353 `test_mulligan_log_counts_follow_hotseat_viewer` | v0.5.0 | feat(发布): 改用 onedir ZIP 并统一调度交互，更新至 0.5.0 | （无 docstring） |
 | `tests/test_gui_battle.py:1374 `test_playable_hand_has_no_blue_frame` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_battle.py:1387 `test_hand_deck_text_contrast_and_visible_outer_margins` | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
 | `tests/test_gui_battle.py:1417 `test_summoned_fifth_shikigami_keeps_refresh_and_next_upgrade_available` | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | 召唤物只占战斗区、不改变准备区座次，离场后不保留气绝小卡。 |
 | `tests/test_gui_battle.py:1471 `test_player_item_has_original_avatar_orbs_and_badges` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:1484 `test_player_item_paints_combined_assault_component` | v0.1.0 之前 | feat(对局): 完善状态详情与调度交互 | 出击组件：力量/护甲分居两侧，特殊关键字替换中央图标并同步剩余次数。 |
+| `tests/test_gui_battle.py:1484 `test_player_item_paints_combined_assault_component` |  | feat(对局): 完善状态详情与调度交互 | 出击组件：力量/护甲分居两侧，特殊关键字替换中央图标并同步剩余次数。 |
 | `tests/test_gui_battle.py:1525 `test_player_item_paints_health_and_signed_shield_icons` | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
 | `tests/test_gui_battle.py:1560 `test_player_health_icon_preserves_native_aspect` | v0.3.1 | feat(界面): 优化资源加载、牌库布局与开局动画 | （无 docstring） |
 | `tests/test_gui_battle.py:1595 `test_card_detail_hides_deck_builder_copy_count` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_battle.py:1609 `test_scene_card_art_preserves_ratio_and_visible_outer_margins` | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
-| `tests/test_gui_battle.py:1627 `test_hand_drag_ghost_uses_quarter_native_height` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_battle.py:1627 `test_hand_drag_ghost_uses_quarter_native_height` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
 | `tests/test_gui_battle.py:1641 `test_scene_card_art_geometry_change_is_notified` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_battle.py:1650 `test_shiki_detail_uses_diy_card_art` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_battle.py:1667 `test_hand_detail_uses_owner_seat_level_color` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
@@ -963,8 +963,8 @@
 | `tests/test_gui_battle.py:1900 `test_shiki_placeholder_contains_name_level_and_stats` | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
 | `tests/test_gui_battle.py:1913 `test_combat_zone_reuses_items_and_returns_them_to_preparation` | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
 | `tests/test_gui_battle.py:1930 `test_assault_timer_finishes_and_refreshes_public_state` | v0.3.0 | feat(gui): 优化对局布局与卡牌详情显示 | （无 docstring） |
-| `tests/test_gui_battle.py:1957 `test_assault_consumption_refreshes_player_before_battle` | v0.1.0 之前 | feat(客户端): 完善幻境队列并发布 0.8.0 | 确认出击并消耗加成后，牌手快照先于出击动画刷新次数与加成。 |
-| `tests/test_gui_battle.py:1987 `test_combat_card_boost_consumption_emits_player_snapshot` | v0.1.0 之前 | feat(客户端): 完善幻境队列并发布 0.8.0 | 允许战斗牌消耗出击加成时，也在战斗结算前生成牌手刷新快照。 |
+| `tests/test_gui_battle.py:1957 `test_assault_consumption_refreshes_player_before_battle` |  | feat(客户端): 完善幻境队列并发布 0.8.0 | 确认出击并消耗加成后，牌手快照先于出击动画刷新次数与加成。 |
+| `tests/test_gui_battle.py:1987 `test_combat_card_boost_consumption_emits_player_snapshot` |  | feat(客户端): 完善幻境队列并发布 0.8.0 | 允许战斗牌消耗出击加成时，也在战斗结算前生成牌手刷新快照。 |
 | `tests/test_gui_battle.py:2006 `test_scene_both_combatants_do_not_overlap_preparation` | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
 | `tests/test_gui_battle.py:2027 `test_battle_entities_use_diy_small_card_renderer` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_battle.py:2046 `test_loading_indicator_uses_real_tenths` | v0.3.0 | feat(gui): 使用原生尺寸合成并纳入卡图配置 | （无 docstring） |
@@ -1004,15 +1004,15 @@
 | `tests/test_gui_battle.py:3005 `test_deck_back_reference_geometry_mirrors_about_end_turn_button` | v0.3.1 | feat(界面): 优化资源加载、牌库布局与开局动画 | （无 docstring） |
 | `tests/test_gui_battle.py:3033 `test_deck_count_labels_clear_rotated_deck_backs` | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
 | `tests/test_gui_battle.py:3061 `test_hotseat_new_games_use_random_seeds` | v0.3.0 | feat(gui): 优化界面交互并同步卡牌数据与卡图 | （无 docstring） |
-| `tests/test_gui_battle.py:3086 `test_new_mulligan_replaces_previous_game_scene` | v0.1.0 之前 | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 新对局首次调度即绑定新游戏与新场况，不保留上一场终局数值。 |
-| `tests/test_gui_battle.py:3106 `test_deck_top_overlay_drag_plays_level_one_without_orb` | v0.1.0 之前 | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
-| `tests/test_gui_battle.py:3143 `test_deck_top_overlay_refreshes_during_deck_changes` | v0.1.0 之前 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:3086 `test_new_mulligan_replaces_previous_game_scene` |  | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 新对局首次调度即绑定新游戏与新场况，不保留上一场终局数值。 |
+| `tests/test_gui_battle.py:3106 `test_deck_top_overlay_drag_plays_level_one_without_orb` |  | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
+| `tests/test_gui_battle.py:3143 `test_deck_top_overlay_refreshes_during_deck_changes` |  | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
 | `tests/test_gui_battle.py:3218 `test_deck_count_empty_deck_settings_and_resize_share_layout` | v0.3.0 | fix(对局): 修正牌库数量空库与扇形朝向 | （无 docstring） |
 | `tests/test_gui_battle.py:3239 `test_shiki_normal_status_only_shows_core_fields` | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
 | `tests/test_gui_battle.py:3259 `test_card_detail_hides_runtime_summary` | v0.3.0 | fix(对局): 修正运势交互与全卡版本数据 | （无 docstring） |
 | `tests/test_gui_battle.py:3279 `test_card_detail_uses_only_matching_hand_info` | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
 | `tests/test_gui_battle.py:3301 `test_card_detail_passes_structured_render_stats` | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:3319 `test_battle_card_detail_hides_environment_switch` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 对局详情只显示当前版本，构筑详情仍可切换数据环境。 |
+| `tests/test_gui_battle.py:3319 `test_battle_card_detail_hides_environment_switch` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 对局详情只显示当前版本，构筑详情仍可切换数据环境。 |
 | `tests/test_gui_battle.py:3334 `test_card_detail_appends_only_enhance_missing_from_badges` | v0.3.3 | fix(对局): 修复爆能时序与详情动画显示 | （无 docstring） |
 | `tests/test_gui_battle.py:3361 `test_awaken_detail_separates_permanent_and_form_base` | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
 | `tests/test_gui_battle.py:3404 `test_revealed_enemy_hand_detail_is_static` | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
@@ -1028,7 +1028,7 @@
 | `tests/test_gui_battle.py:3686 `test_player_detail_fields_abilities_scroll_and_card_click` | v0.3.0 | feat(gui): 展示牌手幻境与牌手能力详情 | （无 docstring） |
 | `tests/test_gui_battle.py:3761 `test_player_detail_empty_fields_and_legacy_ability_have_no_placeholder` | v0.3.0 | feat(gui): 展示牌手幻境与牌手能力详情 | （无 docstring） |
 | `tests/test_gui_battle.py:3776 `test_player_left_click_only_selects_legal_target` | v0.3.0 | fix(gui): 修正对局交互与描述渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:3808 `test_turn_start_log_lines_use_viewer_side_colors` | 当前工作区 | 尚未提交 | 回合开始记录按当前查看方显示己方蓝、敌方红。 |
+| `tests/test_gui_battle.py:3808 `test_turn_start_log_lines_use_viewer_side_colors` |  | fix(版本): 修正代伤与人面树并整理测试清单 | 回合开始记录按当前查看方显示己方蓝、敌方红。 |
 | `tests/test_gui_battle.py:3825 `test_log_dialog_closes_on_new_game_and_return` | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
 | `tests/test_gui_battle.py:3835 `test_upgrade_assault_and_end_turn` | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
 | `tests/test_gui_battle.py:3855 `test_newly_upgraded_action_legality` | v0.3.0 | fix(日志): 统一文件命名并清理重复噪声 | （无 docstring） |
@@ -1038,35 +1038,35 @@
 | `tests/test_gui_battle.py:3918 `test_hunt_click_target_completes_optional_assault` | v0.4.0 | fix(热坐): 修复追猎点选目标结算 | （无 docstring） |
 | `tests/test_gui_battle.py:3935 `test_play_card_with_target_mode` | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
 | `tests/test_gui_battle.py:3956 `test_pending_choice_answer` | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
-| `tests/test_gui_battle.py:3979 `test_pending_choice_minimize_suspends_and_restores_same_dialog` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 关闭动作禁用；最小化挂起必答选择，恢复同一实例前禁止其他对局操作。 |
-| `tests/test_gui_battle.py:4032 `test_mulligan_update_does_not_leave_visible_dialog_suspended` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 同类调度候选更新并重新显示时，必须同步解除旧的挂起锁。 |
-| `tests/test_gui_battle.py:4054 `test_start_game_discards_suspended_choice_before_opening` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 直接重开时旧弹窗不得跨开局动画残留或被恢复按钮重新打开。 |
+| `tests/test_gui_battle.py:3979 `test_pending_choice_minimize_suspends_and_restores_same_dialog` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 关闭动作禁用；最小化挂起必答选择，恢复同一实例前禁止其他对局操作。 |
+| `tests/test_gui_battle.py:4032 `test_mulligan_update_does_not_leave_visible_dialog_suspended` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 同类调度候选更新并重新显示时，必须同步解除旧的挂起锁。 |
+| `tests/test_gui_battle.py:4054 `test_start_game_discards_suspended_choice_before_opening` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 直接重开时旧弹窗不得跨开局动画残留或被恢复按钮重新打开。 |
 | `tests/test_gui_battle.py:4074 `test_battle_mulligan_choice_dialog_lists_and_replaces_hand` | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | 云游与初始调度一致：列出当前手牌，选牌替换后刷新候选，可主动结束。 |
 | `tests/test_gui_battle.py:4112 `test_search_deck_choice_dialog_single_option` | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | 牌库选择检索仅一个候选也显示共用选择窗，作答后原实例入手。 |
-| `tests/test_gui_battle.py:4142 `test_despawned_shiki_item_survives_until_defeat_animation_finishes` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 召唤物离场后仍保留图元到气绝/回位动画结束，再按终态清理。 |
+| `tests/test_gui_battle.py:4142 `test_despawned_shiki_item_survives_until_defeat_animation_finishes` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 召唤物离场后仍保留图元到气绝/回位动画结束，再按终态清理。 |
 | `tests/test_gui_battle.py:4170 `test_field_summon_choice_dialog_horizontal_cards_click_closes` | v0.3.0 | feat(gui): 统一卡图式选择交互 | 残阳无影候选使用共用卡图横滚视图；真实点击后作答并销毁旧窗。 |
 | `tests/test_gui_battle.py:4261 `test_real_yaml_discard_pick_click_draws_three_and_closes` | v0.3.0 | test(机制): 规范真实抽牌用例命名 | 真实余辉完成弃牌与抽三后，pending 与旧选择窗均关闭。 |
 | `tests/test_gui_battle.py:4306 `test_discard_pick_choice_dialog_click_maps_uid_and_renews_dialog` | v0.3.0 | feat(gui): 统一卡图式选择交互 | 余辉型连续弃牌保留 uid 映射，下一 pending 使用新窗而不复用旧选项。 |
 | `tests/test_gui_battle.py:4358 `test_hotseat_exit_requires_confirmation` | v0.3.0 | perf(gui): 优化卡图增量加载与对局交互 | （无 docstring） |
-| `tests/test_gui_battle.py:4373 `test_effect_revive_refreshes_awaken_haste_and_card_art` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 效果复活重新授予觉醒迅捷，并同步刷新式神小卡蓝框。 |
-| `tests/test_gui_battle.py:4410 `test_hotseat_result_waits_only_for_lethal_player_damage` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 终局止于牌手受伤动画，随后直接显示胜负且不再播放气绝。 |
+| `tests/test_gui_battle.py:4373 `test_effect_revive_refreshes_awaken_haste_and_card_art` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 效果复活重新授予觉醒迅捷，并同步刷新式神小卡蓝框。 |
+| `tests/test_gui_battle.py:4410 `test_hotseat_result_waits_only_for_lethal_player_damage` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 终局止于牌手受伤动画，随后直接显示胜负且不再播放气绝。 |
 | `tests/test_gui_battle.py:4442 `test_game_over_is_immediate_and_right_click_details_remain_available` | v0.3.0 | fix(gui): 修正对局交互与描述渲染 | （无 docstring） |
 | `tests/test_gui_battle.py:4505 `test_game_over_banner_returns_to_menu` | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
 | `tests/test_gui_battle.py:4519 `test_main_window_hotseat_page_and_theme` | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
 | `tests/test_gui_battle.py:4545 `test_play_method_and_second_target` | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
 | `tests/test_gui_battle.py:4588 `test_card_option_preserves_hand_identity_and_runtime_art` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
 | `tests/test_gui_battle.py:4608 `test_card_option_resolves_field_form_and_virtual_render_overrides` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:4636 `test_field_pick_labels_owner_and_intensity` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_gui_battle.py:4636 `test_field_pick_labels_owner_and_intensity` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
 | `tests/test_gui_battle.py:4660 `test_subcard_single_option_skips_choice_dialog` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
 | `tests/test_gui_battle.py:4675 `test_subcard_choices_use_derived_cards_and_actual_burst` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:4699 `test_burst_choice_aligns_card_axes_and_cancel_has_no_animation` | v0.1.0 之前 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
-| `tests/test_gui_battle.py:4739 `test_faction_usage_options_render_inline_icons` | v0.1.0 之前 | docs(四相琉璃): 同步全卡机制与版本进度 | （无 docstring） |
+| `tests/test_gui_battle.py:4699 `test_burst_choice_aligns_card_axes_and_cancel_has_no_animation` |  | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_gui_battle.py:4739 `test_faction_usage_options_render_inline_icons` |  | docs(四相琉璃): 同步全卡机制与版本进度 | （无 docstring） |
 | `tests/test_gui_battle.py:4762 `test_usage_option_keeps_main_instance_and_live_burst` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
 | `tests/test_gui_battle.py:4784 `test_usage_option_burst_x_uses_replacement_owner_energy` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
 | `tests/test_gui_battle.py:4809 `test_card_widget_text_fallback_applies_art_description_suffix` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:4817 `test_card_choice_view_text_options_wrap_without_layout_jump` | v0.1.0 之前 | fix(对局): 修复调度闪烁与选项布局 | （无 docstring） |
+| `tests/test_gui_battle.py:4817 `test_card_choice_view_text_options_wrap_without_layout_jump` |  | fix(对局): 修复调度闪烁与选项布局 | （无 docstring） |
 | `tests/test_gui_battle.py:4846 `test_usage_options_show_all_cards_reasons_and_cancel` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:4879 `test_usage_dialog_minimize_suspends_without_cancelling_selection` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多择牌最小化不等于取消；恢复后保留已选方式并可继续出牌。 |
+| `tests/test_gui_battle.py:4879 `test_usage_dialog_minimize_suspends_without_cancelling_selection` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多择牌最小化不等于取消；恢复后保留已选方式并可继续出牌。 |
 | `tests/test_gui_battle.py:4913 `test_actions_remain_available_during_timeline` | v0.3.0 | feat(gui): 允许结算记录播放期间继续操作 | （无 docstring） |
 | `tests/test_gui_battle.py:4923 `test_shiki_position_animation_reaches_layout_target` | v0.3.0 | feat(gui): 添加式神移动与双方用牌动画 | （无 docstring） |
 | `tests/test_gui_battle.py:4958 `test_drag_stops_shiki_position_animation` | v0.3.0 | fix(gui): 修复视图等比适配与拖拽动画竞态 | （无 docstring） |
@@ -1075,22 +1075,22 @@
 | `tests/test_gui_battle.py:5038 `test_card_use_animation_without_cache_uses_hand_layout_anchor` | v0.3.0 | feat(gui): 优化手牌半高与密集布局 | （无 docstring） |
 | `tests/test_gui_battle.py:5057 `test_enemy_card_use_animation_paints_card_back_before_flip` | v0.3.0 | fix(gui): 修复动画重置与暗手牌绘制 | （无 docstring） |
 | `tests/test_gui_battle.py:5081 `test_card_use_animation_uses_integer_height_and_keeps_fallback_art` | v0.3.0 | fix(gui): 调整对局布局与出牌动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5104 `test_hand_animation_draw_moves_deck_to_center_then_hand` | v0.1.0 之前 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5153 `test_hand_animation_resync_does_not_hide_active_item` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 抽牌动画中收到同一原始事件的状态同步，不得隐藏活动图元。 |
-| `tests/test_gui_battle.py:5180 `test_deck_animation_retains_invocation_snapshot` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 结附灵咒的手牌公开置库时，中央原牌与入手动画使用同一状态快照。 |
-| `tests/test_gui_battle.py:5206 `test_hand_animation_front_uses_invocation_snapshot` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 敌方公开入手与己方爆牌的中央正面同样绘制入手时灵咒快照。 |
-| `tests/test_gui_battle.py:5240 `test_hand_animation_generate_uses_center_and_enemy_cardback` | v0.1.0 之前 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5272 `test_hand_animation_public_generate_holds_front_then_returns_to_back` | v0.1.0 之前 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5310 `test_hand_animation_burst_fades_without_joining_hand` | v0.1.0 之前 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5340 `test_deck_animation_private_move_uses_back_without_hold` | v0.1.0 之前 | feat(对局): 补充置库动画与公开性标记 | （无 docstring） |
-| `tests/test_gui_battle.py:5365 `test_deck_animation_public_generate_holds_front` | v0.1.0 之前 | feat(对局): 补充置库动画与公开性标记 | （无 docstring） |
-| `tests/test_gui_battle.py:5393 `test_pending_choice_waits_for_prior_combat_visuals` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 般若出击致伤触发占卜：移动与牌手伤害动画完成后才显示弹窗。 |
-| `tests/test_gui_battle.py:5419 `test_turn_start_divine_bottom_confirm_closes_and_allows_actions` | v0.1.0 之前 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
-| `tests/test_gui_battle.py:5468 `test_nested_draw_animations_keep_center_and_spacing` | v0.1.0 之前 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_gui_battle.py:5104 `test_hand_animation_draw_moves_deck_to_center_then_hand` |  | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5153 `test_hand_animation_resync_does_not_hide_active_item` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 抽牌动画中收到同一原始事件的状态同步，不得隐藏活动图元。 |
+| `tests/test_gui_battle.py:5180 `test_deck_animation_retains_invocation_snapshot` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 结附灵咒的手牌公开置库时，中央原牌与入手动画使用同一状态快照。 |
+| `tests/test_gui_battle.py:5206 `test_hand_animation_front_uses_invocation_snapshot` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 敌方公开入手与己方爆牌的中央正面同样绘制入手时灵咒快照。 |
+| `tests/test_gui_battle.py:5240 `test_hand_animation_generate_uses_center_and_enemy_cardback` |  | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5272 `test_hand_animation_public_generate_holds_front_then_returns_to_back` |  | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5310 `test_hand_animation_burst_fades_without_joining_hand` |  | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5340 `test_deck_animation_private_move_uses_back_without_hold` |  | feat(对局): 补充置库动画与公开性标记 | （无 docstring） |
+| `tests/test_gui_battle.py:5365 `test_deck_animation_public_generate_holds_front` |  | feat(对局): 补充置库动画与公开性标记 | （无 docstring） |
+| `tests/test_gui_battle.py:5393 `test_pending_choice_waits_for_prior_combat_visuals` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 般若出击致伤触发占卜：移动与牌手伤害动画完成后才显示弹窗。 |
+| `tests/test_gui_battle.py:5419 `test_turn_start_divine_bottom_confirm_closes_and_allows_actions` |  | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:5468 `test_nested_draw_animations_keep_center_and_spacing` |  | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
 | `tests/test_gui_battle.py:5508 `test_hand_animation_hides_existing_item_on_return` | v0.3.0 | fix(热坐): 修正跨玩家选择后的动画归属 | （无 docstring） |
 | `tests/test_gui_battle.py:5529 `test_hand_animation_multiple_draws_are_fifo_and_leave_single_items` | v0.3.0 | feat(对局): 增加抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5573 `test_hand_reflow_starts_with_each_draw` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | 每张抽牌开始时，已有手牌立即重排到包含该牌、但不含后续牌的位置。 |
-| `tests/test_gui_battle.py:5620 `test_hand_move_animation_defers_next_draw_layout` | v0.1.0 之前 | fix(对局): 修复目标选择、占卜与手牌动画 | 第一张仍在移动时抽到第二张：第一张目标不变，第二张稍后才占用手牌位置。 |
+| `tests/test_gui_battle.py:5573 `test_hand_reflow_starts_with_each_draw` |  | feat(引擎): 统一触发队列并完善对局表现 | 每张抽牌开始时，已有手牌立即重排到包含该牌、但不含后续牌的位置。 |
+| `tests/test_gui_battle.py:5620 `test_hand_move_animation_defers_next_draw_layout` |  | fix(对局): 修复目标选择、占卜与手牌动画 | 第一张仍在移动时抽到第二张：第一张目标不变，第二张稍后才占用手牌位置。 |
 | `tests/test_gui_battle.py:5650 `test_hand_animation_reset_and_handoff_leave_no_hidden_items` | v0.3.0 | feat(对局): 增加抽牌与生成入手动画 | （无 docstring） |
 | `tests/test_gui_battle.py:5675 `test_hand_animation_skips_card_that_already_left` | v0.3.0 | feat(对局): 增加抽牌与生成入手动画 | （无 docstring） |
 | `tests/test_gui_battle.py:5694 `test_viewer_handoff_and_restart_clear_animations` | v0.3.0 | feat(gui): 添加式神移动与双方用牌动画 | （无 docstring） |
@@ -1119,23 +1119,23 @@
 | `tests/test_gui_battle.py:6255 `test_immune_response_and_upgrade_visual_layouts` | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
 | `tests/test_gui_battle.py:6287 `test_turn_start_visuals_survive_hotseat_handoff` | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
 | `tests/test_gui_battle.py:6301 `test_handoff_visual_queue_preserves_old_player_turn_end` | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
-| `tests/test_gui_battle.py:6334 `test_handoff_old_turn_animation_does_not_preview_enemy_countdown` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | 旧方动画收尾不得用对方回合开始后的倒计时状态刷新小卡。 |
-| `tests/test_gui_battle.py:6370 `test_turn_start_enemy_generation_finishes_before_normal_draw` | v0.1.0 之前 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:6334 `test_handoff_old_turn_animation_does_not_preview_enemy_countdown` |  | feat(引擎): 统一触发队列并完善对局表现 | 旧方动画收尾不得用对方回合开始后的倒计时状态刷新小卡。 |
+| `tests/test_gui_battle.py:6370 `test_turn_start_enemy_generation_finishes_before_normal_draw` |  | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
 | `tests/test_gui_battle.py:6418 `test_handoff_old_viewer_builds_and_plays_turn_end_draw` | v0.3.0 | fix(热坐): 修正跨玩家选择后的动画归属 | （无 docstring） |
 | `tests/test_gui_battle.py:6449 `test_handoff_visual_confirmation_replays_retreat_and_turn_banner` | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
 | `tests/test_gui_battle.py:6478 `test_handoff_visual_turn_banner_waits_for_old_player_choice` | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
 | `tests/test_gui_battle.py:6496 `test_handoff_visual_queue_defers_events_during_old_player_choice` | v0.3.0 | fix(热坐): 修正跨玩家选择后的动画归属 | （无 docstring） |
-| `tests/test_gui_battle.py:6546 `test_handoff_choice_result_skips_handoff_and_shows_result` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 回合交接等待中作答致死：不再进入下一次切换玩家，直接终止并显示胜负。 |
+| `tests/test_gui_battle.py:6546 `test_handoff_choice_result_skips_handoff_and_shows_result` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 回合交接等待中作答致死：不再进入下一次切换玩家，直接终止并显示胜负。 |
 | `tests/test_gui_battle.py:6575 `test_upgrade_visual_busy_locks_inputs_and_focus` | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
 | `tests/test_gui_battle.py:6598 `test_upgrade_visual_busy_does_not_wait_for_text_log` | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
 | `tests/test_gui_battle.py:6607 `test_consecutive_upgrade_focus_refreshes_after_visual` | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
 | `tests/test_gui_battle.py:6632 `test_defeat_word_art_precedes_revive_countdown` | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
 | `tests/test_gui_battle.py:6643 `test_animation_groups_only_parallelize_same_effect` | v0.3.0 | feat(对局): 统一动画队列并完善调度交互 | （无 docstring） |
 | `tests/test_gui_battle.py:6657 `test_movement_damage_defeat_and_return_share_linear_queue` | v0.3.0 | feat(对局): 统一动画队列并完善调度交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6682 `test_deck_reveal_displays_public_card_at_center` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_gui_battle.py:6705 `test_field_destroyed_item_waits_for_pending_visual` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 幻境归零事件未播放时保留旧图元，避免终态同步提前移除。 |
-| `tests/test_gui_battle.py:6739 `test_enemy_field_destroy_is_hidden_until_hotseat_handoff` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 荒的敌方自毁幻境在交接前保持可见，确认后才播放归零和移除。 |
-| `tests/test_gui_battle.py:6769 `test_field_art_waits_for_combat_damage_animation` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_gui_battle.py:6682 `test_deck_reveal_displays_public_card_at_center` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_gui_battle.py:6705 `test_field_destroyed_item_waits_for_pending_visual` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 幻境归零事件未播放时保留旧图元，避免终态同步提前移除。 |
+| `tests/test_gui_battle.py:6739 `test_enemy_field_destroy_is_hidden_until_hotseat_handoff` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 荒的敌方自毁幻境在交接前保持可见，确认后才播放归零和移除。 |
+| `tests/test_gui_battle.py:6769 `test_field_art_waits_for_combat_damage_animation` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
 | `tests/test_gui_battle.py:6812 `test_entity_art_waits_for_damage_animation` | v0.3.0 | fix(对局): 修正动画时序与设置预览 | （无 docstring） |
 | `tests/test_gui_battle.py:6826 `test_player_health_color_tracks_missing_and_bonus_cap` | v0.3.0 | fix(对局): 修正动画时序与设置预览 | （无 docstring） |
 | `tests/test_gui_battle.py:6842 `test_assault_and_response_animations_use_viewer_sides_and_order` | v0.3.0 | feat(对局): 完善出击动画与启动预热 | （无 docstring） |
@@ -1144,15 +1144,15 @@
 | `tests/test_gui_battle.py:6926 `test_form_art_refreshes_after_card_use` | v0.3.0 | fix(对局): 修正属性刷新与选择窗牌库布局 | （无 docstring） |
 | `tests/test_gui_battle.py:6940 `test_snapshot_missing_form_uses_live_form_but_explicit_none_does_not` | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | 旧快照缺 form 键时兼容实时形态；显式 None 必须固定为无形态。 |
 | `tests/test_gui_battle.py:6973 `test_form_art_waits_for_card_use_and_preserves_pre_form_stat` | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | 出击动画未完即使用形态时，旧数值帧仍显示原式神，进场帧才换形态。 |
-| `tests/test_gui_battle.py:7044 `test_form_attach_refresh_precedes_on_play_effect` | v0.1.0 之前 | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
-| `tests/test_gui_battle.py:7062 `test_form_effect_keyword_refresh_uses_later_snapshot` | v0.1.0 之前 | fix(对局): 修正调度交互与动画帧顺序 | （无 docstring） |
-| `tests/test_gui_battle.py:7086 `test_form_summon_waits_for_retreat_before_appearing` | v0.1.0 之前 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
-| `tests/test_gui_battle.py:7131 `test_choice_view_transparent_background_and_compact_layout` | v0.1.0 之前 | feat(对局): 完善状态详情与调度交互 | （无 docstring） |
+| `tests/test_gui_battle.py:7044 `test_form_attach_refresh_precedes_on_play_effect` |  | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
+| `tests/test_gui_battle.py:7062 `test_form_effect_keyword_refresh_uses_later_snapshot` |  | fix(对局): 修正调度交互与动画帧顺序 | （无 docstring） |
+| `tests/test_gui_battle.py:7086 `test_form_summon_waits_for_retreat_before_appearing` |  | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_gui_battle.py:7131 `test_choice_view_transparent_background_and_compact_layout` |  | feat(对局): 完善状态详情与调度交互 | （无 docstring） |
 | `tests/test_gui_battle.py:7145 `test_deck_back_layout_and_pixmap_orientation` | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
 | `tests/test_gui_battle.py:7189 `test_move_visual_uses_event_zone_instead_of_final_state` | v0.3.0 | fix(对局): 修正幻境代受并完善并行数值动画 | （无 docstring） |
-| `tests/test_gui_battle.py:7209 `test_move_events_preserve_ready_between_repeated_attacks` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 连续攻击的换位不得丢弃中间的准备区回位。 |
-| `tests/test_gui_battle.py:7231 `test_faction_change_visual_uses_current_shiki_center` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 派系变更图标在小卡中心按 0.5/1/0.5 秒渐现、保持、渐隐。 |
-| `tests/test_gui_battle.py:7253 `test_opening_upgrade_waits_for_opening_sequence` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 开局升级动画必须等 opening 遮罩结束后再播放。 |
+| `tests/test_gui_battle.py:7209 `test_move_events_preserve_ready_between_repeated_attacks` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 连续攻击的换位不得丢弃中间的准备区回位。 |
+| `tests/test_gui_battle.py:7231 `test_faction_change_visual_uses_current_shiki_center` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 派系变更图标在小卡中心按 0.5/1/0.5 秒渐现、保持、渐隐。 |
+| `tests/test_gui_battle.py:7253 `test_opening_upgrade_waits_for_opening_sequence` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 开局升级动画必须等 opening 遮罩结束后再播放。 |
 | `tests/test_gui_battle.py:7264 `test_combat_damage_defeat_and_return_are_parallel_phases` | v0.3.0 | fix(对局): 修正幻境代受并完善并行数值动画 | （无 docstring） |
 | `tests/test_gui_battle.py:7293 `test_combat_visual_defeat_snapshot` | v0.3.0 | fix(对局): 对齐战斗伤害气绝与回位动画 | （无 docstring） |
 | `tests/test_gui_battle.py:7405 `test_revive_zero_render_animation_chain` | v0.3.0 | fix(渲染): 同步觉醒圆盘并保护濒死小卡 | 真实回合队列的倒计时归零到复活始终使用 200ms 小卡过渡帧。 |
@@ -1169,24 +1169,24 @@
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_gui_builder.py:33 `test_fast_contour_matches_upstream_on_real_frames` | v0.1.0 之前 | perf(卡图): 加速外轮廓连通域填充 | （无 docstring） |
+| `tests/test_gui_builder.py:33 `test_fast_contour_matches_upstream_on_real_frames` |  | perf(卡图): 加速外轮廓连通域填充 | （无 docstring） |
 | `tests/test_gui_builder.py:64 `test_store_round_trip_and_standard_style` | v0.3.0 | feat(gui): 卡组构筑视图——列表管理/编辑器每页5卡/卡组码/主题联动 | （无 docstring） |
-| `tests/test_gui_builder.py:78 `test_editor_menu_controls_align_to_their_labels` | v0.1.0 之前 | fix(界面): 统一环境标签与筛选布局 | 编辑菜单左对齐，规则显示为标准/无限，保存按钮位于最右。 |
+| `tests/test_gui_builder.py:78 `test_editor_menu_controls_align_to_their_labels` |  | fix(界面): 统一环境标签与筛选布局 | 编辑菜单左对齐，规则显示为标准/无限，保存按钮位于最右。 |
 | `tests/test_gui_builder.py:101 `test_new_edit_save_rename_delete_flow` | v0.3.0 | feat(gui): 卡组构筑视图——列表管理/编辑器每页5卡/卡组码/主题联动 | （无 docstring） |
-| `tests/test_gui_builder.py:160 `test_editor_preloads_shikigami_cards_for_page_turns` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_gui_builder.py:172 `test_replaced_editor_cards_hide_before_deferred_deletion` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui_builder.py:160 `test_editor_preloads_shikigami_cards_for_page_turns` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_gui_builder.py:172 `test_replaced_editor_cards_hide_before_deferred_deletion` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
 | `tests/test_gui_builder.py:181 `test_deck_code_import_export` | v0.3.0 | feat(gui): 卡组构筑视图——列表管理/编辑器每页5卡/卡组码/主题联动 | （无 docstring） |
 | `tests/test_gui_builder.py:191 `test_deck_frame_full_actions_and_portraits` | v0.3.0 | feat(gui): 优化桌面界面并移除旧网页端 | （无 docstring） |
 | `tests/test_gui_builder.py:218 `test_deck_short_name_reserves_second_line` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:231 `test_editor_remove_and_replace_buttons` | v0.3.5 | feat(客户端): 完善阵容编辑与 DIY 内容导入 | （无 docstring） |
-| `tests/test_gui_builder.py:248 `test_editor_remove_buttons_use_their_own_shikigami_index` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | （无 docstring） |
+| `tests/test_gui_builder.py:248 `test_editor_remove_buttons_use_their_own_shikigami_index` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | （无 docstring） |
 | `tests/test_gui_builder.py:266 `test_environment_options_are_unique` | v0.3.0 | feat(gui): 优化桌面界面并移除旧网页端 | （无 docstring） |
 | `tests/test_gui_builder.py:274 `test_deck_rules_are_independent_of_data_environment` | v0.3.4 | feat(客户端): 拆分数据环境与卡组规则 | （无 docstring） |
-| `tests/test_gui_builder.py:283 `test_editor_standard_rules_follow_data_environment` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui_builder.py:283 `test_editor_standard_rules_follow_data_environment` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
 | `tests/test_gui_builder.py:295 `test_invalid_environment_restores_last_valid_value` | v0.3.0 | fix(gui): 修复交互重入与联机状态异常 | （无 docstring） |
 | `tests/test_gui_builder.py:309 `test_editor_detail_uses_current_environment_database` | v0.3.0 | fix(gui): 修复交互重入与联机状态异常 | （无 docstring） |
-| `tests/test_gui_builder.py:328 `test_card_detail_switches_version_in_place` | v0.1.0 之前 | feat(版本): 完成 0.8.1 界面与结算修正 | 多版本卡在详情底部左侧切换快照；单版本卡不占位。 |
-| `tests/test_gui_builder.py:357 `test_shikigami_dialog_filters_stack_with_descriptions` | v0.1.0 之前 | feat(版本): 完成 0.8.1 界面与结算修正 | 构筑选择器与式神录共用包/派系/全名/描述（可正则）叠加筛选。 |
+| `tests/test_gui_builder.py:328 `test_card_detail_switches_version_in_place` |  | feat(版本): 完成 0.8.1 界面与结算修正 | 多版本卡在详情底部左侧切换快照；单版本卡不占位。 |
+| `tests/test_gui_builder.py:357 `test_shikigami_dialog_filters_stack_with_descriptions` |  | feat(版本): 完成 0.8.1 界面与结算修正 | 构筑选择器与式神录共用包/派系/全名/描述（可正则）叠加筛选。 |
 | `tests/test_gui_builder.py:381 `test_shikigami_selection_matches_codex_theme` | v0.3.0 | fix(gui): 统一选中样式并精简卡牌详情 | （无 docstring） |
 | `tests/test_gui_builder.py:393 `test_cancel_add_restores_shikigami_selection` | v0.3.0 | feat(gui): 优化桌面界面并移除旧网页端 | （无 docstring） |
 | `tests/test_gui_builder.py:402 `test_editor_loading_feedback_runs_during_card_render` | v0.3.0 | feat(gui): 使用原生尺寸合成并纳入卡图配置 | （无 docstring） |
@@ -1196,15 +1196,15 @@
 | `tests/test_gui_builder.py:451 `test_editor_card_has_no_outer_frame_and_aligned_stepper` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:468 `test_editor_five_cards_fit_1200px_window_with_aligned_counts` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:505 `test_editor_card_batch_checks_art_resources_once` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_builder.py:534 `test_deck_list_five_per_page_and_leave_preserves_page` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | （无 docstring） |
-| `tests/test_gui_builder.py:547 `test_deck_list_shares_portrait_config_fingerprint_per_render` | v0.1.0 之前 | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 翻页与离开编辑器时，整页头像共享一次配置指纹，不逐头重读整库。 |
+| `tests/test_gui_builder.py:534 `test_deck_list_five_per_page_and_leave_preserves_page` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | （无 docstring） |
+| `tests/test_gui_builder.py:547 `test_deck_list_shares_portrait_config_fingerprint_per_render` |  | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 翻页与离开编辑器时，整页头像共享一次配置指纹，不逐头重读整库。 |
 | `tests/test_gui_builder.py:570 `test_builder_leave_discard_and_reenter_returns_list` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:587 `test_builder_close_event_also_protects_unsaved_changes` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:602 `test_dialog_standard_buttons_are_chinese_and_compact` | v0.3.0 | feat(gui): 优化桌面界面并移除旧网页端 | （无 docstring） |
 | `tests/test_gui_builder.py:645 `test_rename_dialog_buttons_are_chinese` | v0.3.0 | feat(gui): 优化桌面界面并移除旧网页端 | （无 docstring） |
 | `tests/test_gui_builder.py:670 `test_entity_pixmap_uses_shikigami_art_config` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:688 `test_unyielding_entity_overlay_changes_art_and_cache_identity` | v0.3.1 | feat(界面): 优化资源加载、牌库布局与开局动画 | （无 docstring） |
-| `tests/test_gui_builder.py:709 `test_shikigami_pixmap_runtime_faction_changes_rendered_badge` | v0.1.0 之前 | docs(四相琉璃): 同步全卡机制与版本进度 | 大卡派系标实际消费 card.faction；运行时改派系必须改变最终图像。 |
+| `tests/test_gui_builder.py:709 `test_shikigami_pixmap_runtime_faction_changes_rendered_badge` |  | docs(四相琉璃): 同步全卡机制与版本进度 | 大卡派系标实际消费 card.faction；运行时改派系必须改变最终图像。 |
 | `tests/test_gui_builder.py:727 `test_shikigami_card_art_uses_shikigami_config` | v0.3.0 | feat(gui): 完善详情机制说明与界面渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:743 `test_entity_art_scales_up_to_cover_window` | v0.3.0 | feat(gui): 完善详情机制说明与界面渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:762 `test_entity_power_zero_does_not_subtract_combat_power` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
@@ -1221,7 +1221,7 @@
 | `tests/test_gui_builder.py:1068 `test_portrait_library_success_uses_renderer` | v0.3.0 | fix(gui): 加固头像资源加载并完善返回清理 | （无 docstring） |
 | `tests/test_gui_builder.py:1098 `test_portrait_external_data_resource_limits` | v0.3.0 | fix(gui): 加固头像资源加载并完善返回清理 | （无 docstring） |
 | `tests/test_gui_builder.py:1172 `test_card_config_requires_matching_id_and_name` | v0.3.0 | fix(数据): 校正山兔卡牌身份映射 | （无 docstring） |
-| `tests/test_gui_builder.py:1183 `test_card_config_reuses_other_version_artwork` | v0.1.0 之前 | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
+| `tests/test_gui_builder.py:1183 `test_card_config_reuses_other_version_artwork` |  | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
 | `tests/test_gui_builder.py:1195 `test_luck_form_hand_border_stays_paid` | v0.3.0 | fix(数据): 校正山兔卡牌身份映射 | （无 docstring） |
 | `tests/test_gui_builder.py:1214 `test_builder_shared_card_art_and_frame_fallback` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:1269 `test_cardart_library_root_and_default_project_portrait` | v0.3.0 | feat(gui): 接入本地卡图配置与内容寻址缓存 | （无 docstring） |
@@ -1230,21 +1230,21 @@
 | `tests/test_gui_builder.py:1323 `test_description_highlights_complete_named_quotes` | v0.3.0 | feat(gui): 高亮描述中的具名引号内容 | （无 docstring） |
 | `tests/test_gui_builder.py:1344 `test_cardart_native_height_supports_stat_layout` | v0.3.0 | feat(gui): 完成式神录并修复对局显示 | （无 docstring） |
 | `tests/test_gui_builder.py:1353 `test_cardart_image_only_render_avoids_gui_pixmap` | v0.3.1 | feat(界面): 优化资源加载、牌库布局与开局动画 | （无 docstring） |
-| `tests/test_gui_builder.py:1366 `test_cardart_scaled_size_reuses_native_render` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 静态卡图改变显示高度时缩放 native 缓存，不重新执行完整渲染。 |
-| `tests/test_gui_builder.py:1390 `test_cardart_unchanged_display_stats_use_static_cache` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 运行时数值等于定义原值时仍是静态卡面，可复用预热缓存。 |
+| `tests/test_gui_builder.py:1366 `test_cardart_scaled_size_reuses_native_render` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 静态卡图改变显示高度时缩放 native 缓存，不重新执行完整渲染。 |
+| `tests/test_gui_builder.py:1390 `test_cardart_unchanged_display_stats_use_static_cache` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 运行时数值等于定义原值时仍是静态卡面，可复用预热缓存。 |
 | `tests/test_gui_builder.py:1421 `test_cardart_native_height_and_size_cache` | v0.3.0 | feat(gui): 使用原生尺寸合成并纳入卡图配置 | （无 docstring） |
 | `tests/test_gui_builder.py:1451 `test_entity_native_height` | v0.3.0 | feat(gui): 使用原生尺寸合成并纳入卡图配置 | （无 docstring） |
 | `tests/test_gui_builder.py:1473 `test_entity_disk_cache_survives_memory_cache_clear` | v0.3.0 | perf(gui): 优化启动缓存并同步卡图资源 | （无 docstring） |
 | `tests/test_gui_builder.py:1512 `test_portrait_native_size` | v0.3.0 | feat(gui): 使用原生尺寸合成并纳入卡图配置 | （无 docstring） |
 | `tests/test_gui_builder.py:1541 `test_cardart_engine_payload_mapping` | v0.3.0 | feat(gui): 接入本地卡图配置与内容寻址缓存 | （无 docstring） |
-| `tests/test_gui_builder.py:1594 `test_cardart_combat_power_color_compares_unconditional_baseline` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 猫爪未增强 +1 为白字，满足条件后的 +3 才显示绿色。 |
+| `tests/test_gui_builder.py:1594 `test_cardart_combat_power_color_compares_unconditional_baseline` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 猫爪未增强 +1 为白字，满足条件后的 +3 才显示绿色。 |
 | `tests/test_gui_builder.py:1619 `test_shikigami_awaken_payload_has_level_star_and_permanent_stats` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:1643 `test_shikigami_base_payload_has_seat_level_and_color` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:1663 `test_cardart_transparent_fallback_never_writes_disk` | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
 | `tests/test_gui_builder.py:1679 `test_cardart_fallback_draws_name_with_theme_color` | v0.3.1 | fix(项目): 完善缓存管理并清理超前数据 | （无 docstring） |
-| `tests/test_gui_builder.py:1691 `test_card_placeholder_name_centers_on_bottom_frame` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | 占位卡名对齐底部牌框的非透明宽度，不对齐含角标的整张卡。 |
-| `tests/test_gui_builder.py:1711 `test_placeholder_name_is_artwork_below_components_without_background` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | 占位卡名属于最底层插画，后绘制的派系等组件不得被其覆盖。 |
-| `tests/test_gui_builder.py:1744 `test_static_card_render_writes_verified_png_directly` | v0.1.0 之前 | perf(卡图): 静态缓存直接原子写入 PNG | （无 docstring） |
+| `tests/test_gui_builder.py:1691 `test_card_placeholder_name_centers_on_bottom_frame` |  | feat(界面): 完善详情机制、环境规则与资源打包 | 占位卡名对齐底部牌框的非透明宽度，不对齐含角标的整张卡。 |
+| `tests/test_gui_builder.py:1711 `test_placeholder_name_is_artwork_below_components_without_background` |  | feat(界面): 完善详情机制、环境规则与资源打包 | 占位卡名属于最底层插画，后绘制的派系等组件不得被其覆盖。 |
+| `tests/test_gui_builder.py:1744 `test_static_card_render_writes_verified_png_directly` |  | perf(卡图): 静态缓存直接原子写入 PNG | （无 docstring） |
 | `tests/test_gui_builder.py:1774 `test_card_widget_passes_level_color_and_requests_native_art` | v0.3.0 | fix(gui): 保留原生卡图并同步卡图资源 | （无 docstring） |
 | `tests/test_gui_builder.py:1788 `test_card_widget_detail_art_height_override_preserves_default` | v0.3.0 | feat(gui): 统一卡牌详情卡图与机制尺寸 | （无 docstring） |
 | `tests/test_gui_builder.py:1801 `test_card_art_preserves_source_aspect_ratio` | v0.3.0 | feat(gui): 修正卡图比例与操作阶段反馈 | （无 docstring） |
@@ -1295,21 +1295,21 @@
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_gui_codex.py:55 `test_codex_defers_first_art_until_first_show` | v0.1.0 之前 | perf(启动): 复用数据库并延后式神录首图 | （无 docstring） |
+| `tests/test_gui_codex.py:55 `test_codex_defers_first_art_until_first_show` |  | perf(启动): 复用数据库并延后式神录首图 | （无 docstring） |
 | `tests/test_gui_codex.py:66 `test_overview_filters_and_shikigami_home` | v0.3.0 | feat(gui): 完成式神录并修复对局显示 | （无 docstring） |
-| `tests/test_gui_codex.py:90 `test_codex_filters_stack_and_description_includes_derived_mechanics` | v0.1.0 之前 | feat(版本): 完成 0.8.1 界面与结算修正 | 环境/包/派系/全名/描述取交集；机制文本命中后总览仍只显示式神。 |
-| `tests/test_gui_codex.py:117 `test_codex_environment_moves_with_home_and_filters_release_date` | v0.1.0 之前 | feat(版本): 完成 0.8.1 界面与结算修正 | （无 docstring） |
-| `tests/test_gui_codex.py:145 `test_codex_home_environment_limits_to_shikigami_balance_dates` | v0.1.0 之前 | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 详情默认仅列该式神实际版本日期；勾选后恢复全部平衡性环境。 |
-| `tests/test_gui_codex.py:162 `test_codex_home_environment_matches_overview_geometry` | v0.1.0 之前 | fix(界面): 统一环境标签与筛选布局 | 详情页的数据环境控件不拉伸，水平位置与宽度同总览一致。 |
-| `tests/test_gui_codex.py:175 `test_description_filter_excludes_unreleased_cards` | v0.1.0 之前 | feat(版本): 完成 0.8.1 界面与结算修正 | 未加入卡牌不进入最新或历史环境的描述筛选语料。 |
+| `tests/test_gui_codex.py:90 `test_codex_filters_stack_and_description_includes_derived_mechanics` |  | feat(版本): 完成 0.8.1 界面与结算修正 | 环境/包/派系/全名/描述取交集；机制文本命中后总览仍只显示式神。 |
+| `tests/test_gui_codex.py:117 `test_codex_environment_moves_with_home_and_filters_release_date` |  | feat(版本): 完成 0.8.1 界面与结算修正 | （无 docstring） |
+| `tests/test_gui_codex.py:145 `test_codex_home_environment_limits_to_shikigami_balance_dates` |  | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 详情默认仅列该式神实际版本日期；勾选后恢复全部平衡性环境。 |
+| `tests/test_gui_codex.py:162 `test_codex_home_environment_matches_overview_geometry` |  | fix(界面): 统一环境标签与筛选布局 | 详情页的数据环境控件不拉伸，水平位置与宽度同总览一致。 |
+| `tests/test_gui_codex.py:175 `test_description_filter_excludes_unreleased_cards` |  | feat(版本): 完成 0.8.1 界面与结算修正 | 未加入卡牌不进入最新或历史环境的描述筛选语料。 |
 | `tests/test_gui_codex.py:184 `test_codex_loading_covers_only_card_area` | v0.3.0 | perf(gui): 优化卡图增量加载与对局交互 | （无 docstring） |
-| `tests/test_gui_codex.py:198 `test_replaced_codex_cards_hide_before_deferred_deletion` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui_codex.py:198 `test_replaced_codex_cards_hide_before_deferred_deletion` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
 | `tests/test_gui_codex.py:210 `test_environment_dates_include_all_snapshots_in_order` | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
 | `tests/test_gui_codex.py:221 `test_environment_change_reloads_shikigami_and_cards` | v0.3.0 | feat(gui): 完成式神录并修复对局显示 | （无 docstring） |
 | `tests/test_gui_codex.py:236 `test_five_card_pages_detail_and_loading` | v0.3.0 | feat(gui): 完成式神录并修复对局显示 | （无 docstring） |
-| `tests/test_gui_codex.py:294 `test_codex_card_height_is_shared_across_pages` | v0.1.0 之前 | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 同一式神的主要卡牌与独占后续页的衍生卡牌保持相同显示高度。 |
+| `tests/test_gui_codex.py:294 `test_codex_card_height_is_shared_across_pages` |  | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 同一式神的主要卡牌与独占后续页的衍生卡牌保持相同显示高度。 |
 | `tests/test_gui_codex.py:321 `test_codex_cards_share_height_and_frame_axis_spacing` | v0.5.2 | feat(式神录): 优化卡图排列并更新0.5.1版本信息 | （无 docstring） |
-| `tests/test_gui_codex.py:363 `test_card_frame_axis_spans_transparent_center` | v0.1.0 之前 | fix(式神录): 修正透明卡图的中线与排版 | （无 docstring） |
+| `tests/test_gui_codex.py:363 `test_card_frame_axis_spans_transparent_center` |  | fix(式神录): 修正透明卡图的中线与排版 | （无 docstring） |
 | `tests/test_gui_codex.py:385 `test_derived_card_pages_and_group_navigation` | v0.5.2 | feat(式神录): 增加衍生内容分页与区域跳转 | （无 docstring） |
 | `tests/test_gui_codex.py:433 `test_card_page_placeholders_do_not_cover_returning_page` | v0.5.2 | feat(式神录): 增加衍生内容分页与区域跳转 | （无 docstring） |
 | `tests/test_gui_codex.py:457 `test_theme_and_empty_filter` | v0.3.0 | feat(gui): 完成式神录并修复对局显示 | （无 docstring） |
@@ -1322,43 +1322,43 @@
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_gui_deck_info.py:31 `test_deck_info_dialog_shows_positions_card_art_backs_and_invocations` | v0.1.0 之前 | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
-| `tests/test_gui_deck_info.py:59 `test_deck_info_dialog_shows_single_unknown_position_without_range` | v0.1.0 之前 | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
-| `tests/test_gui_deck_info.py:65 `test_deck_info_status_badges_and_card_click` | v0.1.0 之前 | feat(对局): 完善状态详情与调度交互 | 状态标交给 BWPDIY 原生合成；已知卡可点击，未知卡不产生详情。 |
-| `tests/test_gui_deck_info.py:100 `test_card_detail_current_status_column_is_conditional` | v0.1.0 之前 | feat(对局): 完善状态详情与调度交互 | 单卡详情的当前状态列位于卡图与原机制列之间，无状态时不留空列。 |
-| `tests/test_gui_deck_info.py:119 `test_hotseat_deck_dialog_uses_real_groups_and_shared_implementation` | v0.1.0 之前 | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
-| `tests/test_gui_deck_info.py:154 `test_online_deck_dialog_uses_server_groups_instead_of_sanitized_cards` | v0.1.0 之前 | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
+| `tests/test_gui_deck_info.py:31 `test_deck_info_dialog_shows_positions_card_art_backs_and_invocations` |  | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
+| `tests/test_gui_deck_info.py:59 `test_deck_info_dialog_shows_single_unknown_position_without_range` |  | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
+| `tests/test_gui_deck_info.py:65 `test_deck_info_status_badges_and_card_click` |  | feat(对局): 完善状态详情与调度交互 | 状态标交给 BWPDIY 原生合成；已知卡可点击，未知卡不产生详情。 |
+| `tests/test_gui_deck_info.py:100 `test_card_detail_current_status_column_is_conditional` |  | feat(对局): 完善状态详情与调度交互 | 单卡详情的当前状态列位于卡图与原机制列之间，无状态时不留空列。 |
+| `tests/test_gui_deck_info.py:119 `test_hotseat_deck_dialog_uses_real_groups_and_shared_implementation` |  | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
+| `tests/test_gui_deck_info.py:154 `test_online_deck_dialog_uses_server_groups_instead_of_sanitized_cards` |  | feat(占卜): 增加牌库知识与详情弹窗 | （无 docstring） |
 
 ## tests/test_gui_divination.py（11 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_gui_divination.py:28 `test_divine_answer_sends_zone_and_uses_pending_preview` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_gui_divination.py:66 `test_hotseat_divine_dialog_confirm_preserves_order_and_allows_actions` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_gui_divination.py:105 `test_hotseat_divine_minimize_restores_same_arrangement` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 占卜最小化不确认；恢复后保留上下区排列并继续完成。 |
-| `tests/test_gui_divination.py:164 `test_hotseat_divine_confirm_closes_during_handoff_animation` | v0.1.0 之前 | fix(对局): 修复目标选择、占卜与手牌动画 | 热坐交接等待中完成占卜：即使后续动画未播完，也必须关闭已禁用的旧弹窗。 |
-| `tests/test_gui_divination.py:197 `test_online_divine_mirrors_without_blocking_then_confirms_once` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_gui_divination.py:236 `test_divine_dialog_drag_and_bottom_submission_order` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_gui_divination.py:296 `test_divine_dialog_empty_zone_line_center_and_bottom_card_redrag` | v0.1.0 之前 | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
-| `tests/test_gui_divination.py:326 `test_divine_dialog_bottom_card_mouse_redrag` | v0.1.0 之前 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
-| `tests/test_gui_divination.py:357 `test_divine_dialog_cancel_during_drag_releases_mouse` | v0.1.0 之前 | fix(对局): 统一选择状态并完善占卜拖拽 | （无 docstring） |
-| `tests/test_gui_divination.py:378 `test_pan_scroll_area_uses_blank_drag_instead_of_horizontal_bar` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_gui_divination.py:408 `test_pan_scroll_area_transparent_art_and_padding_are_draggable` | v0.1.0 之前 | fix(对局): 修复目标选择、占卜与手牌动画 | 卡图透明像素及上下留白都属于平移热区，只有非透明卡面保留原交互。 |
+| `tests/test_gui_divination.py:28 `test_divine_answer_sends_zone_and_uses_pending_preview` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_gui_divination.py:66 `test_hotseat_divine_dialog_confirm_preserves_order_and_allows_actions` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_divination.py:105 `test_hotseat_divine_minimize_restores_same_arrangement` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 占卜最小化不确认；恢复后保留上下区排列并继续完成。 |
+| `tests/test_gui_divination.py:164 `test_hotseat_divine_confirm_closes_during_handoff_animation` |  | fix(对局): 修复目标选择、占卜与手牌动画 | 热坐交接等待中完成占卜：即使后续动画未播完，也必须关闭已禁用的旧弹窗。 |
+| `tests/test_gui_divination.py:197 `test_online_divine_mirrors_without_blocking_then_confirms_once` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_divination.py:236 `test_divine_dialog_drag_and_bottom_submission_order` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_divination.py:296 `test_divine_dialog_empty_zone_line_center_and_bottom_card_redrag` |  | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
+| `tests/test_gui_divination.py:326 `test_divine_dialog_bottom_card_mouse_redrag` |  | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_gui_divination.py:357 `test_divine_dialog_cancel_during_drag_releases_mouse` |  | fix(对局): 统一选择状态并完善占卜拖拽 | （无 docstring） |
+| `tests/test_gui_divination.py:378 `test_pan_scroll_area_uses_blank_drag_instead_of_horizontal_bar` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_divination.py:408 `test_pan_scroll_area_transparent_art_and_padding_are_draggable` |  | fix(对局): 修复目标选择、占卜与手牌动画 | 卡图透明像素及上下留白都属于平移热区，只有非透明卡面保留原交互。 |
 
 ## tests/test_gui_mechanisms.py（26 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_gui_mechanisms.py:27 `test_shikigami_form_detail_uses_current_faction_text` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 轮回之面在派系变化后显示对应派系的完整形态文本。 |
-| `tests/test_gui_mechanisms.py:49 `test_other_form_detail_does_not_use_mask_faction_text` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 其他形态不得被面灵气的派系文本误覆写。 |
+| `tests/test_gui_mechanisms.py:27 `test_shikigami_form_detail_uses_current_faction_text` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 轮回之面在派系变化后显示对应派系的完整形态文本。 |
+| `tests/test_gui_mechanisms.py:49 `test_other_form_detail_does_not_use_mask_faction_text` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 其他形态不得被面灵气的派系文本误覆写。 |
 | `tests/test_gui_mechanisms.py:69 `test_card_detail_renders_keyword_mechanisms` | v0.3.0 | feat(gui): 完善详情机制说明与界面渲染 | （无 docstring） |
-| `tests/test_gui_mechanisms.py:83 `test_card_detail_renders_quoted_references_in_source_order` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
-| `tests/test_gui_mechanisms.py:105 `test_card_references_expand_only_token_families_without_recursion` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
-| `tests/test_gui_mechanisms.py:119 `test_shikigami_mechanisms_include_main_and_form_quoted_invocations` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui_mechanisms.py:83 `test_card_detail_renders_quoted_references_in_source_order` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui_mechanisms.py:105 `test_card_references_expand_only_token_families_without_recursion` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui_mechanisms.py:119 `test_shikigami_mechanisms_include_main_and_form_quoted_invocations` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
 | `tests/test_gui_mechanisms.py:140 `test_card_mechanisms_use_yaml_text_and_first_occurrence_order` | v0.3.0 | feat(gui): 完善机制说明与多择用牌交互 | （无 docstring） |
 | `tests/test_gui_mechanisms.py:168 `test_card_detail_uses_native_art_and_aligned_scrollable_mechanisms` | v0.3.0 | feat(gui): 统一卡牌详情卡图与机制尺寸 | （无 docstring） |
 | `tests/test_gui_mechanisms.py:211 `test_card_detail_without_mechanisms_has_no_forced_blank_space` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_mechanisms.py:226 `test_shikigami_detail_separates_current_keywords_from_embedded_mechanisms` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_gui_mechanisms.py:226 `test_shikigami_detail_separates_current_keywords_from_embedded_mechanisms` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
 | `tests/test_gui_mechanisms.py:247 `test_shikigami_mechanism_columns_stay_top_aligned_and_scroll` | v0.3.3 | fix(对局): 修复爆能时序与详情动画显示 | （无 docstring） |
 | `tests/test_gui_mechanisms.py:272 `test_shiki_detail_counter_suffixes` | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | （无 docstring） |
 | `tests/test_gui_mechanisms.py:296 `test_shiki_detail_counter_suffix_passed_to_base_and_awakened_art` | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | （无 docstring） |
@@ -1372,8 +1372,8 @@
 | `tests/test_gui_mechanisms.py:467 `test_form_detail_shows_dynamic_combat_aura` | v0.4.0 | fix(对战): 修正结算动画与卡牌实例回手 | （无 docstring） |
 | `tests/test_gui_mechanisms.py:479 `test_shikigami_detail_compact_layout_and_full_columns` | v0.4.0 | fix(对战): 修正结算动画与卡牌实例回手 | 主卡/形态同尺寸；长机制栏不被滚动条裁切；弹窗不强制留出底部空白。 |
 | `tests/test_gui_mechanisms.py:510 `test_shikigami_detail_groups_stat_changes_by_source` | v0.4.0 | fix(对战): 修正结算动画与卡牌实例回手 | 普通力量/生命增减在状态栏按来源合并显示，包含原文和永久/临时口径。 |
-| `tests/test_gui_mechanisms.py:528 `test_card_text_embeds_faction_icons` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_gui_mechanisms.py:534 `test_pack06_mechanism_text_uses_raw_definitions` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_gui_mechanisms.py:528 `test_card_text_embeds_faction_icons` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_gui_mechanisms.py:534 `test_pack06_mechanism_text_uses_raw_definitions` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
 | `tests/test_gui_mechanisms.py:552 `test_mechanism_text_uses_library_definitions` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | 机制说明优先读取 library 配置，而非客户端内置兜底文本。 |
 
 ## tests/test_gui_notices.py（2 项）
@@ -1414,11 +1414,11 @@
 | `tests/test_gui_online.py:648 `test_online_sanitized_enemy_hand_keeps_distinct_private_slots` | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
 | `tests/test_gui_online.py:684 `test_reconnect_restores_pending_choice` | v0.3.0 | feat(gui): 联机模式——连接预检/大厅房间/NetBridge/断线重连 | （无 docstring） |
 | `tests/test_gui_online.py:701 `test_online_choice_immediate_feedback_sends_once_waits_and_reconnects` | v0.3.0 | fix(交互): 修正调度回顾与选择弹窗布局反馈 | （无 docstring） |
-| `tests/test_gui_online.py:758 `test_online_suspended_choice_reset_clears_restore_entry` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 联机会话重置不得让上一局的挂起弹窗或恢复按钮泄漏到新局。 |
-| `tests/test_gui_online.py:788 `test_online_suspended_choice_rebinds_same_pending_state` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 相同 pending 推送复用挂起弹窗时也更新游戏上下文，恢复后可作答。 |
-| `tests/test_gui_online.py:816 `test_online_pending_resolution_while_suspended_refreshes_inputs` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 挂起中收到 pending 消失的新 state 后，场景与回合按钮必须立即解锁。 |
-| `tests/test_gui_online.py:843 `test_online_suspended_mulligan_blocks_public_commands` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 初始调度挂起后，公开 ready/mulligan 方法也不得发送指令。 |
-| `tests/test_gui_online.py:861 `test_online_suspended_usage_blocks_end_turn` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多择使用方式挂起后，联机结束回合不得绕过界面输入锁。 |
+| `tests/test_gui_online.py:758 `test_online_suspended_choice_reset_clears_restore_entry` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 联机会话重置不得让上一局的挂起弹窗或恢复按钮泄漏到新局。 |
+| `tests/test_gui_online.py:788 `test_online_suspended_choice_rebinds_same_pending_state` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 相同 pending 推送复用挂起弹窗时也更新游戏上下文，恢复后可作答。 |
+| `tests/test_gui_online.py:816 `test_online_pending_resolution_while_suspended_refreshes_inputs` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 挂起中收到 pending 消失的新 state 后，场景与回合按钮必须立即解锁。 |
+| `tests/test_gui_online.py:843 `test_online_suspended_mulligan_blocks_public_commands` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 初始调度挂起后，公开 ready/mulligan 方法也不得发送指令。 |
+| `tests/test_gui_online.py:861 `test_online_suspended_usage_blocks_end_turn` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多择使用方式挂起后，联机结束回合不得绕过界面输入锁。 |
 | `tests/test_gui_online.py:905 `test_online_choice_session_boundary_reset_cancels_answer` | v0.3.0 | fix(交互): 防止延迟作答越过会话边界 | （无 docstring） |
 | `tests/test_gui_online.py:925 `test_online_choice_session_boundary_game_over_does_not_reopen` | v0.3.0 | fix(交互): 防止延迟作答越过会话边界 | （无 docstring） |
 | `tests/test_gui_online.py:936 `test_online_choice_session_boundary_equal_new_state_is_not_answered` | v0.3.0 | fix(交互): 防止延迟作答越过会话边界 | （无 docstring） |
@@ -1434,7 +1434,7 @@
 | `tests/test_gui_online.py:1197 `test_online_winner_state_blocks_direct_commands` | v0.3.0 | fix(gui): 封锁联机消息终局操作 | （无 docstring） |
 | `tests/test_gui_online.py:1214 `test_online_game_over_clears_targeting_and_restores_details` | v0.3.0 | fix(gui): 清理联机终局交互状态 | （无 docstring） |
 | `tests/test_gui_online.py:1255 `test_online_game_over_clears_usage_and_pending_choice` | v0.3.0 | fix(gui): 清理联机终局交互状态 | （无 docstring） |
-| `tests/test_gui_online.py:1300 `test_online_result_waits_only_for_lethal_player_damage` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | （无 docstring） |
+| `tests/test_gui_online.py:1300 `test_online_result_waits_only_for_lethal_player_damage` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | （无 docstring） |
 | `tests/test_gui_online.py:1340 `test_online_result_waits_visual_busy_winner_none_immediate` | v0.3.0 | fix(规则): 修正怪力不屈并延后胜负动画 | （无 docstring） |
 | `tests/test_gui_online.py:1355 `test_game_over_is_immediate_during_timeline_playback` | v0.3.0 | fix(gui): 终局立即提示并保留只读详情 | （无 docstring） |
 | `tests/test_gui_online.py:1381 `test_online_timeline_not_duplicated_in_application_log` | v0.3.0 | test(GUI): 重命名时间线去重用例 | （无 docstring） |
@@ -1473,21 +1473,21 @@
 | `tests/test_gui_opening.py:103 `test_opening_going_cards_scale_to_70_percent` | v0.3.1 | feat(界面): 调整开局动画时长与先后手尺寸 | （无 docstring） |
 | `tests/test_gui_opening.py:120 `test_opening_preview_and_badge_assets_are_not_rescaled` | v0.3.1 | feat(界面): 调整开局动画时长与先后手尺寸 | （无 docstring） |
 | `tests/test_gui_opening.py:135 `test_battle_view_clips_items_to_scene_rect` | v0.3.1 | fix(界面): 完善开局节奏并裁剪对局越界图元 | （无 docstring） |
-| `tests/test_gui_opening.py:153 `test_battle_preview_glow_has_transparent_margin` | v0.1.0 之前 | fix(界面): 修复开局素材、调度与幻境显示 | （无 docstring） |
+| `tests/test_gui_opening.py:153 `test_battle_preview_glow_has_transparent_margin` |  | fix(界面): 修复开局素材、调度与幻境显示 | （无 docstring） |
 
 ## tests/test_gui_prewarm.py（46 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
 | `tests/test_gui_prewarm.py:21 `test_main_window_uses_application_icon` | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
-| `tests/test_gui_prewarm.py:37 `test_cardart_cache_injection_and_default_home` | v0.1.0 之前 | perf(测试): 提高并发并加固缓存隔离 | （无 docstring） |
-| `tests/test_gui_prewarm.py:51 `test_main_window_loads_official_database_once` | v0.1.0 之前 | perf(启动): 复用数据库并延后式神录首图 | （无 docstring） |
-| `tests/test_gui_prewarm.py:85 `test_cancel_active_prewarm_terminates_without_waiting` | v0.1.0 之前 | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
-| `tests/test_gui_prewarm.py:105 `test_prewarm_spawn_workers_write_real_pngs` | v0.1.0 之前 | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
-| `tests/test_gui_prewarm.py:126 `test_process_pool_failure_falls_back_to_threads` | v0.1.0 之前 | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
-| `tests/test_gui_prewarm.py:179 `test_explicit_cancel_stops_pool_without_fallback_or_manifest` | v0.1.0 之前 | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
-| `tests/test_gui_prewarm.py:232 `test_cancel_stops_single_worker_before_next_item` | v0.1.0 之前 | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
-| `tests/test_gui_prewarm.py:257 `test_cancel_stops_thread_fallback_before_next_item` | v0.1.0 之前 | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
+| `tests/test_gui_prewarm.py:37 `test_cardart_cache_injection_and_default_home` |  | perf(测试): 提高并发并加固缓存隔离 | （无 docstring） |
+| `tests/test_gui_prewarm.py:51 `test_main_window_loads_official_database_once` |  | perf(启动): 复用数据库并延后式神录首图 | （无 docstring） |
+| `tests/test_gui_prewarm.py:85 `test_cancel_active_prewarm_terminates_without_waiting` |  | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
+| `tests/test_gui_prewarm.py:105 `test_prewarm_spawn_workers_write_real_pngs` |  | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
+| `tests/test_gui_prewarm.py:126 `test_process_pool_failure_falls_back_to_threads` |  | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
+| `tests/test_gui_prewarm.py:179 `test_explicit_cancel_stops_pool_without_fallback_or_manifest` |  | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
+| `tests/test_gui_prewarm.py:232 `test_cancel_stops_single_worker_before_next_item` |  | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
+| `tests/test_gui_prewarm.py:257 `test_cancel_stops_thread_fallback_before_next_item` |  | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
 | `tests/test_gui_prewarm.py:307 `test_prewarm_writes_manifest_and_tracks_changes` | v0.3.0 | feat(gui): 加入启动预热与缓存设置 | （无 docstring） |
 | `tests/test_gui_prewarm.py:359 `test_prewarm_stats_record_unchanged_manifest_skip` | v0.3.0 | docs(gui): 完善DIY预热统计与集成口径 | （无 docstring） |
 | `tests/test_gui_prewarm.py:380 `test_prewarm_reuses_manifest_and_pngs_across_unpack_roots` | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
@@ -1500,9 +1500,9 @@
 | `tests/test_gui_prewarm.py:601 `test_prewarm_skips_unconfigured_placeholders` | v0.3.0 | feat(对局): 完善出击动画与启动预热 | （无 docstring） |
 | `tests/test_gui_prewarm.py:611 `test_cardback_preview_dialog_pages_and_selection` | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
 | `tests/test_gui_prewarm.py:630 `test_settings_option_rows_are_compact` | v0.3.0 | feat(界面): 优化遮罩轮廓与设置页布局 | （无 docstring） |
-| `tests/test_gui_prewarm.py:642 `test_settings_action_buttons_are_compact_and_left_aligned` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
-| `tests/test_gui_prewarm.py:653 `test_settings_diy_guide_opens_bundled_document` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | （无 docstring） |
-| `tests/test_gui_prewarm.py:668 `test_preview_page_change_hides_old_buttons_immediately` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui_prewarm.py:642 `test_settings_action_buttons_are_compact_and_left_aligned` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
+| `tests/test_gui_prewarm.py:653 `test_settings_diy_guide_opens_bundled_document` |  | feat(DIY): 完善校验工具链并修复结算与动画 | （无 docstring） |
+| `tests/test_gui_prewarm.py:668 `test_preview_page_change_hides_old_buttons_immediately` |  | feat(界面): 完善详情机制、环境规则与资源打包 | （无 docstring） |
 | `tests/test_gui_prewarm.py:678 `test_settings_player_name_editor_normalizes_and_persists` | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
 | `tests/test_gui_prewarm.py:696 `test_animation_style_previews_and_option_rows_left_alignment` | v0.3.0 | fix(对局): 修正动画时序与设置预览 | （无 docstring） |
 | `tests/test_gui_prewarm.py:712 `test_upgrade_preview_uses_up_assets` | v0.3.0 | fix(对局): 修正运势交互与全卡版本数据 | （无 docstring） |
@@ -1514,7 +1514,7 @@
 | `tests/test_gui_prewarm.py:840 `test_startup_prewarm_runs_in_background_without_blocking` | v0.3.0 | perf(gui): 后台分片预热卡图资源 | （无 docstring） |
 | `tests/test_gui_prewarm.py:893 `test_background_prewarm_blocks_manual_rebuild` | v0.3.0 | perf(gui): 后台分片预热卡图资源 | （无 docstring） |
 | `tests/test_gui_prewarm.py:923 `test_background_prewarm_close_invalidates_worker` | v0.3.1 | feat(界面): 优化资源加载、牌库布局与开局动画 | （无 docstring） |
-| `tests/test_gui_prewarm.py:948 `test_close_before_background_worker_entry_cancels_actual_prewarm` | v0.1.0 之前 | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
+| `tests/test_gui_prewarm.py:948 `test_close_before_background_worker_entry_cancels_actual_prewarm` |  | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
 | `tests/test_gui_prewarm.py:1004 `test_settings_rebuild_when_background_idle` | v0.3.0 | perf(gui): 后台分片预热卡图资源 | （无 docstring） |
 | `tests/test_gui_prewarm.py:1022 `test_cardart_clear_removes_all_nested_cache_files` | v0.3.1 | fix(项目): 完善缓存管理并清理超前数据 | （无 docstring） |
 | `tests/test_gui_prewarm.py:1033 `test_windows_application_id_is_set_for_taskbar_icon` | v0.3.1 | fix(项目): 完善缓存管理并清理超前数据 | （无 docstring） |
@@ -1522,17 +1522,17 @@
 | `tests/test_gui_prewarm.py:1058 `test_settings_clear_only_downloaded_diy_with_count_and_size` | v0.3.3 | feat(DIY): 落地分包扩展、焰尾内容包与联机同步 | （无 docstring） |
 | `tests/test_gui_prewarm.py:1082 `test_settings_import_shared_diy_package_refreshes_views` | v0.3.5 | feat(客户端): 完善阵容编辑与 DIY 内容导入 | （无 docstring） |
 | `tests/test_gui_prewarm.py:1100 `test_settings_download_cleanup_blocked_by_active_room` | v0.3.3 | feat(DIY): 落地分包扩展、焰尾内容包与联机同步 | （无 docstring） |
-| `tests/test_gui_prewarm.py:1119 `test_prewarm_thread_fallback_uses_bounded_parallel_workers` | v0.1.0 之前 | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
-| `tests/test_gui_prewarm.py:1160 `test_placeholder_artwork_serializes_native_font_loading` | v0.1.0 之前 | docs(四相琉璃): 同步全卡机制与版本进度 | 占位合成可并行排队，但原生字体加载必须串行；探针替代 FreeType 防止测试崩解释器。 |
-| `tests/test_gui_prewarm.py:1200 `test_font_cache_does_not_share_freetype_objects_across_threads` | v0.1.0 之前 | docs(四相琉璃): 同步全卡机制与版本进度 | 共享缓存不得让两个线程拿到同一原生字体对象；原生创建仍由专用锁串行化。 |
+| `tests/test_gui_prewarm.py:1119 `test_prewarm_thread_fallback_uses_bounded_parallel_workers` |  | perf(预热): 使用可取消的 spawn 进程池 | （无 docstring） |
+| `tests/test_gui_prewarm.py:1160 `test_placeholder_artwork_serializes_native_font_loading` |  | docs(四相琉璃): 同步全卡机制与版本进度 | 占位合成可并行排队，但原生字体加载必须串行；探针替代 FreeType 防止测试崩解释器。 |
+| `tests/test_gui_prewarm.py:1200 `test_font_cache_does_not_share_freetype_objects_across_threads` |  | docs(四相琉璃): 同步全卡机制与版本进度 | 共享缓存不得让两个线程拿到同一原生字体对象；原生创建仍由专用锁串行化。 |
 
 ## tests/test_invocation_assault.py（3 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_invocation_assault.py:24 `test_invocation_assault_ignores_normal_count_and_orb` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_invocation_assault.py:41 `test_normal_assault_does_not_consume_invocation` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_invocation_assault.py:54 `test_battle_view_assault_sends_invocation_option` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_invocation_assault.py:24 `test_invocation_assault_ignores_normal_count_and_orb` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_invocation_assault.py:41 `test_normal_assault_does_not_consume_invocation` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_invocation_assault.py:54 `test_battle_view_assault_sends_invocation_option` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
 
 ## tests/test_log_admin.py（19 项）
 
@@ -1583,14 +1583,14 @@
 | `tests/test_luck.py:178 `test_stun_blocks_response` | v0.3.0 | feat(运势): 第十五阶段——青蛙瓷器/山兔/座敷童子/妖狐全卡与运势/眩晕/变形机制 | 眩晕式神不能响应使用其卡牌（响应收集与结算复查同路径）。 |
 | `tests/test_luck.py:203 `test_transform_and_untransform` | v0.3.0 | feat(运势): 第十五阶段——青蛙瓷器/山兔/座敷童子/妖狐全卡与运势/眩晕/变形机制 | 变形与还原：目标替换为变形物（新鲜身材、不继承增减益、继承等级）； |
 | `tests/test_luck.py:232 `test_transformed_defeat_restores_origin` | v0.3.0 | feat(运势): 第十五阶段——青蛙瓷器/山兔/座敷童子/妖狐全卡与运势/眩晕/变形机制 | 变形物气绝（气绝前2）：解除变形、原式神以已气绝状态进场。 |
-| `tests/test_luck.py:251 `test_battle_transform_does_not_inherit_participants` | v0.1.0 之前 | fix(版本): 完成 0.8.1 结算与牌框修正 | 战斗事件中任一交战方变形即中止，新实体不继承后续攻击或反击。 |
-| `tests/test_luck.py:286 `test_awaken_before_transform_applies_to_original` | v0.1.0 之前 | fix(版本): 完成 0.8.1 结算与牌框修正 | 觉醒前变形：觉醒能力、伪关键字与永久身材写入原式神快照，还原后生效。 |
-| `tests/test_luck.py:323 `test_battle_immunity_rejects_player_target` | v0.1.0 之前 | fix(版本): 完成 0.8.1 结算与牌框修正 | 当前战斗免疫仅支持式神，不得退化为牌手永久免疫。 |
-| `tests/test_luck.py:332 `test_battle_immunity_does_not_cover_nested_battle` | v0.1.0 之前 | fix(版本): 完成 0.8.1 结算与牌框修正 | 主动战斗牌前置授予只覆盖紧随的本次战斗，嵌套攻击照常造成伤害。 |
-| `tests/test_luck.py:353 `test_retargeted_transform_does_not_inherit_final_target` | v0.1.0 之前 | fix(版本): 完成 0.8.1 结算与牌框修正 | 显式改换的最终目标变形时同样中止，多段攻击不由变形物继承。 |
-| `tests/test_luck.py:373 `test_awaken_before_transform_rebinds_countdown` | v0.1.0 之前 | fix(版本): 完成 0.8.1 结算与牌框修正 | 还原时觉醒倒计时覆盖旧基础倒计时，不被变形前快照回滚。 |
-| `tests/test_luck.py:398 `test_untransform_preserves_countdown_without_new_awaken` | v0.1.0 之前 | fix(版本): 完成 0.8.1 结算与牌框修正 | 已觉醒但变形期间未再觉醒时，仍恢复快照中的剩余倒计时。 |
-| `tests/test_luck.py:422 `test_awaken_rebound_survives_chained_transform` | v0.1.0 之前 | fix(版本): 完成 0.8.1 结算与牌框修正 | 连续变形继承最早原式神，也保留变形期间觉醒换绑标记。 |
+| `tests/test_luck.py:251 `test_battle_transform_does_not_inherit_participants` |  | fix(版本): 完成 0.8.1 结算与牌框修正 | 战斗事件中任一交战方变形即中止，新实体不继承后续攻击或反击。 |
+| `tests/test_luck.py:286 `test_awaken_before_transform_applies_to_original` |  | fix(版本): 完成 0.8.1 结算与牌框修正 | 觉醒前变形：觉醒能力、伪关键字与永久身材写入原式神快照，还原后生效。 |
+| `tests/test_luck.py:323 `test_battle_immunity_rejects_player_target` |  | fix(版本): 完成 0.8.1 结算与牌框修正 | 当前战斗免疫仅支持式神，不得退化为牌手永久免疫。 |
+| `tests/test_luck.py:332 `test_battle_immunity_does_not_cover_nested_battle` |  | fix(版本): 完成 0.8.1 结算与牌框修正 | 主动战斗牌前置授予只覆盖紧随的本次战斗，嵌套攻击照常造成伤害。 |
+| `tests/test_luck.py:353 `test_retargeted_transform_does_not_inherit_final_target` |  | fix(版本): 完成 0.8.1 结算与牌框修正 | 显式改换的最终目标变形时同样中止，多段攻击不由变形物继承。 |
+| `tests/test_luck.py:373 `test_awaken_before_transform_rebinds_countdown` |  | fix(版本): 完成 0.8.1 结算与牌框修正 | 还原时觉醒倒计时覆盖旧基础倒计时，不被变形前快照回滚。 |
+| `tests/test_luck.py:398 `test_untransform_preserves_countdown_without_new_awaken` |  | fix(版本): 完成 0.8.1 结算与牌框修正 | 已觉醒但变形期间未再觉醒时，仍恢复快照中的剩余倒计时。 |
+| `tests/test_luck.py:422 `test_awaken_rebound_survives_chained_transform` |  | fix(版本): 完成 0.8.1 结算与牌框修正 | 连续变形继承最早原式神，也保留变形期间觉醒换绑标记。 |
 | `tests/test_luck.py:455 `test_amount_ext_sources` | v0.3.0 | feat(运势): 第十五阶段——青蛙瓷器/山兔/座敷童子/妖狐全卡与运势/眩晕/变形机制 | 伤害数值扩展：amount_ext 默认读来源所属牌手 ext（谁还不听话 |
 | `tests/test_luck.py:476 `test_repeat_random_damage_stop_on_defeat_synthetic` | v0.3.0 | feat(协战): 繁花似锦本体入库；樱吹雪改敌我同池整波重复+觉醒门控、落英缤纷羁绊含牌手；tests 精简合并（-136行） | repeat_random_damage 合成卡（无羁风弹原型）：逐次插入结算（每次重新求值 |
 | `tests/test_luck.py:498 `test_reuse_card_spell_twice` | v0.3.0 | feat(运势): 第十五阶段——青蛙瓷器/山兔/座敷童子/妖狐全卡与运势/眩晕/变形机制 | 再次使用本牌（法术）：凭空自动使用管线同目标重结算，恰好两次 |
@@ -1651,9 +1651,9 @@
 | `tests/test_luck_cards.py:724 `test_repeat_random_damage_stop_on_defeat` | v0.3.0 | feat(运势): 第十五阶段——青蛙瓷器/山兔/座敷童子/妖狐全卡与运势/眩晕/变形机制 | 无羁风弹（repeat_random_damage）：双方其他未气绝式神逐次随机打 2（插入结算）， |
 | `tests/test_luck_cards.py:742 `test_repeat_random_damage_exempts_only_caster` | v0.3.0 | fix(规则): 碧羽散华破甲转化改形态tags源侧锚点（仅结附该形态的鸩为来源才转化，ext标记通道拆除）；无羁风弹目标池仅豁免施放者妖狐；docs同步 | 无羁风弹目标池仅豁免使用此牌的妖狐自身——敌方妖狐在池可被选中（维护者修正）。 |
 | `tests/test_luck_cards.py:761 `test_reuse_card_counts_as_second_play` | v0.3.0 | feat(规则): thoughts全卡盘点经典包收官批（以津真天/萤草/鸩/座敷童子/妖狐/跳跳妹妹(1)-(17)）——黄金羽方式替换常规使用、闪烁不覆光环层、鸩条件授予改确定目标后求值、毒蚀转化锚点护甲计算前1、碧羽散华破甲来源穿线、福寿双全形态进出鬼火、和气满满战斗内临时力量、无羁风弹停止条件链；fix(数据): 觉醒雪女雪球条件恢复'你造成眩晕'、今日委托·贰战斗改法术鼓舞（raw已修正为正式服版）；feat(gui): 对局可操作性补齐——协战子选项/使用方式/target2出牌全流程、state附hand_info手牌数值段、timeline结算展示、pending_choice全kind作答；docs同步 | 叠风斩（reuse_card，全卡盘点(15)）：两段 2 伤是一段效果但视为两次使用—— |
-| `tests/test_luck_cards.py:775 `test_random_damage_repeat_base_and_enhanced_groups` | v0.1.0 之前 | docs(四相琉璃): 同步全卡机制与版本进度 | 狂风刃卷基础段 5 次；增强在整卡结算前满足条件时追加独立 5 次。 |
+| `tests/test_luck_cards.py:775 `test_random_damage_repeat_base_and_enhanced_groups` |  | docs(四相琉璃): 同步全卡机制与版本进度 | 狂风刃卷基础段 5 次；增强在整卡结算前满足条件时追加独立 5 次。 |
 | `tests/test_luck_cards.py:796 `test_awaken_triggers_on_spell_and_luck_success` | v0.3.0 | feat(运势): 第十五阶段——青蛙瓷器/山兔/座敷童子/妖狐全卡与运势/眩晕/变形机制 | 觉醒·妖狐：你使用法术牌或运势判定成功时随机打一敌方角色 2 |
-| `tests/test_luck_cards.py:810 `test_awakened_double_applies_to_form_luck_success` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 觉醒翻倍 + 岭上开花形态 + 出千成功：形态能力也翻倍，临时力量 +2。 |
+| `tests/test_luck_cards.py:810 `test_awakened_double_applies_to_form_luck_success` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 觉醒翻倍 + 岭上开花形态 + 出千成功：形态能力也翻倍，临时力量 +2。 |
 
 ## tests/test_mechanics.py（202 项）
 
@@ -1663,15 +1663,15 @@
 | `tests/test_mechanics.py:31 `test_level_gate` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
 | `tests/test_mechanics.py:44 `test_defeated_shikigami_cards_unusable` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | （无 docstring） |
 | `tests/test_mechanics.py:56 `test_playable_when_defeated` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 气绝时可用：与是否响应牌无关，气绝式神的此类牌仍可使用。 |
-| `tests/test_mechanics.py:69 `test_play_card_orb_refresh_precedes_card_use_and_effect` | v0.1.0 之前 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
-| `tests/test_mechanics.py:89 `test_energy_gain_and_spend_emit_timely_stat_snapshots` | v0.1.0 之前 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_mechanics.py:69 `test_play_card_orb_refresh_precedes_card_use_and_effect` |  | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_mechanics.py:89 `test_energy_gain_and_spend_emit_timely_stat_snapshots` |  | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
 | `tests/test_mechanics.py:103 `test_burst_method_and_level_override` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 爆能{2}：加价换强化效果（核心方式 burst + 参数 2）；使用方式可覆盖等级要求。 |
 | `tests/test_mechanics.py:123 `test_fast_keyword` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 瞬发：每（半）回合各自第一张免费，第二张起照常。 |
 | `tests/test_mechanics.py:150 `test_trigger_fast_at_zero_orb` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 响应 + 瞬发：敌方回合 0 鬼火仍可免费触发（第一张瞬发）。 |
 | `tests/test_mechanics.py:172 `test_trigger_requires_shikigami_level` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 响应其余要求照常：对应式神等级不足则不触发。 |
 | `tests/test_mechanics.py:188 `test_response_different_timings_each_one` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 不同时机=不同空闲点（原版"每空闲点限一张"）：同一指令内的不同时机 |
 | `tests/test_mechanics.py:218 `test_interleaved_vs_atomic` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 多段效果：interleaved 允许步骤之间插入其它结算，atomic 不允许。 |
-| `tests/test_mechanics.py:261 `test_repeat_mode_controls_inter_round_queue_drain` | v0.1.0 之前 | docs(四相琉璃): 同步全卡机制与版本进度 | repeat 默认整体重复；interleaved 则每轮子步骤组后排水，再进入下一轮。 |
+| `tests/test_mechanics.py:261 `test_repeat_mode_controls_inter_round_queue_drain` |  | docs(四相琉璃): 同步全卡机制与版本进度 | repeat 默认整体重复；interleaved 则每轮子步骤组后排水，再进入下一轮。 |
 | `tests/test_mechanics.py:290 `test_summon_enters_combat_zone` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 召唤物：生成即视为移动进入战斗区（原驻留者退回准备区），进场 1 级。 |
 | `tests/test_mechanics.py:307 `test_combat_summon_stays_and_move_despawns` | v0.3.0 | Phase 1: core rules engine, card DB, CLI hot-seat | 战斗区召唤物在己方回合开始不退回（仅非召唤物移回）；被移动则直接离场（非气绝）。 |
 | `tests/test_mechanics.py:325 `test_summon_resummon_is_fresh_entity` | v0.3.0 | feat(引擎): 式神替换/派系分离/随机目标复用，惊鸿之舞分支定案修正 | 同名召唤物再召是新实体：不继承上次在场时获得的永久增减益（keep_buffs 说法 |
@@ -1698,8 +1698,8 @@
 | `tests/test_mechanics.py:753 `test_max_power_peak_record` | v0.3.0 | feat(引擎): 追猎/直击/帷幕/必杀与战斗目标化 | 力量历史峰值 ext["max_power"]：临时/永久力量增减与攻击强化施加处更新（只增）， |
 | `tests/test_mechanics.py:788 `test_player_aura_game_scope` | v0.3.0 | feat(引擎): 追猎/直击/帷幕/必杀与战斗目标化 | 牌手级"本局游戏"持久监听（player_aura）：事件触发即结算、不限次数、 |
 | `tests/test_mechanics.py:813 `test_player_aura_and_delayed_source_metadata` | v0.3.0 | feat(gui): 展示牌手幻境与牌手能力详情 | 牌手能力携带来源卡 id、名称与原文，GUI 无需从效果 op 反推展示文本。 |
-| `tests/test_mechanics.py:837 `test_player_ability_display_order_and_stack_count` | v0.1.0 之前 | feat(客户端): 完善幻境队列并发布 0.8.0 | 永久卡牌光环按来源聚合层数，并保留首次进场顺序。 |
-| `tests/test_mechanics.py:858 `test_player_ability_display_excludes_non_player_or_temporary` | v0.1.0 之前 | feat(客户端): 完善幻境队列并发布 0.8.0 | 回合/形态/能力绑定及四领主派系光环不进入牌手永久能力队列。 |
+| `tests/test_mechanics.py:837 `test_player_ability_display_order_and_stack_count` |  | feat(客户端): 完善幻境队列并发布 0.8.0 | 永久卡牌光环按来源聚合层数，并保留首次进场顺序。 |
+| `tests/test_mechanics.py:858 `test_player_ability_display_excludes_non_player_or_temporary` |  | feat(客户端): 完善幻境队列并发布 0.8.0 | 回合/形态/能力绑定及四领主派系光环不进入牌手永久能力队列。 |
 | `tests/test_mechanics.py:875 `test_player_delayed_card_id_only_keeps_legacy_unique_origin` | v0.3.0 | fix(引擎): 分离延迟能力规则来源与展示来源 | card_id-only 上下文仅补展示来源，不把展示回退用于 unique 的规则 origin。 |
 | `tests/test_mechanics.py:906 `test_turn_scoped_buff_expires` | v0.3.0 | feat(卡牌): 新手式神与茨木童子批次——纸人武士/天邪鬼军团/茨木童子入库，酒吞童子基础数据（wip） | 武士之笛：己方全体本回合 +1 力量（scope=turn），己方回合开始时清除； |
 | `tests/test_mechanics.py:920 `test_inspire_aura_boosts_effect_damage_this_turn` | v0.3.0 | feat(卡牌): 新手式神与茨木童子批次——纸人武士/天邪鬼军团/茨木童子入库，酒吞童子基础数据（wip） | 鼓舞：牌手级监听（scope=turn 可叠加）使天邪鬼军团本回合非战斗伤害 +1。 |
@@ -1800,14 +1800,14 @@
 | `tests/test_mechanics.py:3213 `test_field_op_destroy_max_intensity_and_random` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 月之奥义型（max_intensity 并列随机）与胧月无眠型（random）：消灭敌方耐久 |
 | `tests/test_mechanics.py:3240 `test_field_op_self_destroy_triggers_destroy_flow` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 星轨/星陨/月坠"然后自毁"（pick=self_field）：经 ctx.field 定位触发来源 |
 | `tests/test_mechanics.py:3263 `test_redirect_to_field` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 泷夜叉姬新月之哀/日轮之城型（redirect_to_field 挂 on_after_shield）：受伤 |
-| `tests/test_mechanics.py:3296 `test_field_redirect_uses_max_five_or_whole_damage` | 当前工作区 | 尚未提交 | 竹取物语代受量=max(5,伤害值)，原伤害归零而非保留超出部分。 |
+| `tests/test_mechanics.py:3296 `test_field_redirect_uses_max_five_or_whole_damage` |  | fix(版本): 修正代伤与人面树并整理测试清单 | 竹取物语代受量=max(5,伤害值)，原伤害归零而非保留超出部分。 |
 | `tests/test_mechanics.py:3313 `test_field_redirect_within_parallel_aoe` | v0.3.0 | fix(对局): 修正幻境代受并完善并行数值动画 | 竹取物语在月坠全体伤害中代受完整 10 点并归零原伤害；幻境耐久与 |
 | `tests/test_mechanics.py:3339 `test_field_absorbs_counter_damage` | v0.3.0 | feat(盘点+修复): 海坊主/觉/酒吞/判官/青坊主实现定案核验（灵能改治疗后延时、狂啸后置钳制、生死无常执行前复查exec_condition、舍生暴击预判+濒死门控、法界唯心重做heal反转通道、读心any_state+变形归属）；fix(幻境): 泷夜叉姬幻境代受含反击伤害、CLI场况显示双方幻境队列；feat(存储): 本地卡组迁移~/.bwpro/decks.json；docs: rules.md精简158行+去thoughts引用+行号指针改章节名；数据: 快照日期回正20200723 | 日轮之城（真实库回归）：战斗伤害口径含反击（kind: combat——三类化合并后反击 |
 | `tests/test_mechanics.py:3352 `test_boost_change_positive_only` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 月坠"当此牌获得耐久时，效果+2"（boost_change 挂 on_before_field_intensity、 |
 | `tests/test_mechanics.py:3373 `test_field_rebound_loses_ability` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 荒海"被消灭时，将此牌回手并失去此能力"（field_rebound 挂 |
 | `tests/test_mechanics.py:3401 `test_draw_until_level_sum` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 血华散"抽牌直至所抽牌等级总和>=5"（draw_until）：逐张抽、累计所抽牌 |
-| `tests/test_mechanics.py:3421 `test_draw_until_empty_deck_still_enters_draw_pipeline` | v0.1.0 之前 | feat(对局): 修复交互与动画并完善牌库顶出牌 | 等级和未达标且牌库已空时仍再抽一次，由空库规则判负而非静默停止。 |
-| `tests/test_mechanics.py:3436 `test_hand_count_half_damage_rounds_up` | v0.1.0 之前 | fix(对局): 修正调度交互与动画帧顺序 | 墨染：奇数手牌的一半向上取整，三张手牌造成 2 点伤害。 |
+| `tests/test_mechanics.py:3421 `test_draw_until_empty_deck_still_enters_draw_pipeline` |  | feat(对局): 修复交互与动画并完善牌库顶出牌 | 等级和未达标且牌库已空时仍再抽一次，由空库规则判负而非静默停止。 |
+| `tests/test_mechanics.py:3436 `test_hand_count_half_damage_rounds_up` |  | fix(对局): 修正调度交互与动画帧顺序 | 墨染：奇数手牌的一半向上取整，三张手牌造成 2 点伤害。 |
 | `tests/test_mechanics.py:3455 `test_draw_until_per_draw_effects` | v0.3.0 | feat(平衡性): 录入20201015/20201029/20201126/20201224四次调整共12处快照（不祥之刃/风符·龙/萤火点点/坐下！/血华散/觉醒·孟婆/死而复生/决意/丰穗/破魔符/髭切/友切）；draw_until加逐抽自伤与迅捷参数；新增环境别名吉运缘结=20201224 | 20201126 版血华散（draw_until 新参数）：每抽一张牌对己方牌手造成1点伤害 |
 | `tests/test_mechanics.py:3489 `test_conditional_power_pseudo_keywords` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 连续条件力量伪关键字（stat_aura 读取时求值）：power_if_field（有幻境+1）、 |
 | `tests/test_mechanics.py:3522 `test_friendly_field_condition` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 条件键 friendly_field（泷夜叉姬/久次良"若你有幻境"系列）：有幻境才触发。 |
@@ -1819,12 +1819,12 @@
 | `tests/test_mechanics.py:3648 `test_deck_top_play` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 彼岸归航（幻境实体关键字 deck_top_play）：牌库顶的牌视同手牌使用—— |
 | `tests/test_mechanics.py:3677 `test_field_grant_keyword_veil` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 方圆之备型（field_op action=grant_keyword）：己方所有幻境获得[帷幕] |
 | `tests/test_mechanics.py:3695 `test_field_played_grants_haste_and_attack` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 觉醒·荒/命运螺旋型（纯数据组合验证条件键）：on_card_played 条件 |
-| `tests/test_mechanics.py:3712 `test_effect_summon_field_is_not_card_play_for_haste` | v0.1.0 之前 | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 竹取物语等效果召唤不是使用幻境牌；只有实际用牌才授予荒迅捷。 |
+| `tests/test_mechanics.py:3712 `test_effect_summon_field_is_not_card_play_for_haste` |  | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 竹取物语等效果召唤不是使用幻境牌；只有实际用牌才授予荒迅捷。 |
 | `tests/test_mechanics.py:3726 `test_consumed_turn_haste_does_not_remove_later_regular_haste` | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 回合迅捷被出击消耗后，旧账本不得误删同回合后来授予的普通迅捷。 |
-| `tests/test_mechanics.py:3742 `test_haste_granted_by_card_use_persists_until_consumed` | v0.1.0 之前 | feat(版本): 完成 0.8.1 界面与结算修正 | 未写回合期限的迅捷跨回合保留到出击消耗，不随回合结束移除。 |
+| `tests/test_mechanics.py:3742 `test_haste_granted_by_card_use_persists_until_consumed` |  | feat(版本): 完成 0.8.1 界面与结算修正 | 未写回合期限的迅捷跨回合保留到出击消耗，不随回合结束移除。 |
 | `tests/test_mechanics.py:3755 `test_awaken_swaps_ability_pseudo_keywords` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 能力伪关键字觉醒换绑（泷夜叉姬/久次良觉醒型）：觉醒时移除基础式神 def |
 | `tests/test_mechanics.py:3780 `test_field_merge_awakened_merges_abilities_dedup` | v0.3.0 | feat(引擎): 幻境15条定案落实——辉夜姬叠加重做/伤害改非伤害优先级分层/残阳无影真选择/帷幕幻境/余辉合法性/月坠收窄/永劫轮回分代代受 | 觉醒·辉夜姬（定案(6)）：合并时把其他**不同名**幻境的能力块按幻境牌 id 去重 |
-| `tests/test_mechanics.py:3812 `test_field_merge_real_kaguya_orders_self_and_merged_abilities` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | 真实觉醒辉夜姬保留龙首之玉时，同时机仍按燕子安贝→佛前石钵→龙首之玉执行。 |
+| `tests/test_mechanics.py:3812 `test_field_merge_real_kaguya_orders_self_and_merged_abilities` |  | feat(引擎): 统一触发队列并完善对局表现 | 真实觉醒辉夜姬保留龙首之玉时，同时机仍按燕子安贝→佛前石钵→龙首之玉执行。 |
 | `tests/test_mechanics.py:3850 `test_conditional_keywords_friendly_field` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | conditional_keywords 算子 friendly_field（曜断型条件[瞬发]）：控制者有 |
 | `tests/test_mechanics.py:3866 `test_conditional_keywords_deck_field_distinct` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | conditional_keywords 算子 deck_field_distinct_ge（五道难题型条件[瞬发]）： |
 | `tests/test_mechanics.py:3888 `test_field_intensity_dynamic_amount` | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 星轨/星陨型动态数值：damage amount={field_intensity: self} = 触发幻境当前 |
@@ -1832,7 +1832,7 @@
 | `tests/test_mechanics.py:3945 `test_search_deck_choose_selected_copy` | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | 牌库选择检索按 uid 取所选实例，而非随机同名牌；非法候选与敌方作答被拒绝。 |
 | `tests/test_mechanics.py:3969 `test_real_combat_player_damage_gains_field_intensity` | v0.3.0 | fix(对局): 修正运势交互与全卡版本数据 | 荒造成战斗伤害含对牌手：基础与觉醒均使己方幻境 +1 耐久。 |
 | `tests/test_mechanics.py:3982 `test_real_player_damage_requires_enemy_player` | v0.3.0 | fix(对局): 修正运势交互与全卡版本数据 | 孟婆基础与觉醒仅在伤害敌方牌手时磨牌，转移造成的自伤不触发。 |
-| `tests/test_mechanics.py:3998 `test_field_damage_visual_precedes_self_destroy` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 荒的星轨/星陨/月坠均先造成伤害，再将幻境耐久归零并自毁。 |
+| `tests/test_mechanics.py:3998 `test_field_damage_visual_precedes_self_destroy` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 荒的星轨/星陨/月坠均先造成伤害，再将幻境耐久归零并自毁。 |
 | `tests/test_mechanics.py:4015 `test_real_summon_buff_only_new_summon` | v0.3.0 | fix(对局): 修正运势交互与全卡版本数据 | 佛前石钵耐久≥10时仅强化本次召唤者，准备区既有石钵不获得力量。 |
 | `tests/test_mechanics.py:4033 `test_real_yaml_discard_pick_card_type_choice` | v0.3.0 | test(机制): 规范真实抽牌用例命名 | 真实余辉：选择幻境牌弃置后续跑抽三张，并清空 pending_choice。 |
 | `tests/test_mechanics.py:4055 `test_real_yaml_turn_start_draw_count` | v0.3.0 | test(机制): 规范真实抽牌用例命名 | 真实蓬莱玉枝：普通与耐久翻倍分支均使用正确的抽牌数量参数。 |
@@ -1866,11 +1866,11 @@
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_once_effect_choice.py:44 `test_once_effect_choice_is_made_by_drawer_only_in_own_turn` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_once_effect_choice.py:68 `test_once_effect_discard_half_rounds_down` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_once_effect_choice.py:83 `test_once_effect_random_defeat_and_loss` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_once_effect_choice.py:100 `test_once_effect_multiple_curses_in_one_draw_resolve_sequentially` | v0.1.0 之前 | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
-| `tests/test_once_effect_choice.py:120 `test_once_effect_skips_off_turn_and_when_all_used` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_once_effect_choice.py:44 `test_once_effect_choice_is_made_by_drawer_only_in_own_turn` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_once_effect_choice.py:68 `test_once_effect_discard_half_rounds_down` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_once_effect_choice.py:83 `test_once_effect_random_defeat_and_loss` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_once_effect_choice.py:100 `test_once_effect_multiple_curses_in_one_draw_resolve_sequentially` |  | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
+| `tests/test_once_effect_choice.py:120 `test_once_effect_skips_off_turn_and_when_all_used` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
 
 ## tests/test_orb.py（34 项）
 
@@ -1886,7 +1886,7 @@
 | `tests/test_orb.py:234 `test_form_return_stays_in_combat_on_defeat` | v0.3.0 | feat(规则): thoughts遗留裁决批——不灭之火气绝原地复活拦截+效果消灭触发、入棺气绝事件计击杀回归、并行AOE泛化(羽刃暴风/淬毒damage+佛光heal parallel、转化回退队列结算、转移濒死互动)、英雄无畏解除挂点改气绝前1、energy_ge响应门控走_can_pay_energy(代偿/免单,修响应条件holder传递)、日出有曜清power_zero覆写层；docs与questions归档 | 不灭之火裁决①（全卡盘点(3)）：气绝者移动回准备区不执行——战斗区气绝触发 |
 | `tests/test_orb.py:263 `test_form_destroyed_by_effect_returns` | v0.3.0 | feat(规则): thoughts遗留裁决批——不灭之火气绝原地复活拦截+效果消灭触发、入棺气绝事件计击杀回归、并行AOE泛化(羽刃暴风/淬毒damage+佛光heal parallel、转化回退队列结算、转移濒死互动)、英雄无畏解除挂点改气绝前1、energy_ge响应门控走_can_pay_energy(代偿/免单,修响应条件holder传递)、日出有曜清power_zero覆写层；docs与questions归档 | 不灭之火裁决②（全卡盘点(3)）：形态被效果消灭（destroy_form reason="effect"， |
 | `tests/test_orb.py:285 `test_level_up_lowest_pool_and_overflow` | v0.3.0 | feat(引擎): 治疗管线过量/反转、鬼火储存、结算中交互选择等新机制 | 百闻一得：friendly_lowest_level 池 = 己方最低等级在场式神（并列全入池由 |
-| `tests/test_orb.py:327 `test_level_up_lowest_pool_includes_defeated_transformed` | v0.1.0 之前 | fix(对局): 修复目标选择、占卜与手牌动画 | 百闻一得：气绝/变形不改变目标资格；唯一最低等级者即使是气绝变形物也可升级。 |
+| `tests/test_orb.py:327 `test_level_up_lowest_pool_includes_defeated_transformed` |  | fix(对局): 修复目标选择、占卜与手牌动画 | 百闻一得：气绝/变形不改变目标资格；唯一最低等级者即使是气绝变形物也可升级。 |
 | `tests/test_orb.py:367 `test_orb_becomes_one_response_clears_before_effect` | v0.3.0 | fix(引擎): 治疗时机分层、鬼火重复语义与变化事件、觉醒前倒计时、turn 免疫清理 | 鬼火变为 1 响应（维护者示例 1）：2 火用青灯夜谈 → 付费 1 火后鬼火 2→1 → |
 | `tests/test_orb.py:388 `test_orb_clear_is_single_change_skips_one` | v0.3.0 | fix(引擎): 治疗时机分层、鬼火重复语义与变化事件、觉醒前倒计时、turn 免疫清理 | 清空是一次性变化（维护者示例 2）：3 火用青灯夜谈 → 付费后 2 火（3→2 不触发 |
 | `tests/test_orb.py:412 `test_orb_payment_emits_change_event` | v0.3.0 | fix(引擎): 治疗时机分层、鬼火重复语义与变化事件、觉醒前倒计时、turn 免疫清理 | 鬼火变化逐个发事件：使用牌付费（2→1）与出击付费均 emit on_orb_changed。 |
@@ -1894,7 +1894,7 @@
 | `tests/test_orb.py:472 `test_on_energy_gained_trigger_no_recursion` | v0.3.0 | feat(不夜之火): 02包6式神47卡+2召唤物落地——能量/充能/爆能/移动/鼓舞扩展/持续眩晕等新机制（第二十阶段） | on_energy_gained 触发器（烟烟罗觉醒"获得能量时改为两倍"模式）：监听 old:0 |
 | `tests/test_orb.py:500 `test_burst_fixed_cost_pay_and_append_effects` | v0.3.0 | feat(不夜之火): 02包6式神47卡+2召唤物落地——能量/充能/爆能/移动/鼓舞扩展/持续眩晕等新机制（第二十阶段） | [爆能]定值：方式 effects 追加在基础 effects 之后（非覆盖）；能量足够则支付， |
 | `tests/test_orb.py:519 `test_burst_all_snapshot_and_zero_gate` | v0.3.0 | feat(不夜之火): 02包6式神47卡+2召唤物落地——能量/充能/爆能/移动/鼓舞扩展/持续眩晕等新机制（第二十阶段） | [爆能]X（energy_cost="all"）：支付全部能量（至少 1 点），X = 支付时快照 |
-| `tests/test_orb.py:546 `test_burst_x_merges_into_single_damage` | v0.1.0 之前 | fix(对局): 修正爆能与回合开始动画交互 | 烟烟罗爆能 X 只增加同一段伤害值，不额外产生伤害事件。 |
+| `tests/test_orb.py:546 `test_burst_x_merges_into_single_damage` |  | fix(对局): 修正爆能与回合开始动画交互 | 烟烟罗爆能 X 只增加同一段伤害值，不额外产生伤害事件。 |
 | `tests/test_orb.py:594 `test_energy_free_once_and_turn_reset` | v0.3.0 | feat(不夜之火): 02包6式神47卡+2召唤物落地——能量/充能/爆能/移动/鼓舞扩展/持续眩晕等新机制（第二十阶段） | 觉醒·日和坊免单：每回合一次，消耗能量时改为不消耗（名额每半回合重置）。 |
 | `tests/test_orb.py:613 `test_energy_life_substitute` | v0.3.0 | feat(不夜之火): 02包6式神47卡+2召唤物落地——能量/充能/爆能/移动/鼓舞扩展/持续眩晕等新机制（第二十阶段） | 日和坊生命代偿（全卡盘点(12) 收窄）：仅当支付方就是日和坊本人时，能量不足的 |
 | `tests/test_orb.py:640 `test_player_damage_energy_gain_covers_friendly_player` | v0.3.0 | feat(盘点): 不夜之火全卡盘点21条落实——damage并行通道(群鸦乱舞)、move into_combat+atomic(羽迹)、on_before_battle_prep新事件+英雄无畏解除时机修正、不夜之舞响应不耗出击加成、初会之舞收窄为出击式神、惊鸿之舞19分支门控对齐raw(enemy_alive_exists/enemy_power_ge/prefer_alive)、光影贯通按分配前原始值(pre_pierce_amount)、分身继承气绝分支+护甲眩晕同步(on_stun_released)、无孔不入复制同方式+实例状态+觉醒换绑(_awaken_rebind提炼)、日和坊生命代偿收窄自身、镰鼬基础能力任一牌手、声东击西响应重做(终止原战斗+新攻击)、同生共死改护甲计算后+cancel_damage终止伤害；docs同步 | 镰鼬基础/觉醒能力（全卡盘点(15)）：镰鼬为伤害来源、**任一牌手**为受伤者的 |
@@ -1980,7 +1980,7 @@
 | `tests/test_pack04_mech.py:1589 `test_combat_card_effect_chosen` | v0.3.0 | feat(04包): 灵咒实体化+yaml化，跳跳哥哥/薰/大岳丸全卡落地；fix(数据): 山兔/书翁版本日期占位修正（构筑缺失） | 麓鸣·轰"选择一个己方式神，本次攻击后将'八尺琼曲玉'结附于该式神并使其发起 |
 | `tests/test_pack04_mech.py:1631 `test_invocation_proc_removes_before_attack` | v0.3.0 | fix(04包): 按裁决调整——樱吹雪exclude_self按实体排除、迟钝先移除再攻击+灵咒倒计时晚批次、棺材被击杀发气绝事件记账、觉醒薰改行动前时机（新增on_before_card_played）、不弃not_summon过滤 | 迟钝归零：先移除灵咒（含解除眩晕）再发起攻击；多条同名迟钝并存时移除 |
 | `tests/test_pack04_mech.py:1665 `test_invocation_countdown_lane_after_normal` | v0.3.0 | fix(04包): 按裁决调整——樱吹雪exclude_self按实体排除、迟钝先移除再攻击+灵咒倒计时晚批次、棺材被击杀发气绝事件记账、觉醒薰改行动前时机（新增on_before_card_played）、不弃not_summon过滤 | 灵咒倒计时归入"式神灵咒倒计时"批次、晚于非灵咒倒计时扣减：非灵咒车道 |
-| `tests/test_pack04_mech.py:1690 `test_response_allows_dying_victim_at_defeat` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 不弃响应允许濒死的受害者，气绝前仍正确写入替换旗标。 |
+| `tests/test_pack04_mech.py:1690 `test_response_allows_dying_victim_at_defeat` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 不弃响应允许濒死的受害者，气绝前仍正确写入替换旗标。 |
 | `tests/test_pack04_mech.py:1708 `test_not_summon_target_filter` | v0.3.0 | fix(04包): 按裁决调整——樱吹雪exclude_self按实体排除、迟钝先移除再攻击+灵咒倒计时晚批次、棺材被击杀发气绝事件记账、觉醒薰改行动前时机（新增on_before_card_played）、不弃not_summon过滤 | 目标过滤键 not_summon（不弃"使一个非召唤物式神"）：选择目标合法性即排除 |
 | `tests/test_pack04_mech.py:1755 `test_subcard_default_spell_hides_burst_choice` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | 低能量不展开箭选项，但主牌仍是引导牌：自动使用法术后代，主牌放逐、 |
 | `tests/test_pack04_mech.py:1779 `test_subcard_burst_choice_pays_discounted_arrow` | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | 爆能实际可支付时展开法术/箭两个真实子选项；狐狩界折扣同时作用于 |
@@ -2035,7 +2035,7 @@
 | `tests/test_pack04_mech.py:3150 `test_real_delayed_health_of` | v0.3.0 | feat(04包): 委托机制+三目/人面树/樱花妖全卡落地；衍生牌去稀有度+专属子类型 | 灾厄之花（10040105）：被选式神在其下个回合结束时受等同于自身生命的伤害。 |
 | `tests/test_pack04_mech.py:3160 `test_real_field_half_health` | v0.3.0 | feat(04包): 委托机制+三目/人面树/樱花妖全卡落地；衍生牌去稀有度+专属子类型 | 凋零之森（10040107）：每个牌手回合开始时对其所有角色造成等同于其一半生命 |
 | `tests/test_pack04_mech.py:3175 `test_real_power_eq_health` | v0.3.0 | feat(04包): 委托机制+三目/人面树/樱花妖全卡落地；衍生牌去稀有度+专属子类型 | 觉醒·人面树（10040108）：力量等于当前生命（6+2=8），随生命浮动。 |
-| `tests/test_pack04_mech.py:3195 `test_full_heal_waits_for_same_turn_repeat_damage` | 当前工作区 | 尚未提交 | 星陨全部重复伤害完成后才执行人面树的同时机全恢复，最终生命回满。 |
+| `tests/test_pack04_mech.py:3195 `test_full_heal_waits_for_same_turn_repeat_damage` |  | fix(版本): 修正代伤与人面树并整理测试清单 | 星陨全部重复伤害完成后才执行人面树的同时机全恢复，最终生命回满。 |
 | `tests/test_pack04_mech.py:3221 `test_real_spell_methods` | v0.3.0 | feat(04包): 委托机制+三目/人面树/樱花妖全卡落地；衍生牌去稀有度+专属子类型 | 樱落（10040301）双择：damage 对敌方式神 3 伤 / heal 为己方式神恢复 6（封顶）。 |
 | `tests/test_pack04_mech.py:3235 `test_real_heal_defeated_countdown` | v0.3.0 | feat(04包): 委托机制+三目/人面树/樱花妖全卡落地；衍生牌去稀有度+专属子类型 | 樱落 heal 法对气绝己方式神：转化倒计时-1（heal_defeated_countdown 基础能力）， |
 | `tests/test_pack04_mech.py:3252 `test_real_awaken_keyword_rebind` | v0.3.0 | feat(04包): 委托机制+三目/人面树/樱花妖全卡落地；衍生牌去稀有度+专属子类型 | 觉醒·樱花妖（10040305）：能力伪关键字换绑为 heal+damage 双转化通道。 |
@@ -2062,315 +2062,315 @@
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_pack05_coin_deck_luck.py:39 `test_auto_use_hand_limit_after_each_and_tag_ledger` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 手牌自动使用按 hand_seq 至多 N 张，每张后执行通用子步骤并计入 tag 账本。 |
-| `tests/test_pack05_coin_deck_luck.py:62 `test_auto_use_returned_original_does_not_repeat` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 硬币运势成功回原实例时，限量自动使用仍只处理开局的每张手牌一次。 |
-| `tests/test_pack05_coin_deck_luck.py:80 `test_card_aura_turn_use_limit_counts_manual_and_auto` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 每回合首次同名 tag 卡牌免火；自动使用同样占用这个名额。 |
-| `tests/test_pack05_coin_deck_luck.py:114 `test_card_use_dynamic_value_and_condition` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 战斗增强数值与骗局类条件读取同一本回合 tag 使用账本。 |
-| `tests/test_pack05_coin_deck_luck.py:139 `test_luck_add_turn_stacks_caps_and_total_uses_final_dice` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 占卜后修正可叠加且封顶 6；历史和累计条件只读修正后的最终有效骰点。 |
-| `tests/test_pack05_coin_deck_luck.py:165 `test_luck_failure_retarget_can_include_original` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 乱流失败分支将原攻击者改随机攻击敌方角色，随机池可包含原目标。 |
-| `tests/test_pack05_coin_deck_luck.py:185 `test_deck_top_condition_move_and_reveal_memo` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 牌库顶归属条件、置顶底与展示等级暂存可组合成基础能力和大河之歌。 |
-| `tests/test_pack05_coin_deck_luck.py:212 `test_drawn_turn_conditional_keywords` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 抽到回合是实例状态；同名牌只有本回合实际抽到的实例获得条件关键字。 |
-| `tests/test_pack05_coin_deck_luck.py:232 `test_first_drawn_belonging_card_attacks_with_immunity` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 本回合首张抽到己方式神牌时自动攻击，本次免疫战斗伤害。 |
-| `tests/test_pack05_coin_deck_luck.py:254 `test_last_drawn_belongs_to_controls_extra_attack` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 抽 1 后的额外攻击以刚抽牌归属为条件，非本式神牌不触发。 |
-| `tests/test_pack05_coin_deck_luck.py:275 `test_form_event_return_to_deck_adds_permanent_form_mods` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 任意形态离场均可把事件中的原实例回库，并强化之后装配的同名形态。 |
-| `tests/test_pack05_coin_deck_luck.py:303 `test_defeat_draw_revive_and_conditional_reattach` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 气绝离场时抽 1、复活；刚抽到本式神牌则墓地原形态重新结附。 |
-| `tests/test_pack05_coin_deck_luck.py:330 `test_damage_response_auto_coin_and_immunity` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 受伤监听可在同一即时窗口自动用手牌硬币并免疫该次伤害。 |
-| `tests/test_pack05_coin_deck_luck.py:355 `test_deck_top_not_belongs_to_requires_foreign_nonempty_card` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 基础能力的“非本式神牌”条件在命中、未命中与空库时分别求值。 |
-| `tests/test_pack05_coin_deck_luck.py:370 `test_card_aura_grants_response_with_original_coin_effect` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 卡牌光环可授予响应块；响应付费/名额与原硬币运势回手均走正常管线。 |
+| `tests/test_pack05_coin_deck_luck.py:39 `test_auto_use_hand_limit_after_each_and_tag_ledger` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 手牌自动使用按 hand_seq 至多 N 张，每张后执行通用子步骤并计入 tag 账本。 |
+| `tests/test_pack05_coin_deck_luck.py:62 `test_auto_use_returned_original_does_not_repeat` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 硬币运势成功回原实例时，限量自动使用仍只处理开局的每张手牌一次。 |
+| `tests/test_pack05_coin_deck_luck.py:80 `test_card_aura_turn_use_limit_counts_manual_and_auto` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 每回合首次同名 tag 卡牌免火；自动使用同样占用这个名额。 |
+| `tests/test_pack05_coin_deck_luck.py:114 `test_card_use_dynamic_value_and_condition` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 战斗增强数值与骗局类条件读取同一本回合 tag 使用账本。 |
+| `tests/test_pack05_coin_deck_luck.py:139 `test_luck_add_turn_stacks_caps_and_total_uses_final_dice` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 占卜后修正可叠加且封顶 6；历史和累计条件只读修正后的最终有效骰点。 |
+| `tests/test_pack05_coin_deck_luck.py:165 `test_luck_failure_retarget_can_include_original` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 乱流失败分支将原攻击者改随机攻击敌方角色，随机池可包含原目标。 |
+| `tests/test_pack05_coin_deck_luck.py:185 `test_deck_top_condition_move_and_reveal_memo` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 牌库顶归属条件、置顶底与展示等级暂存可组合成基础能力和大河之歌。 |
+| `tests/test_pack05_coin_deck_luck.py:212 `test_drawn_turn_conditional_keywords` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 抽到回合是实例状态；同名牌只有本回合实际抽到的实例获得条件关键字。 |
+| `tests/test_pack05_coin_deck_luck.py:232 `test_first_drawn_belonging_card_attacks_with_immunity` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 本回合首张抽到己方式神牌时自动攻击，本次免疫战斗伤害。 |
+| `tests/test_pack05_coin_deck_luck.py:254 `test_last_drawn_belongs_to_controls_extra_attack` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 抽 1 后的额外攻击以刚抽牌归属为条件，非本式神牌不触发。 |
+| `tests/test_pack05_coin_deck_luck.py:275 `test_form_event_return_to_deck_adds_permanent_form_mods` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 任意形态离场均可把事件中的原实例回库，并强化之后装配的同名形态。 |
+| `tests/test_pack05_coin_deck_luck.py:303 `test_defeat_draw_revive_and_conditional_reattach` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 气绝离场时抽 1、复活；刚抽到本式神牌则墓地原形态重新结附。 |
+| `tests/test_pack05_coin_deck_luck.py:330 `test_damage_response_auto_coin_and_immunity` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 受伤监听可在同一即时窗口自动用手牌硬币并免疫该次伤害。 |
+| `tests/test_pack05_coin_deck_luck.py:355 `test_deck_top_not_belongs_to_requires_foreign_nonempty_card` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 基础能力的“非本式神牌”条件在命中、未命中与空库时分别求值。 |
+| `tests/test_pack05_coin_deck_luck.py:370 `test_card_aura_grants_response_with_original_coin_effect` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 卡牌光环可授予响应块；响应付费/名额与原硬币运势回手均走正常管线。 |
 
 ## tests/test_pack05_deck_play_and_bond.py（14 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_pack05_deck_play_and_bond.py:183 `test_deck_top_combat_auto_use_is_free_on_either_battle_side` | v0.1.0 之前 | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
-| `tests/test_pack05_deck_play_and_bond.py:214 `test_deck_top_combat_auto_use_after_attack` | v0.1.0 之前 | feat(吉运缘结): 实现牌库顶使用与缘结机制 | 攻击后自动使用战斗牌免费，并核对双方鬼火/出击次数及事件顺序。 |
-| `tests/test_pack05_deck_play_and_bond.py:234 `test_deck_top_combat_chain_inserts_into_current_battle` | v0.1.0 之前 | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 恶戏攻击时连续鬼袭只强化该战斗，不增加战斗段数且自动使用均免费。 |
-| `tests/test_pack05_deck_play_and_bond.py:255 `test_divine_turn_grants_conditional_fast` | v0.1.0 之前 | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
-| `tests/test_pack05_deck_play_and_bond.py:272 `test_bond_draw_heals_corresponding_shikigami_and_player` | v0.1.0 之前 | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
-| `tests/test_pack05_deck_play_and_bond.py:286 `test_bond_effect_repeats_after_source_defeated_and_despawned` | v0.1.0 之前 | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
-| `tests/test_pack05_deck_play_and_bond.py:305 `test_bond_repetition_is_atomic_before_delayed_heal_listeners` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | 觉醒缘结神的双次治疗属于同一效果，青坊主在治疗全部结束后逐个触发。 |
-| `tests/test_pack05_deck_play_and_bond.py:325 `test_linked_conditional_aura_refreshes_between_delayed_damage` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 觉醒人面树与蛮勇剑豪的联动在青坊主两次延时伤害之间完成刷新。 |
-| `tests/test_pack05_deck_play_and_bond.py:376 `test_bond_repetition_preserves_form_once_per_turn` | v0.1.0 之前 | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
-| `tests/test_pack05_deck_play_and_bond.py:391 `test_bond_draw_trigger_precedes_nested_form_draw` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_pack05_deck_play_and_bond.py:411 `test_bond_form_revives_or_buffs_corresponding_shikigami` | v0.1.0 之前 | feat(吉运缘结): 实现牌库顶使用与缘结机制 | 缘结治疗按目标状态复活或增益，并核对永久/临时修正边界。 |
-| `tests/test_pack05_deck_play_and_bond.py:429 `test_deck_invocation_field_bonus_is_opt_in_and_stacks` | v0.1.0 之前 | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
-| `tests/test_pack05_deck_play_and_bond.py:440 `test_hand_invocation_path_does_not_read_deck_field_bonus` | v0.1.0 之前 | feat(吉运缘结): 实现牌库顶使用与缘结机制 | 都要在一起的手牌结附不读绯色花月的牌库结附加成。 |
-| `tests/test_pack05_deck_play_and_bond.py:454 `test_draw_with_invocation_selects_random_bonded_card` | v0.1.0 之前 | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
+| `tests/test_pack05_deck_play_and_bond.py:183 `test_deck_top_combat_auto_use_is_free_on_either_battle_side` |  | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
+| `tests/test_pack05_deck_play_and_bond.py:214 `test_deck_top_combat_auto_use_after_attack` |  | feat(吉运缘结): 实现牌库顶使用与缘结机制 | 攻击后自动使用战斗牌免费，并核对双方鬼火/出击次数及事件顺序。 |
+| `tests/test_pack05_deck_play_and_bond.py:234 `test_deck_top_combat_chain_inserts_into_current_battle` |  | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 恶戏攻击时连续鬼袭只强化该战斗，不增加战斗段数且自动使用均免费。 |
+| `tests/test_pack05_deck_play_and_bond.py:255 `test_divine_turn_grants_conditional_fast` |  | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
+| `tests/test_pack05_deck_play_and_bond.py:272 `test_bond_draw_heals_corresponding_shikigami_and_player` |  | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
+| `tests/test_pack05_deck_play_and_bond.py:286 `test_bond_effect_repeats_after_source_defeated_and_despawned` |  | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
+| `tests/test_pack05_deck_play_and_bond.py:305 `test_bond_repetition_is_atomic_before_delayed_heal_listeners` |  | feat(引擎): 统一触发队列并完善对局表现 | 觉醒缘结神的双次治疗属于同一效果，青坊主在治疗全部结束后逐个触发。 |
+| `tests/test_pack05_deck_play_and_bond.py:325 `test_linked_conditional_aura_refreshes_between_delayed_damage` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 觉醒人面树与蛮勇剑豪的联动在青坊主两次延时伤害之间完成刷新。 |
+| `tests/test_pack05_deck_play_and_bond.py:376 `test_bond_repetition_preserves_form_once_per_turn` |  | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
+| `tests/test_pack05_deck_play_and_bond.py:391 `test_bond_draw_trigger_precedes_nested_form_draw` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_pack05_deck_play_and_bond.py:411 `test_bond_form_revives_or_buffs_corresponding_shikigami` |  | feat(吉运缘结): 实现牌库顶使用与缘结机制 | 缘结治疗按目标状态复活或增益，并核对永久/临时修正边界。 |
+| `tests/test_pack05_deck_play_and_bond.py:429 `test_deck_invocation_field_bonus_is_opt_in_and_stacks` |  | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
+| `tests/test_pack05_deck_play_and_bond.py:440 `test_hand_invocation_path_does_not_read_deck_field_bonus` |  | feat(吉运缘结): 实现牌库顶使用与缘结机制 | 都要在一起的手牌结附不读绯色花月的牌库结附加成。 |
+| `tests/test_pack05_deck_play_and_bond.py:454 `test_draw_with_invocation_selects_random_bonded_card` |  | feat(吉运缘结): 实现牌库顶使用与缘结机制 | （无 docstring） |
 
 ## tests/test_pack05_final_data.py（44 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_pack05_final_data.py:112 `test_release_date_boundary` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:126 `test_first_player_damage_divines_once_per_turn` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:139 `test_deck_top_combat_auto_uses_real_card_on_either_side` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:158 `test_draw_then_choose_hand_card_to_deck_top` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:173 `test_divine_turn_grants_combat_fast` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:184 `test_hand_to_deck_top_triggers_after_attack_auto_use` | v0.1.0 之前 | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 换面置顶恶戏后，本次攻击后仍展示并免费自动使用恶戏追加一段攻击。 |
-| `tests/test_pack05_final_data.py:206 `test_divine_during_combat_preserves_after_attack_auto_use` | v0.1.0 之前 | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 战斗伤害触发占卜，置恶戏于牌顶并完成占卜后仍结算攻击后自动使用。 |
-| `tests/test_pack05_final_data.py:232 `test_awaken_haste_consistently_refreshes_on_ability_entry` | v0.1.0 之前 | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 觉醒迅捷均为可跨回合保留的一次性迅捷，消耗后由复活刷新。 |
-| `tests/test_pack05_final_data.py:263 `test_awaken_haste_refreshes_on_effect_revive` | v0.1.0 之前 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 觉醒迅捷在桃华灼灼等效果复活时同样重新进场，不限倒计时自然复活。 |
-| `tests/test_pack05_final_data.py:279 `test_returned_combat_card_accumulates_power` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:292 `test_awaken_replaces_base_and_grants_haste` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:304 `test_combat_generates_five_deck_top_copies` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:310 `test_form_critical_doubles_real_damage` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:319 `test_turn_end_attaches_bond_to_deck` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:327 `test_bond_form_draws_only_once_per_turn` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:337 `test_bond_field_adds_one_attachment_per_copy` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:347 `test_traveler_attaches_three_then_draws_bonded_card` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:357 `test_bond_form_gains_one_orb_per_turn` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:367 `test_inspire_and_prior_bond_targets_gain_turn_keywords` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:380 `test_bond_target_restores_defeat_origin` | v0.1.0 之前 | fix(吉运缘结): 修复终审缘结与监听回归 | 幽魂经 defeat_origin 映射原座次，对应牌仍可触发神赐良缘复活。 |
-| `tests/test_pack05_final_data.py:397 `test_bond_target_tracks_switched_white_and_delayed_grant` | v0.1.0 之前 | fix(吉运缘结): 修复终审缘结与监听回归 | 真实切换白经 transform_owner 接收对应牌效果，月下花监听正常登记。 |
-| `tests/test_pack05_final_data.py:411 `test_bond_without_corresponding_shikigami_still_completes_draw` | v0.1.0 之前 | fix(吉运缘结): 修复终审缘结与监听回归 | 牌无所属座次时只跳过对应式神目标与月下花登记，抽牌和牌手治疗照常。 |
-| `tests/test_pack05_final_data.py:424 `test_defeated_exists_uses_revivable_pool` | v0.1.0 之前 | fix(吉运缘结): 修复终审缘结与监听回归 | 只有不可复活的觉醒幽魂时，惊鸿之舞的复活分支不进入随机池。 |
-| `tests/test_pack05_final_data.py:450 `test_hand_bonds_return_to_deck_then_draw_three` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:462 `test_hand_bond_return_preserves_prebonded_card_uid` | v0.1.0 之前 | fix(吉运缘结): 修正专用牌、回库与形态生命周期 | （无 docstring） |
-| `tests/test_pack05_final_data.py:479 `test_awakened_bond_attaches_two_and_repeats_healing` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:494 `test_energy_defeat_switches_only_when_affordable` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:507 `test_white_countdown_restores_black_and_counts` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:519 `test_pierce_burst_combat_ignores_armor_and_barrier` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:534 `test_white_only_spell_switches_and_attacks_with_immunity` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:549 `test_white_dedicated_cards_reject_black_and_allow_white` | v0.1.0 之前 | fix(吉运缘结): 修正专用牌、回库与形态生命周期 | （无 docstring） |
-| `tests/test_pack05_final_data.py:563 `test_form_damage_grants_energy_for_shikigami_and_player` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:573 `test_burst_hunt_combat_can_target_bench` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:585 `test_awaken_renames_all_copies_and_switch_cost` | v0.1.0 之前 | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
-| `tests/test_pack05_final_data.py:601 `test_awaken_stats_stay_with_switch_origin` | v0.1.0 之前 | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 觉醒结算中黑气绝切白：永久身材仍落入黑快照，不错误增强白。 |
-| `tests/test_pack05_final_data.py:626 `test_reverse_switch_awaken_stats_stay_with_counterpart` | v0.1.0 之前 | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 白觉醒结算中气绝还原黑：能力替换与永久身材仍归白快照。 |
-| `tests/test_pack05_final_data.py:652 `test_effect_switch_sets_countdown_buffs_and_attacks` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:662 `test_reuse_scales_with_prior_uses_and_countdown_switches` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:676 `test_player_aura_source_scope_preserves_legacy_and_form_self` | v0.1.0 之前 | fix(吉运缘结): 修复终审缘结与监听回归 | 旧 game 监听的伤害仍无来源；form 监听的 self 在双方回合切白并给甲。 |
-| `tests/test_pack05_final_data.py:707 `test_turn_end_form_switches_and_grants_energy_shield` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
-| `tests/test_pack05_final_data.py:721 `test_form_aura_does_not_stack_when_replaced` | v0.1.0 之前 | fix(吉运缘结): 修正专用牌、回库与形态生命周期 | （无 docstring） |
-| `tests/test_pack05_final_data.py:734 `test_form_aura_stops_after_white_defeat` | v0.1.0 之前 | fix(吉运缘结): 修正专用牌、回库与形态生命周期 | （无 docstring） |
-| `tests/test_pack05_final_data.py:753 `test_form_aura_stops_after_effect_switch_discards_form` | v0.1.0 之前 | fix(吉运缘结): 清理效果切黑的形态监听 | （无 docstring） |
-| `tests/test_pack05_final_data.py:772 `test_awakened_white_auto_soul_hunt_inherits_damage_amount` | v0.1.0 之前 | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:112 `test_release_date_boundary` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:126 `test_first_player_damage_divines_once_per_turn` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:139 `test_deck_top_combat_auto_uses_real_card_on_either_side` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:158 `test_draw_then_choose_hand_card_to_deck_top` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:173 `test_divine_turn_grants_combat_fast` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:184 `test_hand_to_deck_top_triggers_after_attack_auto_use` |  | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 换面置顶恶戏后，本次攻击后仍展示并免费自动使用恶戏追加一段攻击。 |
+| `tests/test_pack05_final_data.py:206 `test_divine_during_combat_preserves_after_attack_auto_use` |  | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 战斗伤害触发占卜，置恶戏于牌顶并完成占卜后仍结算攻击后自动使用。 |
+| `tests/test_pack05_final_data.py:232 `test_awaken_haste_consistently_refreshes_on_ability_entry` |  | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 觉醒迅捷均为可跨回合保留的一次性迅捷，消耗后由复活刷新。 |
+| `tests/test_pack05_final_data.py:263 `test_awaken_haste_refreshes_on_effect_revive` |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 觉醒迅捷在桃华灼灼等效果复活时同样重新进场，不限倒计时自然复活。 |
+| `tests/test_pack05_final_data.py:279 `test_returned_combat_card_accumulates_power` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:292 `test_awaken_replaces_base_and_grants_haste` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:304 `test_combat_generates_five_deck_top_copies` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:310 `test_form_critical_doubles_real_damage` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:319 `test_turn_end_attaches_bond_to_deck` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:327 `test_bond_form_draws_only_once_per_turn` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:337 `test_bond_field_adds_one_attachment_per_copy` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:347 `test_traveler_attaches_three_then_draws_bonded_card` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:357 `test_bond_form_gains_one_orb_per_turn` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:367 `test_inspire_and_prior_bond_targets_gain_turn_keywords` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:380 `test_bond_target_restores_defeat_origin` |  | fix(吉运缘结): 修复终审缘结与监听回归 | 幽魂经 defeat_origin 映射原座次，对应牌仍可触发神赐良缘复活。 |
+| `tests/test_pack05_final_data.py:397 `test_bond_target_tracks_switched_white_and_delayed_grant` |  | fix(吉运缘结): 修复终审缘结与监听回归 | 真实切换白经 transform_owner 接收对应牌效果，月下花监听正常登记。 |
+| `tests/test_pack05_final_data.py:411 `test_bond_without_corresponding_shikigami_still_completes_draw` |  | fix(吉运缘结): 修复终审缘结与监听回归 | 牌无所属座次时只跳过对应式神目标与月下花登记，抽牌和牌手治疗照常。 |
+| `tests/test_pack05_final_data.py:424 `test_defeated_exists_uses_revivable_pool` |  | fix(吉运缘结): 修复终审缘结与监听回归 | 只有不可复活的觉醒幽魂时，惊鸿之舞的复活分支不进入随机池。 |
+| `tests/test_pack05_final_data.py:450 `test_hand_bonds_return_to_deck_then_draw_three` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:462 `test_hand_bond_return_preserves_prebonded_card_uid` |  | fix(吉运缘结): 修正专用牌、回库与形态生命周期 | （无 docstring） |
+| `tests/test_pack05_final_data.py:479 `test_awakened_bond_attaches_two_and_repeats_healing` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:494 `test_energy_defeat_switches_only_when_affordable` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:507 `test_white_countdown_restores_black_and_counts` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:519 `test_pierce_burst_combat_ignores_armor_and_barrier` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:534 `test_white_only_spell_switches_and_attacks_with_immunity` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:549 `test_white_dedicated_cards_reject_black_and_allow_white` |  | fix(吉运缘结): 修正专用牌、回库与形态生命周期 | （无 docstring） |
+| `tests/test_pack05_final_data.py:563 `test_form_damage_grants_energy_for_shikigami_and_player` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:573 `test_burst_hunt_combat_can_target_bench` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:585 `test_awaken_renames_all_copies_and_switch_cost` |  | feat(平衡性): 补录 2021 年版本改动 | （无 docstring） |
+| `tests/test_pack05_final_data.py:601 `test_awaken_stats_stay_with_switch_origin` |  | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 觉醒结算中黑气绝切白：永久身材仍落入黑快照，不错误增强白。 |
+| `tests/test_pack05_final_data.py:626 `test_reverse_switch_awaken_stats_stay_with_counterpart` |  | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 白觉醒结算中气绝还原黑：能力替换与永久身材仍归白快照。 |
+| `tests/test_pack05_final_data.py:652 `test_effect_switch_sets_countdown_buffs_and_attacks` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:662 `test_reuse_scales_with_prior_uses_and_countdown_switches` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:676 `test_player_aura_source_scope_preserves_legacy_and_form_self` |  | fix(吉运缘结): 修复终审缘结与监听回归 | 旧 game 监听的伤害仍无来源；form 监听的 self 在双方回合切白并给甲。 |
+| `tests/test_pack05_final_data.py:707 `test_turn_end_form_switches_and_grants_energy_shield` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
+| `tests/test_pack05_final_data.py:721 `test_form_aura_does_not_stack_when_replaced` |  | fix(吉运缘结): 修正专用牌、回库与形态生命周期 | （无 docstring） |
+| `tests/test_pack05_final_data.py:734 `test_form_aura_stops_after_white_defeat` |  | fix(吉运缘结): 修正专用牌、回库与形态生命周期 | （无 docstring） |
+| `tests/test_pack05_final_data.py:753 `test_form_aura_stops_after_effect_switch_discards_form` |  | fix(吉运缘结): 清理效果切黑的形态监听 | （无 docstring） |
+| `tests/test_pack05_final_data.py:772 `test_awakened_white_auto_soul_hunt_inherits_damage_amount` |  | feat(吉运缘结): 完成末批式神数据与机制文本 | （无 docstring） |
 
 ## tests/test_pack05_interactions.py（13 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_pack05_interactions.py:83 `test_defeated_actionable_uses_original_cards_and_assaults` | v0.1.0 之前 | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
-| `tests/test_pack05_interactions.py:99 `test_defeated_actionable_is_not_normal_target_and_cannot_block_projectile` | v0.1.0 之前 | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
-| `tests/test_pack05_interactions.py:111 `test_awakened_defeated_actionable_is_not_revive_target` | v0.1.0 之前 | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
-| `tests/test_pack05_interactions.py:129 `test_awaken_stats_apply_to_defeated_actionable_form` | v0.1.0 之前 | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 觉醒先使自己气绝，永久身材随后结算到同座次的幽魂而非原式神快照。 |
-| `tests/test_pack05_interactions.py:142 `test_curse_triggers_when_drawn_card_burns_over_hand_cap` | v0.1.0 之前 | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
-| `tests/test_pack05_interactions.py:161 `test_zero_orb_invocation_requires_actual_draw_not_placement` | v0.1.0 之前 | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
-| `tests/test_pack05_interactions.py:178 `test_zero_orb_invocation_is_consumed_by_already_free_play` | v0.1.0 之前 | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
-| `tests/test_pack05_interactions.py:196 `test_replacing_form_does_not_apply_its_own_leave_buff` | v0.1.0 之前 | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
-| `tests/test_pack05_interactions.py:213 `test_divine_not_opened_outside_controller_turn` | v0.1.0 之前 | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
-| `tests/test_pack05_interactions.py:225 `test_hunt_any_target_excludes_enemy_player_but_allows_friendly` | v0.1.0 之前 | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
-| `tests/test_pack05_interactions.py:246 `test_stacked_retarget_rolls_immediately_and_applies_in_order` | v0.1.0 之前 | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
-| `tests/test_pack05_interactions.py:271 `test_divine_then_multi_draw_enters_top_card_first` | v0.1.0 之前 | fix(对局): 修正交互时序、多抽顺序与灵咒卡面 | 瞥视未来占卜置顶的牌必须是随后抽两张中的第一张。 |
-| `tests/test_pack05_interactions.py:287 `test_invocation_clear_visual_follows_trigger_at_full_health` | v0.1.0 之前 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_pack05_interactions.py:83 `test_defeated_actionable_uses_original_cards_and_assaults` |  | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
+| `tests/test_pack05_interactions.py:99 `test_defeated_actionable_is_not_normal_target_and_cannot_block_projectile` |  | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
+| `tests/test_pack05_interactions.py:111 `test_awakened_defeated_actionable_is_not_revive_target` |  | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
+| `tests/test_pack05_interactions.py:129 `test_awaken_stats_apply_to_defeated_actionable_form` |  | feat(吉运缘结): 完善卡图与觉醒及牌库顶结算 | 觉醒先使自己气绝，永久身材随后结算到同座次的幽魂而非原式神快照。 |
+| `tests/test_pack05_interactions.py:142 `test_curse_triggers_when_drawn_card_burns_over_hand_cap` |  | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
+| `tests/test_pack05_interactions.py:161 `test_zero_orb_invocation_requires_actual_draw_not_placement` |  | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
+| `tests/test_pack05_interactions.py:178 `test_zero_orb_invocation_is_consumed_by_already_free_play` |  | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
+| `tests/test_pack05_interactions.py:196 `test_replacing_form_does_not_apply_its_own_leave_buff` |  | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
+| `tests/test_pack05_interactions.py:213 `test_divine_not_opened_outside_controller_turn` |  | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
+| `tests/test_pack05_interactions.py:225 `test_hunt_any_target_excludes_enemy_player_but_allows_friendly` |  | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
+| `tests/test_pack05_interactions.py:246 `test_stacked_retarget_rolls_immediately_and_applies_in_order` |  | fix(吉运缘结): 修正跨卡互动与即时改目标 | （无 docstring） |
+| `tests/test_pack05_interactions.py:271 `test_divine_then_multi_draw_enters_top_card_first` |  | fix(对局): 修正交互时序、多抽顺序与灵咒卡面 | 瞥视未来占卜置顶的牌必须是随后抽两张中的第一张。 |
+| `tests/test_pack05_interactions.py:287 `test_invocation_clear_visual_follows_trigger_at_full_health` |  | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
 
 ## tests/test_pack05_mechanisms.py（8 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_pack05_mechanisms.py:26 `test_conditional_hunt_target_matches_runtime_state` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_pack05_mechanisms.py:63 `test_battle_power_cleanup_does_not_touch_replacement` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_pack05_mechanisms.py:83 `test_combat_reuse_requires_new_defeat_and_reapplies_card` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_pack05_mechanisms.py:109 `test_combat_reuse_does_not_trigger_when_already_defeated` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_pack05_mechanisms.py:122 `test_effect_revive_restores_defeat_origin` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_pack05_mechanisms.py:141 `test_no_revive_blocks_effect_revive_before_origin_restore` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_pack05_mechanisms.py:162 `test_spell_piercing_overflow_reaches_player` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_pack05_mechanisms.py:182 `test_field_invocation_attachment_independent_of_source_survival` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_pack05_mechanisms.py:26 `test_conditional_hunt_target_matches_runtime_state` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_pack05_mechanisms.py:63 `test_battle_power_cleanup_does_not_touch_replacement` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_pack05_mechanisms.py:83 `test_combat_reuse_requires_new_defeat_and_reapplies_card` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_pack05_mechanisms.py:109 `test_combat_reuse_does_not_trigger_when_already_defeated` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_pack05_mechanisms.py:122 `test_effect_revive_restores_defeat_origin` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_pack05_mechanisms.py:141 `test_no_revive_blocks_effect_revive_before_origin_restore` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_pack05_mechanisms.py:162 `test_spell_piercing_overflow_reaches_player` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_pack05_mechanisms.py:182 `test_field_invocation_attachment_independent_of_source_survival` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
 
 ## tests/test_pack05_new_cards.py（32 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_pack05_new_cards.py:80 `test_upgrade_generates_real_coin` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:88 `test_opening_and_defeated_upgrade_generate_coin` | v0.1.0 之前 | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 开局自动升级与气绝时 0 升 1 均触发铁鼠能力。 |
-| `tests/test_pack05_new_cards.py:104 `test_coin_fast_and_original_instance_return_on_success` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:122 `test_combat_damage_to_player_generates_coin` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:133 `test_coin_form_direct_attacks_only_once_per_turn` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:146 `test_coin_empowers_hand_combat_and_immunity` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:164 `test_damage_form_coin_response_immunizes_and_returns` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:184 `test_coin_grants_hand_combat_lethal` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:200 `test_coin_form_gain_is_temporary_until_defeat` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 钱多不压身未写“永久”，沿用获得身材至气绝清除的通用口径。 |
-| `tests/test_pack05_new_cards.py:217 `test_windfall_uses_first_three_coins_and_projects_after_each` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:232 `test_awakened_first_coin_is_free_without_using_natural_fast` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:249 `test_awakened_coin_use_grants_turn_power_and_haste` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:267 `test_base_luck_success_divines_only_once_per_turn` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:282 `test_divine_three_then_draw` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:294 `test_water_bolt_fragile_then_luck_damage` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:307 `test_divine_form_dice_bonus_stacks_and_caps_at_six` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:326 `test_summer_form_lifesteal_on_either_battle_side` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:347 `test_awakened_luck_success_divines_and_draws` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:360 `test_river_song_reveals_top_and_damages_all_by_level` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:371 `test_turbulence_failed_roll_retargets_including_original` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:390 `test_dice_total_thresholds_stack_form_enhancements` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:407 `test_base_turn_start_moves_foreign_top_to_bottom` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:417 `test_awakened_turn_start_has_both_deck_top_branches` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:436 `test_first_draw_form_attacks_with_immunity_only_for_own_card` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:458 `test_drawn_combat_fast_allows_zero_orb_play` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:477 `test_guide_returns_original_and_buffs_future_copies_globally` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:495 `test_drawn_form_unyielding_prevents_lethal_damage` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:511 `test_drawn_hunt_combat_lethal_defeats_high_health_target` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:525 `test_shackle_player_damage_draws_and_extra_attacks_for_own_card` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:537 `test_shackle_foreign_draw_does_not_extra_attack` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:549 `test_moon_cloth_revives_and_reattaches_original_for_own_draw` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_pack05_new_cards.py:565 `test_moon_cloth_revives_without_reattach_for_foreign_draw` | v0.1.0 之前 | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:80 `test_upgrade_generates_real_coin` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:88 `test_opening_and_defeated_upgrade_generate_coin` |  | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 开局自动升级与气绝时 0 升 1 均触发铁鼠能力。 |
+| `tests/test_pack05_new_cards.py:104 `test_coin_fast_and_original_instance_return_on_success` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:122 `test_combat_damage_to_player_generates_coin` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:133 `test_coin_form_direct_attacks_only_once_per_turn` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:146 `test_coin_empowers_hand_combat_and_immunity` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:164 `test_damage_form_coin_response_immunizes_and_returns` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:184 `test_coin_grants_hand_combat_lethal` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:200 `test_coin_form_gain_is_temporary_until_defeat` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | 钱多不压身未写“永久”，沿用获得身材至气绝清除的通用口径。 |
+| `tests/test_pack05_new_cards.py:217 `test_windfall_uses_first_three_coins_and_projects_after_each` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:232 `test_awakened_first_coin_is_free_without_using_natural_fast` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:249 `test_awakened_coin_use_grants_turn_power_and_haste` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:267 `test_base_luck_success_divines_only_once_per_turn` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:282 `test_divine_three_then_draw` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:294 `test_water_bolt_fragile_then_luck_damage` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:307 `test_divine_form_dice_bonus_stacks_and_caps_at_six` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:326 `test_summer_form_lifesteal_on_either_battle_side` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:347 `test_awakened_luck_success_divines_and_draws` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:360 `test_river_song_reveals_top_and_damages_all_by_level` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:371 `test_turbulence_failed_roll_retargets_including_original` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:390 `test_dice_total_thresholds_stack_form_enhancements` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:407 `test_base_turn_start_moves_foreign_top_to_bottom` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:417 `test_awakened_turn_start_has_both_deck_top_branches` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:436 `test_first_draw_form_attacks_with_immunity_only_for_own_card` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:458 `test_drawn_combat_fast_allows_zero_orb_play` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:477 `test_guide_returns_original_and_buffs_future_copies_globally` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:495 `test_drawn_form_unyielding_prevents_lethal_damage` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:511 `test_drawn_hunt_combat_lethal_defeats_high_health_target` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:525 `test_shackle_player_damage_draws_and_extra_attacks_for_own_card` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:537 `test_shackle_foreign_draw_does_not_extra_attack` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:549 `test_moon_cloth_revives_and_reattaches_original_for_own_draw` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_pack05_new_cards.py:565 `test_moon_cloth_revives_without_reattach_for_foreign_draw` |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
 
 ## tests/test_pack05_switch_shikigami.py（13 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_pack05_switch_shikigami.py:125 `test_energy_defeat_switch_spends_energy_and_accounts_one_kill` | v0.1.0 之前 | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:144 `test_energy_defeat_without_enough_energy_is_normal_defeat` | v0.1.0 之前 | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:161 `test_awakened_energy_defeat_switch_costs_one` | v0.1.0 之前 | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:176 `test_white_defeat_restores_defeated_black_without_switch_back_count` | v0.1.0 之前 | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:196 `test_switch_snapshots_preserve_white_permanents_and_share_status` | v0.1.0 之前 | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:244 `test_white_allows_only_dedicated_original_cards` | v0.1.0 之前 | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:269 `test_reuse_after_attack_scales_with_prior_uses_and_countdown_switches` | v0.1.0 之前 | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:289 `test_turn_end_switch_grants_current_energy_shield_even_as_white` | v0.1.0 之前 | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:309 `test_game_card_transform_covers_zones_and_future_generation` | v0.1.0 之前 | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:335 `test_countdown_switch_back_clears_dying_after_real_lethal_damage` | v0.1.0 之前 | fix(吉运缘结): 修正切换气绝与复制边界 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:356 `test_energy_switch_records_battle_defeat_and_clears_card_power` | v0.1.0 之前 | fix(吉运缘结): 修正切换气绝与复制边界 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:386 `test_normal_transform_does_not_allow_white_dedicated_cards` | v0.1.0 之前 | fix(吉运缘结): 修正切换气绝与复制边界 | （无 docstring） |
-| `tests/test_pack05_switch_shikigami.py:398 `test_reuse_stops_when_attacker_dies_during_first_copy` | v0.1.0 之前 | fix(吉运缘结): 修正切换气绝与复制边界 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:125 `test_energy_defeat_switch_spends_energy_and_accounts_one_kill` |  | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:144 `test_energy_defeat_without_enough_energy_is_normal_defeat` |  | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:161 `test_awakened_energy_defeat_switch_costs_one` |  | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:176 `test_white_defeat_restores_defeated_black_without_switch_back_count` |  | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:196 `test_switch_snapshots_preserve_white_permanents_and_share_status` |  | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:244 `test_white_allows_only_dedicated_original_cards` |  | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:269 `test_reuse_after_attack_scales_with_prior_uses_and_countdown_switches` |  | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:289 `test_turn_end_switch_grants_current_energy_shield_even_as_white` |  | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:309 `test_game_card_transform_covers_zones_and_future_generation` |  | feat(吉运缘结): 实现鬼使黑白双向切换 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:335 `test_countdown_switch_back_clears_dying_after_real_lethal_damage` |  | fix(吉运缘结): 修正切换气绝与复制边界 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:356 `test_energy_switch_records_battle_defeat_and_clears_card_power` |  | fix(吉运缘结): 修正切换气绝与复制边界 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:386 `test_normal_transform_does_not_allow_white_dedicated_cards` |  | fix(吉运缘结): 修正切换气绝与复制边界 | （无 docstring） |
+| `tests/test_pack05_switch_shikigami.py:398 `test_reuse_stops_when_attacker_dies_during_first_copy` |  | fix(吉运缘结): 修正切换气绝与复制边界 | （无 docstring） |
 
 ## tests/test_pack06_data.py（73 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_pack06_data.py:75 `test_combat_damage_projectile_base_and_awakened` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:89 `test_enter_combat_then_forced_attack` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:98 `test_enrage_on_spell_and_turn_delayed_damage` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:117 `test_player_combat_redirect_then_damage_reduction` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:133 `test_other_friendly_character_damage_redirect` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:149 `test_damage_taken_threshold_snapshot_tiers` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:170 `test_defeat_revive_invocation_and_awaken_attack` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:184 `test_invocation_count_combat_and_form_snapshots` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:195 `test_turn_end_detach_and_combat_ally_defeat` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:228 `test_response_defeat_revive_followup_immunity` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:248 `test_pre_battle_attack_real_combat_card` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:259 `test_no_revive_play_gate_and_rebirth_sequence` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:282 `test_second_faction_card_before_play_and_awaken` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:300 `test_awakened_faction_aura_follows_revive_and_faction` | v0.1.0 之前 | fix(四相琉璃): 将领主觉醒身材改为持续光环 | （无 docstring） |
-| `tests/test_pack06_data.py:340 `test_assault_boost_transfer_to_combat_card` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:355 `test_power_threshold_aura_and_all_faction_hunt` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:374 `test_field_entry_and_turn_start_stat_maximum` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:400 `test_other_alive_faction_form_snapshot` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:413 `test_faction_alive_count_basic_boost` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:424 `test_form_snapshot_stats_and_keywords_include_defeated` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:449 `test_other_faction_card_played_and_awaken` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:463 `test_combat_heal_overheal_power` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:472 `test_choice_method_heal_and_field_pick` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:495 `test_combat_damage_fragile_and_self_shield` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:510 `test_revive_move_all_faction_bonus` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:523 `test_stackable_game_aura_permanent_faction_buffs` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_pack06_data.py:538 `test_form_full_heal_on_both_turn_ends` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 心经真实 YAML：结附后在己方与敌方回合结束均恢复全部生命。 |
-| `tests/test_pack06_data.py:552 `test_other_faction_card_played_power_and_awakened_aura` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 净琉璃基础/觉醒在使用其他苍叶牌后获得本回合力量，觉醒光环持续修饰其他苍叶。 |
-| `tests/test_pack06_data.py:571 `test_hand_luck_enhance_dedupes_current_keywords` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 明澈每张手牌独立增强；外来关键词从当前池剔除，池空仍逐次增加力量。 |
-| `tests/test_pack06_data.py:605 `test_conditional_effect_damage_and_piercing` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 启示全苍叶时同一段效果伤害由 3 增至 4 并贯通，非全苍叶不贯通。 |
-| `tests/test_pack06_data.py:628 `test_other_alive_faction_power_only_form_snapshot` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 无染/画境苏生仅按其他未气绝同派系式神数量固化力量，生命保持各自白字。 |
-| `tests/test_pack06_data.py:641 `test_field_damage_boost_any_kind_and_both_players` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 琉璃光境只看当前来源为己方苍叶式神，任意伤害类型与双方牌手均 +1。 |
-| `tests/test_pack06_data.py:661 `test_countdown_luck_reduction_and_direct_attack` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 双生运势成功减倒计时；归零攻击带一次性直击，越过敌方战斗区。 |
-| `tests/test_pack06_data.py:682 `test_countdown_resets_before_zero_effect` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 原版顺序：双生归零块发起攻击前，倒计时已经重置并刷新为 3。 |
-| `tests/test_pack06_data.py:700 `test_countdown_reentry_loop_is_capped` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 原版先重置顺序下，双生 + 萌即正义 + 三乱流仍须在专限处安全终止。 |
-| `tests/test_pack06_data.py:726 `test_continuous_direct_grant_survives_attack` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 暗羽授予所有己方式神持续直击，攻击后不移除，也不攻击交战式神。 |
-| `tests/test_pack06_data.py:741 `test_random_order_effect_attacks_then_combat_card` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 净琉璃让其他苍叶各攻击一次，本牌来源只执行最后的正常战斗。 |
-| `tests/test_pack06_data.py:768 `test_second_faction_card_projectile_precedes_effect_and_awaken` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 樱雪姬基础/觉醒在使用前第二张青岚牌投射 2，早于该牌眩晕；觉醒光环另生效。 |
-| `tests/test_pack06_data.py:788 `test_stun_generate_and_token_damage` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 意临眩晕任一式神并生成俱利伽罗丸；衍生牌瞬发且只伤害眩晕敌方式神。 |
-| `tests/test_pack06_data.py:808 `test_spell_before_play_energy_and_form_leave_inheritance` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 窥秘之瞳法术使用前充能、回合末支付 4 投射眩晕；形态离场能量保留并继承。 |
-| `tests/test_pack06_data.py:831 `test_divine_before_draw_all_faction` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 勾勒全青岚时先挂起占卜 3，作答后才抽两张；其他局面直接抽两张。 |
-| `tests/test_pack06_data.py:849 `test_second_faction_card_field_draw_on_both_turns` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 红染之樱只统计控制者每回合青岚牌，双方回合均可在第二张时抽牌且可叠加。 |
-| `tests/test_pack06_data.py:869 `test_random_stun_then_destroy_all_stunned` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 写意先随机眩晕一个敌方式神，再消灭双方所有当前眩晕式神。 |
-| `tests/test_pack06_data.py:884 `test_field_combat_immunity_and_dynamic_faction_stun` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 山之石雪之雫只在己方回合按当前青岚派系免疫战斗伤害并眩晕受伤角色。 |
-| `tests/test_pack06_data.py:909 `test_field_combat_immunity_after_armor_barrier_and_visual_order` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 山之石雪之雫走真实免疫：护甲/屏障先结算，免疫呈现随后；屏障未消耗免疫不得残留。 |
-| `tests/test_pack06_data.py:962 `test_four_faction_play_methods` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 新生双面/幻化万象/觉醒均须先选四个有色派系方式；只有新生双面再选式神。 |
-| `tests/test_pack06_data.py:991 `test_combat_card_faction_condition_after_response_swap` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 心生七面在响应把牌手换成实际式神后判定：同派系必杀，不同派系免疫反击。 |
-| `tests/test_pack06_data.py:1016 `test_combat_card_faction_condition_after_final_retarget` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 心生七面按乱流最终改换目标判定，并把同一目标交给攻击伤害结算。 |
-| `tests/test_pack06_data.py:1055 `test_combat_card_condition_does_not_cover_battle_preparation` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 心生七面不覆盖准备步骤：髭切嵌套攻击的反击先正常命中，外层反击才免疫。 |
-| `tests/test_pack06_data.py:1073 `test_faction_count_damage_and_friendly_draw` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 自欺旧版为派系种数×2、20210605 为种数+2；禁断之面只统计己方。 |
-| `tests/test_pack06_data.py:1093 `test_form_faction_change_effects_and_keyword_lifecycle` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 轮回之面进场不补发；回合开始随机切换，四类事件各授予来源关键词并结算效果。 |
-| `tests/test_pack06_data.py:1150 `test_invocation_aura_keyword_removal_preserves_faction_instance` | v0.1.0 之前 | fix(界面): 修正关键词账本与动态生命气绝边界 | 灵咒光环与派系来源同名时按实际实例撤销，两种授予顺序后续切换均不残留。 |
-| `tests/test_pack06_data.py:1194 `test_faction_aura_health_loss_checks_defeat_without_recursive_refresh` | v0.1.0 之前 | fix(界面): 修正关键词账本与动态生命气绝边界 | 动态生命降至不大于 0 时必须气绝；来源气绝与目标改派系均不递归刷新。 |
-| `tests/test_pack06_data.py:1218 `test_repeat_recalculates_source_faction_without_intermediate_drain` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 妒心为一个三轮整体：每轮重算同派系存活数、再切换，轮间不排水。 |
-| `tests/test_pack06_data.py:1253 `test_repeat_stops_remaining_rounds_when_source_defeated` | v0.1.0 之前 | feat(四相琉璃): 实装面灵气派系切换 | 妒心首轮切换时面灵气气绝：后续投射与切换均跳过，不在整段中途排水复活。 |
-| `tests/test_pack06_data.py:1281 `test_removal_invocation_empty_unique_and_countdown` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 空移除不结附；实际移除结附唯一饱腹，+2 力量并在两次己方回合开始后移除。 |
-| `tests/test_pack06_data.py:1322 `test_combat_strip_shield_uses_final_retarget` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 剥甲与获甲都落在乱流改换后的实际交战式神，原交战目标不受影响。 |
-| `tests/test_pack06_data.py:1351 `test_combat_strip_shield_empty_and_fragile_do_not_attach` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 零护甲为空移除；破甲在攻击伤害前仍保持原值，二者均不结附饱腹或获得护甲。 |
-| `tests/test_pack06_data.py:1379 `test_combat_field_destroy_optional_and_full_chain` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 无幻境时战斗照常；有幻境时必须作答，所选幻境完整消灭后才记移除。 |
-| `tests/test_pack06_data.py:1406 `test_invocation_keyword_aura_is_continuous_self_only` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 饱腹只让饿鬼本人连续获得迅捷；不消耗光环，也不误删另一来源的迅捷实例。 |
-| `tests/test_pack06_data.py:1436 `test_form_entry_conditional_keywords` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 酒饱饭足仅在使用时持有饱腹才获得本形态的不屈与帷幕。 |
-| `tests/test_pack06_data.py:1456 `test_awakened_positive_perm_transfer_target_and_optional` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 觉醒可选双方其他未气绝正永久增益；只转移正值，空目标正常觉醒且不移除。 |
-| `tests/test_pack06_data.py:1491 `test_repeat_deck_removal_type_branches` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 回味依本次牌顶主类型分别鼓舞、治疗和抽牌；使用前提读饿鬼本人的饱腹。 |
-| `tests/test_pack06_data.py:1516 `test_repeat_deck_removal_empty_overwrites_previous_type` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 回味首轮移除战斗牌后，后两轮空库必须覆盖类型，不得重复旧鼓舞分支。 |
-| `tests/test_pack06_data.py:1534 `test_form_entry_removal_accumulation_and_keyword_cap` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 吞天跨区保留实例，每次进场累加当前总移除数；关键词仅自身历史去重且至多 14 项。 |
-| `tests/test_pack06_data.py:1569 `test_friendly_player_damage_ledger_and_turn_conditional_fast` | v0.1.0 之前 | feat(四相琉璃): 实装阿修罗己方伤害体系 | 浴血只读本半回合的己方伤害；基础能力按受伤事件获得 1 力量。 |
-| `tests/test_pack06_data.py:1598 `test_attack_self_damage_form_versions` | v0.1.0 之前 | feat(四相琉璃): 实装阿修罗己方伤害体系 | 黑暗之子旧版每次攻击自伤；20210605 改为 2/6 且每回合一次。 |
-| `tests/test_pack06_data.py:1615 `test_friendly_character_damage_heals_shikigami_and_player` | v0.1.0 之前 | feat(四相琉璃): 实装阿修罗己方伤害体系 | 无生炼狱分别处理式神与牌手受伤，只恢复己方来源造成的实际伤害。 |
-| `tests/test_pack06_data.py:1637 `test_combat_redirect_preserves_source_kind_and_expires` | v0.1.0 之前 | feat(四相琉璃): 实装阿修罗己方伤害体系 | 征伐先消耗阿修罗护甲，再把保留来源与战斗类型的余量转移给牌手。 |
-| `tests/test_pack06_data.py:1671 `test_form_entry_friendly_damage_and_stats` | v0.1.0 之前 | feat(四相琉璃): 实装阿修罗己方伤害体系 | 狱渊魔神以 6/7 进场并对己方牌手造成 5 点己方伤害。 |
-| `tests/test_pack06_data.py:1686 `test_revive_countdown_snapshot_adds_damage_repeats` | v0.1.0 之前 | feat(四相琉璃): 实装阿修罗己方伤害体系 | 破渊未气绝仍伤害一次；气绝时先快照倒计时，再复活并追加等量次数。 |
-| `tests/test_pack06_data.py:1704 `test_awaken_cancel_replaces_combat_damage_before_redirect` | v0.1.0 之前 | feat(四相琉璃): 实装阿修罗己方伤害体系 | 觉醒取消原战斗伤害并另造非战斗己方伤害；同场征伐不再转移，且每回合一次。 |
-| `tests/test_pack06_data.py:1741 `test_all_character_parallel_damage_before_combat` | v0.1.0 之前 | feat(四相琉璃): 实装阿修罗己方伤害体系 | 无尽业火把双方八个未气绝式神与双方牌手放进同一并行伤害队列。 |
+| `tests/test_pack06_data.py:75 `test_combat_damage_projectile_base_and_awakened` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:89 `test_enter_combat_then_forced_attack` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:98 `test_enrage_on_spell_and_turn_delayed_damage` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:117 `test_player_combat_redirect_then_damage_reduction` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:133 `test_other_friendly_character_damage_redirect` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:149 `test_damage_taken_threshold_snapshot_tiers` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:170 `test_defeat_revive_invocation_and_awaken_attack` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:184 `test_invocation_count_combat_and_form_snapshots` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:195 `test_turn_end_detach_and_combat_ally_defeat` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:228 `test_response_defeat_revive_followup_immunity` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:248 `test_pre_battle_attack_real_combat_card` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:259 `test_no_revive_play_gate_and_rebirth_sequence` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:282 `test_second_faction_card_before_play_and_awaken` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:300 `test_awakened_faction_aura_follows_revive_and_faction` |  | fix(四相琉璃): 将领主觉醒身材改为持续光环 | （无 docstring） |
+| `tests/test_pack06_data.py:340 `test_assault_boost_transfer_to_combat_card` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:355 `test_power_threshold_aura_and_all_faction_hunt` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:374 `test_field_entry_and_turn_start_stat_maximum` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:400 `test_other_alive_faction_form_snapshot` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:413 `test_faction_alive_count_basic_boost` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:424 `test_form_snapshot_stats_and_keywords_include_defeated` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:449 `test_other_faction_card_played_and_awaken` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:463 `test_combat_heal_overheal_power` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:472 `test_choice_method_heal_and_field_pick` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:495 `test_combat_damage_fragile_and_self_shield` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:510 `test_revive_move_all_faction_bonus` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:523 `test_stackable_game_aura_permanent_faction_buffs` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_pack06_data.py:538 `test_form_full_heal_on_both_turn_ends` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 心经真实 YAML：结附后在己方与敌方回合结束均恢复全部生命。 |
+| `tests/test_pack06_data.py:552 `test_other_faction_card_played_power_and_awakened_aura` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 净琉璃基础/觉醒在使用其他苍叶牌后获得本回合力量，觉醒光环持续修饰其他苍叶。 |
+| `tests/test_pack06_data.py:571 `test_hand_luck_enhance_dedupes_current_keywords` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 明澈每张手牌独立增强；外来关键词从当前池剔除，池空仍逐次增加力量。 |
+| `tests/test_pack06_data.py:605 `test_conditional_effect_damage_and_piercing` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 启示全苍叶时同一段效果伤害由 3 增至 4 并贯通，非全苍叶不贯通。 |
+| `tests/test_pack06_data.py:628 `test_other_alive_faction_power_only_form_snapshot` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 无染/画境苏生仅按其他未气绝同派系式神数量固化力量，生命保持各自白字。 |
+| `tests/test_pack06_data.py:641 `test_field_damage_boost_any_kind_and_both_players` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 琉璃光境只看当前来源为己方苍叶式神，任意伤害类型与双方牌手均 +1。 |
+| `tests/test_pack06_data.py:661 `test_countdown_luck_reduction_and_direct_attack` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 双生运势成功减倒计时；归零攻击带一次性直击，越过敌方战斗区。 |
+| `tests/test_pack06_data.py:682 `test_countdown_resets_before_zero_effect` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 原版顺序：双生归零块发起攻击前，倒计时已经重置并刷新为 3。 |
+| `tests/test_pack06_data.py:700 `test_countdown_reentry_loop_is_capped` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 原版先重置顺序下，双生 + 萌即正义 + 三乱流仍须在专限处安全终止。 |
+| `tests/test_pack06_data.py:726 `test_continuous_direct_grant_survives_attack` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 暗羽授予所有己方式神持续直击，攻击后不移除，也不攻击交战式神。 |
+| `tests/test_pack06_data.py:741 `test_random_order_effect_attacks_then_combat_card` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 净琉璃让其他苍叶各攻击一次，本牌来源只执行最后的正常战斗。 |
+| `tests/test_pack06_data.py:768 `test_second_faction_card_projectile_precedes_effect_and_awaken` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 樱雪姬基础/觉醒在使用前第二张青岚牌投射 2，早于该牌眩晕；觉醒光环另生效。 |
+| `tests/test_pack06_data.py:788 `test_stun_generate_and_token_damage` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 意临眩晕任一式神并生成俱利伽罗丸；衍生牌瞬发且只伤害眩晕敌方式神。 |
+| `tests/test_pack06_data.py:808 `test_spell_before_play_energy_and_form_leave_inheritance` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 窥秘之瞳法术使用前充能、回合末支付 4 投射眩晕；形态离场能量保留并继承。 |
+| `tests/test_pack06_data.py:831 `test_divine_before_draw_all_faction` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 勾勒全青岚时先挂起占卜 3，作答后才抽两张；其他局面直接抽两张。 |
+| `tests/test_pack06_data.py:849 `test_second_faction_card_field_draw_on_both_turns` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 红染之樱只统计控制者每回合青岚牌，双方回合均可在第二张时抽牌且可叠加。 |
+| `tests/test_pack06_data.py:869 `test_random_stun_then_destroy_all_stunned` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 写意先随机眩晕一个敌方式神，再消灭双方所有当前眩晕式神。 |
+| `tests/test_pack06_data.py:884 `test_field_combat_immunity_and_dynamic_faction_stun` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 山之石雪之雫只在己方回合按当前青岚派系免疫战斗伤害并眩晕受伤角色。 |
+| `tests/test_pack06_data.py:909 `test_field_combat_immunity_after_armor_barrier_and_visual_order` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | 山之石雪之雫走真实免疫：护甲/屏障先结算，免疫呈现随后；屏障未消耗免疫不得残留。 |
+| `tests/test_pack06_data.py:962 `test_four_faction_play_methods` |  | feat(四相琉璃): 实装面灵气派系切换 | 新生双面/幻化万象/觉醒均须先选四个有色派系方式；只有新生双面再选式神。 |
+| `tests/test_pack06_data.py:991 `test_combat_card_faction_condition_after_response_swap` |  | feat(四相琉璃): 实装面灵气派系切换 | 心生七面在响应把牌手换成实际式神后判定：同派系必杀，不同派系免疫反击。 |
+| `tests/test_pack06_data.py:1016 `test_combat_card_faction_condition_after_final_retarget` |  | feat(四相琉璃): 实装面灵气派系切换 | 心生七面按乱流最终改换目标判定，并把同一目标交给攻击伤害结算。 |
+| `tests/test_pack06_data.py:1055 `test_combat_card_condition_does_not_cover_battle_preparation` |  | feat(四相琉璃): 实装面灵气派系切换 | 心生七面不覆盖准备步骤：髭切嵌套攻击的反击先正常命中，外层反击才免疫。 |
+| `tests/test_pack06_data.py:1073 `test_faction_count_damage_and_friendly_draw` |  | feat(四相琉璃): 实装面灵气派系切换 | 自欺旧版为派系种数×2、20210605 为种数+2；禁断之面只统计己方。 |
+| `tests/test_pack06_data.py:1093 `test_form_faction_change_effects_and_keyword_lifecycle` |  | feat(四相琉璃): 实装面灵气派系切换 | 轮回之面进场不补发；回合开始随机切换，四类事件各授予来源关键词并结算效果。 |
+| `tests/test_pack06_data.py:1150 `test_invocation_aura_keyword_removal_preserves_faction_instance` |  | fix(界面): 修正关键词账本与动态生命气绝边界 | 灵咒光环与派系来源同名时按实际实例撤销，两种授予顺序后续切换均不残留。 |
+| `tests/test_pack06_data.py:1194 `test_faction_aura_health_loss_checks_defeat_without_recursive_refresh` |  | fix(界面): 修正关键词账本与动态生命气绝边界 | 动态生命降至不大于 0 时必须气绝；来源气绝与目标改派系均不递归刷新。 |
+| `tests/test_pack06_data.py:1218 `test_repeat_recalculates_source_faction_without_intermediate_drain` |  | feat(四相琉璃): 实装面灵气派系切换 | 妒心为一个三轮整体：每轮重算同派系存活数、再切换，轮间不排水。 |
+| `tests/test_pack06_data.py:1253 `test_repeat_stops_remaining_rounds_when_source_defeated` |  | feat(四相琉璃): 实装面灵气派系切换 | 妒心首轮切换时面灵气气绝：后续投射与切换均跳过，不在整段中途排水复活。 |
+| `tests/test_pack06_data.py:1281 `test_removal_invocation_empty_unique_and_countdown` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 空移除不结附；实际移除结附唯一饱腹，+2 力量并在两次己方回合开始后移除。 |
+| `tests/test_pack06_data.py:1322 `test_combat_strip_shield_uses_final_retarget` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 剥甲与获甲都落在乱流改换后的实际交战式神，原交战目标不受影响。 |
+| `tests/test_pack06_data.py:1351 `test_combat_strip_shield_empty_and_fragile_do_not_attach` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 零护甲为空移除；破甲在攻击伤害前仍保持原值，二者均不结附饱腹或获得护甲。 |
+| `tests/test_pack06_data.py:1379 `test_combat_field_destroy_optional_and_full_chain` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 无幻境时战斗照常；有幻境时必须作答，所选幻境完整消灭后才记移除。 |
+| `tests/test_pack06_data.py:1406 `test_invocation_keyword_aura_is_continuous_self_only` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 饱腹只让饿鬼本人连续获得迅捷；不消耗光环，也不误删另一来源的迅捷实例。 |
+| `tests/test_pack06_data.py:1436 `test_form_entry_conditional_keywords` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 酒饱饭足仅在使用时持有饱腹才获得本形态的不屈与帷幕。 |
+| `tests/test_pack06_data.py:1456 `test_awakened_positive_perm_transfer_target_and_optional` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 觉醒可选双方其他未气绝正永久增益；只转移正值，空目标正常觉醒且不移除。 |
+| `tests/test_pack06_data.py:1491 `test_repeat_deck_removal_type_branches` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 回味依本次牌顶主类型分别鼓舞、治疗和抽牌；使用前提读饿鬼本人的饱腹。 |
+| `tests/test_pack06_data.py:1516 `test_repeat_deck_removal_empty_overwrites_previous_type` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 回味首轮移除战斗牌后，后两轮空库必须覆盖类型，不得重复旧鼓舞分支。 |
+| `tests/test_pack06_data.py:1534 `test_form_entry_removal_accumulation_and_keyword_cap` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | 吞天跨区保留实例，每次进场累加当前总移除数；关键词仅自身历史去重且至多 14 项。 |
+| `tests/test_pack06_data.py:1569 `test_friendly_player_damage_ledger_and_turn_conditional_fast` |  | feat(四相琉璃): 实装阿修罗己方伤害体系 | 浴血只读本半回合的己方伤害；基础能力按受伤事件获得 1 力量。 |
+| `tests/test_pack06_data.py:1598 `test_attack_self_damage_form_versions` |  | feat(四相琉璃): 实装阿修罗己方伤害体系 | 黑暗之子旧版每次攻击自伤；20210605 改为 2/6 且每回合一次。 |
+| `tests/test_pack06_data.py:1615 `test_friendly_character_damage_heals_shikigami_and_player` |  | feat(四相琉璃): 实装阿修罗己方伤害体系 | 无生炼狱分别处理式神与牌手受伤，只恢复己方来源造成的实际伤害。 |
+| `tests/test_pack06_data.py:1637 `test_combat_redirect_preserves_source_kind_and_expires` |  | feat(四相琉璃): 实装阿修罗己方伤害体系 | 征伐先消耗阿修罗护甲，再把保留来源与战斗类型的余量转移给牌手。 |
+| `tests/test_pack06_data.py:1671 `test_form_entry_friendly_damage_and_stats` |  | feat(四相琉璃): 实装阿修罗己方伤害体系 | 狱渊魔神以 6/7 进场并对己方牌手造成 5 点己方伤害。 |
+| `tests/test_pack06_data.py:1686 `test_revive_countdown_snapshot_adds_damage_repeats` |  | feat(四相琉璃): 实装阿修罗己方伤害体系 | 破渊未气绝仍伤害一次；气绝时先快照倒计时，再复活并追加等量次数。 |
+| `tests/test_pack06_data.py:1704 `test_awaken_cancel_replaces_combat_damage_before_redirect` |  | feat(四相琉璃): 实装阿修罗己方伤害体系 | 觉醒取消原战斗伤害并另造非战斗己方伤害；同场征伐不再转移，且每回合一次。 |
+| `tests/test_pack06_data.py:1741 `test_all_character_parallel_damage_before_combat` |  | feat(四相琉璃): 实装阿修罗己方伤害体系 | 无尽业火把双方八个未气绝式神与双方牌手放进同一并行伤害队列。 |
 
 ## tests/test_pack06_mechanics.py（57 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_pack06_mechanics.py:15 `test_enraged_only_limits_legal_normal_assaults` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 其他式神在激怒者眩晕时不受限；激怒者恢复后重新限制。 |
-| `tests/test_pack06_mechanics.py:29 `test_enraged_clears_after_attack_and_defeat` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 攻击后和气绝时均清除全部类别的激怒状态。 |
-| `tests/test_pack06_mechanics.py:57 `test_enraged_does_not_limit_combat_cards_or_effect_attacks` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 激怒只限制常规出击，战斗牌与效果攻击仍可选择其他式神。 |
-| `tests/test_pack06_mechanics.py:76 `test_faction_target_filter_and_all_friendly_condition` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 派系过滤适用于选择目标与全体目标；全派系条件按字面包含气绝式神。 |
-| `tests/test_pack06_mechanics.py:94 `test_faction_dynamic_count_and_current_stat_sum` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 派系动态数值统一支持数量、当前力量和当前生命，并支持存活及其他口径。 |
-| `tests/test_pack06_mechanics.py:127 `test_faction_change_event_permanence_and_random_other` | v0.1.0 之前 | feat(引擎): 支持派系变更与来源关键词 | 只有实际改变才发即时事件；临时/永久字段分离，随机另一派系不含旧派系。 |
-| `tests/test_pack06_mechanics.py:179 `test_faction_change_same_current_permanence_across_forms` | v0.1.0 之前 | feat(引擎): 支持派系变更与来源关键词 | 当前派系相同仍更新永久派系且不发事件，跨形态替换与离场均保持。 |
-| `tests/test_pack06_mechanics.py:218 `test_faction_keyword_form_entry_switch_and_leave` | v0.1.0 之前 | feat(引擎): 支持派系变更与来源关键词 | 形态进场不补发；切换与离场仅撤销该形态来源的旧关键词实例。 |
-| `tests/test_pack06_mechanics.py:275 `test_faction_keyword_consumed_instance_does_not_remove_other_source` | v0.1.0 之前 | feat(引擎): 支持派系变更与来源关键词 | 本形态的一次性迅捷消耗后，下次切换不把其他来源的同名实例误删。 |
-| `tests/test_pack06_mechanics.py:312 `test_faction_keyword_mixed_turn_haste_consumes_one_source` | v0.1.0 之前 | feat(引擎): 支持派系变更与来源关键词 | 派系迅捷与回合迅捷混合时，一次出击只核销实际消耗实例的来源。 |
-| `tests/test_pack06_mechanics.py:367 `test_faction_keyword_all_removal_paths_sync_ledger` | v0.1.0 之前 | feat(引擎): 支持派系变更与来源关键词 | 通用移除、全量移除与穿刺清屏障均同步来源，后续切换不误删新来源。 |
-| `tests/test_pack06_mechanics.py:417 `test_faction_count_damage_draw_and_repeat` | v0.1.0 之前 | feat(引擎): 支持派系变更与来源关键词 | 自欺/禁断之面型动态种数只计未气绝式神，并通用于伤害、抽牌与重复次数。 |
-| `tests/test_pack06_mechanics.py:457 `test_damage_redirect_preserves_original_shield_but_not_piercing` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 己方牌手战斗伤害转移：牌手护甲先吸收，新事件无贯通且不会再次转移。 |
-| `tests/test_pack06_mechanics.py:482 `test_actual_damage_taken_game_ledger_and_snapshot_damage_mod` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 实际受伤本局累计；形态在使用时把 2/6 增伤与贯通固化到卡牌实例。 |
-| `tests/test_pack06_mechanics.py:542 `test_invocation_retention_and_owner_card_removal_protection` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 可叠加灵咒气绝保留；其他式神卡牌不能移除，所属式神卡牌可以。 |
-| `tests/test_pack06_mechanics.py:569 `test_invocation_threshold_removes_exclusive_cards_from_every_zone` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 五层立即移除所有当前及扩展区域中的专属牌（保留指定 id），并禁止复活。 |
-| `tests/test_pack06_mechanics.py:596 `test_invocation_threshold_redafeats_after_base_revive` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 基础能力先复活并结附第五层时，阈值随后再次气绝且不能复活。 |
-| `tests/test_pack06_mechanics.py:616 `test_no_revive_blocks_coffin_conversion` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 不能复活的气绝式神不会被死而复生通道替换为棺材。 |
-| `tests/test_pack06_mechanics.py:637 `test_rebirth_removal_precedes_revive_and_later_bonuses` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 向死而生顺序：清九命和禁复活→复活→结附两层→永久身材/迅捷→随机两战斗牌。 |
-| `tests/test_pack06_mechanics.py:676 `test_response_revive_followup_attack_has_combat_immunity` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 报复响应被攻击后：若已气绝则复活并额外攻击，该攻击免疫反击伤害。 |
-| `tests/test_pack06_mechanics.py:711 `test_response_conditional_combat_power_not_repeated` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 响应插入战斗的条件战力只提取一次，且随战斗结束清理。 |
-| `tests/test_pack06_mechanics.py:749 `test_pre_battle_attack_does_not_inherit_card_power` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 前置额外攻击不吃战斗牌力量；攻击者未气绝时原战斗保留该力量。 |
-| `tests/test_pack06_mechanics.py:769 `test_pre_battle_attack_target_defeat_skips_original` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 前置攻击击杀原追猎目标后，不再执行原战斗并清理本牌力量。 |
-| `tests/test_pack06_mechanics.py:789 `test_pre_battle_attacker_defeat_continues_original_without_card_power` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 前置攻击中即使复活过也算气绝过：原战斗继续，但不享本牌力量。 |
-| `tests/test_pack06_mechanics.py:813 `test_faction_play_count_before_effect_and_turn_reset` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 使用前第二张红莲牌（含自己的牌）触发临时增益，回合计数重置。 |
-| `tests/test_pack06_mechanics.py:840 `test_assault_boost_fast_condition_negative` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 没有力量、护甲或关键词出击加成时不获得瞬发。 |
-| `tests/test_pack06_mechanics.py:852 `test_friendly_other_stat_aura_threshold_count_and_faction` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 同一动态光环支持力量阈值存在性与每个未气绝派系式神计数。 |
-| `tests/test_pack06_mechanics.py:885 `test_conditional_stat_aura_converges_after_linked_health_change` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 人面树生命降力后，蛮勇剑豪依赖该力量的条件光环须在同一结算点撤销。 |
-| `tests/test_pack06_mechanics.py:909 `test_power_zero_iteration_uses_previous_aura_snapshot` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 力量覆写分支也必须读取上一轮 overlay，条件光环不得提前稳定到旧值。 |
-| `tests/test_pack06_mechanics.py:934 `test_mutually_incompatible_stat_auras_detect_state_cycle` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | DIY 条件光环互相否定对方时检测状态环，不无限迭代或污染读取快照。 |
-| `tests/test_pack06_mechanics.py:965 `test_stat_aura_cycle_detection_includes_noninitial_transient` | v0.1.0 之前 | feat(DIY): 完善校验工具链并修复结算与动画 | 状态环检测覆盖长前缀：1→2→3→4→5→4 中的初始状态不属于循环。 |
-| `tests/test_pack06_mechanics.py:985 `test_power_eq_health_is_evaluated_after_other_auras_and_power_zero` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 力量=生命最后求值，先叠加其他光环与力量覆写，不能直接读取初始力量。 |
-| `tests/test_pack06_mechanics.py:1008 `test_dynamic_lethal_aura_emits_single_defeated_stat_snapshot` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 动态生命上限致死时，后续小卡刷新不得重入并重复记录气绝者快照。 |
-| `tests/test_pack06_mechanics.py:1032 `test_friendly_faction_stat_aura_tracks_sources_and_once_key` | v0.1.0 之前 | docs(四相琉璃): 同步全卡机制与版本进度 | 同 once_key 按来源独立；来源换座、气绝与复活均正确重算其他同派系式神。 |
-| `tests/test_pack06_mechanics.py:1070 `test_heal_overheal_converts_to_power_even_at_full_health` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 本步治疗过量转力量：满血时全额转化，普通治疗事件仍照常发出。 |
-| `tests/test_pack06_mechanics.py:1085 `test_keyword_only_assault_boost_is_consumed` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 仅有关键词的出击加成也满足瞬发条件并被夜袭型效果消耗。 |
-| `tests/test_pack06_mechanics.py:1103 `test_transformed_defeat_does_not_trigger_original_revive_but_retains_invocation` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 变形物气绝不触发原式神基础复活；还原后的原式神仍保留九命。 |
-| `tests/test_pack06_mechanics.py:1127 `test_conditional_mod_exclusive_tier_refreshes_between_generate_and_play` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 怒目档位在生成点获得低档后，达到阈值的使用点应替换为高档而非累加。 |
-| `tests/test_pack06_mechanics.py:1169 `test_invocation_threshold_also_exiles_current_form_after_form_leave` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 五层时结附中的专属形态也移除，随后形态离场不会把它重新留在墓地。 |
-| `tests/test_pack06_mechanics.py:1191 `test_invocation_count_reduction_uses_owner_card_protection` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 其他式神效果驱动的减量会被拒绝；所属式神自身效果可正常减少九命。 |
-| `tests/test_pack06_mechanics.py:1214 `test_form_snapshot_replaces_previous_use_on_same_instance` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 同一形态实例回手再用时覆盖旧实时快照，持久增强不重复也不被覆盖。 |
-| `tests/test_pack06_mechanics.py:1250 `test_basic_boost_shield_supports_dynamic_faction_count` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 义盟型鼓舞护甲支持派系数量×2；力量与固定数值路径保持原接口。 |
-| `tests/test_pack06_mechanics.py:1272 `test_field_pick_timeout_uses_choice_answer` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 联机超时对当前幻境选择使用 choice，而非把复合选项误作 uid。 |
-| `tests/test_pack06_mechanics.py:1284 `test_enraged_clears_when_initiative_kill_ends_battle_early` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 先攻致死且无贯通会提前终止战斗，仍属于攻击后并清除全部激怒。 |
-| `tests/test_pack06_mechanics.py:1300 `test_cancelled_attack_does_not_clear_enraged` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 攻击在宣言阶段被取消时不进入攻击后，激怒保留。 |
-| `tests/test_pack06_mechanics.py:1317 `test_field_choice_excludes_enemy_veil_by_candidate_owner` | v0.1.0 之前 | feat(四相琉璃): 实装前四式神与派系激怒机制 | 双方幻境取对象选择按候选所属方过滤敌方帷幕，而非只看 side 参数。 |
-| `tests/test_pack06_mechanics.py:1338 `test_faction_relation_and_event_endpoint_factions` | v0.1.0 之前 | feat(引擎): 增加派系伤害时点与倍率修正 | 事件来源/受伤者派系按当前式神派系读取；关系任一端为牌手即不成立。 |
-| `tests/test_pack06_mechanics.py:1374 `test_actual_removal_shield_only_and_ledger` | v0.1.0 之前 | feat(引擎): 统一实际移除事件与增益转移 | 仅正护甲的实际移除计入一次；零护甲与破甲均不触发，动态值读取累计次数。 |
-| `tests/test_pack06_mechanics.py:1415 `test_actual_removal_form_runs_leave_chain` | v0.1.0 之前 | feat(引擎): 统一实际移除事件与增益转移 | 无形态为空操作；实际移除形态先走完整离场能力，再计一次移除。 |
-| `tests/test_pack06_mechanics.py:1449 `test_actual_removal_field_runs_full_destroy_chain` | v0.1.0 之前 | feat(引擎): 统一实际移除事件与增益转移 | 无合法幻境不记账；显式移除完整触发消灭前后事件与消灭前能力。 |
-| `tests/test_pack06_mechanics.py:1482 `test_damage_defeat_does_not_count_as_actual_removal` | v0.1.0 之前 | feat(引擎): 统一实际移除事件与增益转移 | 普通伤害造成气绝不是移除，不触发事件或累计账本。 |
-| `tests/test_pack06_mechanics.py:1498 `test_positive_perm_gain_filter_and_transfer` | v0.1.0 之前 | feat(引擎): 统一实际移除事件与增益转移 | 觉醒型双方目标排除自身、气绝及 0/0；正增益分别转移且每个目标只记一次。 |
-| `tests/test_pack06_mechanics.py:1553 `test_actual_removal_deck_type_memo_overwrites_empty_result` | v0.1.0 之前 | feat(引擎): 统一实际移除事件与增益转移 | 同一效果连续磨牌时，空库覆盖上一轮类型；后续类型条件不得复用旧 memo。 |
-| `tests/test_pack06_mechanics.py:1584 `test_form_snapshot_accumulate_preserves_previous_instance_bonus` | v0.1.0 之前 | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | accumulate=True 回手再用时累加本次动态快照；默认覆盖模式由既有测试守护。 |
-| `tests/test_pack06_mechanics.py:1614 `test_invocation_aura_holder_target_self` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | friendly_invocation 的 holder=self 只强化光环持有者，其他同灵咒己方式神不受影响。 |
-| `tests/test_pack06_mechanics.py:1635 `test_repeat_count_uses_actual_removal_ledger` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | repeat 的 removal_count 与身材动态值共用同一来源式神本局实际移除次数。 |
-| `tests/test_pack06_mechanics.py:1652 `test_play_condition_holder_has_invocation_uses_card_owner` | v0.1.0 之前 | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | play_condition 的 holder 是卡牌所属式神，而非任意己方结附者。 |
+| `tests/test_pack06_mechanics.py:15 `test_enraged_only_limits_legal_normal_assaults` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 其他式神在激怒者眩晕时不受限；激怒者恢复后重新限制。 |
+| `tests/test_pack06_mechanics.py:29 `test_enraged_clears_after_attack_and_defeat` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 攻击后和气绝时均清除全部类别的激怒状态。 |
+| `tests/test_pack06_mechanics.py:57 `test_enraged_does_not_limit_combat_cards_or_effect_attacks` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 激怒只限制常规出击，战斗牌与效果攻击仍可选择其他式神。 |
+| `tests/test_pack06_mechanics.py:76 `test_faction_target_filter_and_all_friendly_condition` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 派系过滤适用于选择目标与全体目标；全派系条件按字面包含气绝式神。 |
+| `tests/test_pack06_mechanics.py:94 `test_faction_dynamic_count_and_current_stat_sum` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 派系动态数值统一支持数量、当前力量和当前生命，并支持存活及其他口径。 |
+| `tests/test_pack06_mechanics.py:127 `test_faction_change_event_permanence_and_random_other` |  | feat(引擎): 支持派系变更与来源关键词 | 只有实际改变才发即时事件；临时/永久字段分离，随机另一派系不含旧派系。 |
+| `tests/test_pack06_mechanics.py:179 `test_faction_change_same_current_permanence_across_forms` |  | feat(引擎): 支持派系变更与来源关键词 | 当前派系相同仍更新永久派系且不发事件，跨形态替换与离场均保持。 |
+| `tests/test_pack06_mechanics.py:218 `test_faction_keyword_form_entry_switch_and_leave` |  | feat(引擎): 支持派系变更与来源关键词 | 形态进场不补发；切换与离场仅撤销该形态来源的旧关键词实例。 |
+| `tests/test_pack06_mechanics.py:275 `test_faction_keyword_consumed_instance_does_not_remove_other_source` |  | feat(引擎): 支持派系变更与来源关键词 | 本形态的一次性迅捷消耗后，下次切换不把其他来源的同名实例误删。 |
+| `tests/test_pack06_mechanics.py:312 `test_faction_keyword_mixed_turn_haste_consumes_one_source` |  | feat(引擎): 支持派系变更与来源关键词 | 派系迅捷与回合迅捷混合时，一次出击只核销实际消耗实例的来源。 |
+| `tests/test_pack06_mechanics.py:367 `test_faction_keyword_all_removal_paths_sync_ledger` |  | feat(引擎): 支持派系变更与来源关键词 | 通用移除、全量移除与穿刺清屏障均同步来源，后续切换不误删新来源。 |
+| `tests/test_pack06_mechanics.py:417 `test_faction_count_damage_draw_and_repeat` |  | feat(引擎): 支持派系变更与来源关键词 | 自欺/禁断之面型动态种数只计未气绝式神，并通用于伤害、抽牌与重复次数。 |
+| `tests/test_pack06_mechanics.py:457 `test_damage_redirect_preserves_original_shield_but_not_piercing` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 己方牌手战斗伤害转移：牌手护甲先吸收，新事件无贯通且不会再次转移。 |
+| `tests/test_pack06_mechanics.py:482 `test_actual_damage_taken_game_ledger_and_snapshot_damage_mod` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 实际受伤本局累计；形态在使用时把 2/6 增伤与贯通固化到卡牌实例。 |
+| `tests/test_pack06_mechanics.py:542 `test_invocation_retention_and_owner_card_removal_protection` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 可叠加灵咒气绝保留；其他式神卡牌不能移除，所属式神卡牌可以。 |
+| `tests/test_pack06_mechanics.py:569 `test_invocation_threshold_removes_exclusive_cards_from_every_zone` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 五层立即移除所有当前及扩展区域中的专属牌（保留指定 id），并禁止复活。 |
+| `tests/test_pack06_mechanics.py:596 `test_invocation_threshold_redafeats_after_base_revive` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 基础能力先复活并结附第五层时，阈值随后再次气绝且不能复活。 |
+| `tests/test_pack06_mechanics.py:616 `test_no_revive_blocks_coffin_conversion` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 不能复活的气绝式神不会被死而复生通道替换为棺材。 |
+| `tests/test_pack06_mechanics.py:637 `test_rebirth_removal_precedes_revive_and_later_bonuses` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 向死而生顺序：清九命和禁复活→复活→结附两层→永久身材/迅捷→随机两战斗牌。 |
+| `tests/test_pack06_mechanics.py:676 `test_response_revive_followup_attack_has_combat_immunity` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 报复响应被攻击后：若已气绝则复活并额外攻击，该攻击免疫反击伤害。 |
+| `tests/test_pack06_mechanics.py:711 `test_response_conditional_combat_power_not_repeated` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 响应插入战斗的条件战力只提取一次，且随战斗结束清理。 |
+| `tests/test_pack06_mechanics.py:749 `test_pre_battle_attack_does_not_inherit_card_power` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 前置额外攻击不吃战斗牌力量；攻击者未气绝时原战斗保留该力量。 |
+| `tests/test_pack06_mechanics.py:769 `test_pre_battle_attack_target_defeat_skips_original` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 前置攻击击杀原追猎目标后，不再执行原战斗并清理本牌力量。 |
+| `tests/test_pack06_mechanics.py:789 `test_pre_battle_attacker_defeat_continues_original_without_card_power` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 前置攻击中即使复活过也算气绝过：原战斗继续，但不享本牌力量。 |
+| `tests/test_pack06_mechanics.py:813 `test_faction_play_count_before_effect_and_turn_reset` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 使用前第二张红莲牌（含自己的牌）触发临时增益，回合计数重置。 |
+| `tests/test_pack06_mechanics.py:840 `test_assault_boost_fast_condition_negative` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 没有力量、护甲或关键词出击加成时不获得瞬发。 |
+| `tests/test_pack06_mechanics.py:852 `test_friendly_other_stat_aura_threshold_count_and_faction` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 同一动态光环支持力量阈值存在性与每个未气绝派系式神计数。 |
+| `tests/test_pack06_mechanics.py:885 `test_conditional_stat_aura_converges_after_linked_health_change` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 人面树生命降力后，蛮勇剑豪依赖该力量的条件光环须在同一结算点撤销。 |
+| `tests/test_pack06_mechanics.py:909 `test_power_zero_iteration_uses_previous_aura_snapshot` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 力量覆写分支也必须读取上一轮 overlay，条件光环不得提前稳定到旧值。 |
+| `tests/test_pack06_mechanics.py:934 `test_mutually_incompatible_stat_auras_detect_state_cycle` |  | feat(DIY): 完善校验工具链并修复结算与动画 | DIY 条件光环互相否定对方时检测状态环，不无限迭代或污染读取快照。 |
+| `tests/test_pack06_mechanics.py:965 `test_stat_aura_cycle_detection_includes_noninitial_transient` |  | feat(DIY): 完善校验工具链并修复结算与动画 | 状态环检测覆盖长前缀：1→2→3→4→5→4 中的初始状态不属于循环。 |
+| `tests/test_pack06_mechanics.py:985 `test_power_eq_health_is_evaluated_after_other_auras_and_power_zero` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 力量=生命最后求值，先叠加其他光环与力量覆写，不能直接读取初始力量。 |
+| `tests/test_pack06_mechanics.py:1008 `test_dynamic_lethal_aura_emits_single_defeated_stat_snapshot` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 动态生命上限致死时，后续小卡刷新不得重入并重复记录气绝者快照。 |
+| `tests/test_pack06_mechanics.py:1032 `test_friendly_faction_stat_aura_tracks_sources_and_once_key` |  | docs(四相琉璃): 同步全卡机制与版本进度 | 同 once_key 按来源独立；来源换座、气绝与复活均正确重算其他同派系式神。 |
+| `tests/test_pack06_mechanics.py:1070 `test_heal_overheal_converts_to_power_even_at_full_health` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 本步治疗过量转力量：满血时全额转化，普通治疗事件仍照常发出。 |
+| `tests/test_pack06_mechanics.py:1085 `test_keyword_only_assault_boost_is_consumed` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 仅有关键词的出击加成也满足瞬发条件并被夜袭型效果消耗。 |
+| `tests/test_pack06_mechanics.py:1103 `test_transformed_defeat_does_not_trigger_original_revive_but_retains_invocation` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 变形物气绝不触发原式神基础复活；还原后的原式神仍保留九命。 |
+| `tests/test_pack06_mechanics.py:1127 `test_conditional_mod_exclusive_tier_refreshes_between_generate_and_play` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 怒目档位在生成点获得低档后，达到阈值的使用点应替换为高档而非累加。 |
+| `tests/test_pack06_mechanics.py:1169 `test_invocation_threshold_also_exiles_current_form_after_form_leave` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 五层时结附中的专属形态也移除，随后形态离场不会把它重新留在墓地。 |
+| `tests/test_pack06_mechanics.py:1191 `test_invocation_count_reduction_uses_owner_card_protection` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 其他式神效果驱动的减量会被拒绝；所属式神自身效果可正常减少九命。 |
+| `tests/test_pack06_mechanics.py:1214 `test_form_snapshot_replaces_previous_use_on_same_instance` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 同一形态实例回手再用时覆盖旧实时快照，持久增强不重复也不被覆盖。 |
+| `tests/test_pack06_mechanics.py:1250 `test_basic_boost_shield_supports_dynamic_faction_count` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 义盟型鼓舞护甲支持派系数量×2；力量与固定数值路径保持原接口。 |
+| `tests/test_pack06_mechanics.py:1272 `test_field_pick_timeout_uses_choice_answer` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 联机超时对当前幻境选择使用 choice，而非把复合选项误作 uid。 |
+| `tests/test_pack06_mechanics.py:1284 `test_enraged_clears_when_initiative_kill_ends_battle_early` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 先攻致死且无贯通会提前终止战斗，仍属于攻击后并清除全部激怒。 |
+| `tests/test_pack06_mechanics.py:1300 `test_cancelled_attack_does_not_clear_enraged` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 攻击在宣言阶段被取消时不进入攻击后，激怒保留。 |
+| `tests/test_pack06_mechanics.py:1317 `test_field_choice_excludes_enemy_veil_by_candidate_owner` |  | feat(四相琉璃): 实装前四式神与派系激怒机制 | 双方幻境取对象选择按候选所属方过滤敌方帷幕，而非只看 side 参数。 |
+| `tests/test_pack06_mechanics.py:1338 `test_faction_relation_and_event_endpoint_factions` |  | feat(引擎): 增加派系伤害时点与倍率修正 | 事件来源/受伤者派系按当前式神派系读取；关系任一端为牌手即不成立。 |
+| `tests/test_pack06_mechanics.py:1374 `test_actual_removal_shield_only_and_ledger` |  | feat(引擎): 统一实际移除事件与增益转移 | 仅正护甲的实际移除计入一次；零护甲与破甲均不触发，动态值读取累计次数。 |
+| `tests/test_pack06_mechanics.py:1415 `test_actual_removal_form_runs_leave_chain` |  | feat(引擎): 统一实际移除事件与增益转移 | 无形态为空操作；实际移除形态先走完整离场能力，再计一次移除。 |
+| `tests/test_pack06_mechanics.py:1449 `test_actual_removal_field_runs_full_destroy_chain` |  | feat(引擎): 统一实际移除事件与增益转移 | 无合法幻境不记账；显式移除完整触发消灭前后事件与消灭前能力。 |
+| `tests/test_pack06_mechanics.py:1482 `test_damage_defeat_does_not_count_as_actual_removal` |  | feat(引擎): 统一实际移除事件与增益转移 | 普通伤害造成气绝不是移除，不触发事件或累计账本。 |
+| `tests/test_pack06_mechanics.py:1498 `test_positive_perm_gain_filter_and_transfer` |  | feat(引擎): 统一实际移除事件与增益转移 | 觉醒型双方目标排除自身、气绝及 0/0；正增益分别转移且每个目标只记一次。 |
+| `tests/test_pack06_mechanics.py:1553 `test_actual_removal_deck_type_memo_overwrites_empty_result` |  | feat(引擎): 统一实际移除事件与增益转移 | 同一效果连续磨牌时，空库覆盖上一轮类型；后续类型条件不得复用旧 memo。 |
+| `tests/test_pack06_mechanics.py:1584 `test_form_snapshot_accumulate_preserves_previous_instance_bonus` |  | feat(四相琉璃): 实装净琉璃御前与樱雪姬 | accumulate=True 回手再用时累加本次动态快照；默认覆盖模式由既有测试守护。 |
+| `tests/test_pack06_mechanics.py:1614 `test_invocation_aura_holder_target_self` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | friendly_invocation 的 holder=self 只强化光环持有者，其他同灵咒己方式神不受影响。 |
+| `tests/test_pack06_mechanics.py:1635 `test_repeat_count_uses_actual_removal_ledger` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | repeat 的 removal_count 与身材动态值共用同一来源式神本局实际移除次数。 |
+| `tests/test_pack06_mechanics.py:1652 `test_play_condition_holder_has_invocation_uses_card_owner` |  | feat(四相琉璃): 实装饿鬼移除与饱腹机制 | play_condition 的 holder 是卡牌所属式神，而非任意己方结附者。 |
 
 ## tests/test_quest.py（23 项）
 
@@ -2465,7 +2465,7 @@
 | `tests/test_response.py:651 `test_fu_lock_inactive_when_bing_not_in_combat` | v0.3.0 | feat: 响应插入使用/延迟触发/激怒与尘缚之阵（4 式神 32 卡第五批，32 卡全录） | 兵俑不在战斗区：锁定不生效，敌方准备区式神可正常出击。 |
 | `tests/test_response.py:669 `test_fu_lock_blocks_response_combat_swap` | v0.3.0 | feat: 穿刺改为"造成伤害前"生效 + 尘缚之阵锁定补全响应/效果路径 | 尘缚之阵：响应战斗牌插入使用会替换被锁定的战斗区式神 → 该响应不可用 |
 | `tests/test_response.py:710 `test_fu_destroy_immune_in_combat` | v0.3.0 | feat(机制): 按原版修正妖刀姬/禁锢之刀，新增免疫直接消灭与会目标保密，建立卡牌实现状态文档 | 尘缚之阵：兵俑在战斗区时免疫直接消灭效果；退回准备区后不再免疫。 |
-| `tests/test_response.py:798 `test_card_leaves_hand_before_before_play_events` | v0.1.0 之前 | fix(结算): 统一卡牌使用前离区顺序 | 任何类型的使用都在两个“使用前”事件之前离手，并清理来源快照。 |
+| `tests/test_response.py:798 `test_card_leaves_hand_before_before_play_events` |  | fix(结算): 统一卡牌使用前离区顺序 | 任何类型的使用都在两个“使用前”事件之前离手，并清理来源快照。 |
 | `tests/test_response.py:826 `test_nullify_proactive_delay_grant` | v0.3.0 | feat(core): 使用手牌前时机与无效化、transform/动态费用/黄金羽计数（阶段A6-A8，阶段A收尾） | 主动使用魔音扰心：下一次敌方用牌被无效化——费用/瞬发名额已付、牌离手进墓地、 |
 | `tests/test_response.py:848 `test_turn_scope_grant_expires` | v0.3.0 | feat(core): 使用手牌前时机与无效化、transform/动态费用/黄金羽计数（阶段A6-A8，阶段A收尾） | "本回合"无效化能力：未消耗时于己方回合开始清除；之后敌方用牌照常。 |
 | `tests/test_response.py:863 `test_nullify_response_card` | v0.3.0 | feat(core): 使用手牌前时机与无效化、transform/动态费用/黄金羽计数（阶段A6-A8，阶段A收尾） | 响应牌魔音扰心：敌方回合用牌的使用手牌前必发——付响应费、牌进墓地、 |
@@ -2494,7 +2494,7 @@
 | `tests/test_response.py:1436 `test_response_on_turn_end_combat_empty` | v0.3.0 | feat(数据): 维护者定案落实+20200423平衡性数据（第二十阶段续） | 偷袭 20200423 型响应：when=on_turn_end + condition {player: opponent, |
 | `tests/test_response.py:1458 `test_response_one_card_per_timing` | v0.3.0 | feat(引擎): 规则评审批次②③⑤⑨⑩——ext集中登记/loader键白名单/kind=replace/响应窗口名额/击杀账本 | 每空闲点限一张（原版）：同一行动结算（窗口）内、同一时机的两张同名响应牌 |
 | `tests/test_response.py:1487 `test_response_parallel_events_merged` | v0.3.0 | feat(引擎): 规则评审批次②③⑤⑨⑩——ext集中登记/loader键白名单/kind=replace/响应窗口名额/击杀账本 | 并行事件同时机响应合并：一次并行伤害产生多个受伤事件（同一结算点）， |
-| `tests/test_response.py:1522 `test_response_target_pool_excludes_defeated_upgrade_target` | v0.1.0 之前 | fix(版本): 完成 0.8.3 结算与对局表现修正 | 阳炎响应不选择气绝的升级者，响应牌与能量均不消耗。 |
+| `tests/test_response.py:1522 `test_response_target_pool_excludes_defeated_upgrade_target` |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 阳炎响应不选择气绝的升级者，响应牌与能量均不消耗。 |
 | `tests/test_response.py:1575 `test_response_energy_gate_life_substitute` | v0.3.0 | feat(规则): thoughts遗留裁决批——不灭之火气绝原地复活拦截+效果消灭触发、入棺气绝事件计击杀回归、并行AOE泛化(羽刃暴风/淬毒damage+佛光heal parallel、转化回退队列结算、转移濒死互动)、英雄无畏解除挂点改气绝前1、energy_ge响应门控走_can_pay_energy(代偿/免单,修响应条件holder传递)、日出有曜清power_zero覆写层；docs与questions归档 | 阳炎裁决 2(4)：energy_ge 响应门控经 _can_pay_energy——持有者为日和坊时 |
 | `tests/test_response.py:1598 `test_response_energy_gate_free_quota` | v0.3.0 | feat(规则): thoughts遗留裁决批——不灭之火气绝原地复活拦截+效果消灭触发、入棺气绝事件计击杀回归、并行AOE泛化(羽刃暴风/淬毒damage+佛光heal parallel、转化回退队列结算、转移濒死互动)、英雄无畏解除挂点改气绝前1、energy_ge响应门控走_can_pay_energy(代偿/免单,修响应条件holder传递)、日出有曜清power_zero覆写层；docs与questions归档 | 阳炎裁决 2(4)：觉醒·日和坊免单名额在时 0 能量也可响应（支付经 |
 | `tests/test_response.py:1612 `test_response_energy_gate_no_substitute_for_others` | v0.3.0 | feat(规则): thoughts遗留裁决批——不灭之火气绝原地复活拦截+效果消灭触发、入棺气绝事件计击杀回归、并行AOE泛化(羽刃暴风/淬毒damage+佛光heal parallel、转化回退队列结算、转移濒死互动)、英雄无畏解除挂点改气绝前1、energy_ge响应门控走_can_pay_energy(代偿/免单,修响应条件holder传递)、日出有曜清power_zero覆写层；docs与questions归档 | 阳炎裁决 2(4) 连带口径：其他式神持有的 energy_ge 响应门控不被日和坊 |
@@ -2565,9 +2565,9 @@
 | `tests/test_server.py:605 `test_mulligan_shared_deadline_not_reset` | v0.3.0 | fix(联机): 并行调度共用截止时刻（不再一方超时重置另一方计时），客户端调度块按指纹去重、断线打印原因与重连指引 | 一方提前完成调度：双方共用的截止时刻不重置、计时 key 不变（客户端状态栏 |
 | `tests/test_server.py:619 `test_turn_timeout_random_upgrade_then_end` | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | 回合超时：升级阶段先随机升级，再立即结束回合（换手）。 |
 | `tests/test_server.py:638 `test_turn_timeout_pending_choice_random_choose` | v0.3.0 | feat(联机): 结算合并时间线、pending_choice 重连续答与超时随机作答 | 回合超时遇结算中交互选择（检视选牌）挂起：先随机作答到底，再走常规超时 |
-| `tests/test_server.py:683 `test_turn_timeout_divine_uses_current_or_original_order` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_server.py:714 `test_turn_timeout_battle_mulligan_preserves_current_hand` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_server.py:734 `test_non_divine_confirm_false_still_broadcasts_state` | v0.1.0 之前 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_server.py:683 `test_turn_timeout_divine_uses_current_or_original_order` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_server.py:714 `test_turn_timeout_battle_mulligan_preserves_current_hand` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_server.py:734 `test_non_divine_confirm_false_still_broadcasts_state` |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
 | `tests/test_server.py:748 `test_discard_pick_sanitized_and_timeout_random_choose` | v0.3.0 | feat(对局): 完善热坐移交与余辉弃牌选择 | 交互弃牌限类型候选：联机仅作答方可见合法 uid；超时随机作答也只弃 |
 | `tests/test_server.py:792 `test_turn_timeout_field_summon_pick_random_choose` | v0.3.0 | feat(引擎): 幻境15条定案落实——辉夜姬叠加重做/伤害改非伤害优先级分层/残阳无影真选择/帷幕幻境/余辉合法性/月坠收窄/永劫轮回分代代受 | 回合内主动选择（选择召唤幻境，kind="field_summon_pick"）超时：系统自动 |
 | `tests/test_server.py:827 `test_turn_timeout_invocation_pick_random_choose` | v0.3.0 | feat(04包): 食梦貘/鬼切全卡落地，04沧海刀鸣包完结（wip清零）——梦魇牌库灵咒、鬼斩选择结附与响应灵咒联动、反制机制；CLI/联机补灵咒选择与检索选择界面；删exclude_self目标键 | 回合内主动选择（选择灵咒结附，kind="invocation_pick"，鬼切选鬼斩）超时： |
@@ -2578,7 +2578,7 @@
 | `tests/test_server.py:937 `test_state_sanitizes_private_quest_clues_per_viewer` | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 今日委托线索账本仅所属方可见，原有私密日志仍按 viewer 过滤。 |
 | `tests/test_server.py:959 `test_mulligan_log_privacy_per_viewer` | v0.5.0 | feat(发布): 改用 onedir ZIP 并统一调度交互，更新至 0.5.0 | 初始与战中调度均只向所属方显示剩余次数；对方获得不含次数的通用行为行， |
 | `tests/test_server.py:1010 `test_private_log_visible_only_to_owner` | v0.3.0 | feat(校验): db.validate 加 text 逐字=raw 与 README 无卡名两项硬门禁；引擎非法操作报错点名规则与目标池；fix(显示): 不在场卡牌触发器不打印结算行、非公开信息结算行联机仅所属方可见；fix(cli): 热坐中途退出结果打印崩溃；docs 同步 | 非公开信息行（维护者改进②）：引擎打 owner 标的日志行仅所属方可见—— |
-| `tests/test_server.py:1046 `test_response_orb_failure_log_visible_only_to_owner` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | 响应在执行阶段才发现鬼火不足时，隐藏卡名仅所属方可见。 |
+| `tests/test_server.py:1046 `test_response_orb_failure_log_visible_only_to_owner` |  | feat(引擎): 统一触发队列并完善对局表现 | 响应在执行阶段才发现鬼火不足时，隐藏卡名仅所属方可见。 |
 | `tests/test_server.py:1083 `test_hand_privacy_visual_event_has_no_card_identity_for_opponent` | v0.3.0 | feat(对局): 增加抽牌与生成入手动画 | 本人保留卡面 id；敌方的增量与完整状态均脱敏，但保留公开动画元数据。 |
 | `tests/test_server.py:1111 `test_pending_choice_sanitized_for_opponent` | v0.3.0 | feat(引擎): 治疗管线过量/反转、鬼火储存、结算中交互选择等新机制 | 联机信息隐藏：pending_choice 的可检视牌与展示覆写仅选择方可见。 |
 | `tests/test_server.py:1126 `test_sanitize_hides_secret_delayed_chosen` | v0.3.0 | feat(机制): 按原版修正妖刀姬/禁锢之刀，新增免疫直接消灭与会目标保密，建立卡牌实现状态文档 | 会（secret 延迟能力）：对手视角抹除选择目标；非 secret 条目与原始状态不受影响。 |
@@ -2587,7 +2587,7 @@
 | `tests/test_server.py:1173 `test_watchdog_keeps_connected_waiting_creator` | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | 房主仍在线等待对手时不因超时断联；只有离线等待房才按 idle 时限回收。 |
 | `tests/test_server.py:1187 `test_watchdog_activity_refresh_keeps_room` | v0.3.0 | feat(联机+数据): 变形/替换式神可升级且解除变形继承等级；房间10分钟无人员变动自动解散；录入200723/200820/200928平衡数据与别名'沧海刀鸣' | 人员变动刷新计时：join/lobby_leave 刷新 last_activity，未超时的房间不解散； |
 | `tests/test_server.py:1211 `test_watchdog_skips_started_room` | v0.3.0 | feat(联机+数据): 变形/替换式神可升级且解除变形继承等级；房间10分钟无人员变动自动解散；录入200723/200820/200928平衡数据与别名'沧海刀鸣' | 已开局房间不适用看门狗（对局超 10 分钟是常态）：即使人员变动时刻超过 |
-| `tests/test_server.py:1241 `test_worker_port_isolated_by_xdist_worker` | v0.1.0 之前 | test(并发): 默认八 worker 并隔离服务端端口 | （无 docstring） |
+| `tests/test_server.py:1241 `test_worker_port_isolated_by_xdist_worker` |  | test(并发): 默认八 worker 并隔离服务端端口 | （无 docstring） |
 | `tests/test_server.py:1289 `test_websocket_disconnect_logs_code` | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
 | `tests/test_server.py:1300 `test_websocket_invalid_client_close_logs_code_and_reason` | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
 | `tests/test_server.py:1316 `test_websocket_disconnect_logs_room_context_and_reason` | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
@@ -2613,7 +2613,7 @@
 | `tests/test_server.py:1761 `test_unentered_connection_times_out_after_five_minutes` | v0.3.0 | fix(联机): 修复大厅断连与界面导航 | 连接后连续 5 分钟未入房才关闭；测试仅压缩时间，不改变期限口径。 |
 | `tests/test_server.py:1777 `test_debug_room_rejected_by_default` | v0.3.0 | feat(联机): debug 建房门控（--allow-debug-rooms，公网默认拒绝） | debug 建房门控：服务端未开 --allow-debug-rooms 时，create 带 debug=true 被拒。 |
 | `tests/test_server.py:1789 `test_room_env_date_restricts_decks` | v0.3.0 | feat(数据库): 平衡性多版本与对局环境指定 | 房间环境早于数据版本：入座卡组校验失败（错误带环境日期）；最新环境正常。 |
-| `tests/test_server.py:1802 `test_room_standard_faction_rules_follow_environment` | v0.1.0 之前 | feat(界面): 完善详情机制、环境规则与资源打包 | 旧环境允许四派系入座；切到 20210330 后同一卡组复核失败且不改变环境。 |
+| `tests/test_server.py:1802 `test_room_standard_faction_rules_follow_environment` |  | feat(界面): 完善详情机制、环境规则与资源打包 | 旧环境允许四派系入座；切到 20210330 后同一卡组复核失败且不改变环境。 |
 | `tests/test_server.py:1829 `test_room_set_env` | v0.3.0 | feat(数据库): 平衡性多版本与对局环境指定 | 自由模式房间：房主在双方均未准备时可更改环境（广播 lobby 携带 env_date）； |
 | `tests/test_server.py:1860 `test_room_mode_standard_gates_env` | v0.3.0 | feat(联机): 标准/自由对局模式与环境别名（S1/S2），构筑环境筛选与卡牌两行式打印 | 标准模式（默认）：create 忽略所带 env_date、set_env 一律拒绝； |
 | `tests/test_server.py:1886 `test_sanitize_keeps_revealed_hand_cards` | v0.3.0 | feat(卡牌): 第十七阶段——觉全卡落地，经典包完结 | 已展示脱敏例外：对手手牌中 mods.revealed 的卡保留真实内容； |
@@ -2660,43 +2660,43 @@
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_trigger_queue.py:9 `test_trigger_registry_order_remove_and_snapshot` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:40 `test_trigger_registry_form_leave_and_awaken_rebind` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:82 `test_trigger_registry_lifecycle_defeat_revive_and_not_in_play` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:121 `test_trigger_registry_untransform_reenters_snapshot_sources` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:155 `test_spell_echo_untransformed_snapshot_clears_registry_entry` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:176 `test_trigger_registry_replace_entry_removes_old_slot_sources` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:193 `test_trigger_registry_invocation_retain_and_precise_removal` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:219 `test_trigger_registry_field_disable_and_destroy` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:241 `test_trigger_registry_player_aura_and_delayed_boundaries` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:269 `test_trigger_registry_enemy_temp_grant_keeps_controller` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:294 `test_temp_grant_unlimited_uses_not_consumed` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:317 `test_summon_registers_real_trigger` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:331 `test_invocation_count_increase_registers_abilities` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:349 `test_trigger_collection_uses_registry_order_across_sources` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:384 `test_trigger_snapshot_executes_after_holder_defeated_after_collect` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:408 `test_response_condition_rechecked_after_collect` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:435 `test_trigger_registry_switch_roundtrip_restores_current_payloads` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:478 `test_trigger_registry_switch_effect_black_unregisters_deleted_aura` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:499 `test_trigger_registry_switch_defeated_registers_current_exception` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:518 `test_trigger_registry_coffin_break_replaces_coffin_ability` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:540 `test_trigger_registry_defeat_untransform_restores_snapshot_sources` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:582 `test_response_usage_cost_checked_after_earlier_trigger` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:608 `test_response_trigger_starting_hand_and_mulligan` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:637 `test_response_trigger_leave_return_and_play_paths` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:677 `test_response_trigger_dynamic_grant_and_revoke` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:702 `test_response_dying_self_victim_exception_at_execution` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:722 `test_response_trigger_turn_use_limit_restores_after_ledger_clear` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:756 `test_hand_trigger_scope_is_per_instance` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:787 `test_game_trigger_scope_counts_once_and_preserves_history` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:812 `test_deck_top_trigger_scope_uses_only_actual_top_instance` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_trigger_queue.py:845 `test_transform_card_registers_new_scope_without_old_entry` | v0.1.0 之前 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:9 `test_trigger_registry_order_remove_and_snapshot` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:40 `test_trigger_registry_form_leave_and_awaken_rebind` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:82 `test_trigger_registry_lifecycle_defeat_revive_and_not_in_play` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:121 `test_trigger_registry_untransform_reenters_snapshot_sources` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:155 `test_spell_echo_untransformed_snapshot_clears_registry_entry` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:176 `test_trigger_registry_replace_entry_removes_old_slot_sources` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:193 `test_trigger_registry_invocation_retain_and_precise_removal` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:219 `test_trigger_registry_field_disable_and_destroy` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:241 `test_trigger_registry_player_aura_and_delayed_boundaries` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:269 `test_trigger_registry_enemy_temp_grant_keeps_controller` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:294 `test_temp_grant_unlimited_uses_not_consumed` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:317 `test_summon_registers_real_trigger` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:331 `test_invocation_count_increase_registers_abilities` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:349 `test_trigger_collection_uses_registry_order_across_sources` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:384 `test_trigger_snapshot_executes_after_holder_defeated_after_collect` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:408 `test_response_condition_rechecked_after_collect` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:435 `test_trigger_registry_switch_roundtrip_restores_current_payloads` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:478 `test_trigger_registry_switch_effect_black_unregisters_deleted_aura` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:499 `test_trigger_registry_switch_defeated_registers_current_exception` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:518 `test_trigger_registry_coffin_break_replaces_coffin_ability` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:540 `test_trigger_registry_defeat_untransform_restores_snapshot_sources` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:582 `test_response_usage_cost_checked_after_earlier_trigger` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:608 `test_response_trigger_starting_hand_and_mulligan` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:637 `test_response_trigger_leave_return_and_play_paths` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:677 `test_response_trigger_dynamic_grant_and_revoke` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:702 `test_response_dying_self_victim_exception_at_execution` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:722 `test_response_trigger_turn_use_limit_restores_after_ledger_clear` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:756 `test_hand_trigger_scope_is_per_instance` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:787 `test_game_trigger_scope_counts_once_and_preserves_history` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:812 `test_deck_top_trigger_scope_uses_only_actual_top_instance` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_trigger_queue.py:845 `test_transform_card_registers_new_scope_without_old_entry` |  | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
 
 ## tests/test_turn_defeated_snapshot.py（1 项）
 
 | 测试项 | 引入版本 | 引入原因 | 行为说明 |
 |---|---|---|---|
-| `tests/test_turn_defeated_snapshot.py:9 `test_previous_half_turn_defeated_snapshot_drives_destroy_and_revive` | v0.1.0 之前 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
+| `tests/test_turn_defeated_snapshot.py:9 `test_previous_half_turn_defeated_snapshot_drives_destroy_and_revive` |  | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
 
 ## tests/test_update.py（24 项）
 
