@@ -1344,16 +1344,16 @@
 | 测试项 | 引入版本 | 最近编辑版本 | 引入原因 | 行为说明 |
 |---|---|---|---|---|
 | `tests/test_gui_divination.py:28 `test_divine_answer_sends_zone_and_uses_pending_preview` | v0.6.0 | v0.6.0 | feat(吉运缘结): 实现武士之灵、百目鬼与追月神 | （无 docstring） |
-| `tests/test_gui_divination.py:66 `test_hotseat_divine_dialog_confirm_preserves_order_and_allows_actions` | v0.6.0 |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_gui_divination.py:112 `test_hotseat_divine_minimize_restores_same_arrangement` | v0.8.2 |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 占卜最小化不确认；恢复后保留上下区排列并继续完成。 |
-| `tests/test_gui_divination.py:178 `test_hotseat_divine_confirm_closes_during_handoff_animation` | v0.6.0 |  | fix(对局): 修复目标选择、占卜与手牌动画 | 热坐交接等待中完成占卜：即使后续动画未播完，也必须关闭已禁用的旧弹窗。 |
-| `tests/test_gui_divination.py:218 `test_online_divine_mirrors_without_blocking_then_confirms_once` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_gui_divination.py:257 `test_divine_dialog_drag_and_bottom_submission_order` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_gui_divination.py:317 `test_divine_dialog_empty_zone_line_center_and_bottom_card_redrag` | v0.6.0 | v0.6.0 | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
-| `tests/test_gui_divination.py:347 `test_divine_dialog_bottom_card_mouse_redrag` | v0.6.0 | v0.6.0 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
-| `tests/test_gui_divination.py:378 `test_divine_dialog_cancel_during_drag_releases_mouse` | v0.6.0 | v0.6.0 | fix(对局): 统一选择状态并完善占卜拖拽 | （无 docstring） |
-| `tests/test_gui_divination.py:399 `test_pan_scroll_area_uses_blank_drag_instead_of_horizontal_bar` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_gui_divination.py:429 `test_pan_scroll_area_transparent_art_and_padding_are_draggable` | v0.6.0 | v0.6.0 | fix(对局): 修复目标选择、占卜与手牌动画 | 卡图透明像素及上下留白都属于平移热区，只有非透明卡面保留原交互。 |
+| `tests/test_gui_divination.py:79 `test_hotseat_divine_dialog_confirm_preserves_order_and_allows_actions` | v0.6.0 |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_divination.py:114 `test_hotseat_divine_minimize_restores_same_arrangement` | v0.8.2 |  | fix(版本): 完成 0.8.2 对局交互与日志修正 | 占卜最小化不确认；恢复后保留上下区排列并继续完成。 |
+| `tests/test_gui_divination.py:169 `test_hotseat_divine_confirm_closes_during_handoff_animation` | v0.6.0 |  | fix(对局): 修复目标选择、占卜与手牌动画 | 热坐交接等待中完成占卜：即使后续动画未播完，也必须关闭已禁用的旧弹窗。 |
+| `tests/test_gui_divination.py:198 `test_online_divine_mirrors_without_blocking_then_confirms_once` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_divination.py:237 `test_divine_dialog_drag_and_bottom_submission_order` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_divination.py:297 `test_divine_dialog_empty_zone_line_center_and_bottom_card_redrag` | v0.6.0 | v0.6.0 | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
+| `tests/test_gui_divination.py:327 `test_divine_dialog_bottom_card_mouse_redrag` | v0.6.0 | v0.6.0 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_gui_divination.py:358 `test_divine_dialog_cancel_during_drag_releases_mouse` | v0.6.0 | v0.6.0 | fix(对局): 统一选择状态并完善占卜拖拽 | （无 docstring） |
+| `tests/test_gui_divination.py:379 `test_pan_scroll_area_uses_blank_drag_instead_of_horizontal_bar` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_divination.py:409 `test_pan_scroll_area_transparent_art_and_padding_are_draggable` | v0.6.0 | v0.6.0 | fix(对局): 修复目标选择、占卜与手牌动画 | 卡图透明像素及上下留白都属于平移热区，只有非透明卡面保留原交互。 |
 
 ## tests/test_gui_mechanisms.py（26 项）
 
