@@ -9,7 +9,7 @@ from PySide6.QtCore import QPointF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLayout,
-    QListWidget, QListWidgetItem, QMessageBox, QPushButton, QStackedWidget,
+    QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QStackedWidget,
     QVBoxLayout, QWidget,
 )
 
@@ -23,7 +23,7 @@ from client.gui.details import ShikigamiDetailDialog, player_ability_mechanisms
 from client.gui.deck_info import DeckInfoDialog
 from client.gui.divination import DivineDialog
 from client.gui.player_details import PlayerDetailDialog
-from client.gui.ui_assets import end_turn_button_pixmap, ui_pixmap
+from client.gui.ui_assets import end_turn_button_pixmap, normalize_player_name, ui_pixmap
 from client.gui.widgets import (
     CardChoiceView, CardDetailDialog, SuspendableDialog, ask_confirmation, polish_dialog_buttons,
 )
@@ -48,7 +48,12 @@ class DeckSelectDialog(QDialog):
                         if entry.get("standard")]
         layout = QVBoxLayout(self)
         rule_text = "标准卡组" if rules is not None else "当前可用的卡组"
-        layout.addWidget(QLabel(f"{player_name}：仅显示{rule_text}"))
+        name_row = QHBoxLayout()
+        self.name_edit = QLineEdit(player_name)
+        self.name_edit.setMaxLength(32)
+        name_row.addWidget(self.name_edit)
+        name_row.addWidget(QLabel(f"：仅显示{rule_text}"))
+        layout.addLayout(name_row)
         self.list = QListWidget()
         for entry in self.entries:
             QListWidgetItem(f"{entry['name']}（{len(deckstore.entry_deck(entry)[1])} 张）",
@@ -65,6 +70,26 @@ class DeckSelectDialog(QDialog):
 
     def selected_entry(self) -> dict:
         return self.entries[self.list.currentRow()]
+
+    def player_name(self) -> str:
+        return normalize_player_name(self.name_edit.text())
+
+
+class MulliganStartDialog(QDialog):
+    """阵容与先后手展示后的首位调度确认，确认前不展示场况。"""
+
+    def __init__(self, player_name: str, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("初始调度")
+        self.setModal(True)
+        layout = QVBoxLayout(self)
+        self.prompt = QLabel(f"由【{player_name}】先进行调度初始手牌")
+        layout.addWidget(self.prompt)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok)
+        polish_dialog_buttons(buttons)
+        buttons.button(QDialogButtonBox.Ok).setText("确认")
+        buttons.accepted.connect(self.accept)
+        layout.addWidget(buttons)
 
 
 def _choice_options(view: "HotseatView", pending: dict, option_viewer: int,
@@ -239,10 +264,11 @@ class ChoiceDialog(SuspendableDialog):
                                 else view.mulligan_with_review(self, value))
             else:
                 answered = view.answer_pending(value)
-            if not answered and context_open():
-                self.setEnabled(True)
+            if not answered:
+                if context_open():
+                    self.setEnabled(True)
                 if self._on_answer is None:
-                    view._sync_pending_choice()
+                    view._sync_pending_choice()  # 上下文失效时也重建或关闭旧窗，避免永久禁用
 
         QTimer.singleShot(0, view, answer)
 
@@ -295,6 +321,8 @@ class HotseatView(QWidget):
         self.legal_targets: list[Ref] = []
         self.choice_dialog: ChoiceDialog | None = None
         self._mulligan_review: ChoiceDialog | None = None
+        self._mulligan_start_dialog: MulliganStartDialog | None = None
+        self._mulligan_start_pending = False
         self.usage_dialog: ChoiceDialog | None = None
         self._suspended_dialog = None
         self._choice_key = None
@@ -338,7 +366,7 @@ class HotseatView(QWidget):
         options.addWidget(QLabel("卡组规则"))
         self.rules_combo = QComboBox()
         self.rules_combo.addItem("标准", "standard")
-        self.rules_combo.addItem("自由", "free")
+        self.rules_combo.addItem("无限", "free")
         options.addWidget(self.rules_combo)
         self.diy_checkbox = QCheckBox("DIY")
         self.diy_checkbox.setChecked(False)
@@ -495,7 +523,7 @@ class HotseatView(QWidget):
         self.battle_scene.action_requested.connect(self._scene_action)
         self.battle_scene.target_requested.connect(self._scene_target)
         self.battle_scene.read_detail_requested.connect(self._scene_read_detail)
-        self.battle_scene.opening_finished.connect(self._sync_pending_choice)
+        self.battle_scene.opening_finished.connect(self._offer_mulligan_start)
 
     def _scene_read_detail(self, kind: str, payload) -> None:
         if kind == "shiki":
@@ -623,7 +651,8 @@ class HotseatView(QWidget):
         second = DeckSelectDialog(game_db, self.store_path, "玩家B", self, rules=rules)
         if second.exec() != QDialog.Accepted:
             return False
-        return self._start_entries(first.selected_entry(), second.selected_entry())
+        return self._start_entries(first.selected_entry(), second.selected_entry(),
+                                   player_a=first.player_name(), player_b=second.player_name())
 
     def start_from_decks(self, first_index: int, second_index: int, **kwargs) -> bool:
         entries = [entry for entry in deckstore.load_decks(
@@ -636,7 +665,9 @@ class HotseatView(QWidget):
         self.battle_scene.db = self.db
         ids_a, cards_a = deckstore.entry_deck(entry_a)
         ids_b, cards_b = deckstore.entry_deck(entry_b)
-        self.start_game(("玩家A", ids_a, cards_a), ("玩家B", ids_b, cards_b), **kwargs)
+        name_a = kwargs.pop("player_a", "玩家A")
+        name_b = kwargs.pop("player_b", "玩家B")
+        self.start_game((name_a, ids_a, cards_a), (name_b, ids_b, cards_b), **kwargs)
         return True
 
     def start_game(self, p1: tuple, p2: tuple, seed: int | None = None, **kwargs) -> None:
@@ -648,6 +679,11 @@ class HotseatView(QWidget):
         self._clear_usage()
         self._close_choice_dialog()
         self._clear_suspended_dialog()
+        if self._mulligan_start_dialog is not None:
+            self._mulligan_start_dialog.hide()
+            self._mulligan_start_dialog.deleteLater()
+            self._mulligan_start_dialog = None
+        self._mulligan_start_pending = False
         self._result_visual_pending = False
         self.battle_scene.reset_animations(clear_cards=True)
         self.battle_scene.show_loading("正在准备对局")
@@ -657,6 +693,8 @@ class HotseatView(QWidget):
             self.close_log()
             self.game = new_game(self.db, p1, p2, seed=seed, **kwargs)
             self.viewer = self._current_viewer()
+            self._mulligan_start_pending = (
+                self.mulligan_waits_for_opening and self.game.state.phase == "mulligan")
             self._last_turn_key = None
             self._opening_banner_pending = True
             self.battle_scene.hide_banner()
@@ -870,6 +908,11 @@ class HotseatView(QWidget):
             return
         game = self.game
         state = game.state
+        if self._mulligan_start_pending:
+            if self._opening_banner_pending:
+                self.battle_scene.show_opening_sequence(game, self.viewer)
+                self._opening_banner_pending = False
+            return  # 首位调度确认前只展示阵容与先后手，不同步双方场况和起手
         if (state.phase == "mulligan" and self.mulligan_review_enabled
                 and self.battle_scene.game is game and self.battle_scene.viewer == self.viewer):
             # 日志播放、动画收尾等间接刷新也不得重建调度背景。
@@ -1247,6 +1290,28 @@ class HotseatView(QWidget):
             self._choice_key = None
         target.hide()
         target.deleteLater()
+
+    def _offer_mulligan_start(self) -> None:
+        if not self._mulligan_start_pending:
+            self._sync_pending_choice()
+            return
+        if self._mulligan_start_dialog is not None:
+            return
+        player = self.game.state.players[self.viewer]
+        self._mulligan_start_dialog = MulliganStartDialog(player.name, self)
+        self._mulligan_start_dialog.accepted.connect(self._confirm_mulligan_start)
+        self._mulligan_start_dialog.show()
+
+    def _confirm_mulligan_start(self) -> None:
+        if not self._mulligan_start_pending:
+            return
+        self._mulligan_start_pending = False
+        dialog, self._mulligan_start_dialog = self._mulligan_start_dialog, None
+        if dialog is not None:
+            dialog.hide()
+            dialog.deleteLater()
+        self._render_state()
+        self._sync_pending_choice()
 
     def _sync_pending_choice(self) -> None:
         if self.game is None or self._handoff_pending or self._mulligan_review is not None:

@@ -76,6 +76,8 @@ def settle(view):
         if view.timeline_queue:
             view.play_next_timeline()
     settle_visuals(view)
+    if view._mulligan_start_dialog is not None:
+        view._confirm_mulligan_start()
 
 
 def log_lines(view):
@@ -106,6 +108,8 @@ def start(view, **kwargs):
             scene._opening_frame = scene._opening_frames
             scene._advance_opening()
             QApplication.processEvents()
+    if view._mulligan_start_dialog is not None:
+        view._confirm_mulligan_start()
 
 
 @pytest.fixture(autouse=True)
@@ -202,8 +206,27 @@ def test_startup_only_lists_standard_and_enters_game(qapp, db, tmp_path, view):
     assert view.game is not None
     assert view.game.state.phase == "mulligan"
     assert view.stack.currentWidget() is view.battle_page
+    view._confirm_mulligan_start()
     assert len(scene_items(view, "player")) == 2
     assert len(scene_items(view, "shiki")) == 8
+
+
+def test_hotseat_setup_rules_and_player_name_input(qapp, db, tmp_path, view):
+    groups = deckcode.group_deck(db, F.TEAM, F.deck_of(*F.TEAM))
+    deckstore.save_decks(db, [{"name": "标准", "groups": groups, "env": None}],
+                         view.store_path)
+    assert [view.rules_combo.itemText(i) for i in range(view.rules_combo.count())] == [
+        "标准", "无限"]
+    dialog = DeckSelectDialog(db, view.store_path, "玩家A")
+    assert dialog.name_edit.text() == "玩家A"
+    dialog.name_edit.setText("测试牌手")
+    assert dialog.player_name() == "测试牌手"
+    dialog.close()
+
+    view._start_entries(deckstore.load_decks(db, view.store_path)[0],
+                        deckstore.load_decks(db, view.store_path)[0],
+                        player_a="测试牌手", player_b="对手", first=0, shuffle_team=False)
+    assert [player.name for player in view.game.state.players] == ["测试牌手", "对手"]
 
 
 def test_hotseat_setup_environment_controls_game_database(qapp, db, tmp_path):
@@ -1171,6 +1194,30 @@ def test_one_shot_haste_border_returns_yellow_after_assault(qapp, view):
     assert view.battle_scene.cards[("shiki", 0, 0)].border_color == "yellow"
 
 
+def test_opening_mulligan_start_requires_confirmation_before_scene(qapp, view):
+    """阵容与先后手结束后先确认调度方，确认前不显示场况和起手。"""
+    view.start_game(player_tuple("玩家A"), player_tuple("玩家B"), seed=7,
+                    first=0, shuffle_team=False, config=GameConfig(auto_skip_upgrade=True))
+    scene = view.battle_scene
+    for _ in range(20):
+        if scene._opening_stage is None:
+            break
+        scene._opening_frame = scene._opening_frames
+        scene._advance_opening()
+        qapp.processEvents()
+    dialog = view._mulligan_start_dialog
+    assert dialog is not None and dialog.isVisible()
+    assert "由【玩家A】先进行调度初始手牌" in dialog.prompt.text()
+    assert view.choice_dialog is None
+    assert not scene.cards
+
+    view._confirm_mulligan_start()
+    qapp.processEvents()
+    assert view._mulligan_start_dialog is None
+    assert view.choice_dialog is not None
+    assert scene.cards
+
+
 def test_initial_mulligan_waits_for_opening_and_reviews_final_hand(qapp, view):
     view.start_game(player_tuple("玩家A"), player_tuple("玩家B"), seed=7,
                     first=0, shuffle_team=False, config=GameConfig(auto_skip_upgrade=True))
@@ -1183,6 +1230,7 @@ def test_initial_mulligan_waits_for_opening_and_reviews_final_hand(qapp, view):
         scene._opening_frame = scene._opening_frames
         scene._advance_opening()
         qapp.processEvents()
+    view._confirm_mulligan_start()
     dialog = view.choice_dialog
     assert dialog is not None and dialog._pending["kind"] == "mulligan"
     assert dialog.done_button.text() == "完成调度"
@@ -2648,6 +2696,38 @@ def test_mulligan_dialog_width_grows_to_five_cards_then_scrolls(qapp, view):
     assert done.x() > dialog.width() / 2
 
 
+def test_initial_mulligan_click_selection_keeps_dialog_operable(qapp, view):
+    """首次选择只置灰其他卡，确认后仍能继续调度并完成，不出现全窗禁用。"""
+    start(view)
+    dialog = view.choice_dialog
+    uid = dialog.option_view.options[0].answer
+    QTest.mouseClick(dialog.option_view.option_widgets[0], Qt.LeftButton)
+    qapp.processEvents()
+    assert dialog.option_view.selected == uid
+    assert dialog.isEnabled()
+
+    dialog.option_view.confirm(uid)
+    qapp.processEvents()
+    assert view.game.current.mulligans_left == 2
+    assert dialog.isEnabled()
+    second = dialog.option_view.options[1].answer
+    dialog.option_view.select(second)
+    dialog.option_view.confirm(second)
+    qapp.processEvents()
+    assert view.game.current.mulligans_left == 1
+    assert dialog.isEnabled()
+    third = dialog.option_view.options[2].answer
+    dialog.option_view.select(third)
+    dialog.option_view.confirm(third)
+    qapp.processEvents()
+    assert view.game.current.mulligan_done
+    assert dialog.isEnabled()
+    dialog.done_button.click()
+    qapp.processEvents()
+    assert view._handoff_pending
+    assert dialog.isEnabled()
+
+
 def test_initial_mulligan_uses_dialog_without_activating_scene_hand(qapp, view):
     from client.gui.battle_scene import HAND_SIZE, OWN_HAND_Y
 
@@ -2661,6 +2741,19 @@ def test_initial_mulligan_uses_dialog_without_activating_scene_hand(qapp, view):
     assert not scene.focus_overlay.isVisible()
     assert view.order_label.text() == "己方先手"
     assert view.order_label.isHidden()
+
+
+def test_mulligan_answer_recovers_from_stale_context(qapp, view, monkeypatch):
+    """作答时上下文已变化也重新同步弹窗，不能永久停留在全窗禁用状态。"""
+    start(view)
+    dialog = view.choice_dialog
+    uid = dialog.option_view.options[0].answer
+    monkeypatch.setattr(view, "mulligan_with_review",
+                        lambda *_args: setattr(view, "viewer", 1) or False)
+    dialog.option_view.select(uid)
+    dialog.option_view.confirm(uid)
+    qapp.processEvents()
+    assert dialog.isEnabled()
 
 
 def test_choice_immediate_feedback_restores_invalid_answer(qapp, db, view, monkeypatch):
