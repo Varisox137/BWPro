@@ -909,6 +909,8 @@ class HotseatView(QWidget):
         game = self.game
         state = game.state
         if self._mulligan_start_pending:
+            self.cancel_target_button.hide()
+            self.default_target_button.hide()
             if self._opening_banner_pending:
                 self.battle_scene.show_opening_sequence(game, self.viewer)
                 self._opening_banner_pending = False

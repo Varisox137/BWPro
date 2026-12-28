@@ -1210,6 +1210,8 @@ def test_opening_mulligan_start_requires_confirmation_before_scene(qapp, view):
     assert "由【玩家A】先进行调度初始手牌" in dialog.prompt.text()
     assert view.choice_dialog is None
     assert not scene.cards
+    assert not view.cancel_target_button.isVisible()
+    assert not view.default_target_button.isVisible()
 
     view._confirm_mulligan_start()
     qapp.processEvents()
