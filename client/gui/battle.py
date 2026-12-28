@@ -469,13 +469,9 @@ class HotseatView(QWidget):
         self.target_label.setObjectName("targetHint")
         self.battle_scene.add_control(self.target_label, ("target_label",), (300, 30))
         self.cancel_target_button = QPushButton("取消目标")
-        self.default_target_button = QPushButton("默认战斗区")
-        for key, button in (("cancel_target", self.cancel_target_button),
-                            ("default_target", self.default_target_button)):
-            button.setObjectName("battleSmall")
-            self.battle_scene.add_control(button, (key,), (120, 32))
+        self.cancel_target_button.setObjectName("battleSmall")
+        self.battle_scene.add_control(self.cancel_target_button, ("cancel_target",), (120, 32))
         self.cancel_target_button.clicked.connect(self.cancel_targeting)
-        self.default_target_button.clicked.connect(self.confirm_default_target)
         self.own_hand_label = QLabel()
         self.own_hand_label.setAlignment(Qt.AlignCenter)
         self.battle_scene.add_control(self.own_hand_label, ("own_hand_label",), (68, 64))
@@ -698,6 +694,14 @@ class HotseatView(QWidget):
             self._last_turn_key = None
             self._opening_banner_pending = True
             self.battle_scene.hide_banner()
+            self.phase_label.clear()
+            self.order_label.clear()
+            self.order_label.hide()
+            for label in (self.enemy_hand_label, self.enemy_deck_label,
+                          self.own_deck_label, self.own_hand_label):
+                label.clear()
+            self.end_turn_button.hide()
+            self.battle_scene.end_turn_item.hide()
             self.pending_command = None
             self.target_specs = []
             self.legal_targets = []
@@ -910,11 +914,12 @@ class HotseatView(QWidget):
         state = game.state
         if self._mulligan_start_pending:
             self.cancel_target_button.hide()
-            self.default_target_button.hide()
             if self._opening_banner_pending:
                 self.battle_scene.show_opening_sequence(game, self.viewer)
                 self._opening_banner_pending = False
             return  # 首位调度确认前只展示阵容与先后手，不同步双方场况和起手
+        self.end_turn_button.show()
+        self.battle_scene.end_turn_item.show()
         if (state.phase == "mulligan" and self.mulligan_review_enabled
                 and self.battle_scene.game is game and self.battle_scene.viewer == self.viewer):
             # 日志播放、动画收尾等间接刷新也不得重建调度背景。
@@ -961,12 +966,6 @@ class HotseatView(QWidget):
         self._sync_end_turn_art()
         targeting = self.pending_command is not None
         self.cancel_target_button.setVisible(targeting or self._usage_pending is not None)
-        default_assault = False
-        if targeting and self.pending_command.get("op") == "assault":
-            attacker = own.shikigami[self.pending_command["index"]]
-            keywords = attacker.keywords + attacker.one_shot_keywords + attacker.perm_keywords
-            default_assault = "assault_any_target" not in keywords
-        self.default_target_button.setVisible(default_assault)
         self.target_label.setText("请选择高亮目标" if targeting else "")
         self.target_label.setVisible(targeting)
         self.error_label.setVisible(bool(self.error_label.text()))
@@ -1237,11 +1236,6 @@ class HotseatView(QWidget):
         self.target_specs = []
         self.legal_targets = []
         self._render_state()
-
-    def confirm_default_target(self) -> None:
-        if self.pending_command is not None and self.pending_command.get("op") == "assault":
-            command = self.pending_command
-            self.apply_command(command)
 
     def show_shiki_detail(self, ref: Ref) -> None:
         ShikigamiDetailDialog(self.game, ref, self.viewer, self).exec()

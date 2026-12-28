@@ -194,7 +194,7 @@ def cardback_pixmap(side: str, *, root: Path | None = None,
 @lru_cache(maxsize=4)
 def _cached_empty_deck(path: str, mtime_ns: int, landscape: bool) -> QPixmap:
     del mtime_ns
-    pixmap = QPixmap(path).copy(QRect(112, 0, 276, 512))
+    pixmap = QPixmap(path).copy(QRect(120, 0, 268, 512))  # 含左侧 8px 纯黑条一并去除
     if landscape:
         pixmap = pixmap.transformed(QTransform().rotate(-90), Qt.SmoothTransformation)
     return pixmap

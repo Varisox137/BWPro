@@ -80,7 +80,7 @@ def test_empty_deck_pixmap_crops_sidebar_and_uses_cardback_orientation(qapp):
     for light in (True, False):
         name = "light" if light else "dark"
         source = QPixmap(str(bwpdiy_root() / "assets" / "cardbacks" / f"empty_deck_{name}.png"))
-        cropped = source.copy(QRect(112, 0, 276, 512))
+        cropped = source.copy(QRect(120, 0, 268, 512))  # 左侧 8px 纯黑条也须去掉
         assert ui_assets.empty_deck_pixmap(light).toImage() == cropped.toImage()
         expected = cropped.transformed(QTransform().rotate(-90), Qt.SmoothTransformation)
         assert ui_assets.empty_deck_pixmap(light, landscape=True).toImage() == expected.toImage()

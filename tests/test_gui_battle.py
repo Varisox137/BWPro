@@ -1211,13 +1211,20 @@ def test_opening_mulligan_start_requires_confirmation_before_scene(qapp, view):
     assert view.choice_dialog is None
     assert not scene.cards
     assert not view.cancel_target_button.isVisible()
-    assert not view.default_target_button.isVisible()
+    assert not hasattr(view, "default_target_button")
+    assert not view.end_turn_button.isVisible()
+    assert view.phase_label.text() == ""
+    assert view.enemy_hand_label.text() == ""
+    assert view.enemy_deck_label.text() == ""
+    assert view.own_deck_label.text() == ""
+    assert view.own_hand_label.text() == ""
 
     view._confirm_mulligan_start()
     qapp.processEvents()
     assert view._mulligan_start_dialog is None
     assert view.choice_dialog is not None
     assert scene.cards
+    assert view.end_turn_button.isVisible()
 
 
 def test_initial_mulligan_waits_for_opening_and_reviews_final_hand(qapp, view):
@@ -7682,7 +7689,7 @@ def test_assault_any_target_offers_other_characters(qapp, view):
     assert Ref(player=0, shikigami=1) in legal
     assert Ref(player=1, shikigami=0) not in legal
     assert Ref(player=1, shikigami=1) in legal
-    assert not view.default_target_button.isVisible()
+    assert not hasattr(view, "default_target_button")
     assert view.battle_scene.focus_overlay.isVisible()
 
 
