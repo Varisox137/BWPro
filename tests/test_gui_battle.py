@@ -399,12 +399,12 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     from core.model import FieldState
 
     assert field_queue_layout(0, 0, 0, 128, 128) == QPointF(2, 630)
-    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(72.5, 599.5)
+    assert field_queue_layout(0, 0, 1, 88, 88) == QPointF(59, 596)
     assert field_queue_layout(1, 0, 0, 128, 128) == QPointF(2, 142)
-    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(72.5, 212.5)
+    assert field_queue_layout(1, 0, 1, 88, 88) == QPointF(59, 215)
     assert field_queue_layout(0, 1, 0, 128, 128) == QPointF(2, 142)
-    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(22, 544)
-    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 356
+    assert field_queue_layout(1, 1, 4, 88, 88) == QPointF(22, 485)
+    assert field_queue_layout(1, 0, 4, 88, 88).y() + 88 == 414
 
     def fake_field_pixmap(field, _db, *, height=None, **_kwargs):
         pixmap = QPixmap(height, height)
@@ -444,8 +444,8 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     assert own_items[2].zValue() > own_items[1].zValue()
     assert own_items[2].zValue() > own_items[3].zValue()
     assert own_items[4].zValue() > own_items[3].zValue()
-    # 奇数位耐久组件覆盖偶数位；内层银框按可见尺寸 101/69px 切线排列。
-    for current, following, expected in zip(own_items, own_items[1:], (101, 69, 69, 69)):
+    # 奇数位耐久组件覆盖偶数位；队首邻边与后续邻边按渐变间距排列。
+    for current, following, expected in zip(own_items, own_items[1:], (91, 74, 74, 74)):
         a = current.sceneBoundingRect()
         b = following.sceneBoundingRect()
         center_distance = (abs(a.center().x() - b.center().x())
@@ -463,9 +463,31 @@ def test_field_queue_direction_and_overflow(qapp, view, monkeypatch):
     enemy_items = [scene.cards[("field", 1, index)] for index in range(5)]
     assert all(not isinstance(item, FieldOverflowItem) for item in enemy_items)
     assert [item.pos() for item in enemy_items] == [
-        QPointF(2, 142), QPointF(72.5, 212.5), QPointF(22, 231),
-        QPointF(72.5, 249.5), QPointF(22, 268),
+        QPointF(2, 142), QPointF(59, 215), QPointF(22, 252),
+        QPointF(59, 289), QPointF(22, 326),
     ]
+
+
+def test_field_durability_uses_right_center_layout(qapp, gdb, monkeypatch):
+    """耐久组件沿用全局横坐标，垂直中心与幻境中心对齐。"""
+    from bwpdiy.render import portrait as portrait_render
+    from client.gui.cardart import field_pixmap
+    from client.gui.portrait import load_global_layouts
+    from core.model import CardInstance, FieldState
+
+    captured = {}
+    original = portrait_render._field_durability_component
+
+    def capture(*args, **kwargs):
+        captured.update(args[1])
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(portrait_render, "_field_durability_component", capture)
+    field = FieldState(card=CardInstance(uid=1, id=10030407), intensity=7)
+    image = field_pixmap(field, gdb, height=88)
+    assert image is not None and not image.isNull()
+    configured_x = load_global_layouts()["幻境小图"]["elements"]["durability"]["pos"][0]
+    assert captured["pos"] == [configured_x, 91]
 
 
 def test_field_queue_dynamic_glow_and_ability_overflow(qapp, view, monkeypatch):

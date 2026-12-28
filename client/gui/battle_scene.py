@@ -55,8 +55,11 @@ PLAYER_SIZE = QSizeF(210, 130)
 FIELD_HEAD_SIZE = 128
 FIELD_SIZE = 88
 FIELD_SPACING = 8
-FIELD_ROW_SHIFT = 50.5  # 队首与次位中心 L1=101，银框可见边切线贴合
-FIELD_ITEM_RISE = 18.5  # 后续中心 L1=69，上下相邻银框切线贴合
+# 不带耐久组件时的内层银框顶点（BWPDIY 原生 88/128 输出）。
+FIELD_BARE_BOUNDS = {
+    FIELD_SIZE: (11, 11, 77, 77),
+    FIELD_HEAD_SIZE: (15, 17, 112, 112),
+}
 HAND_Z = 40
 SHIKI_Z = 10
 FIELD_Z = SHIKI_Z + 1
@@ -175,17 +178,39 @@ def deck_back_layout(player: int, index: int, viewer: int,
     return position, rotation, 22 - index if top else 20 + index
 
 
+def _field_vertex(center: QPointF, size: int, side: str) -> QPointF:
+    left, top, right, bottom = FIELD_BARE_BOUNDS[size]
+    if side == "left":
+        return QPointF(center.x() - size / 2 + left, center.y())
+    if side == "right":
+        return QPointF(center.x() - size / 2 + right, center.y())
+    if side == "top":
+        return QPointF(center.x(), center.y() - size / 2 + top)
+    return QPointF(center.x(), center.y() - size / 2 + bottom)
+
+
 def field_queue_layout(player: int, viewer: int, index: int,
                        width: float, height: float) -> QPointF:
-    # 第 1/3/5 位与牌手头像中线 x=66 对齐；第 2/4 位向右上错开。
-    center_x = 66 if index % 2 == 0 else 66 + FIELD_ROW_SHIFT
-    rise = 0 if index == 0 else FIELD_ROW_SHIFT + (index - 1) * FIELD_ITEM_RISE
-    if player != viewer:
-        center_y = (4 + PLAYER_SIZE.height() + FIELD_SPACING
-                    + FIELD_HEAD_SIZE / 2 + rise)
-    else:
-        center_y = 766 - FIELD_SPACING - FIELD_HEAD_SIZE / 2 - rise
-    return QPointF(center_x - width / 2, center_y - height / 2)
+    # 先按裸框计算顶点邻接，再以最终图元中心放置：奇数位在上、偶数位在下。
+    own = player == viewer
+    size = int(width)
+    center = QPointF(66, (766 - FIELD_SPACING - FIELD_HEAD_SIZE / 2) if own
+                         else 4 + PLAYER_SIZE.height() + FIELD_SPACING + FIELD_HEAD_SIZE / 2)
+    for step in range(1, index + 1):
+        previous_size = FIELD_HEAD_SIZE if step == 1 else FIELD_SIZE
+        previous_side = "top" if own else "bottom"
+        next_side = "left" if step % 2 else "right"
+        previous_point = _field_vertex(center, previous_size, previous_side)
+        distance = (5 if own else 4) if step == 1 else 4
+        gap = QPointF(distance if step % 2 else -distance,
+                      -distance if own else distance)
+        target = previous_point + gap
+        next_point = _field_vertex(target, size, next_side)
+        center = target + (target - next_point)
+    # 己方 2+ 位再上移 2、左移 1；敌方 2+ 位下移 1。
+    if index:
+        center += QPointF(-1, -2) if own else QPointF(0, 1)
+    return center - QPointF(width / 2, height / 2)
 
 
 def layout_positions(game=None, viewer: int = 0,

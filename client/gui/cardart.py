@@ -735,6 +735,8 @@ def _render_field_pixmap(art_json: str, layout_json: str, root_text: str,
         _install_render_compat()
         library = _asset_library(assets)
         elements = layout["elements"]
+        # BWPro 对局队列：横向沿用全局布局，耐久垂直中心与幻境中心对齐。
+        elements["durability"]["pos"][1] = 91
         if art is not None:
             portrait._preflight_artwork(library, elements["duo_frame"], art)
         token = _RENDER_LIBRARY.set(library)
