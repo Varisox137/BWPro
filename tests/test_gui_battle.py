@@ -3805,6 +3805,23 @@ def test_player_left_click_only_selects_legal_target(qapp, view, monkeypatch):
     assert details == [] and targets == [item.payload]
 
 
+def test_turn_start_log_lines_use_viewer_side_colors(qapp, view):
+    """回合开始记录按当前查看方显示己方蓝、敌方红。"""
+    start(view, mulligan=False)
+    items = [view.log_list.item(index) for index in range(view.log_list.count())
+             if "回合开始阶段" in view.log_list.item(index).text()]
+    assert items
+    own_color = items[0].foreground().color()
+    assert own_color.blue() > own_color.red()
+
+    view.viewer = 1
+    view._render_log()
+    items = [view.log_list.item(index) for index in range(view.log_list.count())
+             if "回合开始阶段" in view.log_list.item(index).text()]
+    enemy_color = items[0].foreground().color()
+    assert enemy_color.red() > enemy_color.blue()
+
+
 def test_log_dialog_closes_on_new_game_and_return(qapp, view):
     start(view, mulligan=False)
     view.show_log()

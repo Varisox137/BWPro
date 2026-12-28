@@ -3192,6 +3192,32 @@ def test_real_power_eq_health(real_game):
     assert s.eff_power == s.health == 7
 
 
+def test_full_heal_waits_for_same_turn_repeat_damage(real_game):
+    """星陨全部重复伤害完成后才执行人面树的同时机全恢复，最终生命回满。"""
+    game = real_game([100304, 100401, 100101, 100102], check_deck=False)
+    pa, pb = F.battle_setup(game, {0: 3, 1: 3})
+    pb.shikigami[1].level = 3
+    pb.orb = 9
+    game.state.active = 1
+    F.play(game, 1, 10040108)
+    game.state.active = 0
+    F.play(game, 0, 10030404)
+    pa.fields[0].intensity = 2
+    tree = pb.shikigami[1]
+    tree.health = 5
+    game.rng.sample = lambda _seq, _count: [Ref(player=1, shikigami=1)]
+    before = len(game.state.timeline)
+
+    game.emit("on_turn_start", player=0)
+    game._drain_queue()
+
+    events = [entry["v"] for entry in game.state.timeline[before:]
+              if entry.get("p") == 1 and entry.get("s") == 1
+              and entry.get("v") in ("damage", "heal")]
+    assert events == ["damage", "damage", "heal"]
+    assert tree.health == tree.max_health == 8
+
+
 def test_real_spell_methods(real_game):
     """樱落（10040301）双择：damage 对敌方式神 3 伤 / heal 为己方式神恢复 6（封顶）。"""
     g, pa, pb = _rg(real_game, YHY_TEAM, levels={0: 1, 1: 1})  # 白狼 lv1 在场才入目标池

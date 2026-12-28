@@ -998,7 +998,7 @@ def test_power_eq_health_is_evaluated_after_other_auras_and_power_zero(db, make_
     shiki.perm_keywords.append("power_eq_health")
 
     game._refresh_stat_auras()
-    assert shiki.eff_power == 6  # 基础力量 2 + 光环 1 + 生命 5 - 基础力量 2 = 6
+    assert shiki.eff_power == 5  # 最终覆写为当前生命，不保留其他力量光环
 
     shiki.ext["power_zero"] = True
     game._refresh_stat_auras()

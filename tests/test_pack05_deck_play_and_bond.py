@@ -212,6 +212,7 @@ def test_deck_top_combat_auto_use_is_free_on_either_battle_side(real_game, gdb, 
 
 
 def test_deck_top_combat_auto_use_after_attack(real_game, gdb):
+    """攻击后自动使用战斗牌免费，并核对双方鬼火/出击次数及事件顺序。"""
     _install(gdb)
     game, player, _ = _game(real_game, [BORE, *SUPPORT])
     card = _set_top(game, 10050703)
@@ -408,6 +409,7 @@ def test_bond_draw_trigger_precedes_nested_form_draw(real_game, gdb, times):
 
 @pytest.mark.parametrize("defeated", [False, True])
 def test_bond_form_revives_or_buffs_corresponding_shikigami(real_game, gdb, defeated):
+    """缘结治疗按目标状态复活或增益，并核对永久/临时修正边界。"""
     _install(gdb)
     game, player, _ = _game(real_game, [YUANJIE, *SUPPORT])
     _play(game, 10050805)

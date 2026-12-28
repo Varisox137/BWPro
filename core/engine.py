@@ -651,9 +651,8 @@ class Game:
                                              for e in s.invocations):
                             s.ext["dyn_power"] += int(aura.get("power", 0))
                             s.ext["dyn_health"] += int(aura.get("health", 0))
-        # 力量=生命的优先级低于其他身材光环：先将基础力量替换为其他光环
-        # 结算后的生命，再保留其他光环增减；power_zero 同时抑制该基础力量替换，
-        # 但按既有口径不消除其他光环增减。
+        # 力量=生命的优先级最低：在其他光环结算后，将力量最终覆写为当前生命，
+        # 不再保留其他力量光环；power_zero 同时抑制该覆写，但保留其他光环增减。
         for pi, pl in enumerate(self.state.players):
             for si, s in enumerate(pl.shikigami):
                 if (not s.in_play or s.ext.get("power_zero")
@@ -665,7 +664,7 @@ class Game:
                     health = min(s.max_health, health + health_delta)
                 elif health_delta < 0:
                     health = min(health, s.max_health)
-                s.ext["dyn_power"] += max(0, health) - (
+                s.ext["dyn_power"] = max(0, health) - (
                     s.base_power + s.perm_power + s.temp_power)
         current = {(pi, i): (int(s.ext["dyn_power"]), int(s.ext["dyn_health"]))
                    for pi, pl in enumerate(self.state.players)

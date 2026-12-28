@@ -2205,14 +2205,16 @@ def summon_field(game, ctx, *, targets: list[Ref], card: int | None = None,
 @action("redirect_to_field")
 def redirect_to_field(game, ctx, *, targets: list[Ref],
                       max_amount: int | None = None,
+                      min_amount: int | None = None,
                       field_shikigami: int | str | None = None,
                       field_card: int | None = None) -> None:
     """伤害改降触发来源幻境的耐久（泷夜叉姬新月之哀/日轮之城、竹取物语；targets
     忽略）：挂伤害事件"护甲计算后"批次（on_after_shield，insert，优先级 1——
     "伤害改为非伤害"类，EffectBlock.priority 约定见定案(7)）的幻境能力块——
     受伤者/伤害类别匹配由能力 condition 负责（victim_shikigami/kind 等）。
-    无 max_amount 时把完整伤害事件改为等量耐久降低事件：伤害 amount 归零，耐久不足
-    也不产生溢出伤害；有 max_amount 时只转移 min(伤害余量, 当前耐久, 上限)，余量照常。
+    无 max_amount 时把完整伤害事件改为耐久降低事件：伤害 amount 归零，耐久不足
+    也不产生溢出伤害；min_amount 可指定代受量下限（竹取物语 max(5,伤害值)）。
+    有 max_amount 时只转移 min(伤害余量, 当前耐久, 上限)，余量照常。
     **首个同名代受**（定案(10)）：触发来源幻境（ctx.field）在队列中存在更靠前的
     同名（同牌 id）幻境时本块为空操作——同名幻境只由队列首个代受。
     field_shikigami：非幻境来源（竹取物语形态能力块，ctx.field 为 None）时定位
@@ -2250,8 +2252,8 @@ def redirect_to_field(game, ctx, *, targets: list[Ref],
         return
     if max_amount is None:
         # 无上限时是"伤害事件改为耐久降低事件"：完整伤害量归零，不留下溢出伤害；
-        # 耐久变化事件仍接收原始伤害量，由耐久管线负责把实际降低量钳到当前耐久。
-        amt = raw_amt
+        # min_amount 为代受量下限；耐久变化由耐久管线负责把实际降低量钳到当前耐久。
+        amt = max(raw_amt, int(min_amount or 0))
         ev.amount = 0
     else:
         # 有 max_amount 时是"最多改降 N"：只转移限额内且耐久足够承担的部分。

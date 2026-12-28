@@ -170,15 +170,6 @@ def test_draw_then_choose_hand_card_to_deck_top(real_game, gdb):
     assert player.deck[0] is chosen and chosen not in player.hand
 
 
-def test_deck_top_combat_auto_use_after_attack(real_game, gdb):
-    game, player, _ = _game(real_game, gdb, BORE)
-    card = _set_top(game, 10050703)
-    game.emit("on_after_assault", attacker=SELF)
-    game._drain_queue()
-    assert card in player.graveyard and card.mods["revealed"]
-    assert player.orb == 9
-
-
 def test_divine_turn_grants_combat_fast(real_game, gdb):
     game, player, _ = _game(real_game, gdb, BORE)
     assert game._effective_cost(player, gdb.cards[10050704]) == 1
@@ -333,16 +324,6 @@ def test_turn_end_attaches_bond_to_deck(real_game, gdb):
                for c in player.deck) == 1
 
 
-def test_bond_draw_heals_corresponding_shikigami_and_player(real_game, gdb):
-    game, player, _ = _game(real_game, gdb, BOND)
-    target = player.shikigami[1]
-    target.health -= 1
-    player.health = 20
-    _attach_top(game)
-    _draw(game)
-    assert target.health == target.max_health and player.health == 22
-
-
 def test_bond_form_draws_only_once_per_turn(real_game, gdb):
     game, player, _ = _game(real_game, gdb, BOND)
     _play(game, 10050801)
@@ -381,18 +362,6 @@ def test_bond_form_gains_one_orb_per_turn(real_game, gdb):
     _draw(game)
     assert player.orb == 3
     assert player.ext["turn_marks"]["bond_orb_form"] is True
-
-
-def test_bond_form_revives_and_buffs_corresponding_shikigami(real_game, gdb):
-    game, player, _ = _game(real_game, gdb, BOND)
-    _play(game, 10050805)
-    target = player.shikigami[1]
-    target.health = 0
-    game.check_defeated(Ref(player=0, shikigami=1))
-    _attach_top(game)
-    _draw(game)
-    assert not target.defeated
-    assert (target.temp_power, target.temp_health) == (1, 1)
 
 
 def test_inspire_and_prior_bond_targets_gain_turn_keywords(real_game, gdb):

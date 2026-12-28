@@ -1366,8 +1366,16 @@ class HotseatView(QWidget):
     def _render_log(self) -> None:
         self.log_list.clear()
         for owner, message in self.played_timeline:
-            if owner is None or owner == self.viewer:
-                self.log_list.addItem(message)
+            if owner is not None and owner != self.viewer:
+                continue
+            item = QListWidgetItem(message)
+            if "回合开始阶段（" in message:
+                for pi, player in enumerate(self.game.state.players):
+                    if f"回合开始阶段（{player.name} " in message:
+                        item.setForeground(QColor("#3a7bd5" if pi == self.viewer
+                                                  else "#c94b4b"))
+                        break
+            self.log_list.addItem(item)
         self.log_list.scrollToBottom()
 
     def show_log(self) -> None:
