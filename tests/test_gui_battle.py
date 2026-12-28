@@ -164,6 +164,64 @@ def test_hand_art_preserves_runtime_and_detail(qapp, view, tmp_path, monkeypatch
         cardart.clear_cardart_caches()
 
 
+def test_illegal_action_after_partial_effect_starts_pending_visuals(qapp, view):
+    """部分效果已产生视觉事件后再报错，也必须启动队列而非等下次操作才播放。"""
+    start(view, mulligan=False)
+    view.db.cards[10010151] = F.card(10010151, token=True, steps=[
+        F.Step(op="buff_power", amount=1, target=F.T(kind="self")),
+        F.Step(op="unregistered_test_action"),
+    ])
+    card = F.give(view.game, 0, 10010151)
+    view.timeline_timer.stop()
+
+    assert not view.play_card(card.uid)
+    qapp.processEvents()
+
+    assert "未知动作" in view.error_label.text()
+    scene = view.battle_scene
+    assert scene._visual_queue or scene._visual_animations
+
+
+def test_deck_out_result_waits_for_turn_start_visuals(qapp, view):
+    """空牌库通常抽牌判负：回合开始横幅与效果动画全部收尾后才显示终局。"""
+    start(view, mulligan=False)
+    view.db.shikigami[100101].ability = F.block(
+        F.Step(op="buff_power", amount=1, target=F.T(kind="self")),
+        when="on_turn_start", condition={"player": "self"}, timing="queue")
+    F.set_level(view.game, 0, 0)  # 让新能力走真实进场登记
+    view.game.state.players[0].deck.clear()
+    view.end_turn()  # 进入玩家 B 回合
+    settle(view)
+
+    view.end_turn()  # 玩家 A 回合开始：先能力，再因通常抽牌空库判负
+
+    scene = view.battle_scene
+    assert view.game.state.winner == 1
+    assert view.result_banner.isHidden()
+    assert scene._visual_queue or scene._visual_animations
+    settle(view)
+    assert view.result_banner.isHidden()  # 独立回合横幅未结束时也不提前终局
+    scene._banner_frame = scene._banner_frames
+    scene._advance_banner()  # 横幅自然收尾应主动唤醒终局检查
+    assert not view.result_banner.isHidden()
+
+
+def test_battle_labels_use_card_description_font(qapp, view):
+    """主界面按钮、阶段、数量、提示及结果文本统一使用卡面描述字体。"""
+    from client.gui.battle_scene import _stat_font_family
+
+    start(view, mulligan=False)
+    expected = _stat_font_family()
+    widgets = [
+        view.phase_label, view.order_label, view.log_button, view.end_turn_button,
+        view.return_dialog_button, view.enemy_hand_label, view.enemy_deck_label,
+        view.own_deck_label, view.own_hand_label, view.target_label,
+        view.cancel_target_button, view.handoff_button, view.result_banner,
+        view.result_back, view.menu_button, view.error_label, view.log_list,
+    ]
+    assert all(widget.font().family() == expected for widget in widgets)
+
+
 def test_summon_entity_uses_card_artwork_config(qapp, gdb):
     """石钵等召唤物的卡图配置位于 cards 目录，小卡不得退成灰底占位。"""
     from client.gui.cardart import entity_pixmap

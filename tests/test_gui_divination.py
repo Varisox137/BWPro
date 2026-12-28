@@ -80,6 +80,13 @@ def test_hotseat_divine_dialog_confirm_preserves_order_and_allows_actions(qapp, 
     hotseat.refresh()
     scene = hotseat.battle_scene
     while scene._visual_queue or scene._visual_animations:
+        if scene._opening_stage is not None and not scene._visual_animations:
+            # 开局阵容/自动升级不由 QPropertyAnimation 驱动，必须显式推进，
+            # 否则 upgrade 永远堵在视觉队列首部。
+            scene._opening_frame = scene._opening_frames
+            scene._advance_opening()
+            qapp.processEvents()
+            continue
         for animation in list(scene._visual_animations):
             animation.setCurrentTime(animation.duration())
             qapp.processEvents()
@@ -116,6 +123,13 @@ def test_hotseat_divine_minimize_restores_same_arrangement(qapp, hotseat):
     hotseat.refresh()
     scene = hotseat.battle_scene
     while scene._visual_queue or scene._visual_animations:
+        if scene._opening_stage is not None and not scene._visual_animations:
+            # 开局阵容/自动升级不由 QPropertyAnimation 驱动，必须显式推进，
+            # 否则 upgrade 永远堵在视觉队列首部。
+            scene._opening_frame = scene._opening_frames
+            scene._advance_opening()
+            qapp.processEvents()
+            continue
         for animation in list(scene._visual_animations):
             animation.setCurrentTime(animation.duration())
             qapp.processEvents()
@@ -179,6 +193,13 @@ def test_hotseat_divine_confirm_closes_during_handoff_animation(qapp, hotseat):
     hotseat.refresh()
     scene = hotseat.battle_scene
     while scene._visual_queue or scene._visual_animations:
+        if scene._opening_stage is not None and not scene._visual_animations:
+            # 开局阵容/自动升级不由 QPropertyAnimation 驱动，必须显式推进，
+            # 否则 upgrade 永远堵在视觉队列首部。
+            scene._opening_frame = scene._opening_frames
+            scene._advance_opening()
+            qapp.processEvents()
+            continue
         for animation in list(scene._visual_animations):
             animation.setCurrentTime(animation.duration())
             qapp.processEvents()

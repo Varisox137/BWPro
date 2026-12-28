@@ -23,7 +23,9 @@ from client.gui.details import ShikigamiDetailDialog, player_ability_mechanisms
 from client.gui.deck_info import DeckInfoDialog
 from client.gui.divination import DivineDialog
 from client.gui.player_details import PlayerDetailDialog
-from client.gui.ui_assets import end_turn_button_pixmap, normalize_player_name, ui_pixmap
+from client.gui.ui_assets import (
+    description_font_family, end_turn_button_pixmap, normalize_player_name, ui_pixmap,
+)
 from client.gui.widgets import (
     CardChoiceView, CardDetailDialog, SuspendableDialog, ask_confirmation, polish_dialog_buttons,
 )
@@ -520,6 +522,20 @@ class HotseatView(QWidget):
         self.battle_scene.target_requested.connect(self._scene_target)
         self.battle_scene.read_detail_requested.connect(self._scene_read_detail)
         self.battle_scene.opening_finished.connect(self._offer_mulligan_start)
+        self._apply_description_font()
+
+    def _apply_description_font(self) -> None:
+        widgets = (
+            self.phase_label, self.order_label, self.log_button, self.end_turn_button,
+            self.return_dialog_button, self.enemy_hand_label, self.enemy_deck_label,
+            self.own_deck_label, self.own_hand_label, self.target_label,
+            self.cancel_target_button, self.handoff_button, self.result_banner,
+            self.result_back, self.menu_button, self.error_label, self.log_list,
+        )
+        for widget in widgets:
+            font = widget.font()
+            font.setFamily(description_font_family())
+            widget.setFont(font)
 
     def _scene_read_detail(self, kind: str, payload) -> None:
         if kind == "shiki":
@@ -636,6 +652,7 @@ class HotseatView(QWidget):
         """)
         self.end_turn_button.setStyleSheet(
             "QPushButton { background: transparent; border: none; border-radius: 104px; padding: 0; }")
+        self._apply_description_font()
         self._sync_end_turn_art()
 
     def start_hotseat(self) -> bool:
@@ -889,10 +906,20 @@ class HotseatView(QWidget):
             self.end_turn_button.width(), opponent=opponent)))
         self.end_turn_button.setIconSize(self.end_turn_button.size())
 
+    def _deck_out_terminal(self) -> bool:
+        players = self.game.state.players
+        return (self.game.state.winner is not None
+                and not any(player.defeated for player in players)
+                and any(not player.deck for player in players))
+
     def _terminal_visual_entries(self, entries: list[dict]) -> list[dict]:
-        """终局只保留到致死牌手伤害；其后气绝、移动等事件不再播放。"""
+        """致死只保留到牌手伤害；空库终局保留此前的完整回合开始队列。"""
         if self.game.state.winner is None:
             return entries
+        if self._deck_out_terminal():
+            return entries
+        if not any(player.defeated for player in self.game.state.players):
+            return []
         loser = 1 - self.game.state.winner if self.game.state.winner in (0, 1) else None
         terminal = next((index for index in range(len(entries) - 1, -1, -1)
                          if entries[index].get("v") == "damage"
@@ -1029,7 +1056,7 @@ class HotseatView(QWidget):
             self.game.apply(command)
         except IllegalAction as error:
             self.error_label.setText(f"无效操作：{error}")
-            self._render_state()
+            self.refresh()  # 部分结算已产生视觉事件时也要入队并启动播放
             return False
         if command.get("op") in ("mulligan", "ready"):
             self._handoff_stage = "mulligan"
@@ -1480,8 +1507,10 @@ class HotseatView(QWidget):
         self.battle_scene._sync_focus()
 
     def _show_result(self) -> None:
-        if self._result_visual_pending:
-            return  # 只等待致死牌手伤害收尾，不再等待其它事件
+        if (self._result_visual_pending
+                or (self._deck_out_terminal()
+                    and (self.timeline_queue or self.battle_scene.banner_timer.isActive()))):
+            return  # 致死伤害或空库回合开始队列、回合横幅收尾后再显示终局
         self._result_visual_pending = False
         winner = self.game.state.winner
         if winner in (0, 1):

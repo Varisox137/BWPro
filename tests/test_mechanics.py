@@ -3620,6 +3620,108 @@ def test_auto_use_combat_card(db, make_game):
     assert any(c.id == combat_cid for c in pa.graveyard)   # 再次使用的牌入墓地
 
 
+def test_repeat_atomic_defers_queue_through_insert_listeners(db, make_game):
+    """星陨型整体重复：伤害批次的即时监听不得冲刷队列，抽牌须等到全部轮次后。"""
+    db.cards[10010151] = F.card(
+        10010151, cost=0, target=CHOOSE_ENEMY, token=True, block_kw={"mode": "atomic"},
+        steps=[F.Step(op="repeat", count=2, mode="atomic", steps=[
+            F.Step(op="damage", amount=1),
+        ])])
+    db.shikigami[100101].ability = F.block(when="on_after_shield", timing="insert")
+    db.shikigami[100102].ability = F.block(
+        F.Step(op="draw", count=1), when="on_damage", timing="queue")
+    game = make_game()
+    F.set_level(game, 1, 1)
+    card = give(game, 0, 10010151)
+    start = len(game.history)
+
+    game.apply({"op": "play_card", "uid": card.uid,
+                "target": Ref(player=1, shikigami=1)})
+
+    observed = [name for name in game.history[start:]
+                if name in {"on_damage", "on_draw"}]
+    assert observed == ["on_damage", "on_damage", "on_draw", "on_draw"]
+
+
+def test_zero_intensity_field_cannot_redirect_damage(db, make_game):
+    """新月之哀型：耐久已归零、消灭仍待结算的幻境不能再把式神伤害降为耐久变化。"""
+    _field(db, 10010151, intensity=1, abilities=[F.block(
+        F.Step(op="redirect_to_field"), when="on_after_shield", priority=1,
+        condition={"victim_shikigami": "self"})])
+    game = make_game()
+    player = game.state.players[0]
+    field = _place_field(game, 0, 10010151, 1)
+    field.intensity = 0  # 归零与 field_destroy 延时结算之间的合法中间态
+
+    game.deal_to_shikigami(Ref(player=0, shikigami=0), 2, Ref(player=1, shikigami=0))
+
+    assert player.shikigami[0].health == 2
+
+
+def test_repeated_combat_card_uses_sequential_battles(real_game):
+    """胧月无眠：再次使用排到当前战斗结束后，不在攻击后回调中嵌套开战。"""
+    game = real_game([100302, 100101, 100102, 100103], check_deck=False)
+    player, enemy = F.battle_setup(game, {0: 3})
+    player.orb = 9
+    play(game, 0, 10030203)
+    play(game, 0, 10030202)
+    defender = enemy.shikigami[0]
+    defender.base_power = 0
+    defender.base_health = defender.health = 50
+    F.move(game, 1, 0)
+    start = len(game.history)
+
+    play(game, 0, 10030207)
+
+    preps = [index for index, name in enumerate(game.history)
+             if index >= start and name == "on_before_battle_prep"]
+    assert len(preps) == 3  # 第二次攻击后消灭最后一个幻境，仍会依法再用一次
+    first_battle_end = game.history.index("on_battle_end", start)
+    assert first_battle_end < preps[1]
+
+
+def test_field_intensity_change_finishes_before_outer_queue(db, make_game):
+    """月坠型：耐久变化前即时修饰不得插入外层受伤触发，变化后须先于其他分侧能力。"""
+    _field(db, 10010151, intensity=15, abilities=[F.block(
+        F.Step(op="boost_change", amount=2), when="on_before_field_intensity",
+        timing="insert", condition={"field_self": True})])
+    db.shikigami[100102].ability = F.block(
+        F.Step(op="draw", count=1), when="on_damage", timing="queue")
+    game = make_game()
+    F.set_level(game, 1, 1)
+    _place_field(game, 0, 10010151, 15)
+    game.emit("on_damage", victim=Ref(player=1, shikigami=1), amount=1,
+              source=Ref(player=0, shikigami=0), kind="combat")
+
+    game._change_field_intensity(0, 0, 1, Ref(player=0, shikigami=0), "效果")
+    game._drain_queue()
+
+    before = game.history.index("on_before_field_intensity")
+    changed = game.history.index("on_field_intensity_changed", before)
+    drawn = game.history.index("on_draw", before)
+    assert before < changed < drawn
+
+
+def test_repeated_combat_card_stops_when_owner_defeated(real_game):
+    """胧月无眠：连续复用中途式神气绝则后续复用安全终止，不抛未在场异常。"""
+    game = real_game([100302, 100101, 100102, 100103], check_deck=False)
+    player, enemy = F.battle_setup(game, {0: 3})
+    player.orb = 9
+    play(game, 0, 10030203)
+    play(game, 0, 10030202)
+    play(game, 0, 10030202)
+    defender = enemy.shikigami[0]
+    defender.base_power = 99
+    defender.base_health = defender.health = 50
+    F.move(game, 1, 0)
+    start = len(game.history)
+
+    play(game, 0, 10030207)
+
+    assert player.shikigami[0].defeated
+    assert game.history[start:].count("on_before_battle_prep") == 2
+
+
 def test_summon_field_direct_and_random(db, make_game):
     """summon_field：card 指定 id 直接召唤（佛前石钵类，不经使用事件、耐久=卡牌值）；
     shikigami+pick=random 从该式神全部非 token 幻境牌随机召唤（竹取物语类）。"""

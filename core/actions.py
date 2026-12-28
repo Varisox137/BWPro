@@ -2247,6 +2247,8 @@ def redirect_to_field(game, ctx, *, targets: list[Ref],
         raise ValueError("redirect_to_field 须挂伤害事件批次（on_after_shield）的幻境能力块")
     if not any(x is ph for x in p.fields):
         return  # 来源幻境已离场
+    if ph.intensity <= 0:
+        return  # 耐久已归零、消灭仍待结算：不再把伤害改降耐久
     raw_amt = int(ev.amount)
     if raw_amt <= 0:
         return
@@ -2964,10 +2966,15 @@ def auto_use(game, ctx, *, targets: list[Ref], card_id: int,
         cdef = game.db.cards[int(card_id)]
     if cdef.card_type == "combat":
         # 战斗牌凭空再次使用（胧月无眠"攻击后随机消灭一个你的幻境并再次使用此牌"）：
-        # 不耗鬼火/不占出击次数，以来源式神发起完整战斗牌事件流程；递归深度由
-        # 可消灭幻境数天然限制（无幻境时数据侧以 step condition 截断）
+        # 不耗鬼火/不占出击次数，以来源式神发起完整战斗牌事件流程；数据侧以
+        # timing=queue 让各次战斗顺序执行，来源中途气绝/离场则安全终止后续复用。
         if ctx.source is None or ctx.source.shikigami is None:
             raise ValueError("auto_use 战斗牌需要来源式神")
+        source_state = game.state.players[ctx.source.player].shikigami[ctx.source.shikigami]
+        if (not source_state.in_play and not game._defeated_actionable(source_state)
+                and not (source_state.defeated
+                         and game._playable_when_defeated(cdef, ctx.card))):
+            return  # 连续复用中途来源已气绝/离场：后续复用安全终止
         inst = CardInstance(uid=game.state.next_uid, id=int(card_id), origin_id=origin_id,
                                     appearance_source=game._appearance_source_id(ctx))
         game.state.next_uid += 1
@@ -3906,15 +3913,21 @@ def repeat(game, ctx, *, targets: list[Ref], count: int | dict,
     sub = [Step.model_validate(st) for st in steps]
     if clear_orb:
         game._clear_orb(p, ctx.controller)  # 先清火再执行（全卡盘点(1)，吸魂灯）
-    for _ in range(max(0, n)):
-        if game.state.pending_end or game.state.winner is not None:
-            return
-        for st in sub:
+    if mode == "atomic":
+        game._repeat_atomic_depth += 1
+    try:
+        for _ in range(max(0, n)):
             if game.state.pending_end or game.state.winner is not None:
                 return
-            game._run_step(st, ctx)
-        if mode == "interleaved":
-            game._drain_queue()
+            for st in sub:
+                if game.state.pending_end or game.state.winner is not None:
+                    return
+                game._run_step(st, ctx)
+            if mode == "interleaved":
+                game._drain_queue()
+    finally:
+        if mode == "atomic":
+            game._repeat_atomic_depth -= 1
 
 
 @action("deck_top_pick")

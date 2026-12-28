@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QPainter, QPixmap, QTransform
+from PySide6.QtGui import QFontDatabase, QPainter, QPixmap, QTransform
 
 from client.gui.portrait import bwpdiy_root
 
@@ -23,6 +23,15 @@ _DICE_RECTS = {
 
 def assets_root(root: Path | None = None) -> Path:
     return Path(root) if root is not None else bwpdiy_root() / "assets"
+
+
+@lru_cache(maxsize=1)
+def description_font_family() -> str:
+    """卡面描述字体（BWPDIY desc），供对局主界面文本统一使用。"""
+    path = bwpdiy_root() / "assets" / "fonts" / "方正北魏楷书.ttf"
+    font_id = QFontDatabase.addApplicationFont(str(path))
+    families = QFontDatabase.applicationFontFamilies(font_id)
+    return families[0] if families else "北魏楷书"
 
 
 @lru_cache(maxsize=256)

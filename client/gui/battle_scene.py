@@ -25,8 +25,8 @@ from client.gui.cardart import card_pixmap, entity_pixmap, field_pixmap, seat_le
 from client.gui.loading import LoadingIndicator
 from client.gui.portrait import bwpdiy_root
 from client.gui.ui_assets import (
-    cardback_pixmap, damage_number_pixmap, dice_face, empty_deck_pixmap,
-    heal_number_pixmap, load_gui_settings, turn_pixmap, ui_pixmap,
+    cardback_pixmap, damage_number_pixmap, description_font_family, dice_face,
+    empty_deck_pixmap, heal_number_pixmap, load_gui_settings, turn_pixmap, ui_pixmap,
 )
 from core import targets
 from core.model import CardInstance, FieldState, Ref
@@ -424,6 +424,7 @@ class BattleCardItem(QGraphicsObject):
         painter.drawEllipse(avatar)
         painter.setPen(QColor("#f7f0dc"))
         font = painter.font()
+        font.setFamily(description_font_family())
         font.setPointSize(24)
         font.setBold(True)
         painter.setFont(font)
@@ -1062,6 +1063,7 @@ class BattleScene(QGraphicsScene):
             item.setOpacity(max(0, opacity))
         if progress >= 1:
             self.hide_banner()
+            self.animations_settled.emit()  # 唤醒等待回合横幅的终局/交接检查
 
     def hide_banner(self) -> None:
         self.banner_timer.stop()

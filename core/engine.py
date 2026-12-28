@@ -284,6 +284,12 @@ class Game:
         # 只在最外层排水（深度 1）统一生成，避免嵌套排水在插入帧触发的多步能力块
         # 执行中途（如鸦天狗移回→授予远程→额外攻击之间）抢先定死濒死者（裁决(7)）
         self._drain_depth: int = 0
+        # 即时触发批次深度及外层队列屏障：批次内只允许结算新触发的延时项，
+        # 避免把外层旧能力插到当前同步事件（如耐久变化前→实际变化→变化后）之间。
+        self._insert_batch_depth: int = 0
+        self._insert_batch_barriers: list[set[int]] = []
+        # 原子重复深度：repeat(mode=atomic) 期间新旧延时项均禁止嵌套排水。
+        self._repeat_atomic_depth: int = 0
         # 伤害转移类能力（redirect_damage_to_self）在伤害批次内生成的新事件挂起列表：
         # op 在 emit 上下文中执行（访问不到伤害队列），由 _run_damage_queue 统一入队
         self._redirect_spawned: list[_DamageEvent] = []
@@ -7940,14 +7946,20 @@ class Game:
                 self.queue.append(pend)
         insert_queue.sort(key=lambda pend: pend.block.priority)  # 稳定：同优先级保持收集序
         damage = event.get("damage")
-        while insert_queue:
-            pend = insert_queue.pop(0)
-            if (damage is not None and getattr(damage, "amount", 1) <= 0
-                    and pend.block.priority >= 2):
-                # 定案(7)：「伤害改为非伤害」（优先级 1）结算后原伤害事件终止——同时机
-                # 已触发的「伤害目标转移」（优先级 2）失去当前伤害事件上下文，不再处理
-                continue
-            self._resolve_pending(pend)
+        self._insert_batch_depth += 1
+        self._insert_batch_barriers.append({id(pend) for pend in self.queue})
+        try:
+            while insert_queue:
+                pend = insert_queue.pop(0)
+                if (damage is not None and getattr(damage, "amount", 1) <= 0
+                        and pend.block.priority >= 2):
+                    # 定案(7)：「伤害改为非伤害」（优先级 1）结算后原伤害事件终止——同时机
+                    # 已触发的「伤害目标转移」（优先级 2）失去当前伤害事件上下文，不再处理
+                    continue
+                self._resolve_pending(pend)
+        finally:
+            self._insert_batch_depth -= 1
+            self._insert_batch_barriers.pop()
         # 结算次序不变式（旋钮②）：insert 批次是同步临时队列——emit 返回前必须
         # 全部执行完（含被定案(7)跳过的项，跳过亦已出队），无任何残留入队。
         assert not insert_queue, f"{name} 的 insert 批次未在 emit 返回前全部执行"
@@ -8876,7 +8888,11 @@ class Game:
         完成时由 _drain_horizon 按单元结算；或最外层排水（_horizon_stack 为空，
         指令/回合级）统一清尾。结算中途（能力块/战斗等嵌套排水）只排无标记项，
         不冲刷任何单元的复制延时项（含外层卡牌级与本单元尚未完成的）。
+        即时触发批次只结算本批新产生的延时项，外层旧队列留到同步事件完成后；
+        原子重复期间则禁止一切嵌套排水。
         """
+        if self._repeat_atomic_depth:
+            return
         self._drain_depth += 1
         try:
             self._drain_queue_inner()
@@ -8885,13 +8901,15 @@ class Game:
 
     def _drain_queue_inner(self) -> None:
         guard = 0
+        barrier = self._insert_batch_barriers[-1] if self._insert_batch_barriers else set()
         while True:
             if self.state.pending_choice is not None:
                 break  # 所有交互均保留后续队列，续答后按原顺序结算
             if not self._horizon_stack:
-                pend = self.queue[0] if self.queue else None  # 顶层：全量按序
+                pend = next((p for p in self.queue if id(p) not in barrier), None)
             else:
-                pend = next((p for p in self.queue if p.horizon == 0), None)
+                pend = next((p for p in self.queue
+                             if p.horizon == 0 and id(p) not in barrier), None)
             if pend is None:
                 if (self._deferred_defeats and not self.state.pending_end
                         and self._drain_depth == 1):
@@ -8918,13 +8936,14 @@ class Game:
         # 结算次序不变式（旋钮⑤/⑥）：正常排水结束后，残留项只能是带单元标记
         # （horizon != 0）的延时项——属尚未完成的结算单元，留待 _drain_horizon
         # 或最外层清尾；最外层排水（无进行中单元）必须完全清空。pending_end
-        # 分支已整队清空，不在此列。
+        # 分支已整队清空，不在此列。即时批次的外层屏障项允许留到批次后结算。
+        remaining = [p for p in self.queue if id(p) not in barrier]
         if self.state.pending_choice is None and (
-                any(p.horizon == 0 for p in self.queue)
-                or (self.queue and not self._horizon_stack)):
+                any(p.horizon == 0 for p in remaining)
+                or (remaining and not self._horizon_stack)):
             raise RuntimeError(
                 "结算次序不变式违反：排水结束后队列残留不该剩余的延时项 "
-                f"{[f'{p.block.when}(horizon={p.horizon})' for p in self.queue]}"
+                f"{[f'{p.block.when}(horizon={p.horizon})' for p in remaining]}"
                 f"（单元栈={list(self._horizon_stack)}）")
         # 待结束状态 → 正式结束
         if self.state.pending_end and self.state.winner is None:
