@@ -256,6 +256,64 @@ def test_mulligan_diagnostic_log_records_both_directions(make_game, caplog):
     assert "hand->deck" in caplog.text and "deck->hand" in caplog.text
 
 
+def test_opening_mulligan_shuffles_only_after_actual_swap(make_game, monkeypatch):
+    """开局调度未换牌不洗；实际换牌后直到本次调度收尾才洗牌一次。"""
+    game = make_game()
+    game.state.phase = "mulligan"
+    calls = []
+    original = game.shuffle_deck
+    monkeypatch.setattr(game, "shuffle_deck",
+                        lambda player: (calls.append(player), original(player)))
+    game.apply({"op": "ready", "player": 0})
+    assert calls == []
+
+    game = make_game()
+    game.state.phase = "mulligan"
+    player = game.current
+    calls = []
+    original = game.shuffle_deck
+    monkeypatch.setattr(game, "shuffle_deck",
+                        lambda target: (calls.append(target), original(target)))
+    game.apply({"op": "mulligan", "player": 0, "uid": player.hand[0].uid})
+    assert calls == []
+    game.apply({"op": "ready", "player": 0})
+    assert calls == [player]
+
+
+def test_mulligan_empty_hand_or_deck_is_noop(make_game, monkeypatch):
+    """手牌或牌库为空时调度不执行，不扣次数、不洗牌，直接视为本次完成。"""
+    for empty_zone in ("hand", "deck"):
+        game = make_game()
+        game.state.phase = "mulligan"
+        player = game.current
+        getattr(player, empty_zone).clear()
+        calls = []
+        monkeypatch.setattr(game, "shuffle_deck", lambda target: calls.append(target))
+        before = (player.mulligans_left, list(player.hand), list(player.deck))
+
+        game.apply({"op": "mulligan", "player": 0, "uid": 999999})
+
+        assert player.mulligan_done
+        assert (player.mulligans_left, player.hand, player.deck) == before
+        assert calls == []
+
+
+def test_battle_mulligan_without_swap_does_not_shuffle(db, make_game, monkeypatch):
+    """战中调度直接结束或未换牌时不洗牌；至少交换一次才在收尾洗牌。"""
+    cid = 10010169
+    db.cards[cid] = F.card(cid, token=True, steps=[
+        F.Step(op="mulligan_hand", times=2, shuffle=True)])
+    game = make_game()
+    player = game.current
+    player.orb = 9
+    play(game, 0, cid)
+    calls = []
+    monkeypatch.setattr(game, "shuffle_deck", lambda target: calls.append(target))
+
+    game.apply({"op": "choose", "player": 0})
+    assert calls == []
+
+
 def test_move_swap_and_combat_trade(make_game):
     g = make_game()
     g.apply({"op": "debug_move", "args": {"player": 0, "index": 0}})
@@ -604,7 +662,7 @@ def test_empty_deck_burn_replaces_loss(db, make_game):
 
 def test_battle_mulligan_flow(db, make_game):
     """战中调度（云游，mulligan_hand）：出牌挂起 pending mulligan_pick——choose 带
-    uid 换 1 张（返回牌库随机位置再随机抽 1），choose 不带 uid 提前结束并洗牌库，
+    uid 先选换出牌再交换原位置，choose 不带 uid 提前结束；实际换过牌才洗牌，
     随后续跑挂起块的剩余步骤。"""
     cid = 10010169
     db.cards[cid] = F.card(

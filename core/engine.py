@@ -1940,14 +1940,17 @@ class Game:
         card = next((c for c in p.hand if c.uid == uid), None) if uid else None
         if uid and card is None:
             raise IllegalAction("手牌中没有这张牌")
-        if card is not None:
+        if card is not None and p.deck:
             self._swap_hand_card(p, card)
             pending["remaining"] -= 1
+            pending["swapped"] = pending.get("swapped", 0) + 1
             pending["options"] = [owned.uid for owned in p.hand]
             self._log_mulligan(p, pending["remaining"])
+        else:
+            card = None
         if card is None or pending["remaining"] <= 0 or not p.hand:
             self.state.pending_choice = None
-            if pending.get("shuffle"):
+            if pending.get("shuffle") and pending.get("swapped"):
                 self.shuffle_deck(p)
                 self._log(f"{p.name} 洗了牌库")
             self._resume_suspended()
@@ -2404,7 +2407,7 @@ class Game:
     # ---------- 调度（游戏开始阶段） ----------
 
     def _cmd_mulligan(self, cmd: dict) -> None:
-        """调度（Phase 1 简化版）：把一张起始手牌返回牌库（随机位置），再随机抽一张。
+        """调度：先从牌库随机选择换出牌，再把换入牌放到其原位置。
 
         完整规则（docs/rules.md 调度事件流程）包含加护/蚀印移除、灵咒移除、洗牌后
         时机等，暂不处理；"已展示"状态传递已在 _swap_hand_card 落实（rules 528-533）。
@@ -2417,6 +2420,11 @@ class Game:
             raise IllegalAction(f"{p.name} 已完成调度")
         if p.mulligans_left < 1:
             raise IllegalAction("调度次数已用完")
+        if not p.hand or not p.deck:
+            p.mulligan_done = True
+            if all(player.mulligan_done for player in self.state.players):
+                self._begin_battle()
+            return
         uid = cmd.get("uid")
         card = next((c for c in p.hand if c.uid == uid), None)
         if card is None:
@@ -2425,13 +2433,15 @@ class Game:
         p.mulligans_left -= 1
         self._log_mulligan(p, p.mulligans_left)
         if p.mulligans_left == 0:
+            self.shuffle_deck(p)
+            self._log(f"{p.name} 洗了牌库")
             p.mulligan_done = True
         if all(p.mulligan_done for p in self.state.players):
             self._begin_battle()
 
     def _swap_hand_card(self, p: PlayerState, card: CardInstance) -> None:
-        """调度换牌核心：把一张手牌返回牌库（随机位置），再随机抽一张放到原位置
-        （抽上牌继承换回牌的顺序编号）。游戏开始阶段调度与战中调度（云游/强索）共用。
+        """调度换牌核心：先随机选择换出牌，再与换入牌交换各自原位置
+        （换出牌继承换入牌的顺序编号，同 UID 不会立即回抽）。开局与战中调度共用。
 
         展示状态细则（docs/rules.md 第二十一章；以下按 rules 术语——
         "换入牌"=返回牌库的手牌，"换出牌"=牌库抽上的新牌）：
@@ -2442,13 +2452,15 @@ class Game:
         had_revealed = bool(card.mods.pop("revealed", None))  # 换入牌失去已展示
         p.hand.pop(idx)
         self._sync_hand_triggers(p, card)
-        p.deck.insert(self.rng.randint(0, len(p.deck)), card)      # 返回牌库
+        # 先从原牌库选择换出牌，再把换入牌放到其原位置；同 UID 不会立即回抽。
+        new_idx = self.rng.randint(0, len(p.deck) - 1)
+        new_card = p.deck[new_idx]
+        p.deck[new_idx] = card
         logging.getLogger("bwpro.battle").info(
             "调度换出：player=%s uid=%s id=%s name=%s hand->deck",
             self.state.players.index(p), card.uid, card.id, self.db.cards[card.id].name)
         self._log_card_move(p, card, "deck", "hand", None, had_revealed, False)
         self._sync_hand_triggers(p, card)
-        new_card = p.deck.pop(self.rng.randint(0, len(p.deck) - 1))  # 再随机抽一张
         logging.getLogger("bwpro.battle").info(
             "调度换入：player=%s uid=%s id=%s name=%s deck->hand",
             self.state.players.index(p), new_card.uid, new_card.id, self.db.cards[new_card.id].name)
@@ -2471,6 +2483,11 @@ class Game:
         if self.state.phase != "mulligan":
             raise IllegalAction("当前不在调度阶段")
         p = self.state.players[self._mulligan_player(cmd)]
+        if p.mulligan_done:
+            return
+        if self.config.mulligan_count > p.mulligans_left:
+            self.shuffle_deck(p)
+            self._log(f"{p.name} 洗了牌库")
         p.mulligan_done = True
         self._log(f"{p.name} 完成调度")
         if all(p.mulligan_done for p in self.state.players):

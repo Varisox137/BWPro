@@ -2880,19 +2880,18 @@ def test_mulligan_answer_recovers_from_stale_context(qapp, view, monkeypatch):
     assert dialog.isEnabled()
 
 
-def test_mulligan_failed_answer_reenables_same_pending_dialog(qapp, view, monkeypatch):
-    """相同 pending 的作答失败也必须恢复可点击，不能因复用提前返回而灰屏。"""
+def test_mulligan_same_uid_never_reenters_and_dialog_stays_enabled(qapp, view, monkeypatch):
+    """先选换出牌再交换位置，同 UID 不得立即回抽；弹窗在换牌后保持可用。"""
     start(view)
     dialog = view.choice_dialog
     uid = dialog.option_view.options[0].answer
-    monkeypatch.setattr(view, "mulligan_with_review", lambda *_args: False)
-    dialog._answer(uid)
-    pending = dialog._pending
-    view._choice_key = (pending.get("kind"), pending.get("player"), pending.get("stage"),
-                        tuple(pending.get("options", [])), repr(pending.get("previews")))
-    dialog.setEnabled(False)  # 与 _answer 的禁用状态一致，随后同步相同 pending
-    view._sync_pending_choice()
+    monkeypatch.setattr(view.game.rng, "randint", lambda _low, _high: 0)
+
+    dialog.option_view.select(uid)
+    dialog.option_view.confirm(uid)
     qapp.processEvents()
+
+    assert uid not in [card.uid for card in view.game.current.hand]
     assert dialog.isEnabled()
 
 

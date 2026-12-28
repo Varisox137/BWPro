@@ -1387,6 +1387,7 @@ class HotseatView(QWidget):
             # 联机相同 pending 的新 state 复用弹窗，但须换绑当前 Game/pending。
             self.choice_dialog._game = self.game
             self.choice_dialog._pending = pending
+            self.choice_dialog.setEnabled(True)  # 成功作答后选项不变（如抽回同牌）也恢复
             return
         if self.battle_scene.visual_busy:
             if self.choice_dialog is not None:

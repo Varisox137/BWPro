@@ -1106,9 +1106,9 @@ def stat_aura(game, ctx, *, targets: list[Ref], kind: str, scope: str = "form",
 def mulligan_hand(game, ctx, *, targets: list[Ref], times: int = 3,
                   shuffle: bool = True, target_side: str = "self",
                   only_revealed: bool = False, auto: bool = False) -> None:
-    """战中调度（云游；targets 忽略）：调度控制者手牌至多 times 次——每次把一张手牌
-    返回牌库随机位置再随机抽一张（_swap_hand_card 核心，与游戏开始阶段调度共用），
-    choose 指令作答（uid=手牌；uid 缺省 = 提前结束），结束后洗牌库。
+    """战中调度（云游；targets 忽略）：调度控制者手牌至多 times 次——每次先选换出牌，
+    再与换入牌交换原位置（_swap_hand_card 核心，与游戏开始阶段调度共用），choose 指令
+    作答（uid=手牌；uid 缺省 = 提前结束），至少换一张才在结束后洗牌库。
     通过 pending_choice（kind="mulligan_pick"）挂起，由 choose 指令续跑（deck_top_pick 先例）。
 
     强索通道（auto=True）：无 pending_choice 交互——对 target_side 所指方（opponent=
@@ -1135,15 +1135,12 @@ def mulligan_hand(game, ctx, *, targets: list[Ref], times: int = 3,
                 game._log(f"{p.name} 洗了牌库")
         return
     p = game.state.players[ctx.controller]
-    if int(times) <= 0 or not p.hand:
-        if shuffle:
-            game.shuffle_deck(p)
-            game._log(f"{p.name} 洗了牌库")
+    if int(times) <= 0 or not p.hand or not p.deck:
         return
     game.state.pending_choice = {
         "kind": "mulligan_pick", "player": ctx.controller,
         "options": [card.uid for card in p.hand],
-        "remaining": int(times), "shuffle": bool(shuffle),
+        "remaining": int(times), "shuffle": bool(shuffle), "swapped": 0,
     }
     game._log(f"{p.name} 调度手牌（至多 {times} 次）")
 
