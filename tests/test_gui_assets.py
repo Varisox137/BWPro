@@ -54,11 +54,15 @@ def test_named_cardbacks_and_persistent_defaults(tmp_path):
         "own_cardback": "月明风清", "enemy_cardback": "月明风清",
         "end_turn_background": "", "opponent_turn_background": "", "turn_background": "",
         "end_turn_variant": "golden", "opponent_turn_variant": "golden",
-        "defeated_variant": "white", "upgrade_variant": "yellow",
+        "defeated_variant": "rose", "upgrade_variant": "yellow",
         "player_name": "玩家", "last_started_version": "",
     }
     save_gui_settings({"own_cardback": "三途花境", "enemy_cardback": "月明风清"}, path)
     assert load_gui_settings(path)["own_cardback"] == "三途花境"
+    path.write_text('{"defeated_variant": "white"}', encoding="utf-8")
+    assert load_gui_settings(path)["defeated_variant"] == "rose"
+    assert (bwpdiy_root() / "assets" / "animations" / "defeat_rose.png").is_file()
+    assert not (bwpdiy_root() / "assets" / "animations" / "defeat_white.png").exists()
 
 
 def test_cardbacks_use_same_body_size_despite_decorative_alpha(qapp):

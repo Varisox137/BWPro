@@ -1130,15 +1130,20 @@ def test_handoff_preserves_phase_until_confirmed(qapp, view):
     assert "玩家B 回合1" in view.phase_label.text()
 
 
-@pytest.mark.parametrize("attribute", ["keywords", "one_shot_keywords", "perm_keywords"])
-def test_haste_assault_border_is_blue_for_all_keyword_sources(qapp, view, attribute):
+@pytest.mark.parametrize(("attribute", "keyword"), [
+    ("keywords", "haste"), ("one_shot_keywords", "haste"),
+    ("perm_keywords", "haste"), ("perm_keywords", "permanent_haste"),
+])
+def test_haste_assault_border_is_blue_for_all_keyword_sources(qapp, view, attribute, keyword):
     start(view, mulligan=False)
     shiki = view.game.current.shikigami[0]
-    getattr(shiki, attribute).append("haste")
+    getattr(shiki, attribute).append(keyword)
     view.refresh()
     settle(view)
     item = view.battle_scene.cards[("shiki", 0, 0)]
     assert item.playable
+    assert item.border_color == "blue"
+    view.battle_scene._refresh_defeated_entity(0, 0, snapshot={"keywords": [keyword]})
     assert item.border_color == "blue"
 
 
@@ -3076,6 +3081,26 @@ def test_hotseat_new_games_use_random_seeds(qapp, view, monkeypatch):
         settle(view)
     assert seen == [42, 43]
     assert openings[0] != openings[1]
+
+
+def test_new_mulligan_replaces_previous_game_scene(qapp, view):
+    """新对局首次调度即绑定新游戏与新场况，不保留上一场终局数值。"""
+    start(view, mulligan=False)
+    scene = view.battle_scene
+    previous = view.game
+    previous.state.players[0].health = 0
+    previous.current.shikigami[0].health = 0
+    previous.state.winner = 1
+    view.refresh()
+    assert scene.cards[("player", 0)].health == 0
+    assert "生命 0/" in scene.cards[("shiki", 0, 0)].shiki_text
+
+    start(view)
+    assert view.game is not previous
+    assert scene.game is view.game
+    assert scene.cards[("player", 0)].health == 30
+    shiki = view.game.current.shikigami[0]
+    assert f"生命 {shiki.health}/{shiki.max_health}" in scene.cards[("shiki", 0, 0)].shiki_text
 
 
 def test_deck_top_overlay_drag_plays_level_one_without_orb(qapp, view):

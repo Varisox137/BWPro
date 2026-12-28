@@ -2007,7 +2007,7 @@ class BattleScene(QGraphicsScene):
             self._defeat_visuals.add(key)
             self._refresh_defeated_entity(*key, snapshot=event.get("r"))
         if kind in ("defeated", "immune"):
-            asset = ("defeat_" + (load_gui_settings()["defeated_variant"] or "white")
+            asset = ("defeat_" + (load_gui_settings()["defeated_variant"] or "rose")
                      if kind == "defeated" else "immune")
             word = ui_pixmap(f"animations/{asset}.png").scaled(
                 160, 160, Qt.KeepAspectRatio, Qt.SmoothTransformation)
@@ -2113,7 +2113,7 @@ class BattleScene(QGraphicsScene):
         form = self.db.cards[form_id] if form_id is not None else None
         item.keywords = list((snapshot or {}).get("keywords", item.keywords))
         item.border_color = (
-            "blue" if self.game.state.phase == "battle" and "haste" in item.keywords
+            "blue" if self.game.state.phase == "battle" and any(keyword in item.keywords for keyword in ("haste", "permanent_haste"))
             else "yellow")
         appearance_source = (
             snapshot.get("appearance_source")
@@ -2180,14 +2180,14 @@ class BattleScene(QGraphicsScene):
                 item.keywords = list(shiki.keywords + shiki.one_shot_keywords
                                      + shiki.perm_keywords)
                 item.border_color = (
-                    "blue" if self.game.state.phase == "battle" and "haste" in item.keywords
+                    "blue" if self.game.state.phase == "battle" and any(keyword in item.keywords for keyword in ("haste", "permanent_haste"))
                     else "yellow")
                 self._sync_entity_art(item, shiki, index, form, art_context)
                 item.update()
         self._sync_focus()
         self.animations_settled.emit()
 
-    def reset_animations(self) -> None:
+    def reset_animations(self, *, clear_cards: bool = False) -> None:
         for event in (*self._visual_events.values(), *self._visual_queue):
             self._trace_visual("cancel", event)
         self.hide_opening(start_queued=False)
@@ -2218,6 +2218,12 @@ class BattleScene(QGraphicsScene):
         self._visual_items.clear()
         self._visual_events.clear()
         self._visual_queue.clear()
+        if clear_cards:
+            for item in (*self.cards.values(), *self.deck_backs.values()):
+                if item.scene() is self:
+                    self.removeItem(item)
+            self.cards.clear()
+            self.deck_backs.clear()
         for item in (*self.cards.values(), *self.deck_backs.values()):
             item._render_signature = None
         for key, item in self.cards.items():
@@ -2546,7 +2552,7 @@ class BattleScene(QGraphicsScene):
                 item.keywords = (list(stat_snapshot.get("keywords", current_keywords))
                                  if stat_snapshot is not None else current_keywords)
                 item.border_color = (
-                    "blue" if game.state.phase == "battle" and "haste" in item.keywords
+                    "blue" if game.state.phase == "battle" and any(keyword in item.keywords for keyword in ("haste", "permanent_haste"))
                     else "yellow")
                 item.legal_targets = (
                     targets.pool_refs(game, "enemy_shikigami", pi, targeted=True)

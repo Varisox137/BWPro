@@ -10,6 +10,7 @@ versions:
       ability:
         when: on_upgrade
         condition: {target_shikigami: self}
+        trigger_when_defeated: true
         steps:
           - {op: generate, card_id: 10050451}
       text: "当铁鼠升级时，将一张‘幸运钱币’置入手牌。"

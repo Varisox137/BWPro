@@ -1610,6 +1610,8 @@ class Game:
                 p.shikigami[0].level = 1  # 最左侧式神自动升至 1 级，其余 0 级未在场
                 self._register_ability_countdown(pi, 0)  # 能力进场：注册倒计时能力块
                 self.state.timeline.append({"k": "v", "v": "upgrade", "p": pi, "s": 0})
+                self.emit("on_upgrade", player=pi, shikigami=0, level=1,
+                          target=Ref(player=pi, shikigami=0))
         self.state.players[1].shield += self.config.second_player_shield  # 后手补偿
         # 先手玩家抽 1（其后手首个回合由回合开始阶段补抽，见 _start_turn）
         self.draw_cards(self.state.active, 1)

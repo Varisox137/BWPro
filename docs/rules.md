@@ -1441,7 +1441,7 @@ payload 的 victim_invocations）/ `turn_count_eq` / `from_coffin_not` /
 
 ### 一、幸运钱币与使用账本
 
-- 幸运钱币为铁鼠衍生法术，自带[瞬发]，[运势4]成功后由原实例从墓地回手；`bounce_self` 与自动使用共用同一路径。铁鼠基础/觉醒按原文在升级或使用硬币时触发相应能力。
+- 幸运钱币为铁鼠衍生法术，自带[瞬发]，[运势4]成功后由原实例从墓地回手；`bounce_self` 与自动使用共用同一路径。铁鼠基础/觉醒按原文在升级或使用硬币时触发相应能力；开局最左自动升级同样发出 `on_upgrade`，基础能力在气绝时仍有效（`trigger_when_defeated`），气绝中的 0 升 1 也生成幸运钱币。
 - `PlayerState.ext["card_use_turn"]` 按卡牌 id/tag 记录本回合实际使用次数；`card_use_ge` 供增强条件，`card_use_count` 供动态数值。天降横财按手牌顺序自动使用至多前三张真实硬币，每张结算后投射 4，不弹选择界面。
 - `auto_use(from_hand=True, limit, after_each)` 支持限张与逐张后续步骤；`card_aura(turn_use_limit=1)` 让觉醒铁鼠每回合第一张硬币不耗鬼火，与硬币自身[瞬发]名额独立。`card_aura(response=...)` 可向手牌授予响应块：有鼠如宝让硬币在铁鼠受伤时响应使用并免疫该次伤害，响应费用、空闲点名额及硬币自身运势回手均按正常管线结算。
 

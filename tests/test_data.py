@@ -1856,12 +1856,13 @@ def test_upgrade_generates_token(real_game):
     from core.model import ExecContext
     g = real_game(QS_TEAM, auto_skip_upgrade=False)
     pa, pb = F.battle_setup(g, {1: 1, 2: 1, 3: 1})   # 全员 1 级（0 号位开局自动 1 级）
+    before = sum(1 for c in pa.hand if c.id == LIANMO)  # 开局自动升级已触发一次
     g.apply({"op": "upgrade", "index": 0})    # 指令升级 1→2
-    assert sum(1 for c in pa.hand if c.id == LIANMO) == 1
+    assert sum(1 for c in pa.hand if c.id == LIANMO) == before + 1
     g._resolve_block(EffectBlock(steps=[Step(op="level_up", target=TargetSpec(kind="self"))]),
                      ExecContext(controller=0, source=Ref(player=0, shikigami=IDX)))
     assert pa.shikigami[IDX].level == 3
-    assert sum(1 for c in pa.hand if c.id == LIANMO) == 2
+    assert sum(1 for c in pa.hand if c.id == LIANMO) == before + 2
 
 
 def test_tag_count_aura(real_game):

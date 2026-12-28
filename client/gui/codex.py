@@ -81,6 +81,8 @@ class ShikigamiCodexView(QWidget):
         self.env_combo.activated.connect(self.change_environment)
         self.env_combo.lineEdit().editingFinished.connect(self.change_environment)
         self.overview_filters.addWidget(self.env_combo)
+        self.all_time_checkbox = QCheckBox("显示所有时间")
+        self.all_time_checkbox.toggled.connect(self._change_time_filter)
         self.pack_combo = QComboBox()
         self.pack_combo.addItem("全部版本包", None)
         for number, name in pack_names_for(self.db).items():
@@ -222,6 +224,16 @@ class ShikigamiCodexView(QWidget):
                  if isinstance(entry.get("date"), int)]
         return min(dates) if dates else self.db.shikigami[sid].version
 
+    def _balance_dates(self, sid: int) -> list[int]:
+        """该式神及其全部卡牌实际出现过的版本日期，固定包含首发日期。"""
+        raws = [self.db.raw_shikigami.get(sid, {})]
+        raws.extend(raw for cid, raw in self.db.raw_cards.items() if cid // 100 == sid)
+        dates = {self._release_date(sid)}
+        for raw in raws:
+            dates.update(entry["date"] for entry in raw.get("versions", {}).get("history", [])
+                         if isinstance(entry.get("date"), int))
+        return sorted(dates)
+
     def change_environment(self, *_args) -> None:
         try:
             env = self.current_env()
@@ -311,6 +323,9 @@ class ShikigamiCodexView(QWidget):
         self.regex_checkbox.blockSignals(True)
         self.regex_checkbox.setChecked(False)
         self.regex_checkbox.blockSignals(False)
+        self.all_time_checkbox.blockSignals(True)
+        self.all_time_checkbox.setChecked(False)
+        self.all_time_checkbox.blockSignals(False)
         self.edb = self.db
         self._active_env = None
         self.pool = available_shikigami(self.edb)
@@ -336,25 +351,36 @@ class ShikigamiCodexView(QWidget):
 
     def _restrict_environment_choices(self) -> None:
         release = self._release_date(self.selected_sid)
+        all_time = self.all_time_checkbox.isChecked()
+        dates = (available_env_dates(self.db) if all_time
+                 else self._balance_dates(self.selected_sid))
         self.env_combo.blockSignals(True)
         self.env_combo.clear()
         self.env_combo.addItem(env_label(None), None)
-        for date in available_env_dates(self.db):
+        for date in dates:
             if date >= release:
                 self.env_combo.addItem(env_label(date), date)
-        if self._active_env is not None and self.env_combo.findData(self._active_env) < 0:
+        if all_time and self._active_env is not None \
+                and self.env_combo.findData(self._active_env) < 0:
             self.env_combo.addItem(env_label(self._active_env), self._active_env)
         index = self.env_combo.findData(self._active_env)
         self.env_combo.setCurrentIndex(max(0, index))
         self._active_env = self.current_env()
         self.env_combo.blockSignals(False)
 
+    def _change_time_filter(self, *_args) -> None:
+        previous = self._active_env
+        self._restrict_environment_choices()
+        if previous != self._active_env:
+            self.change_environment()
+
     def show_shikigami_cards(self) -> None:
         if self.selected_sid not in self.edb.shikigami:
             return
         self.home_filters.addWidget(self.env_label)
         self.home_filters.addWidget(self.env_combo)
-        self._restrict_environment_choices()
+        self.home_filters.addWidget(self.all_time_checkbox)
+        self._change_time_filter()
         self.stack.setCurrentWidget(self.home_page)
         self.page_index = 0
         self._render_cards()

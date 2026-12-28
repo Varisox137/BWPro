@@ -649,7 +649,7 @@ class HotseatView(QWidget):
         self._close_choice_dialog()
         self._clear_suspended_dialog()
         self._result_visual_pending = False
-        self.battle_scene.reset_animations()
+        self.battle_scene.reset_animations(clear_cards=True)
         self.battle_scene.show_loading("正在准备对局")
         try:
             self.timeline_timer.stop()

@@ -701,7 +701,7 @@ def test_animation_style_previews_and_option_rows_left_alignment(qapp, db):
     for row in view.option_rows:
         assert row.count() >= 2
         assert sum(row.itemAt(index).spacerItem() is not None for index in range(row.count())) == 1
-    for prefix, current in (("up_", "yellow"), ("defeat_", "white")):
+    for prefix, current in (("up_", "yellow"), ("defeat_", "rose")):
         dialog = CardbackPreviewDialog(
             [current], current, asset_dir="animations", asset_prefix=prefix)
         assert not dialog.card_buttons[0].icon().isNull()

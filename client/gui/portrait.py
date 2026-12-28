@@ -179,8 +179,10 @@ def _artwork_from_config(data: dict, path: Path, fallback_name: str,
 
 
 def _artwork_ref(library_dir: Path, sid: int, name: str,
-                 version: int | None = None) -> tuple[dict | None, int | None]:
-    data, path = _project_config(library_dir, "shikigami", sid, name, version)
+                 version: int | None = None,
+                 fingerprint: tuple | None = None) -> tuple[dict | None, int | None]:
+    data, path = _project_config(library_dir, "shikigami", sid, name, version,
+                                 fingerprint=fingerprint)
     if data is None:
         return None, None
     return _artwork_from_config(data, path, name, use_portrait=True)
@@ -250,13 +252,15 @@ def _empty_portrait_pixmap(definition, size: int, root: Path) -> QPixmap:
 
 
 def shikigami_portrait(definition, size: int = 96, root: Path | None = None,
-                       library_dir: Path | None = None) -> QPixmap:
-    """返回带斜方框与派系标的式神头像；渲染资源与项目配置库相互独立。"""
+                       library_dir: Path | None = None,
+                       fingerprint: tuple | None = None) -> QPixmap:
+    """返回带斜方框与派系标的式神头像；可共享整批配置指纹。"""
     root = root or bwpdiy_root()
     library_dir = library_dir or library_root()
     try:
         art, faction_style = _artwork_ref(
-            library_dir, definition.id, definition.name, getattr(definition, "version", 0))
+            library_dir, definition.id, definition.name, getattr(definition, "version", 0),
+            fingerprint=fingerprint)
         if art is None:
             return _empty_portrait_pixmap(definition, size, root)
         image_stat = Path(art["path"]).stat()

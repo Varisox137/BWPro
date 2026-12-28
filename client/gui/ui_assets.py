@@ -75,7 +75,7 @@ def load_gui_settings(path: Path | None = None) -> dict[str, str]:
         "own_cardback": DEFAULT_CARDBACK, "enemy_cardback": DEFAULT_CARDBACK,
         "end_turn_background": "", "opponent_turn_background": "", "turn_background": "",
         "end_turn_variant": "golden", "opponent_turn_variant": "golden",
-        "defeated_variant": "white", "upgrade_variant": "yellow",
+        "defeated_variant": "rose", "upgrade_variant": "yellow",
         "player_name": "玩家", "last_started_version": "",
     }
     try:
@@ -86,6 +86,8 @@ def load_gui_settings(path: Path | None = None) -> dict[str, str]:
         value = stored.get(key) if isinstance(stored, dict) else None
         if isinstance(value, str):
             settings[key] = value
+    if settings["defeated_variant"] == "white":
+        settings["defeated_variant"] = "rose"  # 兼容重命名前的本地配置
     settings["player_name"] = normalize_player_name(settings["player_name"])
     return settings
 

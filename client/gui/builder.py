@@ -18,7 +18,7 @@ from client.gui.filters import (
     compile_description_regex, description_matches,
 )
 from client.gui.loading import LoadingIndicator
-from client.gui.portrait import shikigami_portrait
+from client.gui import portrait
 from client.gui.widgets import (
     CardDetailDialog, CardWidget, ask_confirmation, fill_card_row,
     polish_dialog_buttons, show_warning,
@@ -450,6 +450,8 @@ class DeckBuilderView(QWidget):
         self.deck_page_index = max(0, min(self.deck_page_index, pages - 1))
         shown = self.decks[self.deck_page_index * DECK_PAGE_SIZE:
                            (self.deck_page_index + 1) * DECK_PAGE_SIZE]
+        fingerprint = (portrait._config_fingerprint(portrait.library_root())
+                       if shown else None)
         self.deck_layout.addStretch(1)
         for offset, entry in enumerate(shown):
             index = self.deck_page_index * DECK_PAGE_SIZE + offset
@@ -482,7 +484,8 @@ class DeckBuilderView(QWidget):
                 avatar.setObjectName("shikiPortrait")
                 avatar.setFixedSize(96, 96)
                 if definition is not None:
-                    avatar.setPixmap(shikigami_portrait(definition))
+                    avatar.setPixmap(portrait.shikigami_portrait(
+                        definition, fingerprint=fingerprint))
                 else:
                     avatar.setText("◆")
                     avatar.setAlignment(Qt.AlignCenter)

@@ -85,6 +85,22 @@ def test_upgrade_generates_real_coin(real_game):
     assert sum(c.id == COIN for c in player.hand) == before + 1
 
 
+def test_opening_and_defeated_upgrade_generate_coin(real_game):
+    """开局自动升级与气绝时 0 升 1 均触发铁鼠能力。"""
+    game = real_game([TIESHU, *SUPPORT])
+    player = game.current
+    assert sum(c.id == COIN for c in player.hand) == 1
+
+    shiki = player.shikigami[0]
+    shiki.defeated = True
+    shiki.level = 0
+    game._register_shikigami_triggers(0, 0)
+    player.upgrades = 1
+    game.state.phase = "upgrade"
+    game.apply({"op": "upgrade", "index": 0})
+    assert sum(c.id == COIN for c in player.hand) == 2
+
+
 def test_coin_fast_and_original_instance_return_on_success(real_game):
     game, player, _ = _game(real_game, TIESHU)
     game.rng = StubRng([4, 3])
@@ -207,8 +223,9 @@ def test_windfall_uses_first_three_coins_and_projects_after_each(real_game):
     _play(game, 10050407)
 
     assert enemy.health == 18
-    assert all(c in player.hand for c in (coins[0], coins[2], coins[3]))
-    assert coins[1] in player.graveyard
+    # 开局升级所得硬币排最前；前三张为开局币、coins[0]、coins[1]。
+    assert all(c in player.hand for c in (coins[1], coins[2], coins[3]))
+    assert coins[0] in player.graveyard
     assert player.ext["card_use_turn"][f"id:{COIN}"] == 3
 
 

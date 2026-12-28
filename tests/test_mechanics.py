@@ -3694,6 +3694,20 @@ def test_field_played_grants_haste_and_attack(db, make_game):
                (s0.keywords, s0.one_shot_keywords, s0.perm_keywords))
 
 
+def test_effect_summon_field_is_not_card_play_for_haste(real_game):
+    """竹取物语等效果召唤不是使用幻境牌；只有实际用牌才授予荒迅捷。"""
+    game = real_game([100304, 100303, 100101, 100102], check_deck=False)
+    player, _ = F.battle_setup(game, {0: 3, 1: 3})
+    play(game, 0, 10030406)
+    play(game, 0, 10030308)
+    shiki = player.shikigami[0]
+    assert all("haste" not in values for values in
+               (shiki.keywords, shiki.one_shot_keywords, shiki.perm_keywords))
+
+    play(game, 0, 10030401)
+    assert "haste" in shiki.one_shot_keywords
+
+
 def test_consumed_turn_haste_does_not_remove_later_regular_haste(real_game):
     """回合迅捷被出击消耗后，旧账本不得误删同回合后来授予的普通迅捷。"""
     g = real_game([100304, 100101, 100102, 100103], check_deck=False)

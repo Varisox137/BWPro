@@ -134,11 +134,29 @@ def test_codex_environment_moves_with_home_and_filters_release_date(qapp, real_v
     assert 20191212 in dates  # 返回总览后恢复完整环境，不保留当前式神的发布日期下限
     assert view.current_env() == 20210330
 
+    view.all_time_checkbox.setChecked(True)
     view.env_combo.setEditText("20260720")
     view.change_environment()
     view.show_shikigami_cards()
     view.show_overview()
-    assert view.current_env() == 20260720  # 非内置自定义日期同样保留
+    assert view.current_env() == 20260720  # 完整时间模式保留非内置自定义日期
+
+
+def test_codex_home_environment_limits_to_shikigami_balance_dates(qapp, real_view):
+    """详情默认仅列该式神实际版本日期；勾选后恢复全部平衡性环境。"""
+    view = real_view
+    view.select_shikigami(100607)
+    view.show_shikigami_cards()
+    assert not view.all_time_checkbox.isChecked()
+    dates = [view.env_combo.itemData(i) for i in range(view.env_combo.count())]
+    assert dates == [None, 20210330, 20210605]
+
+    view.all_time_checkbox.setChecked(True)
+    dates = [view.env_combo.itemData(i) for i in range(view.env_combo.count())]
+    assert dates == [None, 20210330, 20210422, 20210520, 20210526, 20210605]
+    view.all_time_checkbox.setChecked(False)
+    dates = [view.env_combo.itemData(i) for i in range(view.env_combo.count())]
+    assert dates == [None, 20210330, 20210605]
 
 
 def test_codex_home_environment_matches_overview_geometry(qapp, real_view):

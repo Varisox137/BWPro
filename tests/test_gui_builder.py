@@ -544,6 +544,29 @@ def test_deck_list_five_per_page_and_leave_preserves_page(qapp, db, view):
     assert len(view.deck_frames) == 1
 
 
+def test_deck_list_shares_portrait_config_fingerprint_per_render(qapp, db, view, monkeypatch):
+    """翻页与离开编辑器时，整页头像共享一次配置指纹，不逐头重读整库。"""
+    entries = [{"name": f"卡组{index}", "groups": legal_groups(db), "env": None}
+               for index in range(6)]
+    deckstore.save_decks(db, entries, view.store_path)
+    view.reload_decks()
+    calls = 0
+    original = portrait._config_fingerprint
+
+    def counted(root):
+        nonlocal calls
+        calls += 1
+        return original(root)
+
+    monkeypatch.setattr(portrait, "_config_fingerprint", counted)
+    view._render_decks()
+    assert calls == 1
+    view.turn_deck_page(1)
+    assert calls == 2
+    assert view.leave_to_menu() is True
+    assert calls == 3
+
+
 def test_builder_leave_discard_and_reenter_returns_list(qapp, db, tmp_path, monkeypatch):
     win = MainWindow(db=db, store_path=tmp_path / "decks.json")
     win.go("builder")
