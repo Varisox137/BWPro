@@ -63,6 +63,19 @@ def hotseat(qapp, db, tmp_path):
     qapp.processEvents()
 
 
+def settle_visuals(qapp, scene):
+    """推进开局及战斗视觉队列，避免 upgrade 阻塞后续测试操作。"""
+    while scene._visual_queue or scene._visual_animations:
+        if scene._opening_stage is not None and not scene._visual_animations:
+            scene._opening_frame = scene._opening_frames
+            scene._advance_opening()
+            qapp.processEvents()
+            continue
+        for animation in list(scene._visual_animations):
+            animation.setCurrentTime(animation.duration())
+            qapp.processEvents()
+
+
 def test_hotseat_divine_dialog_confirm_preserves_order_and_allows_actions(qapp, hotseat):
     db = hotseat.db
     _divine_card(db, count=2, side="self")
@@ -78,18 +91,7 @@ def test_hotseat_divine_dialog_confirm_preserves_order_and_allows_actions(qapp, 
     card = factories.give(game, 0, DIVINE_CARD)
     game.apply({"op": "play_card", "uid": card.uid})
     hotseat.refresh()
-    scene = hotseat.battle_scene
-    while scene._visual_queue or scene._visual_animations:
-        if scene._opening_stage is not None and not scene._visual_animations:
-            # 开局阵容/自动升级不由 QPropertyAnimation 驱动，必须显式推进，
-            # 否则 upgrade 永远堵在视觉队列首部。
-            scene._opening_frame = scene._opening_frames
-            scene._advance_opening()
-            qapp.processEvents()
-            continue
-        for animation in list(scene._visual_animations):
-            animation.setCurrentTime(animation.duration())
-            qapp.processEvents()
+    settle_visuals(qapp, hotseat.battle_scene)
     dialog = hotseat.choice_dialog
 
     assert dialog is not None
@@ -121,18 +123,7 @@ def test_hotseat_divine_minimize_restores_same_arrangement(qapp, hotseat):
     card = factories.give(game, 0, DIVINE_CARD)
     game.apply({"op": "play_card", "uid": card.uid})
     hotseat.refresh()
-    scene = hotseat.battle_scene
-    while scene._visual_queue or scene._visual_animations:
-        if scene._opening_stage is not None and not scene._visual_animations:
-            # 开局阵容/自动升级不由 QPropertyAnimation 驱动，必须显式推进，
-            # 否则 upgrade 永远堵在视觉队列首部。
-            scene._opening_frame = scene._opening_frames
-            scene._advance_opening()
-            qapp.processEvents()
-            continue
-        for animation in list(scene._visual_animations):
-            animation.setCurrentTime(animation.duration())
-            qapp.processEvents()
+    settle_visuals(qapp, hotseat.battle_scene)
     dialog = hotseat.choice_dialog
     moved = dialog.top_cards[0]
     dialog.begin_drag(moved)
@@ -191,18 +182,7 @@ def test_hotseat_divine_confirm_closes_during_handoff_animation(qapp, hotseat):
     card = factories.give(game, 0, DIVINE_CARD)
     game.apply({"op": "play_card", "uid": card.uid})
     hotseat.refresh()
-    scene = hotseat.battle_scene
-    while scene._visual_queue or scene._visual_animations:
-        if scene._opening_stage is not None and not scene._visual_animations:
-            # 开局阵容/自动升级不由 QPropertyAnimation 驱动，必须显式推进，
-            # 否则 upgrade 永远堵在视觉队列首部。
-            scene._opening_frame = scene._opening_frames
-            scene._advance_opening()
-            qapp.processEvents()
-            continue
-        for animation in list(scene._visual_animations):
-            animation.setCurrentTime(animation.duration())
-            qapp.processEvents()
+    settle_visuals(qapp, hotseat.battle_scene)
     dialog = hotseat.choice_dialog
     assert dialog is not None
     assert not hotseat.battle_scene.visual_busy

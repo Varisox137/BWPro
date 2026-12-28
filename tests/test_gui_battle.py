@@ -208,10 +208,10 @@ def test_deck_out_result_waits_for_turn_start_visuals(qapp, view):
 
 def test_battle_labels_use_card_description_font(qapp, view):
     """主界面按钮、阶段、数量、提示及结果文本统一使用卡面描述字体。"""
-    from client.gui.battle_scene import _stat_font_family
+    from client.gui.ui_assets import description_font_family
 
     start(view, mulligan=False)
-    expected = _stat_font_family()
+    expected = description_font_family()
     widgets = [
         view.phase_label, view.order_label, view.log_button, view.end_turn_button,
         view.return_dialog_button, view.enemy_hand_label, view.enemy_deck_label,

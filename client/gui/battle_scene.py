@@ -11,7 +11,7 @@ from PySide6.QtCore import (
     QVariantAnimation, Signal,
 )
 from PySide6.QtGui import (
-    QBrush, QColor, QFont, QFontDatabase, QIcon, QImage, QLinearGradient, QPainter,
+    QBrush, QColor, QFont, QIcon, QImage, QLinearGradient, QPainter,
     QPainterPath, QPen, QPixmap, QPolygonF, QRegion, QTransform,
 )
 from PySide6.QtWidgets import (
@@ -81,14 +81,6 @@ def _entity_render_signature(shiki, form, seat: int, show_defeated_countdown: bo
         tuple(shiki.keywords), tuple(shiki.one_shot_keywords), tuple(shiki.perm_keywords),
         bool(shiki.ext.get("power_zero")),
     )
-
-
-@lru_cache(maxsize=1)
-def _stat_font_family() -> str:
-    path = bwpdiy_root() / "assets" / "fonts" / "方正北魏楷书.ttf"
-    font_id = QFontDatabase.addApplicationFont(str(path))
-    families = QFontDatabase.applicationFontFamilies(font_id)
-    return families[0] if families else "北魏楷书"
 
 
 def card_owner_seat(game, player, cdef) -> int | None:
@@ -462,7 +454,7 @@ class BattleCardItem(QGraphicsObject):
                                box.center().y() - icon.height() / 2,
                                icon.width(), icon.height())
             painter.drawPixmap(icon_rect, icon, QRectF(icon.rect()))
-            stat_font = QFont(_stat_font_family(), text_size)
+            stat_font = QFont(description_font_family(), text_size)
             painter.setFont(stat_font)
             text_box = box.translated(0, 2)
             for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
@@ -488,7 +480,7 @@ class BattleCardItem(QGraphicsObject):
             painter.drawEllipse(orb)
         # 出击次数与鼓舞/压制合并：力量在左、次数/特殊加成居中、护甲在右。
         component = QRectF(avatar.right() - 12, avatar.top() + 38, 116, 30)
-        boost_font = QFont(_stat_font_family(), 12)
+        boost_font = QFont(description_font_family(), 12)
         boost_font.setBold(True)
         painter.setFont(boost_font)
 
