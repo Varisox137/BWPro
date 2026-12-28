@@ -1,6 +1,6 @@
 # 测试项清单（自动生成）
 
-- 当前共 2425 个测试函数；引入/最近编辑版本按 Git 历史中该测试函数的提交及其后首个 Release 标签判定。
+- 当前共 2426 个测试函数；引入/最近编辑版本按 Git 历史中该测试函数的提交及其后首个 Release 标签判定。
 - “引入原因”保留对应提交主题，测试 docstring 保留当时的行为说明；无法考据版本的留空。
 - 本清单只作审计索引，不替代测试本身；删除冗余时须复核行为覆盖，不删除结算/安全硬门禁。
 
@@ -884,7 +884,7 @@
 | `tests/test_gui_assets.py:354 `test_combat_movement_and_card_animation_precede_effects` | v0.3.0 | v0.8.2 | fix(对局): 修正动画时序与设置预览 | （无 docstring） |
 | `tests/test_gui_assets.py:382 `test_remote_cardback_override_rejects_unknown_names_and_paths` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
 
-## tests/test_gui_battle.py（285 项）
+## tests/test_gui_battle.py（286 项）
 
 | 测试项 | 引入版本 | 最近编辑版本 | 引入原因 | 行为说明 |
 |---|---|---|---|---|
@@ -901,278 +901,279 @@
 | `tests/test_gui_battle.py:343 `test_hotseat_free_rules_include_nonstandard_diy_deck` | v0.3.4 | v0.3.4 | feat(客户端): 拆分数据环境与卡组规则 | （无 docstring） |
 | `tests/test_gui_battle.py:367 `test_perspective_reuses_slots_and_continuous_ellipse` | v0.3.0 | v0.8.0 | fix(gui): 优化卡组与对局视觉布局 | （无 docstring） |
 | `tests/test_gui_battle.py:396 `test_field_queue_direction_and_overflow` | v0.8.0 |  | feat(界面): 增加双方幻境队列显示 | （无 docstring） |
-| `tests/test_gui_battle.py:471 `test_field_queue_dynamic_glow_and_ability_overflow` | v0.8.0 | v0.8.0 | feat(客户端): 完善幻境队列并发布 0.8.0 | 队首泛光随补位更新；省略号计入牌手能力，能力组件按叠加性绘制。 |
-| `tests/test_gui_battle.py:520 `test_field_and_ability_right_click_detail_shortcuts` | v0.8.0 |  | feat(客户端): 完善幻境队列并发布 0.8.0 | 幻境/能力小图分别打开当前原牌；省略号打开所属牌手完整队列。 |
-| `tests/test_gui_battle.py:563 `test_field_queue_sync_reuses_items_and_refreshes_durability` | v0.8.0 | v0.8.0 | feat(界面): 增加双方幻境队列显示 | （无 docstring） |
-| `tests/test_gui_battle.py:623 `test_hand_status_badges` | v0.4.0 | v0.8.0 | feat(界面): 完善后台重建与手牌状态标记 | （无 docstring） |
-| `tests/test_gui_battle.py:644 `test_status_card_art_keeps_unmarked_frame_height` | v0.6.0 | v0.6.1 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
-| `tests/test_gui_battle.py:661 `test_hand_hit_shape_uses_alpha_instead_of_rectangle` | v0.6.0 | v0.6.1 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
-| `tests/test_gui_battle.py:687 `test_placeholder_hand_art_is_transparent_and_keeps_top_hit` | v0.6.1 | v0.6.1 | feat(界面): 完善详情机制、环境规则与资源打包 | 占位插画不加底衬，且其透明外延不把点击让给下层手牌。 |
-| `tests/test_gui_battle.py:701 `test_scene_hand_order_reveal_and_overlay` | v0.3.0 | v0.6.1 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:723 `test_nightmare_snapshot_cleared_after_damage` | v0.4.0 | v0.6.1 | feat(界面): 完善后台重建与手牌状态标记 | （无 docstring） |
-| `tests/test_gui_battle.py:748 `test_invocation_clear_event_refreshes_hand_art` | v0.6.0 | v0.8.0 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
-| `tests/test_gui_battle.py:774 `test_hand_invocation_snapshot_survives_effect_sync` | v0.8.0 | v0.8.0 | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 灵咒效果引发后续状态同步时，入手快照保留到 invocation_clear。 |
-| `tests/test_gui_battle.py:795 `test_own_hand_display_sort_preserves_acquisition_sequence` | v0.3.0 | v0.8.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:823 `test_hand_layout_spacing_and_vertical_anchor` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_gui_battle.py:852 `test_hand_layout_shifts_shikigami_slots_left` | v0.3.0 | v0.6.0 | feat(gui): 优化手牌半高与密集布局 | （无 docstring） |
-| `tests/test_gui_battle.py:863 `test_hand_spacing_twelve_cards_avoid_shikigami_and_keep_placeholder` | v0.3.0 | v0.3.0 | feat(gui): 优化手牌半高与密集布局 | （无 docstring） |
-| `tests/test_gui_battle.py:887 `test_hand_spacing_highlighted_fallback_cards_avoid_shikigami` | v0.3.0 | v0.3.0 | fix(gui): 预留手牌高亮外扩间距 | （无 docstring） |
-| `tests/test_gui_battle.py:921 `test_scene_missing_hand_and_form_art_renders_full_card` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:946 `test_scene_render_failure_has_visible_text_fallback` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:964 `test_scene_render_checks_resources_once_per_changed_sync` | v0.3.0 | v0.3.0 | perf(对局): 复用未变化图元并同步修复文档 | （无 docstring） |
-| `tests/test_gui_battle.py:985 `test_card_owner_seat_handles_dual_owner_and_replacement` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:998 `test_battle_page_has_zero_outer_margins` | v0.3.0 | v0.3.0 | fix(gui): 调整对局布局与出牌动画 | （无 docstring） |
-| `tests/test_gui_battle.py:1036 `test_shiki_card_has_no_extra_stat_text_badge` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:1042 `test_hand_playable_border_colors` | v0.3.0 | v0.8.2 | feat(gui): 修正卡图比例与操作阶段反馈 | （无 docstring） |
-| `tests/test_gui_battle.py:1071 `test_single_non_base_usage_has_green_outline` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 唯一合法项不是基础使用时显示绿色；无合法目标则完全不可操作。 |
-| `tests/test_gui_battle.py:1094 `test_usage_reasons_are_concise_and_prioritized` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多择提示使用单行短类别，同时限制按鬼火/能量/等级/眩晕/目标/条件排序。 |
-| `tests/test_gui_battle.py:1136 `test_playable_card_uses_alpha_contour_glow_not_tight_box` | v0.3.0 | v0.8.2 | feat(gui): 完善机制说明与多择用牌交互 | （无 docstring） |
-| `tests/test_gui_battle.py:1170 `test_operation_glow_bounds_cover_scene_update_region` | v0.3.0 | v0.3.0 | fix(gui): 清理联机多择状态并补全光效边界 | （无 docstring） |
-| `tests/test_gui_battle.py:1188 `test_phase_label_shows_two_lines_and_remaining_upgrades` | v0.3.0 | v0.3.0 | feat(gui): 完善阶段信息与迅捷操作框 | （无 docstring） |
-| `tests/test_gui_battle.py:1204 `test_handoff_preserves_phase_until_confirmed` | v0.3.0 |  | fix(项目): 同步资源并完善安全与交互 | （无 docstring） |
-| `tests/test_gui_battle.py:1218 `test_haste_assault_border_is_blue_for_all_keyword_sources` | v0.3.0 |  | feat(gui): 完善阶段信息与迅捷操作框 | （无 docstring） |
-| `tests/test_gui_battle.py:1231 `test_haste_upgrade_border_remains_yellow` | v0.3.0 |  | fix(gui): 限制迅捷蓝框至战斗阶段 | （无 docstring） |
-| `tests/test_gui_battle.py:1242 `test_one_shot_haste_border_returns_yellow_after_assault` | v0.3.0 |  | feat(gui): 完善阶段信息与迅捷操作框 | （无 docstring） |
-| `tests/test_gui_battle.py:1255 `test_opening_mulligan_start_requires_confirmation_before_scene` |  |  | fix(热坐): 修复调度卡死并增加开局确认 | 阵容与先后手结束后先确认调度方，确认前不显示场况和起手。 |
-| `tests/test_gui_battle.py:1288 `test_initial_mulligan_waits_for_opening_and_reviews_final_hand` | v0.6.0 |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
-| `tests/test_gui_battle.py:1327 `test_initial_mulligan_dialog_closes_before_each_handoff` | v0.6.1 | v0.6.1 | fix(对局): 修正交互时序、多抽顺序与灵咒卡面 | （无 docstring） |
-| `tests/test_gui_battle.py:1373 `test_initial_mulligan_has_no_hand_or_deck_visual_events` | v0.6.0 | v0.6.0 | fix(对局): 修正调度交互与动画帧顺序 | （无 docstring） |
-| `tests/test_gui_battle.py:1384 `test_initial_mulligan_completion_has_no_hand_motion` | v0.6.0 | v0.6.0 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
-| `tests/test_gui_battle.py:1423 `test_initial_mulligan_keeps_background_scene_stable` | v0.6.0 | v0.8.0 | fix(对局): 修复调度闪烁与选项布局 | （无 docstring） |
-| `tests/test_gui_battle.py:1445 `test_mulligan_rebuild_keeps_dialog_geometry_stable` | v0.8.0 | v0.8.0 | fix(界面): 修复开局素材、调度与幻境显示 | 同数候选换牌时不得短暂收起选项区，否则主窗口右侧会随弹窗缩放矢闪。 |
-| `tests/test_gui_battle.py:1468 `test_mulligan_log_counts_follow_hotseat_viewer` | v0.5.0 | v0.8.0 | feat(发布): 改用 onedir ZIP 并统一调度交互，更新至 0.5.0 | （无 docstring） |
-| `tests/test_gui_battle.py:1489 `test_playable_hand_has_no_blue_frame` | v0.3.0 | v0.5.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:1502 `test_hand_deck_text_contrast_and_visible_outer_margins` | v0.3.0 | v0.5.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
-| `tests/test_gui_battle.py:1532 `test_summoned_fifth_shikigami_keeps_refresh_and_next_upgrade_available` | v0.3.0 | v0.8.1 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | 召唤物只占战斗区、不改变准备区座次，离场后不保留气绝小卡。 |
-| `tests/test_gui_battle.py:1586 `test_player_item_has_original_avatar_orbs_and_badges` | v0.3.0 | v0.6.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:1599 `test_player_item_paints_combined_assault_component` | v0.6.0 | v0.6.0 | feat(对局): 完善状态详情与调度交互 | 出击组件：力量/护甲分居两侧，特殊关键字替换中央图标并同步剩余次数。 |
-| `tests/test_gui_battle.py:1640 `test_player_item_paints_health_and_signed_shield_icons` | v0.3.0 | v0.6.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
-| `tests/test_gui_battle.py:1675 `test_player_health_icon_preserves_native_aspect` | v0.3.1 | v0.3.3 | feat(界面): 优化资源加载、牌库布局与开局动画 | （无 docstring） |
-| `tests/test_gui_battle.py:1710 `test_card_detail_hides_deck_builder_copy_count` | v0.3.0 | v0.3.1 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:1724 `test_scene_card_art_preserves_ratio_and_visible_outer_margins` | v0.3.0 | v0.6.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
-| `tests/test_gui_battle.py:1742 `test_hand_drag_ghost_uses_quarter_native_height` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_gui_battle.py:1756 `test_scene_card_art_geometry_change_is_notified` | v0.3.0 | v0.6.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:1765 `test_shiki_detail_uses_diy_card_art` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:1782 `test_hand_detail_uses_owner_seat_level_color` | v0.3.0 | v0.5.2 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:1801 `test_public_instance_detail_uses_actual_owner_seat` | v0.5.2 | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:1828 `test_shiki_detail_uses_seat_level_color` | v0.3.0 | v0.5.2 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:1841 `test_upgrade_focus_only_highlights_legal_shikigami` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:1865 `test_upgrade_focus_requires_current_legal_action` | v0.3.0 | v0.4.1 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:1876 `test_untargeted_assault_drag_highlights_only_source_and_arrow` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | （无 docstring） |
-| `tests/test_gui_battle.py:1895 `test_direct_assault_focus_does_not_highlight_default_player` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | （无 docstring） |
-| `tests/test_gui_battle.py:1909 `test_player_orb_and_turn_button_stay_bounded` | v0.3.0 | v0.3.1 | fix(对局): 修正运势交互与全卡版本数据 | （无 docstring） |
-| `tests/test_gui_battle.py:1931 `test_battle_window_minimum_height_fits_common_900px_window` | v0.3.0 | v0.3.1 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
-| `tests/test_gui_battle.py:1943 `test_battle_view_keeps_aspect_ratio_with_letterboxing` | v0.3.0 | v0.3.0 | fix(gui): 修复视图等比适配与拖拽动画竞态 | （无 docstring） |
-| `tests/test_gui_battle.py:1959 `test_scene_hand_and_controls_fit_horizontally_with_fixed_turn_center` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_gui_battle.py:1999 `test_scene_labels_do_not_occlude_shikigami` | v0.3.0 | v0.3.1 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2015 `test_shiki_placeholder_contains_name_level_and_stats` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2028 `test_combat_zone_reuses_items_and_returns_them_to_preparation` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2045 `test_assault_timer_finishes_and_refreshes_public_state` | v0.3.0 | v0.8.0 | feat(gui): 优化对局布局与卡牌详情显示 | （无 docstring） |
-| `tests/test_gui_battle.py:2072 `test_assault_consumption_refreshes_player_before_battle` | v0.8.0 | v0.8.0 | feat(客户端): 完善幻境队列并发布 0.8.0 | 确认出击并消耗加成后，牌手快照先于出击动画刷新次数与加成。 |
-| `tests/test_gui_battle.py:2102 `test_combat_card_boost_consumption_emits_player_snapshot` | v0.8.0 | v0.8.0 | feat(客户端): 完善幻境队列并发布 0.8.0 | 允许战斗牌消耗出击加成时，也在战斗结算前生成牌手刷新快照。 |
-| `tests/test_gui_battle.py:2121 `test_scene_both_combatants_do_not_overlap_preparation` | v0.3.0 | v0.8.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2142 `test_battle_entities_use_diy_small_card_renderer` | v0.3.0 | v0.5.2 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:2161 `test_loading_indicator_uses_real_tenths` | v0.3.0 | v0.3.0 | feat(gui): 使用原生尺寸合成并纳入卡图配置 | （无 docstring） |
-| `tests/test_gui_battle.py:2187 `test_scene_loading_lifecycle` | v0.3.0 | v0.6.0 | feat(gui): 使用原生尺寸合成并纳入卡图配置 | （无 docstring） |
-| `tests/test_gui_battle.py:2200 `test_opening_and_turn_start_banners` | v0.3.0 | v0.6.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:2223 `test_scene_sources_have_independent_legal_targets` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2257 `test_non_hunt_drag_outside_source_assaults` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2271 `test_drag_click_and_return_to_source_cancel` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2291 `test_hunt_and_targeted_card_require_legal_drop` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2330 `test_untargeted_card_drag_plays_without_target` | v0.3.0 | v0.4.1 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2351 `test_drag_sources_require_current_legal_action` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2381 `test_scene_assault_playable_allows_energy_payment` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:2399 `test_scene_assault_playable_follows_enraged_attacker` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:2410 `test_scene_assault_playable_follows_combat_zone_lock` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:2431 `test_scene_native_render_heights` | v0.3.0 | v0.6.0 | feat(gui): 使用原生尺寸合成并纳入卡图配置 | （无 docstring） |
-| `tests/test_gui_battle.py:2446 `test_scene_card_art_receives_runtime_display` | v0.3.0 | v0.6.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:2507 `test_scene_unchanged_render_signature_reuses_only_stable_art` | v0.3.0 | v0.8.0 | perf(对局): 复用未变化图元并同步修复文档 | （无 docstring） |
-| `tests/test_gui_battle.py:2556 `test_scene_unchanged_render_signature_invalidates_snapshot_view_and_reset` | v0.3.0 | v0.8.0 | perf(对局): 复用未变化图元并同步修复文档 | （无 docstring） |
-| `tests/test_gui_battle.py:2586 `test_scene_unchanged_render_signature_invalidates_visual_settings` | v0.3.0 | v0.5.0 | perf(对局): 复用未变化图元并同步修复文档 | （无 docstring） |
-| `tests/test_gui_battle.py:2641 `test_scene_reset_then_resize_without_game` | v0.3.0 | v0.3.0 | fix(对局): 修正空状态布局与失败渲染重试 | （无 docstring） |
-| `tests/test_gui_battle.py:2651 `test_scene_failed_render_is_retried_without_redrawing_successes` | v0.3.0 | v0.4.1 | fix(对局): 修正空状态布局与失败渲染重试 | （无 docstring） |
-| `tests/test_gui_battle.py:2696 `test_scene_direct_sync_state_viewer_change_invalidates_signatures` | v0.3.0 | v0.4.1 | fix(对局): 修正空状态布局与失败渲染重试 | （无 docstring） |
-| `tests/test_gui_battle.py:2708 `test_drag_visuals_cancel_and_hand_left_click_has_no_detail` | v0.3.0 | v0.5.0 | fix(gui): 修正对局交互与描述渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:2732 `test_mulligan_dialog_width_grows_to_five_cards_then_scrolls` | v0.5.0 |  | feat(发布): 改用 onedir ZIP 并统一调度交互，更新至 0.5.0 | （无 docstring） |
-| `tests/test_gui_battle.py:2766 `test_initial_mulligan_click_selection_keeps_dialog_operable` |  |  | fix(热坐): 修复调度卡死并增加开局确认 | 首次选择只置灰其他卡，确认后仍能继续调度并完成，不出现全窗禁用。 |
-| `tests/test_gui_battle.py:2798 `test_initial_mulligan_uses_dialog_without_activating_scene_hand` | v0.5.0 |  | feat(发布): 改用 onedir ZIP 并统一调度交互，更新至 0.5.0 | （无 docstring） |
-| `tests/test_gui_battle.py:2813 `test_mulligan_answer_recovers_from_stale_context` |  |  | fix(热坐): 修复调度卡死并增加开局确认 | 作答时上下文已变化也重新同步弹窗，不能永久停留在全窗禁用状态。 |
-| `tests/test_gui_battle.py:2826 `test_choice_immediate_feedback_restores_invalid_answer` | v0.3.0 |  | fix(交互): 修正调度回顾与选择弹窗布局反馈 | （无 docstring） |
-| `tests/test_gui_battle.py:2859 `test_choice_session_boundary_return_to_menu_cancels_answer` | v0.3.0 | v0.3.0 | fix(交互): 防止延迟作答越过会话边界 | （无 docstring） |
-| `tests/test_gui_battle.py:2885 `test_scene_commands_apply_through_existing_engine` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2920 `test_play_card_error_is_visible_until_message_is_cleared` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2931 `test_play_card_drop_target_validates_selected_usage` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:2951 `test_drag_method_targets_and_blank_drop_follow_selected_usage` | v0.3.0 | v0.5.2 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:3017 `test_subcard_method_target_override_gui` | v0.5.2 | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:3044 `test_drag_reinforce_targets_use_selected_subcard` | v0.3.0 | v0.5.2 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:3093 `test_target2_only_card_does_not_become_drag_primary_target` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:3115 `test_scene_controls_show_public_counts_and_round_end_turn` | v0.3.0 | v0.5.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:3133 `test_preparation_spread_aligns_combat_and_own_hand_label_positions` | v0.3.1 | v0.3.1 | feat(界面): 优化资源加载、牌库布局与开局动画 | （无 docstring） |
-| `tests/test_gui_battle.py:3165 `test_deck_back_reference_geometry_mirrors_about_end_turn_button` | v0.3.1 | v0.3.1 | feat(界面): 优化资源加载、牌库布局与开局动画 | （无 docstring） |
-| `tests/test_gui_battle.py:3193 `test_deck_count_labels_clear_rotated_deck_backs` | v0.3.0 | v0.3.1 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_gui_battle.py:3221 `test_hotseat_new_games_use_random_seeds` | v0.3.0 |  | feat(gui): 优化界面交互并同步卡牌数据与卡图 | （无 docstring） |
-| `tests/test_gui_battle.py:3246 `test_new_mulligan_replaces_previous_game_scene` |  |  | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 新对局首次调度即绑定新游戏与新场况，不保留上一场终局数值。 |
-| `tests/test_gui_battle.py:3266 `test_deck_top_overlay_drag_plays_level_one_without_orb` | v0.6.0 |  | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
-| `tests/test_gui_battle.py:3303 `test_deck_top_overlay_refreshes_during_deck_changes` | v0.6.0 | v0.6.0 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
-| `tests/test_gui_battle.py:3378 `test_deck_count_empty_deck_settings_and_resize_share_layout` | v0.3.0 | v0.3.0 | fix(对局): 修正牌库数量空库与扇形朝向 | （无 docstring） |
-| `tests/test_gui_battle.py:3399 `test_shiki_normal_status_only_shows_core_fields` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
-| `tests/test_gui_battle.py:3419 `test_card_detail_hides_runtime_summary` | v0.3.0 | v0.3.0 | fix(对局): 修正运势交互与全卡版本数据 | （无 docstring） |
-| `tests/test_gui_battle.py:3439 `test_card_detail_uses_only_matching_hand_info` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
-| `tests/test_gui_battle.py:3461 `test_card_detail_passes_structured_render_stats` | v0.3.0 |  | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:3479 `test_battle_card_detail_hides_environment_switch` |  |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 对局详情只显示当前版本，构筑详情仍可切换数据环境。 |
-| `tests/test_gui_battle.py:3494 `test_card_detail_appends_only_enhance_missing_from_badges` | v0.3.3 |  | fix(对局): 修复爆能时序与详情动画显示 | （无 docstring） |
-| `tests/test_gui_battle.py:3521 `test_awaken_detail_separates_permanent_and_form_base` | v0.3.0 | v0.4.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:3564 `test_revealed_enemy_hand_detail_is_static` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:3583 `test_hidden_enemy_hand_has_no_detail_signal` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:3600 `test_shiki_runtime_details_cover_registered_state` | v0.3.0 | v0.6.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
-| `tests/test_gui_battle.py:3688 `test_shiki_detail_omits_empty_optional_columns` | v0.3.0 | v0.4.0 | feat(gui): 重排式神额外状态与机制详情 | （无 docstring） |
-| `tests/test_gui_battle.py:3701 `test_shikigami_mechanisms_include_extra_status_keywords_in_order` | v0.3.0 | v0.3.0 | feat(gui): 重排式神额外状态与机制详情 | （无 docstring） |
-| `tests/test_gui_battle.py:3714 `test_secret_delayed_target_follows_holder_perspective` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
-| `tests/test_gui_battle.py:3743 `test_log_button_is_a_scene_control_on_the_left` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:3769 `test_log_dialog_is_nonmodal_reused_and_preserves_timeline` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
-| `tests/test_gui_battle.py:3794 `test_player_detail_uses_silent_standard_dialog` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
-| `tests/test_gui_battle.py:3823 `test_player_detail_requires_content_and_single_field_is_compact` | v0.3.0 | v0.5.2 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_gui_battle.py:3846 `test_player_detail_fields_abilities_scroll_and_card_click` | v0.3.0 | v0.8.0 | feat(gui): 展示牌手幻境与牌手能力详情 | （无 docstring） |
-| `tests/test_gui_battle.py:3921 `test_player_detail_empty_fields_and_legacy_ability_have_no_placeholder` | v0.3.0 | v0.8.0 | feat(gui): 展示牌手幻境与牌手能力详情 | （无 docstring） |
-| `tests/test_gui_battle.py:3936 `test_player_left_click_only_selects_legal_target` | v0.3.0 |  | fix(gui): 修正对局交互与描述渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:3968 `test_turn_start_log_lines_use_viewer_side_colors` |  |  | fix(版本): 修正代伤与人面树并整理测试清单 | 回合开始记录按当前查看方显示己方蓝、敌方红。 |
-| `tests/test_gui_battle.py:3985 `test_log_dialog_closes_on_new_game_and_return` | v0.3.0 |  | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
-| `tests/test_gui_battle.py:3995 `test_upgrade_assault_and_end_turn` | v0.3.0 | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
-| `tests/test_gui_battle.py:4015 `test_newly_upgraded_action_legality` | v0.3.0 | v0.3.0 | fix(日志): 统一文件命名并清理重复噪声 | （无 docstring） |
-| `tests/test_gui_battle.py:4038 `test_extra_upgrade_blocks_actions_until_complete` | v0.3.0 | v0.3.0 | fix(日志): 统一文件命名并清理重复噪声 | （无 docstring） |
-| `tests/test_gui_battle.py:4055 `test_upgrade_with_defeated_shikigami_keeps_hand_usable` | v0.3.0 | v0.3.0 | fix(日志): 统一文件命名并清理重复噪声 | （无 docstring） |
-| `tests/test_gui_battle.py:4067 `test_battle_timeline_not_duplicated_in_application_log` | v0.3.0 | v0.4.0 | test(GUI): 重命名时间线去重用例 | （无 docstring） |
-| `tests/test_gui_battle.py:4078 `test_hunt_click_target_completes_optional_assault` | v0.4.0 | v0.4.0 | fix(热坐): 修复追猎点选目标结算 | （无 docstring） |
-| `tests/test_gui_battle.py:4095 `test_play_card_with_target_mode` | v0.3.0 | v0.4.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
-| `tests/test_gui_battle.py:4116 `test_pending_choice_answer` | v0.3.0 | v0.8.2 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
-| `tests/test_gui_battle.py:4139 `test_pending_choice_minimize_suspends_and_restores_same_dialog` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 关闭动作禁用；最小化挂起必答选择，恢复同一实例前禁止其他对局操作。 |
-| `tests/test_gui_battle.py:4192 `test_mulligan_update_does_not_leave_visible_dialog_suspended` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 同类调度候选更新并重新显示时，必须同步解除旧的挂起锁。 |
-| `tests/test_gui_battle.py:4214 `test_start_game_discards_suspended_choice_before_opening` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 直接重开时旧弹窗不得跨开局动画残留或被恢复按钮重新打开。 |
-| `tests/test_gui_battle.py:4234 `test_battle_mulligan_choice_dialog_lists_and_replaces_hand` | v0.4.1 | v0.8.2 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | 云游与初始调度一致：列出当前手牌，选牌替换后刷新候选，可主动结束。 |
-| `tests/test_gui_battle.py:4272 `test_search_deck_choice_dialog_single_option` | v0.3.0 |  | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | 牌库选择检索仅一个候选也显示共用选择窗，作答后原实例入手。 |
-| `tests/test_gui_battle.py:4302 `test_despawned_shiki_item_survives_until_defeat_animation_finishes` |  |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 召唤物离场后仍保留图元到气绝/回位动画结束，再按终态清理。 |
-| `tests/test_gui_battle.py:4330 `test_despawned_move_event_uses_combat_fallback_position` |  |  | fix(热坐): 修复召唤物回位卡死与幻境间距 | 召唤物已离场时不再按布局字典取座次，回位动画不得抛 KeyError 卡死。 |
-| `tests/test_gui_battle.py:4352 `test_summon_item_removed_immediately_after_defeat_visual` |  |  | fix(热坐): 修复召唤物回位卡死与幻境间距 | 召唤物在气绝动画结束即移除，不依赖后续全量同步，也不显示无限气绝。 |
-| `tests/test_gui_battle.py:4377 `test_field_summon_choice_dialog_horizontal_cards_click_closes` | v0.3.0 |  | feat(gui): 统一卡图式选择交互 | 残阳无影候选使用共用卡图横滚视图；真实点击后作答并销毁旧窗。 |
-| `tests/test_gui_battle.py:4468 `test_real_yaml_discard_pick_click_draws_three_and_closes` | v0.3.0 | v0.3.0 | test(机制): 规范真实抽牌用例命名 | 真实余辉完成弃牌与抽三后，pending 与旧选择窗均关闭。 |
-| `tests/test_gui_battle.py:4513 `test_discard_pick_choice_dialog_click_maps_uid_and_renews_dialog` | v0.3.0 | v0.8.2 | feat(gui): 统一卡图式选择交互 | 余辉型连续弃牌保留 uid 映射，下一 pending 使用新窗而不复用旧选项。 |
-| `tests/test_gui_battle.py:4565 `test_hotseat_exit_requires_confirmation` | v0.3.0 | v0.8.2 | perf(gui): 优化卡图增量加载与对局交互 | （无 docstring） |
-| `tests/test_gui_battle.py:4580 `test_effect_revive_refreshes_awaken_haste_and_card_art` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 效果复活重新授予觉醒迅捷，并同步刷新式神小卡蓝框。 |
-| `tests/test_gui_battle.py:4617 `test_hotseat_result_waits_only_for_lethal_player_damage` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 终局止于牌手受伤动画，随后直接显示胜负且不再播放气绝。 |
-| `tests/test_gui_battle.py:4649 `test_game_over_is_immediate_and_right_click_details_remain_available` | v0.3.0 | v0.8.2 | fix(gui): 修正对局交互与描述渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:4712 `test_game_over_banner_returns_to_menu` | v0.3.0 | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
-| `tests/test_gui_battle.py:4726 `test_main_window_hotseat_page_and_theme` | v0.3.0 | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
-| `tests/test_gui_battle.py:4752 `test_play_method_and_second_target` | v0.3.0 | v0.5.2 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
-| `tests/test_gui_battle.py:4795 `test_card_option_preserves_hand_identity_and_runtime_art` | v0.5.2 | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:4815 `test_card_option_resolves_field_form_and_virtual_render_overrides` | v0.5.2 | v0.8.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:4843 `test_field_pick_labels_owner_and_intensity` | v0.8.0 | v0.8.0 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
-| `tests/test_gui_battle.py:4867 `test_subcard_single_option_skips_choice_dialog` | v0.5.2 | v0.8.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:4882 `test_subcard_choices_use_derived_cards_and_actual_burst` | v0.5.2 | v0.6.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:4906 `test_burst_choice_aligns_card_axes_and_cancel_has_no_animation` | v0.6.0 | v0.8.0 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
-| `tests/test_gui_battle.py:4946 `test_faction_usage_options_render_inline_icons` | v0.8.0 | v0.8.0 | docs(四相琉璃): 同步全卡机制与版本进度 | （无 docstring） |
-| `tests/test_gui_battle.py:4969 `test_usage_option_keeps_main_instance_and_live_burst` | v0.5.2 | v0.8.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:4991 `test_usage_option_burst_x_uses_replacement_owner_energy` | v0.5.2 | v0.6.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:5016 `test_card_widget_text_fallback_applies_art_description_suffix` | v0.5.2 | v0.6.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:5024 `test_card_choice_view_text_options_wrap_without_layout_jump` | v0.6.0 | v0.6.0 | fix(对局): 修复调度闪烁与选项布局 | （无 docstring） |
-| `tests/test_gui_battle.py:5053 `test_usage_options_show_all_cards_reasons_and_cancel` | v0.5.2 | v0.8.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
-| `tests/test_gui_battle.py:5086 `test_usage_dialog_minimize_suspends_without_cancelling_selection` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多择牌最小化不等于取消；恢复后保留已选方式并可继续出牌。 |
-| `tests/test_gui_battle.py:5120 `test_actions_remain_available_during_timeline` | v0.3.0 | v0.8.2 | feat(gui): 允许结算记录播放期间继续操作 | （无 docstring） |
-| `tests/test_gui_battle.py:5130 `test_shiki_position_animation_reaches_layout_target` | v0.3.0 | v0.3.0 | feat(gui): 添加式神移动与双方用牌动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5165 `test_drag_stops_shiki_position_animation` | v0.3.0 | v0.3.0 | fix(gui): 修复视图等比适配与拖拽动画竞态 | （无 docstring） |
-| `tests/test_gui_battle.py:5180 `test_drag_defers_following_animation_settlement_until_release` | v0.3.0 | v0.3.0 | fix(对局): 修正拖拽刷新与觉醒素材回退 | （无 docstring） |
-| `tests/test_gui_battle.py:5213 `test_card_use_animation_for_both_players_is_nonblocking_and_cleans_up` | v0.3.0 | v0.6.0 | feat(gui): 添加式神移动与双方用牌动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5245 `test_card_use_animation_without_cache_uses_hand_layout_anchor` | v0.3.0 | v0.6.0 | feat(gui): 优化手牌半高与密集布局 | （无 docstring） |
-| `tests/test_gui_battle.py:5264 `test_enemy_card_use_animation_paints_card_back_before_flip` | v0.3.0 | v0.6.0 | fix(gui): 修复动画重置与暗手牌绘制 | （无 docstring） |
-| `tests/test_gui_battle.py:5288 `test_card_use_animation_uses_integer_height_and_keeps_fallback_art` | v0.3.0 | v0.6.0 | fix(gui): 调整对局布局与出牌动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5311 `test_hand_animation_draw_moves_deck_to_center_then_hand` | v0.6.0 | v0.8.2 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5360 `test_hand_animation_resync_does_not_hide_active_item` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 抽牌动画中收到同一原始事件的状态同步，不得隐藏活动图元。 |
-| `tests/test_gui_battle.py:5387 `test_deck_animation_retains_invocation_snapshot` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 结附灵咒的手牌公开置库时，中央原牌与入手动画使用同一状态快照。 |
-| `tests/test_gui_battle.py:5413 `test_hand_animation_front_uses_invocation_snapshot` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 敌方公开入手与己方爆牌的中央正面同样绘制入手时灵咒快照。 |
-| `tests/test_gui_battle.py:5447 `test_hand_animation_generate_uses_center_and_enemy_cardback` | v0.6.0 | v0.8.2 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5479 `test_hand_animation_public_generate_holds_front_then_returns_to_back` | v0.6.0 | v0.6.0 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5517 `test_hand_animation_burst_fades_without_joining_hand` | v0.6.0 | v0.6.0 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5547 `test_deck_animation_private_move_uses_back_without_hold` | v0.6.0 | v0.6.0 | feat(对局): 补充置库动画与公开性标记 | （无 docstring） |
-| `tests/test_gui_battle.py:5572 `test_deck_animation_public_generate_holds_front` | v0.6.0 | v0.8.2 | feat(对局): 补充置库动画与公开性标记 | （无 docstring） |
-| `tests/test_gui_battle.py:5600 `test_pending_choice_waits_for_prior_combat_visuals` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 般若出击致伤触发占卜：移动与牌手伤害动画完成后才显示弹窗。 |
-| `tests/test_gui_battle.py:5626 `test_turn_start_divine_bottom_confirm_closes_and_allows_actions` | v0.6.0 | v0.8.2 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
-| `tests/test_gui_battle.py:5675 `test_nested_draw_animations_keep_center_and_spacing` | v0.6.0 | v0.8.0 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
-| `tests/test_gui_battle.py:5715 `test_hand_animation_hides_existing_item_on_return` | v0.3.0 | v0.6.0 | fix(热坐): 修正跨玩家选择后的动画归属 | （无 docstring） |
-| `tests/test_gui_battle.py:5736 `test_hand_animation_multiple_draws_are_fifo_and_leave_single_items` | v0.3.0 | v0.8.0 | feat(对局): 增加抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5780 `test_hand_reflow_starts_with_each_draw` | v0.8.0 | v0.8.0 | feat(引擎): 统一触发队列并完善对局表现 | 每张抽牌开始时，已有手牌立即重排到包含该牌、但不含后续牌的位置。 |
-| `tests/test_gui_battle.py:5827 `test_hand_move_animation_defers_next_draw_layout` | v0.6.0 | v0.8.0 | fix(对局): 修复目标选择、占卜与手牌动画 | 第一张仍在移动时抽到第二张：第一张目标不变，第二张稍后才占用手牌位置。 |
-| `tests/test_gui_battle.py:5857 `test_hand_animation_reset_and_handoff_leave_no_hidden_items` | v0.3.0 | v0.3.3 | feat(对局): 增加抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5882 `test_hand_animation_skips_card_that_already_left` | v0.3.0 | v0.3.0 | feat(对局): 增加抽牌与生成入手动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5901 `test_viewer_handoff_and_restart_clear_animations` | v0.3.0 | v0.3.0 | feat(gui): 添加式神移动与双方用牌动画 | （无 docstring） |
-| `tests/test_gui_battle.py:5929 `test_private_timeline_entries_follow_current_viewer` | v0.3.0 | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
-| `tests/test_gui_battle.py:5943 `test_viewer_handoff_freezes_commands_hands_choices_and_timeline` | v0.3.0 | v0.3.1 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
-| `tests/test_gui_battle.py:5981 `test_handoff_clears_drag_and_reveals_only_new_viewer_hand` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6006 `test_scene_visual_review` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6066 `test_cross_player_pending_choice_hands_off_on_entry_and_return` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
-| `tests/test_gui_battle.py:6094 `test_handoff_skips_game_over_and_cleans_up_on_restart_and_return` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
-| `tests/test_gui_battle.py:6119 `test_right_click_opens_public_details_without_actions` | v0.3.0 | v0.6.0 | feat(gui): 统一右键只读详情入口 | （无 docstring） |
-| `tests/test_gui_battle.py:6152 `test_battle_controls_keep_hand_padding_and_turn_position` | v0.3.0 | v0.6.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_gui_battle.py:6166 `test_battle_view_uses_extra_width_instead_of_side_letterbox` | v0.3.0 | v0.6.0 | fix(gui): 修正对局交互与描述渲染 | （无 docstring） |
-| `tests/test_gui_battle.py:6184 `test_battle_uses_configured_cardbacks_and_word_art_controls` | v0.3.0 | v0.3.1 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
-| `tests/test_gui_battle.py:6202 `test_hotseat_game_settings_refresh_cardbacks_immediately` | v0.3.0 | v0.8.2 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6259 `test_result_and_turn_banners_use_word_art` | v0.3.0 | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
-| `tests/test_gui_battle.py:6278 `test_timeline_refresh_interval_is_200ms` | v0.3.0 | v0.3.0 | feat(对局): 完善出击动画与启动预热 | （无 docstring） |
-| `tests/test_gui_battle.py:6284 `test_visual_events_are_nonblocking_and_not_added_to_text_log` | v0.3.0 | v0.4.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
-| `tests/test_gui_battle.py:6310 `test_visual_trace_links_timeline_queue_and_finish` | v0.4.0 | v0.4.0 | feat(界面): 增加动画时间线追踪 | （无 docstring） |
-| `tests/test_gui_battle.py:6347 `test_luck_visuals_play_sequentially` | v0.3.0 | v0.4.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6368 `test_granular_luck_visuals_play_directly` | v0.3.0 | v0.3.0 | fix(对局): 修正运势重投与动态光环动画时点 | （无 docstring） |
-| `tests/test_gui_battle.py:6383 `test_luck_result_visual_only_for_effect_branch` | v0.3.0 | v0.3.0 | fix(对局): 修正运势交互与全卡版本数据 | （无 docstring） |
-| `tests/test_gui_battle.py:6397 `test_visuals_on_different_targets_play_in_parallel` | v0.3.0 | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6420 `test_heal_visual_uses_signed_number_at_target_center` | v0.3.0 | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6433 `test_damage_visual_centers_scaled_ink_and_signed_number` | v0.3.0 | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6450 `test_defeat_visual_is_centered_slightly_above_shiki` | v0.3.0 | v0.3.0 | fix(对局): 修正运势交互与全卡版本数据 | （无 docstring） |
-| `tests/test_gui_battle.py:6462 `test_immune_response_and_upgrade_visual_layouts` | v0.3.0 | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6494 `test_turn_start_visuals_survive_hotseat_handoff` | v0.3.0 | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6508 `test_handoff_visual_queue_preserves_old_player_turn_end` | v0.3.0 | v0.8.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
-| `tests/test_gui_battle.py:6541 `test_handoff_old_turn_animation_does_not_preview_enemy_countdown` | v0.8.0 | v0.8.0 | feat(引擎): 统一触发队列并完善对局表现 | 旧方动画收尾不得用对方回合开始后的倒计时状态刷新小卡。 |
-| `tests/test_gui_battle.py:6577 `test_turn_start_enemy_generation_finishes_before_normal_draw` | v0.6.0 | v0.8.0 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
-| `tests/test_gui_battle.py:6625 `test_handoff_old_viewer_builds_and_plays_turn_end_draw` | v0.3.0 | v0.6.0 | fix(热坐): 修正跨玩家选择后的动画归属 | （无 docstring） |
-| `tests/test_gui_battle.py:6656 `test_handoff_visual_confirmation_replays_retreat_and_turn_banner` | v0.3.0 | v0.8.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
-| `tests/test_gui_battle.py:6685 `test_handoff_visual_turn_banner_waits_for_old_player_choice` | v0.3.0 | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
-| `tests/test_gui_battle.py:6703 `test_handoff_visual_queue_defers_events_during_old_player_choice` | v0.3.0 | v0.8.2 | fix(热坐): 修正跨玩家选择后的动画归属 | （无 docstring） |
-| `tests/test_gui_battle.py:6753 `test_handoff_choice_result_skips_handoff_and_shows_result` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 回合交接等待中作答致死：不再进入下一次切换玩家，直接终止并显示胜负。 |
-| `tests/test_gui_battle.py:6782 `test_upgrade_visual_busy_locks_inputs_and_focus` | v0.3.0 | v0.8.2 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
-| `tests/test_gui_battle.py:6805 `test_upgrade_visual_busy_does_not_wait_for_text_log` | v0.3.0 | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
-| `tests/test_gui_battle.py:6814 `test_consecutive_upgrade_focus_refreshes_after_visual` | v0.3.0 | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
-| `tests/test_gui_battle.py:6839 `test_defeat_word_art_precedes_revive_countdown` | v0.3.0 | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
-| `tests/test_gui_battle.py:6850 `test_animation_groups_only_parallelize_same_effect` | v0.3.0 | v0.8.0 | feat(对局): 统一动画队列并完善调度交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6864 `test_movement_damage_defeat_and_return_share_linear_queue` | v0.3.0 | v0.8.0 | feat(对局): 统一动画队列并完善调度交互 | （无 docstring） |
-| `tests/test_gui_battle.py:6889 `test_deck_reveal_displays_public_card_at_center` | v0.8.0 | v0.8.0 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_gui_battle.py:6912 `test_field_destroyed_item_waits_for_pending_visual` | v0.8.0 | v0.8.0 | feat(DIY): 完善校验工具链并修复结算与动画 | 幻境归零事件未播放时保留旧图元，避免终态同步提前移除。 |
-| `tests/test_gui_battle.py:6946 `test_enemy_field_destroy_is_hidden_until_hotseat_handoff` | v0.8.0 | v0.8.0 | feat(DIY): 完善校验工具链并修复结算与动画 | 荒的敌方自毁幻境在交接前保持可见，确认后才播放归零和移除。 |
-| `tests/test_gui_battle.py:6976 `test_field_art_waits_for_combat_damage_animation` | v0.8.0 | v0.8.0 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
-| `tests/test_gui_battle.py:7019 `test_entity_art_waits_for_damage_animation` | v0.3.0 | v0.8.0 | fix(对局): 修正动画时序与设置预览 | （无 docstring） |
-| `tests/test_gui_battle.py:7033 `test_player_health_color_tracks_missing_and_bonus_cap` | v0.3.0 | v0.3.0 | fix(对局): 修正动画时序与设置预览 | （无 docstring） |
-| `tests/test_gui_battle.py:7049 `test_assault_and_response_animations_use_viewer_sides_and_order` | v0.3.0 | v0.3.3 | feat(对局): 完善出击动画与启动预热 | （无 docstring） |
-| `tests/test_gui_battle.py:7069 `test_awaken_stats_refresh_together_before_card_effect` | v0.3.3 | v0.3.3 | fix(对局): 修复爆能时序与详情动画显示 | （无 docstring） |
-| `tests/test_gui_battle.py:7099 `test_combat_card_stats_refresh_between_card_and_move` | v0.3.0 | v0.6.0 | fix(对局): 修正属性刷新与选择窗牌库布局 | 战斗牌力量是本次战斗的临时力量，不用战力小图标；用牌→加成→卡面 |
-| `tests/test_gui_battle.py:7133 `test_form_art_refreshes_after_card_use` | v0.3.0 | v0.3.0 | fix(对局): 修正属性刷新与选择窗牌库布局 | （无 docstring） |
-| `tests/test_gui_battle.py:7147 `test_snapshot_missing_form_uses_live_form_but_explicit_none_does_not` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | 旧快照缺 form 键时兼容实时形态；显式 None 必须固定为无形态。 |
-| `tests/test_gui_battle.py:7180 `test_form_art_waits_for_card_use_and_preserves_pre_form_stat` | v0.3.0 | v0.8.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | 出击动画未完即使用形态时，旧数值帧仍显示原式神，进场帧才换形态。 |
-| `tests/test_gui_battle.py:7251 `test_form_attach_refresh_precedes_on_play_effect` | v0.6.0 | v0.6.0 | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
-| `tests/test_gui_battle.py:7269 `test_form_effect_keyword_refresh_uses_later_snapshot` | v0.6.0 | v0.6.0 | fix(对局): 修正调度交互与动画帧顺序 | （无 docstring） |
-| `tests/test_gui_battle.py:7293 `test_form_summon_waits_for_retreat_before_appearing` | v0.6.0 | v0.8.0 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
-| `tests/test_gui_battle.py:7338 `test_choice_view_transparent_background_and_compact_layout` | v0.6.0 | v0.8.2 | feat(对局): 完善状态详情与调度交互 | （无 docstring） |
-| `tests/test_gui_battle.py:7352 `test_deck_back_layout_and_pixmap_orientation` | v0.3.0 | v0.8.2 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_gui_battle.py:7396 `test_move_visual_uses_event_zone_instead_of_final_state` | v0.3.0 |  | fix(对局): 修正幻境代受并完善并行数值动画 | （无 docstring） |
-| `tests/test_gui_battle.py:7416 `test_move_events_preserve_ready_between_repeated_attacks` |  |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 连续攻击的换位不得丢弃中间的准备区回位。 |
-| `tests/test_gui_battle.py:7438 `test_faction_change_visual_uses_current_shiki_center` |  |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 派系变更图标在小卡中心按 0.5/1/0.5 秒渐现、保持、渐隐。 |
-| `tests/test_gui_battle.py:7460 `test_opening_upgrade_waits_for_opening_sequence` |  |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 开局升级动画必须等 opening 遮罩结束后再播放。 |
-| `tests/test_gui_battle.py:7471 `test_combat_damage_defeat_and_return_are_parallel_phases` | v0.3.0 |  | fix(对局): 修正幻境代受并完善并行数值动画 | （无 docstring） |
-| `tests/test_gui_battle.py:7500 `test_combat_visual_defeat_snapshot` | v0.3.0 | v0.8.0 | fix(对局): 对齐战斗伤害气绝与回位动画 | （无 docstring） |
-| `tests/test_gui_battle.py:7612 `test_revive_zero_render_animation_chain` | v0.3.0 | v0.8.0 | fix(渲染): 同步觉醒圆盘并保护濒死小卡 | 真实回合队列的倒计时归零到复活始终使用 200ms 小卡过渡帧。 |
-| `tests/test_gui_battle.py:7661 `test_parallel_heal_has_following_parallel_refresh_phase` | v0.3.0 | v0.6.0 | fix(对局): 修正幻境代受并完善并行数值动画 | （无 docstring） |
-| `tests/test_gui_battle.py:7686 `test_parallel_damage_shield_refresh_is_a_preceding_phase` | v0.3.0 | v0.6.0 | fix(对局): 修正幻境代受并完善并行数值动画 | （无 docstring） |
-| `tests/test_gui_battle.py:7706 `test_piercing_overflow_damage_and_stat_waves_play_in_parallel` | v0.3.0 | v0.8.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_gui_battle.py:7736 `test_zero_damage_visual_has_centered_signed_zero` | v0.3.0 | v0.3.1 | fix(对局): 合并同源数值刷新并补充零伤害动画 | damage(amount=0) 直接播放为居中的 -0 数字与墨色背景。 |
-| `tests/test_gui_battle.py:7752 `test_runtime_enemy_cardback_covers_backs_hands_and_use_animation` | v0.3.0 | v0.8.2 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_gui_battle.py:7781 `test_assault_any_target_offers_other_characters` | v0.4.0 |  | fix(对战): 修正结算动画与卡牌实例回手 | 任意目标出击的 GUI 与引擎同池：排除自身、含双方牌手，敌方帷幕过滤。 |
-| `tests/test_gui_battle.py:7801 `test_early_attack_replaces_combat_zone_in_visual_order` | v0.4.0 | v0.5.2 | fix(对战): 修正结算动画与卡牌实例回手 | 回合开始等早期攻击：先播原战斗区退回，再播攻击者进入战斗区。 |
-| `tests/test_gui_battle.py:7835 `test_deck_invocation_summary_dialog_for_both_players` | v0.5.2 | v0.6.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_gui_battle.py:471 `test_field_durability_uses_right_center_layout` |  |  | fix(界面): 优化幻境队列邻接布局 | 耐久组件沿用全局横坐标，垂直中心与幻境中心对齐。 |
+| `tests/test_gui_battle.py:493 `test_field_queue_dynamic_glow_and_ability_overflow` | v0.8.0 |  | feat(客户端): 完善幻境队列并发布 0.8.0 | 队首泛光随补位更新；省略号计入牌手能力，能力组件按叠加性绘制。 |
+| `tests/test_gui_battle.py:542 `test_field_and_ability_right_click_detail_shortcuts` | v0.8.0 |  | feat(客户端): 完善幻境队列并发布 0.8.0 | 幻境/能力小图分别打开当前原牌；省略号打开所属牌手完整队列。 |
+| `tests/test_gui_battle.py:585 `test_field_queue_sync_reuses_items_and_refreshes_durability` | v0.8.0 | v0.8.0 | feat(界面): 增加双方幻境队列显示 | （无 docstring） |
+| `tests/test_gui_battle.py:645 `test_hand_status_badges` | v0.4.0 | v0.8.0 | feat(界面): 完善后台重建与手牌状态标记 | （无 docstring） |
+| `tests/test_gui_battle.py:666 `test_status_card_art_keeps_unmarked_frame_height` | v0.6.0 | v0.6.1 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:683 `test_hand_hit_shape_uses_alpha_instead_of_rectangle` | v0.6.0 | v0.6.1 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_gui_battle.py:709 `test_placeholder_hand_art_is_transparent_and_keeps_top_hit` | v0.6.1 | v0.6.1 | feat(界面): 完善详情机制、环境规则与资源打包 | 占位插画不加底衬，且其透明外延不把点击让给下层手牌。 |
+| `tests/test_gui_battle.py:723 `test_scene_hand_order_reveal_and_overlay` | v0.3.0 | v0.6.1 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:745 `test_nightmare_snapshot_cleared_after_damage` | v0.4.0 | v0.6.1 | feat(界面): 完善后台重建与手牌状态标记 | （无 docstring） |
+| `tests/test_gui_battle.py:770 `test_invocation_clear_event_refreshes_hand_art` | v0.6.0 | v0.8.0 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:796 `test_hand_invocation_snapshot_survives_effect_sync` | v0.8.0 | v0.8.0 | fix(结算): 修正伤害转移并修复抽牌动画与 portrait 适配 | 灵咒效果引发后续状态同步时，入手快照保留到 invocation_clear。 |
+| `tests/test_gui_battle.py:817 `test_own_hand_display_sort_preserves_acquisition_sequence` | v0.3.0 | v0.8.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:845 `test_hand_layout_spacing_and_vertical_anchor` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_battle.py:874 `test_hand_layout_shifts_shikigami_slots_left` | v0.3.0 | v0.6.0 | feat(gui): 优化手牌半高与密集布局 | （无 docstring） |
+| `tests/test_gui_battle.py:885 `test_hand_spacing_twelve_cards_avoid_shikigami_and_keep_placeholder` | v0.3.0 | v0.3.0 | feat(gui): 优化手牌半高与密集布局 | （无 docstring） |
+| `tests/test_gui_battle.py:909 `test_hand_spacing_highlighted_fallback_cards_avoid_shikigami` | v0.3.0 | v0.3.0 | fix(gui): 预留手牌高亮外扩间距 | （无 docstring） |
+| `tests/test_gui_battle.py:943 `test_scene_missing_hand_and_form_art_renders_full_card` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:968 `test_scene_render_failure_has_visible_text_fallback` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:986 `test_scene_render_checks_resources_once_per_changed_sync` | v0.3.0 | v0.3.0 | perf(对局): 复用未变化图元并同步修复文档 | （无 docstring） |
+| `tests/test_gui_battle.py:1007 `test_card_owner_seat_handles_dual_owner_and_replacement` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:1020 `test_battle_page_has_zero_outer_margins` | v0.3.0 | v0.3.0 | fix(gui): 调整对局布局与出牌动画 | （无 docstring） |
+| `tests/test_gui_battle.py:1058 `test_shiki_card_has_no_extra_stat_text_badge` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:1064 `test_hand_playable_border_colors` | v0.3.0 | v0.8.2 | feat(gui): 修正卡图比例与操作阶段反馈 | （无 docstring） |
+| `tests/test_gui_battle.py:1093 `test_single_non_base_usage_has_green_outline` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 唯一合法项不是基础使用时显示绿色；无合法目标则完全不可操作。 |
+| `tests/test_gui_battle.py:1116 `test_usage_reasons_are_concise_and_prioritized` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多择提示使用单行短类别，同时限制按鬼火/能量/等级/眩晕/目标/条件排序。 |
+| `tests/test_gui_battle.py:1158 `test_playable_card_uses_alpha_contour_glow_not_tight_box` | v0.3.0 | v0.8.2 | feat(gui): 完善机制说明与多择用牌交互 | （无 docstring） |
+| `tests/test_gui_battle.py:1192 `test_operation_glow_bounds_cover_scene_update_region` | v0.3.0 | v0.3.0 | fix(gui): 清理联机多择状态并补全光效边界 | （无 docstring） |
+| `tests/test_gui_battle.py:1210 `test_phase_label_shows_two_lines_and_remaining_upgrades` | v0.3.0 | v0.3.0 | feat(gui): 完善阶段信息与迅捷操作框 | （无 docstring） |
+| `tests/test_gui_battle.py:1226 `test_handoff_preserves_phase_until_confirmed` | v0.3.0 |  | fix(项目): 同步资源并完善安全与交互 | （无 docstring） |
+| `tests/test_gui_battle.py:1240 `test_haste_assault_border_is_blue_for_all_keyword_sources` | v0.3.0 |  | feat(gui): 完善阶段信息与迅捷操作框 | （无 docstring） |
+| `tests/test_gui_battle.py:1253 `test_haste_upgrade_border_remains_yellow` | v0.3.0 |  | fix(gui): 限制迅捷蓝框至战斗阶段 | （无 docstring） |
+| `tests/test_gui_battle.py:1264 `test_one_shot_haste_border_returns_yellow_after_assault` | v0.3.0 |  | feat(gui): 完善阶段信息与迅捷操作框 | （无 docstring） |
+| `tests/test_gui_battle.py:1277 `test_opening_mulligan_start_requires_confirmation_before_scene` |  |  | fix(热坐): 修复调度卡死并增加开局确认 | 阵容与先后手结束后先确认调度方，确认前不显示场况和起手。 |
+| `tests/test_gui_battle.py:1310 `test_initial_mulligan_waits_for_opening_and_reviews_final_hand` | v0.6.0 |  | feat(吉运缘结): 实现铁鼠河童鬼童丸并完善调度详情 | （无 docstring） |
+| `tests/test_gui_battle.py:1349 `test_initial_mulligan_dialog_closes_before_each_handoff` | v0.6.1 | v0.6.1 | fix(对局): 修正交互时序、多抽顺序与灵咒卡面 | （无 docstring） |
+| `tests/test_gui_battle.py:1395 `test_initial_mulligan_has_no_hand_or_deck_visual_events` | v0.6.0 | v0.6.0 | fix(对局): 修正调度交互与动画帧顺序 | （无 docstring） |
+| `tests/test_gui_battle.py:1406 `test_initial_mulligan_completion_has_no_hand_motion` | v0.6.0 | v0.6.0 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:1445 `test_initial_mulligan_keeps_background_scene_stable` | v0.6.0 | v0.8.0 | fix(对局): 修复调度闪烁与选项布局 | （无 docstring） |
+| `tests/test_gui_battle.py:1467 `test_mulligan_rebuild_keeps_dialog_geometry_stable` | v0.8.0 | v0.8.0 | fix(界面): 修复开局素材、调度与幻境显示 | 同数候选换牌时不得短暂收起选项区，否则主窗口右侧会随弹窗缩放矢闪。 |
+| `tests/test_gui_battle.py:1490 `test_mulligan_log_counts_follow_hotseat_viewer` | v0.5.0 | v0.8.0 | feat(发布): 改用 onedir ZIP 并统一调度交互，更新至 0.5.0 | （无 docstring） |
+| `tests/test_gui_battle.py:1511 `test_playable_hand_has_no_blue_frame` | v0.3.0 | v0.5.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:1524 `test_hand_deck_text_contrast_and_visible_outer_margins` | v0.3.0 | v0.5.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
+| `tests/test_gui_battle.py:1554 `test_summoned_fifth_shikigami_keeps_refresh_and_next_upgrade_available` | v0.3.0 | v0.8.1 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | 召唤物只占战斗区、不改变准备区座次，离场后不保留气绝小卡。 |
+| `tests/test_gui_battle.py:1608 `test_player_item_has_original_avatar_orbs_and_badges` | v0.3.0 | v0.6.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:1621 `test_player_item_paints_combined_assault_component` | v0.6.0 | v0.6.0 | feat(对局): 完善状态详情与调度交互 | 出击组件：力量/护甲分居两侧，特殊关键字替换中央图标并同步剩余次数。 |
+| `tests/test_gui_battle.py:1662 `test_player_item_paints_health_and_signed_shield_icons` | v0.3.0 | v0.6.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
+| `tests/test_gui_battle.py:1697 `test_player_health_icon_preserves_native_aspect` | v0.3.1 | v0.3.3 | feat(界面): 优化资源加载、牌库布局与开局动画 | （无 docstring） |
+| `tests/test_gui_battle.py:1732 `test_card_detail_hides_deck_builder_copy_count` | v0.3.0 | v0.3.1 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:1746 `test_scene_card_art_preserves_ratio_and_visible_outer_margins` | v0.3.0 | v0.6.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
+| `tests/test_gui_battle.py:1764 `test_hand_drag_ghost_uses_quarter_native_height` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_gui_battle.py:1778 `test_scene_card_art_geometry_change_is_notified` | v0.3.0 | v0.6.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:1787 `test_shiki_detail_uses_diy_card_art` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:1804 `test_hand_detail_uses_owner_seat_level_color` | v0.3.0 | v0.5.2 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:1823 `test_public_instance_detail_uses_actual_owner_seat` | v0.5.2 | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_gui_battle.py:1850 `test_shiki_detail_uses_seat_level_color` | v0.3.0 | v0.5.2 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:1863 `test_upgrade_focus_only_highlights_legal_shikigami` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:1887 `test_upgrade_focus_requires_current_legal_action` | v0.3.0 | v0.4.1 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:1898 `test_untargeted_assault_drag_highlights_only_source_and_arrow` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | （无 docstring） |
+| `tests/test_gui_battle.py:1917 `test_direct_assault_focus_does_not_highlight_default_player` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | （无 docstring） |
+| `tests/test_gui_battle.py:1931 `test_player_orb_and_turn_button_stay_bounded` | v0.3.0 | v0.3.1 | fix(对局): 修正运势交互与全卡版本数据 | （无 docstring） |
+| `tests/test_gui_battle.py:1953 `test_battle_window_minimum_height_fits_common_900px_window` | v0.3.0 | v0.3.1 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
+| `tests/test_gui_battle.py:1965 `test_battle_view_keeps_aspect_ratio_with_letterboxing` | v0.3.0 | v0.3.0 | fix(gui): 修复视图等比适配与拖拽动画竞态 | （无 docstring） |
+| `tests/test_gui_battle.py:1981 `test_scene_hand_and_controls_fit_horizontally_with_fixed_turn_center` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_gui_battle.py:2021 `test_scene_labels_do_not_occlude_shikigami` | v0.3.0 | v0.3.1 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2037 `test_shiki_placeholder_contains_name_level_and_stats` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2050 `test_combat_zone_reuses_items_and_returns_them_to_preparation` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2067 `test_assault_timer_finishes_and_refreshes_public_state` | v0.3.0 | v0.8.0 | feat(gui): 优化对局布局与卡牌详情显示 | （无 docstring） |
+| `tests/test_gui_battle.py:2094 `test_assault_consumption_refreshes_player_before_battle` | v0.8.0 | v0.8.0 | feat(客户端): 完善幻境队列并发布 0.8.0 | 确认出击并消耗加成后，牌手快照先于出击动画刷新次数与加成。 |
+| `tests/test_gui_battle.py:2124 `test_combat_card_boost_consumption_emits_player_snapshot` | v0.8.0 | v0.8.0 | feat(客户端): 完善幻境队列并发布 0.8.0 | 允许战斗牌消耗出击加成时，也在战斗结算前生成牌手刷新快照。 |
+| `tests/test_gui_battle.py:2143 `test_scene_both_combatants_do_not_overlap_preparation` | v0.3.0 | v0.8.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2164 `test_battle_entities_use_diy_small_card_renderer` | v0.3.0 | v0.5.2 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:2183 `test_loading_indicator_uses_real_tenths` | v0.3.0 | v0.3.0 | feat(gui): 使用原生尺寸合成并纳入卡图配置 | （无 docstring） |
+| `tests/test_gui_battle.py:2209 `test_scene_loading_lifecycle` | v0.3.0 | v0.6.0 | feat(gui): 使用原生尺寸合成并纳入卡图配置 | （无 docstring） |
+| `tests/test_gui_battle.py:2222 `test_opening_and_turn_start_banners` | v0.3.0 | v0.6.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:2245 `test_scene_sources_have_independent_legal_targets` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2279 `test_non_hunt_drag_outside_source_assaults` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2293 `test_drag_click_and_return_to_source_cancel` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2313 `test_hunt_and_targeted_card_require_legal_drop` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2352 `test_untargeted_card_drag_plays_without_target` | v0.3.0 | v0.4.1 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2373 `test_drag_sources_require_current_legal_action` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2403 `test_scene_assault_playable_allows_energy_payment` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:2421 `test_scene_assault_playable_follows_enraged_attacker` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:2432 `test_scene_assault_playable_follows_combat_zone_lock` | v0.3.0 | v0.3.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:2453 `test_scene_native_render_heights` | v0.3.0 | v0.6.0 | feat(gui): 使用原生尺寸合成并纳入卡图配置 | （无 docstring） |
+| `tests/test_gui_battle.py:2468 `test_scene_card_art_receives_runtime_display` | v0.3.0 | v0.6.0 | feat(gui): 完善对局交互与 DIY 小卡渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:2529 `test_scene_unchanged_render_signature_reuses_only_stable_art` | v0.3.0 | v0.8.0 | perf(对局): 复用未变化图元并同步修复文档 | （无 docstring） |
+| `tests/test_gui_battle.py:2578 `test_scene_unchanged_render_signature_invalidates_snapshot_view_and_reset` | v0.3.0 | v0.8.0 | perf(对局): 复用未变化图元并同步修复文档 | （无 docstring） |
+| `tests/test_gui_battle.py:2608 `test_scene_unchanged_render_signature_invalidates_visual_settings` | v0.3.0 | v0.5.0 | perf(对局): 复用未变化图元并同步修复文档 | （无 docstring） |
+| `tests/test_gui_battle.py:2663 `test_scene_reset_then_resize_without_game` | v0.3.0 | v0.3.0 | fix(对局): 修正空状态布局与失败渲染重试 | （无 docstring） |
+| `tests/test_gui_battle.py:2673 `test_scene_failed_render_is_retried_without_redrawing_successes` | v0.3.0 | v0.4.1 | fix(对局): 修正空状态布局与失败渲染重试 | （无 docstring） |
+| `tests/test_gui_battle.py:2718 `test_scene_direct_sync_state_viewer_change_invalidates_signatures` | v0.3.0 | v0.4.1 | fix(对局): 修正空状态布局与失败渲染重试 | （无 docstring） |
+| `tests/test_gui_battle.py:2730 `test_drag_visuals_cancel_and_hand_left_click_has_no_detail` | v0.3.0 | v0.5.0 | fix(gui): 修正对局交互与描述渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:2754 `test_mulligan_dialog_width_grows_to_five_cards_then_scrolls` | v0.5.0 |  | feat(发布): 改用 onedir ZIP 并统一调度交互，更新至 0.5.0 | （无 docstring） |
+| `tests/test_gui_battle.py:2788 `test_initial_mulligan_click_selection_keeps_dialog_operable` |  |  | fix(热坐): 修复调度卡死并增加开局确认 | 首次选择只置灰其他卡，确认后仍能继续调度并完成，不出现全窗禁用。 |
+| `tests/test_gui_battle.py:2820 `test_initial_mulligan_uses_dialog_without_activating_scene_hand` | v0.5.0 |  | feat(发布): 改用 onedir ZIP 并统一调度交互，更新至 0.5.0 | （无 docstring） |
+| `tests/test_gui_battle.py:2835 `test_mulligan_answer_recovers_from_stale_context` |  |  | fix(热坐): 修复调度卡死并增加开局确认 | 作答时上下文已变化也重新同步弹窗，不能永久停留在全窗禁用状态。 |
+| `tests/test_gui_battle.py:2848 `test_choice_immediate_feedback_restores_invalid_answer` | v0.3.0 |  | fix(交互): 修正调度回顾与选择弹窗布局反馈 | （无 docstring） |
+| `tests/test_gui_battle.py:2881 `test_choice_session_boundary_return_to_menu_cancels_answer` | v0.3.0 | v0.3.0 | fix(交互): 防止延迟作答越过会话边界 | （无 docstring） |
+| `tests/test_gui_battle.py:2907 `test_scene_commands_apply_through_existing_engine` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2942 `test_play_card_error_is_visible_until_message_is_cleared` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2953 `test_play_card_drop_target_validates_selected_usage` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:2973 `test_drag_method_targets_and_blank_drop_follow_selected_usage` | v0.3.0 | v0.5.2 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:3039 `test_subcard_method_target_override_gui` | v0.5.2 | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_gui_battle.py:3066 `test_drag_reinforce_targets_use_selected_subcard` | v0.3.0 | v0.5.2 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:3115 `test_target2_only_card_does_not_become_drag_primary_target` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:3137 `test_scene_controls_show_public_counts_and_round_end_turn` | v0.3.0 | v0.5.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:3155 `test_preparation_spread_aligns_combat_and_own_hand_label_positions` | v0.3.1 | v0.3.1 | feat(界面): 优化资源加载、牌库布局与开局动画 | （无 docstring） |
+| `tests/test_gui_battle.py:3187 `test_deck_back_reference_geometry_mirrors_about_end_turn_button` | v0.3.1 | v0.3.1 | feat(界面): 优化资源加载、牌库布局与开局动画 | （无 docstring） |
+| `tests/test_gui_battle.py:3215 `test_deck_count_labels_clear_rotated_deck_backs` | v0.3.0 | v0.3.1 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_gui_battle.py:3243 `test_hotseat_new_games_use_random_seeds` | v0.3.0 |  | feat(gui): 优化界面交互并同步卡牌数据与卡图 | （无 docstring） |
+| `tests/test_gui_battle.py:3268 `test_new_mulligan_replaces_previous_game_scene` |  |  | fix(版本): 优化构筑加载并修正 0.8.3 回归 | 新对局首次调度即绑定新游戏与新场况，不保留上一场终局数值。 |
+| `tests/test_gui_battle.py:3288 `test_deck_top_overlay_drag_plays_level_one_without_orb` | v0.6.0 |  | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
+| `tests/test_gui_battle.py:3325 `test_deck_top_overlay_refreshes_during_deck_changes` | v0.6.0 | v0.6.0 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:3400 `test_deck_count_empty_deck_settings_and_resize_share_layout` | v0.3.0 | v0.3.0 | fix(对局): 修正牌库数量空库与扇形朝向 | （无 docstring） |
+| `tests/test_gui_battle.py:3421 `test_shiki_normal_status_only_shows_core_fields` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
+| `tests/test_gui_battle.py:3441 `test_card_detail_hides_runtime_summary` | v0.3.0 | v0.3.0 | fix(对局): 修正运势交互与全卡版本数据 | （无 docstring） |
+| `tests/test_gui_battle.py:3461 `test_card_detail_uses_only_matching_hand_info` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
+| `tests/test_gui_battle.py:3483 `test_card_detail_passes_structured_render_stats` | v0.3.0 |  | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:3501 `test_battle_card_detail_hides_environment_switch` |  |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 对局详情只显示当前版本，构筑详情仍可切换数据环境。 |
+| `tests/test_gui_battle.py:3516 `test_card_detail_appends_only_enhance_missing_from_badges` | v0.3.3 |  | fix(对局): 修复爆能时序与详情动画显示 | （无 docstring） |
+| `tests/test_gui_battle.py:3543 `test_awaken_detail_separates_permanent_and_form_base` | v0.3.0 | v0.4.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:3586 `test_revealed_enemy_hand_detail_is_static` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:3605 `test_hidden_enemy_hand_has_no_detail_signal` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:3622 `test_shiki_runtime_details_cover_registered_state` | v0.3.0 | v0.6.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
+| `tests/test_gui_battle.py:3710 `test_shiki_detail_omits_empty_optional_columns` | v0.3.0 | v0.4.0 | feat(gui): 重排式神额外状态与机制详情 | （无 docstring） |
+| `tests/test_gui_battle.py:3723 `test_shikigami_mechanisms_include_extra_status_keywords_in_order` | v0.3.0 | v0.3.0 | feat(gui): 重排式神额外状态与机制详情 | （无 docstring） |
+| `tests/test_gui_battle.py:3736 `test_secret_delayed_target_follows_holder_perspective` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
+| `tests/test_gui_battle.py:3765 `test_log_button_is_a_scene_control_on_the_left` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:3791 `test_log_dialog_is_nonmodal_reused_and_preserves_timeline` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
+| `tests/test_gui_battle.py:3816 `test_player_detail_uses_silent_standard_dialog` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
+| `tests/test_gui_battle.py:3845 `test_player_detail_requires_content_and_single_field_is_compact` | v0.3.0 | v0.5.2 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_gui_battle.py:3868 `test_player_detail_fields_abilities_scroll_and_card_click` | v0.3.0 | v0.8.0 | feat(gui): 展示牌手幻境与牌手能力详情 | （无 docstring） |
+| `tests/test_gui_battle.py:3943 `test_player_detail_empty_fields_and_legacy_ability_have_no_placeholder` | v0.3.0 | v0.8.0 | feat(gui): 展示牌手幻境与牌手能力详情 | （无 docstring） |
+| `tests/test_gui_battle.py:3958 `test_player_left_click_only_selects_legal_target` | v0.3.0 |  | fix(gui): 修正对局交互与描述渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:3990 `test_turn_start_log_lines_use_viewer_side_colors` |  |  | fix(版本): 修正代伤与人面树并整理测试清单 | 回合开始记录按当前查看方显示己方蓝、敌方红。 |
+| `tests/test_gui_battle.py:4007 `test_log_dialog_closes_on_new_game_and_return` | v0.3.0 |  | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
+| `tests/test_gui_battle.py:4017 `test_upgrade_assault_and_end_turn` | v0.3.0 | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
+| `tests/test_gui_battle.py:4037 `test_newly_upgraded_action_legality` | v0.3.0 | v0.3.0 | fix(日志): 统一文件命名并清理重复噪声 | （无 docstring） |
+| `tests/test_gui_battle.py:4060 `test_extra_upgrade_blocks_actions_until_complete` | v0.3.0 | v0.3.0 | fix(日志): 统一文件命名并清理重复噪声 | （无 docstring） |
+| `tests/test_gui_battle.py:4077 `test_upgrade_with_defeated_shikigami_keeps_hand_usable` | v0.3.0 | v0.3.0 | fix(日志): 统一文件命名并清理重复噪声 | （无 docstring） |
+| `tests/test_gui_battle.py:4089 `test_battle_timeline_not_duplicated_in_application_log` | v0.3.0 | v0.4.0 | test(GUI): 重命名时间线去重用例 | （无 docstring） |
+| `tests/test_gui_battle.py:4100 `test_hunt_click_target_completes_optional_assault` | v0.4.0 | v0.4.0 | fix(热坐): 修复追猎点选目标结算 | （无 docstring） |
+| `tests/test_gui_battle.py:4117 `test_play_card_with_target_mode` | v0.3.0 | v0.4.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
+| `tests/test_gui_battle.py:4138 `test_pending_choice_answer` | v0.3.0 | v0.8.2 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
+| `tests/test_gui_battle.py:4161 `test_pending_choice_minimize_suspends_and_restores_same_dialog` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 关闭动作禁用；最小化挂起必答选择，恢复同一实例前禁止其他对局操作。 |
+| `tests/test_gui_battle.py:4214 `test_mulligan_update_does_not_leave_visible_dialog_suspended` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 同类调度候选更新并重新显示时，必须同步解除旧的挂起锁。 |
+| `tests/test_gui_battle.py:4236 `test_start_game_discards_suspended_choice_before_opening` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 直接重开时旧弹窗不得跨开局动画残留或被恢复按钮重新打开。 |
+| `tests/test_gui_battle.py:4256 `test_battle_mulligan_choice_dialog_lists_and_replaces_hand` | v0.4.1 | v0.8.2 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | 云游与初始调度一致：列出当前手牌，选牌替换后刷新候选，可主动结束。 |
+| `tests/test_gui_battle.py:4294 `test_search_deck_choice_dialog_single_option` | v0.3.0 |  | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | 牌库选择检索仅一个候选也显示共用选择窗，作答后原实例入手。 |
+| `tests/test_gui_battle.py:4324 `test_despawned_shiki_item_survives_until_defeat_animation_finishes` |  |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 召唤物离场后仍保留图元到气绝/回位动画结束，再按终态清理。 |
+| `tests/test_gui_battle.py:4352 `test_despawned_move_event_uses_combat_fallback_position` |  |  | fix(热坐): 修复召唤物回位卡死与幻境间距 | 召唤物已离场时不再按布局字典取座次，回位动画不得抛 KeyError 卡死。 |
+| `tests/test_gui_battle.py:4374 `test_summon_item_removed_immediately_after_defeat_visual` |  |  | fix(热坐): 修复召唤物回位卡死与幻境间距 | 召唤物在气绝动画结束即移除，不依赖后续全量同步，也不显示无限气绝。 |
+| `tests/test_gui_battle.py:4399 `test_field_summon_choice_dialog_horizontal_cards_click_closes` | v0.3.0 |  | feat(gui): 统一卡图式选择交互 | 残阳无影候选使用共用卡图横滚视图；真实点击后作答并销毁旧窗。 |
+| `tests/test_gui_battle.py:4490 `test_real_yaml_discard_pick_click_draws_three_and_closes` | v0.3.0 | v0.3.0 | test(机制): 规范真实抽牌用例命名 | 真实余辉完成弃牌与抽三后，pending 与旧选择窗均关闭。 |
+| `tests/test_gui_battle.py:4535 `test_discard_pick_choice_dialog_click_maps_uid_and_renews_dialog` | v0.3.0 | v0.8.2 | feat(gui): 统一卡图式选择交互 | 余辉型连续弃牌保留 uid 映射，下一 pending 使用新窗而不复用旧选项。 |
+| `tests/test_gui_battle.py:4587 `test_hotseat_exit_requires_confirmation` | v0.3.0 | v0.8.2 | perf(gui): 优化卡图增量加载与对局交互 | （无 docstring） |
+| `tests/test_gui_battle.py:4602 `test_effect_revive_refreshes_awaken_haste_and_card_art` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 效果复活重新授予觉醒迅捷，并同步刷新式神小卡蓝框。 |
+| `tests/test_gui_battle.py:4639 `test_hotseat_result_waits_only_for_lethal_player_damage` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 终局止于牌手受伤动画，随后直接显示胜负且不再播放气绝。 |
+| `tests/test_gui_battle.py:4671 `test_game_over_is_immediate_and_right_click_details_remain_available` | v0.3.0 | v0.8.2 | fix(gui): 修正对局交互与描述渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:4734 `test_game_over_banner_returns_to_menu` | v0.3.0 | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
+| `tests/test_gui_battle.py:4748 `test_main_window_hotseat_page_and_theme` | v0.3.0 | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
+| `tests/test_gui_battle.py:4774 `test_play_method_and_second_target` | v0.3.0 | v0.5.2 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
+| `tests/test_gui_battle.py:4817 `test_card_option_preserves_hand_identity_and_runtime_art` | v0.5.2 | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_gui_battle.py:4837 `test_card_option_resolves_field_form_and_virtual_render_overrides` | v0.5.2 | v0.8.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_gui_battle.py:4865 `test_field_pick_labels_owner_and_intensity` | v0.8.0 | v0.8.0 | feat(四相琉璃): 实装前四式神与派系激怒机制 | （无 docstring） |
+| `tests/test_gui_battle.py:4889 `test_subcard_single_option_skips_choice_dialog` | v0.5.2 | v0.8.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_gui_battle.py:4904 `test_subcard_choices_use_derived_cards_and_actual_burst` | v0.5.2 | v0.6.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_gui_battle.py:4928 `test_burst_choice_aligns_card_axes_and_cancel_has_no_animation` | v0.6.0 | v0.8.0 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_gui_battle.py:4968 `test_faction_usage_options_render_inline_icons` | v0.8.0 | v0.8.0 | docs(四相琉璃): 同步全卡机制与版本进度 | （无 docstring） |
+| `tests/test_gui_battle.py:4991 `test_usage_option_keeps_main_instance_and_live_burst` | v0.5.2 | v0.8.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_gui_battle.py:5013 `test_usage_option_burst_x_uses_replacement_owner_energy` | v0.5.2 | v0.6.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_gui_battle.py:5038 `test_card_widget_text_fallback_applies_art_description_suffix` | v0.5.2 | v0.6.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_gui_battle.py:5046 `test_card_choice_view_text_options_wrap_without_layout_jump` | v0.6.0 | v0.6.0 | fix(对局): 修复调度闪烁与选项布局 | （无 docstring） |
+| `tests/test_gui_battle.py:5075 `test_usage_options_show_all_cards_reasons_and_cancel` | v0.5.2 | v0.8.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_gui_battle.py:5108 `test_usage_dialog_minimize_suspends_without_cancelling_selection` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 多择牌最小化不等于取消；恢复后保留已选方式并可继续出牌。 |
+| `tests/test_gui_battle.py:5142 `test_actions_remain_available_during_timeline` | v0.3.0 | v0.8.2 | feat(gui): 允许结算记录播放期间继续操作 | （无 docstring） |
+| `tests/test_gui_battle.py:5152 `test_shiki_position_animation_reaches_layout_target` | v0.3.0 | v0.3.0 | feat(gui): 添加式神移动与双方用牌动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5187 `test_drag_stops_shiki_position_animation` | v0.3.0 | v0.3.0 | fix(gui): 修复视图等比适配与拖拽动画竞态 | （无 docstring） |
+| `tests/test_gui_battle.py:5202 `test_drag_defers_following_animation_settlement_until_release` | v0.3.0 | v0.3.0 | fix(对局): 修正拖拽刷新与觉醒素材回退 | （无 docstring） |
+| `tests/test_gui_battle.py:5235 `test_card_use_animation_for_both_players_is_nonblocking_and_cleans_up` | v0.3.0 | v0.6.0 | feat(gui): 添加式神移动与双方用牌动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5267 `test_card_use_animation_without_cache_uses_hand_layout_anchor` | v0.3.0 | v0.6.0 | feat(gui): 优化手牌半高与密集布局 | （无 docstring） |
+| `tests/test_gui_battle.py:5286 `test_enemy_card_use_animation_paints_card_back_before_flip` | v0.3.0 | v0.6.0 | fix(gui): 修复动画重置与暗手牌绘制 | （无 docstring） |
+| `tests/test_gui_battle.py:5310 `test_card_use_animation_uses_integer_height_and_keeps_fallback_art` | v0.3.0 | v0.6.0 | fix(gui): 调整对局布局与出牌动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5333 `test_hand_animation_draw_moves_deck_to_center_then_hand` | v0.6.0 | v0.8.2 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5382 `test_hand_animation_resync_does_not_hide_active_item` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 抽牌动画中收到同一原始事件的状态同步，不得隐藏活动图元。 |
+| `tests/test_gui_battle.py:5409 `test_deck_animation_retains_invocation_snapshot` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 结附灵咒的手牌公开置库时，中央原牌与入手动画使用同一状态快照。 |
+| `tests/test_gui_battle.py:5435 `test_hand_animation_front_uses_invocation_snapshot` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 敌方公开入手与己方爆牌的中央正面同样绘制入手时灵咒快照。 |
+| `tests/test_gui_battle.py:5469 `test_hand_animation_generate_uses_center_and_enemy_cardback` | v0.6.0 | v0.8.2 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5501 `test_hand_animation_public_generate_holds_front_then_returns_to_back` | v0.6.0 | v0.6.0 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5539 `test_hand_animation_burst_fades_without_joining_hand` | v0.6.0 | v0.6.0 | feat(对局): 重做抽牌与生成入手动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5569 `test_deck_animation_private_move_uses_back_without_hold` | v0.6.0 | v0.6.0 | feat(对局): 补充置库动画与公开性标记 | （无 docstring） |
+| `tests/test_gui_battle.py:5594 `test_deck_animation_public_generate_holds_front` | v0.6.0 | v0.8.2 | feat(对局): 补充置库动画与公开性标记 | （无 docstring） |
+| `tests/test_gui_battle.py:5622 `test_pending_choice_waits_for_prior_combat_visuals` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 般若出击致伤触发占卜：移动与牌手伤害动画完成后才显示弹窗。 |
+| `tests/test_gui_battle.py:5648 `test_turn_start_divine_bottom_confirm_closes_and_allows_actions` | v0.6.0 | v0.8.2 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:5697 `test_nested_draw_animations_keep_center_and_spacing` | v0.6.0 | v0.8.0 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_gui_battle.py:5737 `test_hand_animation_hides_existing_item_on_return` | v0.3.0 | v0.6.0 | fix(热坐): 修正跨玩家选择后的动画归属 | （无 docstring） |
+| `tests/test_gui_battle.py:5758 `test_hand_animation_multiple_draws_are_fifo_and_leave_single_items` | v0.3.0 | v0.8.0 | feat(对局): 增加抽牌与生成入手动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5802 `test_hand_reflow_starts_with_each_draw` | v0.8.0 | v0.8.0 | feat(引擎): 统一触发队列并完善对局表现 | 每张抽牌开始时，已有手牌立即重排到包含该牌、但不含后续牌的位置。 |
+| `tests/test_gui_battle.py:5849 `test_hand_move_animation_defers_next_draw_layout` | v0.6.0 | v0.8.0 | fix(对局): 修复目标选择、占卜与手牌动画 | 第一张仍在移动时抽到第二张：第一张目标不变，第二张稍后才占用手牌位置。 |
+| `tests/test_gui_battle.py:5879 `test_hand_animation_reset_and_handoff_leave_no_hidden_items` | v0.3.0 | v0.3.3 | feat(对局): 增加抽牌与生成入手动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5904 `test_hand_animation_skips_card_that_already_left` | v0.3.0 | v0.3.0 | feat(对局): 增加抽牌与生成入手动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5923 `test_viewer_handoff_and_restart_clear_animations` | v0.3.0 | v0.3.0 | feat(gui): 添加式神移动与双方用牌动画 | （无 docstring） |
+| `tests/test_gui_battle.py:5951 `test_private_timeline_entries_follow_current_viewer` | v0.3.0 | v0.3.0 | feat(gui): 本地热坐对战视图——场况/手牌/目标选择/结算播放/战斗记录 | （无 docstring） |
+| `tests/test_gui_battle.py:5965 `test_viewer_handoff_freezes_commands_hands_choices_and_timeline` | v0.3.0 | v0.3.1 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
+| `tests/test_gui_battle.py:6003 `test_handoff_clears_drag_and_reveals_only_new_viewer_hand` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:6028 `test_scene_visual_review` | v0.3.0 | v0.3.0 | feat(gui): 重建对局场景与拖拽交互 | （无 docstring） |
+| `tests/test_gui_battle.py:6088 `test_cross_player_pending_choice_hands_off_on_entry_and_return` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
+| `tests/test_gui_battle.py:6116 `test_handoff_skips_game_over_and_cleans_up_on_restart_and_return` | v0.3.0 | v0.3.0 | feat(gui): 优化对局布局、交接隐私与运行时详情 | （无 docstring） |
+| `tests/test_gui_battle.py:6141 `test_right_click_opens_public_details_without_actions` | v0.3.0 | v0.6.0 | feat(gui): 统一右键只读详情入口 | （无 docstring） |
+| `tests/test_gui_battle.py:6174 `test_battle_controls_keep_hand_padding_and_turn_position` | v0.3.0 | v0.6.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_gui_battle.py:6188 `test_battle_view_uses_extra_width_instead_of_side_letterbox` | v0.3.0 | v0.6.0 | fix(gui): 修正对局交互与描述渲染 | （无 docstring） |
+| `tests/test_gui_battle.py:6206 `test_battle_uses_configured_cardbacks_and_word_art_controls` | v0.3.0 | v0.3.1 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
+| `tests/test_gui_battle.py:6224 `test_hotseat_game_settings_refresh_cardbacks_immediately` | v0.3.0 | v0.8.2 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
+| `tests/test_gui_battle.py:6281 `test_result_and_turn_banners_use_word_art` | v0.3.0 | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
+| `tests/test_gui_battle.py:6300 `test_timeline_refresh_interval_is_200ms` | v0.3.0 | v0.3.0 | feat(对局): 完善出击动画与启动预热 | （无 docstring） |
+| `tests/test_gui_battle.py:6306 `test_visual_events_are_nonblocking_and_not_added_to_text_log` | v0.3.0 | v0.4.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
+| `tests/test_gui_battle.py:6332 `test_visual_trace_links_timeline_queue_and_finish` | v0.4.0 | v0.4.0 | feat(界面): 增加动画时间线追踪 | （无 docstring） |
+| `tests/test_gui_battle.py:6369 `test_luck_visuals_play_sequentially` | v0.3.0 | v0.4.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
+| `tests/test_gui_battle.py:6390 `test_granular_luck_visuals_play_directly` | v0.3.0 | v0.3.0 | fix(对局): 修正运势重投与动态光环动画时点 | （无 docstring） |
+| `tests/test_gui_battle.py:6405 `test_luck_result_visual_only_for_effect_branch` | v0.3.0 | v0.3.0 | fix(对局): 修正运势交互与全卡版本数据 | （无 docstring） |
+| `tests/test_gui_battle.py:6419 `test_visuals_on_different_targets_play_in_parallel` | v0.3.0 | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
+| `tests/test_gui_battle.py:6442 `test_heal_visual_uses_signed_number_at_target_center` | v0.3.0 | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
+| `tests/test_gui_battle.py:6455 `test_damage_visual_centers_scaled_ink_and_signed_number` | v0.3.0 | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
+| `tests/test_gui_battle.py:6472 `test_defeat_visual_is_centered_slightly_above_shiki` | v0.3.0 | v0.3.0 | fix(对局): 修正运势交互与全卡版本数据 | （无 docstring） |
+| `tests/test_gui_battle.py:6484 `test_immune_response_and_upgrade_visual_layouts` | v0.3.0 | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
+| `tests/test_gui_battle.py:6516 `test_turn_start_visuals_survive_hotseat_handoff` | v0.3.0 | v0.3.0 | feat(界面): 完善动画、设置与热坐交互 | （无 docstring） |
+| `tests/test_gui_battle.py:6530 `test_handoff_visual_queue_preserves_old_player_turn_end` | v0.3.0 | v0.8.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
+| `tests/test_gui_battle.py:6563 `test_handoff_old_turn_animation_does_not_preview_enemy_countdown` | v0.8.0 | v0.8.0 | feat(引擎): 统一触发队列并完善对局表现 | 旧方动画收尾不得用对方回合开始后的倒计时状态刷新小卡。 |
+| `tests/test_gui_battle.py:6599 `test_turn_start_enemy_generation_finishes_before_normal_draw` | v0.6.0 | v0.8.0 | fix(对局): 修正调度交互与牌库动画结算 | （无 docstring） |
+| `tests/test_gui_battle.py:6647 `test_handoff_old_viewer_builds_and_plays_turn_end_draw` | v0.3.0 | v0.6.0 | fix(热坐): 修正跨玩家选择后的动画归属 | （无 docstring） |
+| `tests/test_gui_battle.py:6678 `test_handoff_visual_confirmation_replays_retreat_and_turn_banner` | v0.3.0 | v0.8.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
+| `tests/test_gui_battle.py:6707 `test_handoff_visual_turn_banner_waits_for_old_player_choice` | v0.3.0 | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
+| `tests/test_gui_battle.py:6725 `test_handoff_visual_queue_defers_events_during_old_player_choice` | v0.3.0 | v0.8.2 | fix(热坐): 修正跨玩家选择后的动画归属 | （无 docstring） |
+| `tests/test_gui_battle.py:6775 `test_handoff_choice_result_skips_handoff_and_shows_result` | v0.8.2 | v0.8.2 | fix(版本): 完成 0.8.2 对局交互与日志修正 | 回合交接等待中作答致死：不再进入下一次切换玩家，直接终止并显示胜负。 |
+| `tests/test_gui_battle.py:6804 `test_upgrade_visual_busy_locks_inputs_and_focus` | v0.3.0 | v0.8.2 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
+| `tests/test_gui_battle.py:6827 `test_upgrade_visual_busy_does_not_wait_for_text_log` | v0.3.0 | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
+| `tests/test_gui_battle.py:6836 `test_consecutive_upgrade_focus_refreshes_after_visual` | v0.3.0 | v0.3.0 | fix(热坐): 保留交接动画并门控升级阶段 | （无 docstring） |
+| `tests/test_gui_battle.py:6861 `test_defeat_word_art_precedes_revive_countdown` | v0.3.0 | v0.3.0 | feat(客户端): 完善 GUI 渲染、对局交互与资源管理 | （无 docstring） |
+| `tests/test_gui_battle.py:6872 `test_animation_groups_only_parallelize_same_effect` | v0.3.0 | v0.8.0 | feat(对局): 统一动画队列并完善调度交互 | （无 docstring） |
+| `tests/test_gui_battle.py:6886 `test_movement_damage_defeat_and_return_share_linear_queue` | v0.3.0 | v0.8.0 | feat(对局): 统一动画队列并完善调度交互 | （无 docstring） |
+| `tests/test_gui_battle.py:6911 `test_deck_reveal_displays_public_card_at_center` | v0.8.0 | v0.8.0 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_gui_battle.py:6934 `test_field_destroyed_item_waits_for_pending_visual` | v0.8.0 | v0.8.0 | feat(DIY): 完善校验工具链并修复结算与动画 | 幻境归零事件未播放时保留旧图元，避免终态同步提前移除。 |
+| `tests/test_gui_battle.py:6968 `test_enemy_field_destroy_is_hidden_until_hotseat_handoff` | v0.8.0 | v0.8.0 | feat(DIY): 完善校验工具链并修复结算与动画 | 荒的敌方自毁幻境在交接前保持可见，确认后才播放归零和移除。 |
+| `tests/test_gui_battle.py:6998 `test_field_art_waits_for_combat_damage_animation` | v0.8.0 | v0.8.0 | feat(引擎): 统一触发队列并完善对局表现 | （无 docstring） |
+| `tests/test_gui_battle.py:7041 `test_entity_art_waits_for_damage_animation` | v0.3.0 | v0.8.0 | fix(对局): 修正动画时序与设置预览 | （无 docstring） |
+| `tests/test_gui_battle.py:7055 `test_player_health_color_tracks_missing_and_bonus_cap` | v0.3.0 | v0.3.0 | fix(对局): 修正动画时序与设置预览 | （无 docstring） |
+| `tests/test_gui_battle.py:7071 `test_assault_and_response_animations_use_viewer_sides_and_order` | v0.3.0 | v0.3.3 | feat(对局): 完善出击动画与启动预热 | （无 docstring） |
+| `tests/test_gui_battle.py:7091 `test_awaken_stats_refresh_together_before_card_effect` | v0.3.3 | v0.3.3 | fix(对局): 修复爆能时序与详情动画显示 | （无 docstring） |
+| `tests/test_gui_battle.py:7121 `test_combat_card_stats_refresh_between_card_and_move` | v0.3.0 | v0.6.0 | fix(对局): 修正属性刷新与选择窗牌库布局 | 战斗牌力量是本次战斗的临时力量，不用战力小图标；用牌→加成→卡面 |
+| `tests/test_gui_battle.py:7155 `test_form_art_refreshes_after_card_use` | v0.3.0 | v0.3.0 | fix(对局): 修正属性刷新与选择窗牌库布局 | （无 docstring） |
+| `tests/test_gui_battle.py:7169 `test_snapshot_missing_form_uses_live_form_but_explicit_none_does_not` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | 旧快照缺 form 键时兼容实时形态；显式 None 必须固定为无形态。 |
+| `tests/test_gui_battle.py:7202 `test_form_art_waits_for_card_use_and_preserves_pre_form_stat` | v0.3.0 | v0.8.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | 出击动画未完即使用形态时，旧数值帧仍显示原式神，进场帧才换形态。 |
+| `tests/test_gui_battle.py:7273 `test_form_attach_refresh_precedes_on_play_effect` | v0.6.0 | v0.6.0 | feat(对局): 修复交互与动画并完善牌库顶出牌 | （无 docstring） |
+| `tests/test_gui_battle.py:7291 `test_form_effect_keyword_refresh_uses_later_snapshot` | v0.6.0 | v0.6.0 | fix(对局): 修正调度交互与动画帧顺序 | （无 docstring） |
+| `tests/test_gui_battle.py:7315 `test_form_summon_waits_for_retreat_before_appearing` | v0.6.0 | v0.8.0 | fix(对局): 修正爆能与回合开始动画交互 | （无 docstring） |
+| `tests/test_gui_battle.py:7360 `test_choice_view_transparent_background_and_compact_layout` | v0.6.0 | v0.8.2 | feat(对局): 完善状态详情与调度交互 | （无 docstring） |
+| `tests/test_gui_battle.py:7374 `test_deck_back_layout_and_pixmap_orientation` | v0.3.0 | v0.8.2 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_gui_battle.py:7418 `test_move_visual_uses_event_zone_instead_of_final_state` | v0.3.0 |  | fix(对局): 修正幻境代受并完善并行数值动画 | （无 docstring） |
+| `tests/test_gui_battle.py:7438 `test_move_events_preserve_ready_between_repeated_attacks` |  |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 连续攻击的换位不得丢弃中间的准备区回位。 |
+| `tests/test_gui_battle.py:7460 `test_faction_change_visual_uses_current_shiki_center` |  |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 派系变更图标在小卡中心按 0.5/1/0.5 秒渐现、保持、渐隐。 |
+| `tests/test_gui_battle.py:7482 `test_opening_upgrade_waits_for_opening_sequence` |  |  | fix(版本): 完成 0.8.3 结算与对局表现修正 | 开局升级动画必须等 opening 遮罩结束后再播放。 |
+| `tests/test_gui_battle.py:7493 `test_combat_damage_defeat_and_return_are_parallel_phases` | v0.3.0 |  | fix(对局): 修正幻境代受并完善并行数值动画 | （无 docstring） |
+| `tests/test_gui_battle.py:7522 `test_combat_visual_defeat_snapshot` | v0.3.0 | v0.8.0 | fix(对局): 对齐战斗伤害气绝与回位动画 | （无 docstring） |
+| `tests/test_gui_battle.py:7634 `test_revive_zero_render_animation_chain` | v0.3.0 | v0.8.0 | fix(渲染): 同步觉醒圆盘并保护濒死小卡 | 真实回合队列的倒计时归零到复活始终使用 200ms 小卡过渡帧。 |
+| `tests/test_gui_battle.py:7683 `test_parallel_heal_has_following_parallel_refresh_phase` | v0.3.0 | v0.6.0 | fix(对局): 修正幻境代受并完善并行数值动画 | （无 docstring） |
+| `tests/test_gui_battle.py:7708 `test_parallel_damage_shield_refresh_is_a_preceding_phase` | v0.3.0 | v0.6.0 | fix(对局): 修正幻境代受并完善并行数值动画 | （无 docstring） |
+| `tests/test_gui_battle.py:7728 `test_piercing_overflow_damage_and_stat_waves_play_in_parallel` | v0.3.0 | v0.8.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_gui_battle.py:7758 `test_zero_damage_visual_has_centered_signed_zero` | v0.3.0 | v0.3.1 | fix(对局): 合并同源数值刷新并补充零伤害动画 | damage(amount=0) 直接播放为居中的 -0 数字与墨色背景。 |
+| `tests/test_gui_battle.py:7774 `test_runtime_enemy_cardback_covers_backs_hands_and_use_animation` | v0.3.0 | v0.8.2 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_gui_battle.py:7803 `test_assault_any_target_offers_other_characters` | v0.4.0 |  | fix(对战): 修正结算动画与卡牌实例回手 | 任意目标出击的 GUI 与引擎同池：排除自身、含双方牌手，敌方帷幕过滤。 |
+| `tests/test_gui_battle.py:7823 `test_early_attack_replaces_combat_zone_in_visual_order` | v0.4.0 | v0.5.2 | fix(对战): 修正结算动画与卡牌实例回手 | 回合开始等早期攻击：先播原战斗区退回，再播攻击者进入战斗区。 |
+| `tests/test_gui_battle.py:7857 `test_deck_invocation_summary_dialog_for_both_players` | v0.5.2 | v0.6.0 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
 
 ## tests/test_gui_builder.py（121 项）
 
