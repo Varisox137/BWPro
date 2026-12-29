@@ -21,12 +21,14 @@
 ### Task 1: 修正竹取物语 5 点耐久截断
 
 **Files:**
+- Modify: `core/actions.py:2200-2265`
 - Modify: `db/03_yueyehuanxiang/03_huiyeji/10030308.yaml:19-28`
+- Modify: `docs/rules.md` 中竹取物语代伤说明
 - Test: `tests/test_mechanics.py:3303-3317`
 
 **Interfaces:**
-- Consumes: 既有 `redirect_to_field(max_amount=5)`，其实现为 `ev.amount -= amt`。
-- Produces: 竹取物语伤害至多改降 5 耐久，超出部分继续伤害辉夜姬。
+- Consumes: 既有 `redirect_to_field(max_amount=5)`，默认仍保留超出部分。
+- Produces: 新增 `zero_original: bool = False`；为 true 时原伤害始终归零，耐久代受量仍受 `max_amount` 截断。
 
 - [ ] **Step 1: 先修改实卡测试以表达正确规则**
 
@@ -34,7 +36,7 @@
 
 ```python
 def test_field_redirect_clamps_to_five(real_game):
-    """竹取物语最多改降 5 耐久，超出 5 的伤害仍由辉夜姬承受。"""
+    """竹取物语原伤害始终归零，幻境每次至多降低 5 耐久。"""
     game = real_game([100303, 100101, 100102, 100103], check_deck=False)
     player, _ = F.battle_setup(game, {0: 3})
     play(game, 0, 10030308)
@@ -42,38 +44,47 @@ def test_field_redirect_clamps_to_five(real_game):
     shiki = player.shikigami[0]
 
     game.deal_to_shikigami(Ref(player=0, shikigami=0), 8, Ref(player=1, shikigami=0))
-    assert shiki.health == 2
+    assert shiki.health == 5
     assert player.fields[0].intensity == 15
     player.fields[0].intensity = 20
     game.deal_to_shikigami(Ref(player=0, shikigami=0), 3, Ref(player=1, shikigami=0))
-    assert shiki.health == 2
+    assert shiki.health == 5
     assert player.fields[0].intensity == 17
 ```
 
 - [ ] **Step 2: 运行测试确认旧数据失败**
 
 Run: `PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen ./.venv/Scripts/python.exe -m pytest -q tests/test_mechanics.py -k field_redirect_clamps_to_five`
-Expected: 第一段断言失败，旧实现把 8 点全部改降耐久且辉夜姬未受剩余 3 点伤害。
+Expected: 第一段耐久断言失败，旧实现把 8 点全部改降耐久，实际剩余耐久为 12 而非 15。
 
-- [ ] **Step 3: 最小修改 YAML 与注释**
+- [ ] **Step 3: 增加原伤害归零参数并修改 YAML**
 
-将能力步改为：
+`redirect_to_field` 增加 `zero_original: bool = False`。计算 `amt` 后：
 
-```yaml
-- {op: redirect_to_field, field_shikigami: self, max_amount: 5}
+```python
+if zero_original:
+    ev.amount = 0
+else:
+    ev.amount -= amt
 ```
 
-注释改为“代受量=min(5,伤害值)，超出部分仍由辉夜姬承受”。
+无 `max_amount` 的原有路径保持不变。竹取物语能力步改为：
+
+```yaml
+- {op: redirect_to_field, field_shikigami: self, max_amount: 5, zero_original: true}
+```
+
+YAML 注释与 `docs/rules.md` 统一为“生成数值为 min(5,原伤害量) 的耐久降低事件，原辉夜姬受伤事件的伤害量改为 0”。
 
 - [ ] **Step 4: 复跑测试**
 
 Run: 同 Step 2，另跑 `tests/test_mechanics.py -k "redirect_to_field or field_redirect"`。
-Expected: 全部通过。
+Expected: 全部通过，其他 `max_amount` 用例仍保留溢出伤害。
 
 - [ ] **Step 5: 提交并推送**
 
 ```bash
-git add db/03_yueyehuanxiang/03_huiyeji/10030308.yaml tests/test_mechanics.py
+git add core/actions.py db/03_yueyehuanxiang/03_huiyeji/10030308.yaml docs/rules.md tests/test_mechanics.py
 git commit -m "fix(辉夜姬): 修正竹取物语耐久截断"
 git push
 ```
