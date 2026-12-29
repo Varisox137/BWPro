@@ -226,6 +226,10 @@ def test_debug_console_parser(make_game):
     assert command == {"op": "debug_set_stat", "args": {
         "target": {"player": 1, "shikigami": None}, "key": "health", "value": 25}}
     assert debug_commands.parse_ref("E4", 0) == Ref(player=1, shikigami=3)
+    assert debug_commands.run_debug(game, ["set_rng_seed", "123"]) == {
+        "op": "debug_set_rng_seed", "args": {"seed": 123}}
+    with pytest.raises(ValueError):
+        debug_commands.run_debug(game, ["set_rng_seed", "abc"])
 
 
 def test_debug_give_card_zones(db, make_game):

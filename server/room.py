@@ -788,7 +788,15 @@ class Room:
         await self._apply_and_broadcast(seat, cmd)
 
     async def debug_apply(self, cmd: dict) -> None:
-        """服务端控制台 debug 指令（不经座位改写，player 由指令自带/当前回合方）。"""
+        """服务端控制台 debug 指令；设种仅限未开局，其余指令需已创建 Game。"""
+        if cmd.get("op") == "debug_set_rng_seed":
+            seed = cmd.get("args", {}).get("seed")
+            if self.game is not None or isinstance(seed, bool) or not isinstance(seed, int):
+                self._log("仅在未开局时接受整数 RNG seed")
+                return
+            self.game_seed_override = seed
+            self._log(f"已设置开局 RNG seed：{seed}")
+            return
         if self.game is None:
             return
         await self._apply_and_broadcast(None, cmd)

@@ -212,7 +212,7 @@ def cmd_skip_upgrade(game, ctx) -> None:
 # ---------- 运维调试控制台的文本指令解析（不含交互循环） ----------
 
 DEBUG_HELP = """调试指令：give_card / set_stat / grant / ungrant / play_card / assault /
-  draw / set_turn；target 代码 s/e + 0（牌手）或 1 基座次序号。"""
+  draw / set_turn / set_rng_seed（仅未开局）；target 代码 s/e + 0（牌手）或 1 基座次序号。"""
 
 
 def parse_ref(code: str, active: int) -> Ref:
@@ -253,6 +253,9 @@ def run_debug(game, args: list[str]) -> dict:
         if len(rest) < n:
             raise ValueError(f"{sub} 需要至少 {n} 个参数")
 
+    if sub == "set_rng_seed":
+        need(1)
+        return {"op": "debug_set_rng_seed", "args": {"seed": int(rest[0])}}
     if sub == "give_card":
         need(2)
         return {"op": "debug_give_card", "args": {

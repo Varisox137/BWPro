@@ -165,6 +165,23 @@ def test_room_seed_composition_and_shared_rng(db, monkeypatch, capsys):
     run(go())
 
 
+def test_room_seed_override_only_before_start(db):
+    """set_rng_seed 仅在未开局时接受，覆盖默认 seed；开局后不得重置 RNG。"""
+    async def go():
+        room = mk_room(db)
+        await room.join(0, "甲", FakeWS(), _deck_code(db))
+        await room.join(1, "乙", FakeWS(), _deck_code(db))
+        await room.debug_apply({"op": "debug_set_rng_seed", "args": {"seed": 123}})
+        await room.start_game()
+        assert room.game_seed == 123
+        assert room.rng is room.game.rng
+        state = room.game.rng.getstate()
+        await room.debug_apply({"op": "debug_set_rng_seed", "args": {"seed": 456}})
+        assert room.game_seed == 123
+        assert room.game.rng.getstate() == state
+    run(go())
+
+
 def test_trace_sanitized_for_viewer():
     private = {"kind": "op", "message": "私密伤害牌", "owner": 0}
     public = {"kind": "event", "message": "完整私有载荷",

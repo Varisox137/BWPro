@@ -11,6 +11,8 @@ uv run python -m server.main [--host 0.0.0.0] [--port 1037] \
     [--no-require-ua] [--allow-debug-rooms]
 ```
 
+开局日志会记录实际对局 RNG seed；先后手、式神位置、初始牌库与后续随机效果共用同一随机序列。调试控制台在未开局房间接受 `set_rng_seed <int>`，用于覆盖默认联合计算 seed 并复现完整对局；对局开始后拒绝修改。
+
 ## Termux Debian 更新与启动
 
 服务端基础依赖只有 FastAPI、pydantic、PyYAML、uvicorn、websockets，不安装 PySide6、Pillow 或 uvicorn standard 扩展。准备 `git` 和 `uv`（uv 安装见 https://docs.astral.sh/uv/getting-started/installation/ ），使用独立干净克隆：

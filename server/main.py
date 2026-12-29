@@ -470,7 +470,8 @@ def _debug_console(manager: RoomManager, loop: asyncio.AbstractEventLoop) -> Non
                       f"（{'/'.join(c.name for c in r.conns if c)}）")
             continue
         room = manager.get(parts[0])
-        if room is None or room.game is None:
+        if room is None or (room.game is None and (
+                len(parts) < 2 or parts[1].lower() != "set_rng_seed")):
             print("房间不存在或对局未开始")
             continue
         try:
