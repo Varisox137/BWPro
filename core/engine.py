@@ -205,11 +205,12 @@ class _Pending:
 
 
 class Game:
-    def __init__(self, state: GameState, db, seed: int = 0, trace_sink=None) -> None:
+    def __init__(self, state: GameState, db, seed: int = 0, trace_sink=None,
+                 rng: random.Random | None = None) -> None:
         self.state = state
         self.triggers = TriggerRegistry(state)
         self.db = db
-        self.rng = random.Random(seed)
+        self.rng = rng or random.Random(seed)
         self.trace_sink = trace_sink
         self._visual_group_seq = 0
         self.queue: deque[_Pending] = deque()

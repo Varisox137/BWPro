@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import random
@@ -36,6 +37,16 @@ _RECONNECT_FAILURE_LIMIT = 5
 
 def new_room_id(rng: random.Random, length: int = 6) -> str:
     return "".join(rng.choices(ROOM_ID_ALPHABET, k=length))
+
+
+def _room_game_seed(host, guest, seconds: int) -> int:
+    """以房间静态信息和服务器秒级时间生成可跨进程复现的 32 位 seed。"""
+    material = "\0".join((
+        str(seconds),
+        hashlib.sha256(host.name.encode("utf-8")).hexdigest(), host.deck_code,
+        hashlib.sha256(guest.name.encode("utf-8")).hexdigest(), guest.deck_code,
+    ))
+    return int.from_bytes(hashlib.sha256(material.encode("utf-8")).digest()[:4], "big")
 
 
 # 占位卡：牌库完全匿名；对手暗手牌另保留非秘密的稳定 uid/hand_seq。
@@ -214,6 +225,8 @@ class Room:
         # diy_syncing，完成才进入 starting，失败为 diy_failed 并由客户端退房。
         self._lobby_phase = "idle"
         self.game: Game | None = None
+        self.game_seed: int | None = None
+        self.game_seed_override: int | None = None
         self.seat_to_player = [0, 1]
         self._timer: asyncio.Task | None = None
         self._timer_key: tuple | None = None  # ("mulligan",)（并行共用）/ ("turn", 总回合数)
@@ -722,7 +735,10 @@ class Room:
                 or (self.diy and not self._diy_completed):
             return
         self._cancel_lobby_timer()
-        first = self.rng.randint(0, 1)  # players[0] 恒为先手
+        self.game_seed = (self.game_seed_override if self.game_seed_override is not None
+                          else _room_game_seed(self.conns[0], self.conns[1], int(time.time())))
+        self.rng = random.Random(self.game_seed)
+        first = self.rng.randint(0, 1)  # players[0] 恒为先手；与引擎共用同一随机序列
         self.seat_to_player = [0, 1] if first == 0 else [1, 0]
         by_player = sorted(self.conns, key=lambda c: self.seat_to_player[c.seat])
         config = GameConfig(enable_debug_commands=self.debug)
@@ -730,14 +746,16 @@ class Room:
             self.env_db,
             (by_player[0].name, *by_player[0].deck),
             (by_player[1].name, *by_player[1].deck),
-            seed=self.rng.randrange(2**32),
+            seed=self.game_seed,
+            rng=self.rng,
             config=config,
             first=0,  # by_player 已按先手排序，无需 new_game 再换
             check_deck=False,  # 入座/环境变更/DIY 同步时已按房间规则校验
             trace_sink=self._trace_sink,
         )
         env_note = f"，环境 {self.env_date}" if self.env_date else ""
-        self._log(f"对战开始{env_note}：{by_player[0].name}（先手） vs {by_player[1].name}")
+        self._log(f"对战开始{env_note}：{by_player[0].name}（先手） vs "
+                  f"{by_player[1].name}，RNG seed {self.game_seed}")
         for c in self.conns:
             await c.send(protocol.start(
                 self.seat_to_player[c.seat],

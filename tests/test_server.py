@@ -142,6 +142,29 @@ async def _started_room(db, **kw):
     return room, ws0, ws1
 
 
+def test_room_seed_composition_and_shared_rng(db, monkeypatch, capsys):
+    """默认 seed 由时间、双方名字 hash 与卡组码联合计算，房间和引擎共用实例。"""
+    async def go():
+        import hashlib
+        monkeypatch.setattr("server.room.time.time", lambda: 1700000000)
+        room = mk_room(db)
+        await room.join(0, "甲", FakeWS(), _deck_code(db))
+        await room.join(1, "乙", FakeWS(), _deck_code(db))
+        await room.start_game()
+        host, guest = room.conns
+        material = "\0".join((
+            "1700000000",
+            hashlib.sha256(host.name.encode("utf-8")).hexdigest(), host.deck_code,
+            hashlib.sha256(guest.name.encode("utf-8")).hexdigest(), guest.deck_code,
+        ))
+        expected = int.from_bytes(
+            hashlib.sha256(material.encode("utf-8")).digest()[:4], "big")
+        assert room.game_seed == expected
+        assert room.rng is room.game.rng
+        assert f"RNG seed {expected}" in capsys.readouterr().out
+    run(go())
+
+
 def test_trace_sanitized_for_viewer():
     private = {"kind": "op", "message": "私密伤害牌", "owner": 0}
     public = {"kind": "event", "message": "完整私有载荷",
@@ -430,18 +453,20 @@ def test_cmd_player_field_rewritten(db):
 def test_illegal_cmd_returns_error(db, caplog):
     async def go():
         room, ws0, ws1 = await _started_room(db)
-        n = len(ws0.messages)
-        n1 = len(ws1.messages)
+        active_seat = room.seat_to_player.index(room.game.state.active)
+        reply_ws, other_ws = (ws0, ws1)[active_seat], (ws0, ws1)[1 - active_seat]
+        reply_count = len(reply_ws.messages)
+        other_count = len(other_ws.messages)
         with caplog.at_level(logging.INFO, logger="bwpro.room"):
-            await room.handle_cmd(0, {"op": "end_turn"})  # 调度阶段不可用
-        reply = ws0.messages[-1]
+            await room.handle_cmd(active_seat, {"op": "end_turn"})  # 调度阶段不可用
+        reply = reply_ws.messages[-1]
         assert reply["type"] == "error"
         assert reply["reason"] != "还没到你的回合"  # 确保覆盖引擎 IllegalAction 分支
-        assert room.id in caplog.text and "座位=0" in caplog.text
+        assert room.id in caplog.text and f"座位={active_seat}" in caplog.text
         assert "指令=end_turn" in caplog.text
         assert f"被拒绝：{reply['reason']}" in caplog.text
-        assert len(ws1.messages) == n1  # 未向另一连接广播
-        assert any(m["type"] == "error" for m in ws0.messages[n:])
+        assert len(other_ws.messages) == other_count  # 未向另一连接广播
+        assert any(m["type"] == "error" for m in reply_ws.messages[reply_count:])
     run(go())
 
 
@@ -674,6 +699,7 @@ async def _battle_timeout_room(db):
     while game.state.phase == "upgrade":
         index = game.legal_upgrade_indices(game.state.active)[0]
         game.apply({"op": "upgrade", "player": game.state.active, "index": index})
+    game.state.active = 0  # 这些超时用例固定由 players[0] 行动，不检验随机先手
     room.reschedule_timer()
     room._cancel_timer()
     return room, ws0
@@ -688,6 +714,8 @@ def test_turn_timeout_divine_uses_current_or_original_order(db, mirror):
         room, ws0 = await _battle_timeout_room(db)
         game = room.game
         player = game.state.players[0]
+        for shiki in player.shikigami:  # 超时行为不依赖随机式神座次与升级结果
+            shiki.level = 1
         player.orb = 3
         original = list(player.deck)
         card = F.give(game, 0, DIVINE_CARD)
@@ -716,6 +744,8 @@ def test_turn_timeout_battle_mulligan_preserves_current_hand(db):
         room, _ = await _battle_timeout_room(db)
         game = room.game
         player = game.state.players[0]
+        for shiki in player.shikigami:  # 超时行为不依赖随机式神座次与升级结果
+            shiki.level = 1
         player.orb = 3
         cid = 10010195
         db.cards[cid] = F.card(cid, token=True, steps=[
@@ -738,8 +768,9 @@ def test_non_divine_confirm_false_still_broadcasts_state(db):
         assert game._open_deck_top_pick(0, 2, 1)
         uid = game.state.pending_choice["options"][0]
         ws0.messages.clear()
-        await room.handle_cmd(0, {"op": "choose", "player": 0,
-                                  "uid": uid, "confirm": False})
+        seat = room.seat_to_player.index(0)
+        await room.handle_cmd(seat, {"op": "choose", "player": 0,
+                                     "uid": uid, "confirm": False})
         room._cancel_timer()
         assert any(message.get("type") == "state" for message in ws0.messages)
     run(go())
@@ -756,7 +787,10 @@ def test_discard_pick_sanitized_and_timeout_random_choose(db):
         while g.state.phase == "upgrade":
             idx = g.legal_upgrade_indices(0)[0]
             g.apply({"op": "upgrade", "player": 0, "index": idx})
+        g.state.active = 0  # 固定 players[0] 行动，避免随机先手影响作答测试
         p0 = g.state.players[0]
+        for shiki in p0.shikigami:  # 超时候选不依赖随机式神座次与升级结果
+            shiki.level = 1
         db.cards[10010151] = F.card(10010151, card_type="field", intensity=3)
         cid = 10010195
         db.cards[cid] = F.card(cid, token=True, steps=[
@@ -1090,7 +1124,7 @@ def test_hand_privacy_visual_event_has_no_card_identity_for_opponent(db):
         room.game.draw_cards(player, 1)
         await room.broadcast_state()
         for viewer, ws in enumerate((ws0, ws1)):
-            own = viewer == player
+            own = room.seat_to_player[viewer] == player
             expected = {"k": "v", "v": "hand", "p": player, "u": card.uid,
                         "from": "deck", "reason": "draw", "pub": False, "burst": False}
             if own:

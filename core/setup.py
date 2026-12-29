@@ -74,6 +74,7 @@ def new_game(
     shuffle_team: bool = True,
     mulligan: bool = True,
     trace_sink=None,
+    rng: random.Random | None = None,
 ) -> Game:
     """p1/p2 = (玩家名, 式神 id 列表, 牌组卡牌 id 列表)。
 
@@ -89,7 +90,7 @@ def new_game(
             errors = validate_deck(db, shiki_ids, card_ids, rules=deck_rules)
             if errors:
                 raise ValueError(f"{name} 卡组不合法：\n" + "\n".join(errors))
-    rng = random.Random(seed)
+    rng = rng or random.Random(seed)
     if first is None:
         first = rng.randint(0, 1)
     if first == 1:
@@ -101,6 +102,6 @@ def new_game(
     b, n2 = build_player(db, *p2, config, uid_start=n1)
     state = GameState(players=[a, b], next_uid=n2, config=config,
                       phase="mulligan" if mulligan else "battle")
-    game = Game(state, db, seed=seed, trace_sink=trace_sink)
+    game = Game(state, db, seed=seed, trace_sink=trace_sink, rng=rng)
     game.start()
     return game
