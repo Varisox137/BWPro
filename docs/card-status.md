@@ -732,7 +732,7 @@
 | 05 龙首之玉 | ✅ | 幻境 耐久5；on_turn_end → projectile 2；耐久≥10 追加 enemy_bench 各 1 伤 |
 | 06 觉醒·辉夜姬 | ✅ | 觉醒牌能力块带 merge_abilities: true（叠加时按牌 id 去重合并能力块，mods.merged_ability_ids 记账；伪关键字 field_ability_stack 已作废）；效果 {field_summon_distinct_ge: {count: 5, shikigami: self}} → summon_field pick=all intensity=1（五幻境各 1 耐久全召唤，候选按 id 升序，经 field_merge 合并入同一实体） |
 | 07 蓬莱玉枝 | ✅ | 幻境 耐久5；on_turn_start → draw 1 + gain_orb 1；耐久≥10 双块"效果翻倍"（再来一份） |
-| 08 竹取物语 | ✅ | 形态；on_turn_end → summon_field pick=random 随机召唤她的幻境；on_after_shield {victim_shikigami: self, friendly_field_intensity_ge: {ge: 20, shikigami: self}} → redirect_to_field field_shikigami=self min_amount=5，priority:1（条件限"她的"幻境耐久≥20，代受量=max(5,伤害值)，原伤害归零，代受目标=首个她的幻境——已定案） |
+| 08 竹取物语 | ✅ | 形态；on_turn_end → summon_field pick=random 随机召唤她的幻境；on_after_shield {victim_shikigami: self, friendly_field_intensity_ge: {ge: 20, shikigami: self}} → redirect_to_field field_shikigami=self max_amount=5 zero_original=true，priority:1（条件限"她的"幻境耐久≥20，生成 min(5,原伤害量) 的耐久降低事件，原伤害始终归零，代受目标=首个她的幻境——已定案） |
 | 99 石钵 | ✅ | 召唤物（佛前石钵衍生） |
 
 ## 荒（100304）

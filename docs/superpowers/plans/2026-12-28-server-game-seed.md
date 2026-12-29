@@ -4,7 +4,7 @@
 
 **Goal:** 让联机房间从先手到后续效果共用可复现的单一 RNG 序列，支持开局前 admin 指定 seed，并修正竹取物语最多降低 5 耐久的截断。
 
-**Architecture:** Room 用联合 SHA-256 生成或接受一个 seed，再以同一个 `random.Random` 驱动座位映射、setup 和 Game。admin 的设种指令仅由 Room 在开局前处理；竹取物语只改数据参数和实卡预期，不改通用 op。
+**Architecture:** Room 用联合 SHA-256 生成或接受一个 seed，再以同一个 `random.Random` 驱动座位映射、setup 和 Game。admin 的设种指令仅由 Room 在开局前处理；竹取物语通过通用 op 的可选参数实现，既有调用行为不变。
 
 **Tech Stack:** Python 3.14、FastAPI/WebSocket、pytest、PySide6 offscreen 全量测试。
 

@@ -3300,8 +3300,8 @@ def test_redirect_to_field(db, make_game):
     assert pa.fields[0].intensity == 15 and s0.health == 1  # 4 - 3
 
 
-def test_field_redirect_uses_max_five_or_whole_damage(real_game):
-    """竹取物语代受量=max(5,伤害值)，原伤害归零而非保留超出部分。"""
+def test_field_redirect_clamps_to_five(real_game):
+    """竹取物语原伤害始终归零，幻境每次至多降低 5 耐久。"""
     game = real_game([100303, 100101, 100102, 100103], check_deck=False)
     player, _ = F.battle_setup(game, {0: 3})
     play(game, 0, 10030308)
@@ -3310,15 +3310,15 @@ def test_field_redirect_uses_max_five_or_whole_damage(real_game):
 
     game.deal_to_shikigami(Ref(player=0, shikigami=0), 8, Ref(player=1, shikigami=0))
     assert shiki.health == 5
-    assert player.fields[0].intensity == 12
+    assert player.fields[0].intensity == 15
     player.fields[0].intensity = 20  # 第二次伤害同样满足耐久不低于20的门控
     game.deal_to_shikigami(Ref(player=0, shikigami=0), 3, Ref(player=1, shikigami=0))
     assert shiki.health == 5
-    assert player.fields[0].intensity == 15
+    assert player.fields[0].intensity == 17
 
 
 def test_field_redirect_within_parallel_aoe(real_game):
-    """竹取物语在月坠全体伤害中代受完整 10 点并归零原伤害；幻境耐久与
+    """竹取物语在月坠全体伤害中代受 5 点并归零原伤害；幻境耐久与
     牌手伤害分别使用各自的并行动画组。"""
     g = real_game([100303, 100304, 100112, 100110])
     pa, pb = F.battle_setup(g, {0: 3})
@@ -3332,8 +3332,8 @@ def test_field_redirect_within_parallel_aoe(real_game):
     timeline_start = len(g.state.timeline)
     g.emit("on_turn_start", player=1)
     g._drain_queue()
-    assert any("代为承受 10 点伤害" in line for line in g.state.log)
-    assert not pa.fields  # 20 - 代受 10 - 牌手受伤 10，幻境归零离场
+    assert any("代为承受 5 点伤害" in line for line in g.state.log)
+    assert pa.fields[0].intensity == 5  # 20 - 代受 5 - 牌手受伤 10
     assert pa.shikigami[0].health == 5 and not pa.shikigami[0].defeated
     damage = [e for e in g.state.timeline[timeline_start:] if e.get("v") == "damage"]
     stats = [e for e in g.state.timeline[timeline_start:] if e.get("v") == "stat"]
