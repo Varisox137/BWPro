@@ -1,6 +1,6 @@
 # 测试项清单（自动生成）
 
-- 当前共 2435 个测试函数；引入/最近编辑版本按 Git 历史中该测试函数的提交及其后首个 Release 标签判定。
+- 当前共 2437 个测试函数；引入/最近编辑版本按 Git 历史中该测试函数的提交及其后首个 Release 标签判定。
 - “引入原因”保留对应提交主题，测试 docstring 保留当时的行为说明；无法考据版本的留空。
 - 本清单只作审计索引，不替代测试本身；删除冗余时须复核行为覆盖，不删除结算/安全硬门禁。
 
@@ -96,14 +96,14 @@
 | `tests/test_client.py:155 `test_machine_id_is_persistent_hex` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | （无 docstring） |
 | `tests/test_client.py:163 `test_probe_connection_retries` | v0.3.0 | v0.4.1 | fix(联机): 裸地址协议推断与穿透间歇拦截重试 | （无 docstring） |
 | `tests/test_client.py:192 `test_public_ip_rejects_private_address_and_uses_fallback` | v0.3.3 | v0.4.1 | feat(客户端): 完善 DIY 配置与联机自动重连 | （无 docstring） |
-| `tests/test_client.py:223 `test_debug_console_parser` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | （无 docstring） |
-| `tests/test_client.py:231 `test_debug_give_card_zones` | v0.3.0 | v0.4.1 | feat(协战): 繁花似锦本体入库；樱吹雪改敌我同池整波重复+觉醒门控、落英缤纷羁绊含牌手；tests 精简合并（-136行） | （无 docstring） |
-| `tests/test_client.py:244 `test_debug_set_stat` | v0.3.0 | v0.4.1 | feat(协战): 繁花似锦本体入库；樱吹雪改敌我同池整波重复+觉醒门控、落英缤纷羁绊含牌手；tests 精简合并（-136行） | （无 docstring） |
-| `tests/test_client.py:262 `test_debug_play_and_assault_bypass_checks` | v0.3.0 | v0.4.1 | feat(协战): 繁花似锦本体入库；樱吹雪改敌我同池整波重复+觉醒门控、落英缤纷羁绊含牌手；tests 精简合并（-136行） | （无 docstring） |
-| `tests/test_client.py:285 `test_debug_draw_set_turn_and_guards` | v0.3.0 | v0.4.1 | feat(协战): 繁花似锦本体入库；樱吹雪改敌我同池整波重复+觉醒门控、落英缤纷羁绊含牌手；tests 精简合并（-136行） | （无 docstring） |
-| `tests/test_client.py:301 `test_settle_log_channels` | v0.3.0 | v0.4.1 | feat(客户端): 对战结算明细逐条展示 | 阶段、升级、力量、护甲与伤害进入结算明细通道。 |
-| `tests/test_client.py:328 `test_timeline_merges_log_and_settle_in_order` | v0.3.0 | v0.4.1 | feat(客户端): 场况入队尾、对手回合输入门控、按视角终局与手牌实时增强数值 | （无 docstring） |
-| `tests/test_client.py:347 `test_settle_numeric_events_not_duplicated_in_log` | v0.3.0 | v0.4.1 | fix(客户端): 联机阶段提示滞后与目标编号基准，优化结算明细格式 | （无 docstring） |
+| `tests/test_client.py:223 `test_debug_console_parser` | v0.4.1 |  | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | （无 docstring） |
+| `tests/test_client.py:235 `test_debug_give_card_zones` | v0.3.0 |  | feat(协战): 繁花似锦本体入库；樱吹雪改敌我同池整波重复+觉醒门控、落英缤纷羁绊含牌手；tests 精简合并（-136行） | （无 docstring） |
+| `tests/test_client.py:248 `test_debug_set_stat` | v0.3.0 | v0.4.1 | feat(协战): 繁花似锦本体入库；樱吹雪改敌我同池整波重复+觉醒门控、落英缤纷羁绊含牌手；tests 精简合并（-136行） | （无 docstring） |
+| `tests/test_client.py:266 `test_debug_play_and_assault_bypass_checks` | v0.3.0 | v0.4.1 | feat(协战): 繁花似锦本体入库；樱吹雪改敌我同池整波重复+觉醒门控、落英缤纷羁绊含牌手；tests 精简合并（-136行） | （无 docstring） |
+| `tests/test_client.py:289 `test_debug_draw_set_turn_and_guards` | v0.3.0 | v0.4.1 | feat(协战): 繁花似锦本体入库；樱吹雪改敌我同池整波重复+觉醒门控、落英缤纷羁绊含牌手；tests 精简合并（-136行） | （无 docstring） |
+| `tests/test_client.py:305 `test_settle_log_channels` | v0.3.0 | v0.4.1 | feat(客户端): 对战结算明细逐条展示 | 阶段、升级、力量、护甲与伤害进入结算明细通道。 |
+| `tests/test_client.py:332 `test_timeline_merges_log_and_settle_in_order` | v0.3.0 | v0.4.1 | feat(客户端): 场况入队尾、对手回合输入门控、按视角终局与手牌实时增强数值 | （无 docstring） |
+| `tests/test_client.py:351 `test_settle_numeric_events_not_duplicated_in_log` | v0.3.0 | v0.4.1 | fix(客户端): 联机阶段提示滞后与目标编号基准，优化结算明细格式 | （无 docstring） |
 
 ## tests/test_combat.py（94 项）
 
@@ -1817,8 +1817,8 @@
 | `tests/test_mechanics.py:3220 `test_field_op_destroy_max_intensity_and_random` | v0.3.0 | v0.5.2 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 月之奥义型（max_intensity 并列随机）与胧月无眠型（random）：消灭敌方耐久 |
 | `tests/test_mechanics.py:3247 `test_field_op_self_destroy_triggers_destroy_flow` | v0.3.0 | v0.3.0 | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 星轨/星陨/月坠"然后自毁"（pick=self_field）：经 ctx.field 定位触发来源 |
 | `tests/test_mechanics.py:3270 `test_redirect_to_field` | v0.3.0 |  | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 泷夜叉姬新月之哀/日轮之城型（redirect_to_field 挂 on_after_shield）：受伤 |
-| `tests/test_mechanics.py:3303 `test_field_redirect_uses_max_five_or_whole_damage` |  |  | fix(版本): 修正代伤与人面树并整理测试清单 | 竹取物语代受量=max(5,伤害值)，原伤害归零而非保留超出部分。 |
-| `tests/test_mechanics.py:3320 `test_field_redirect_within_parallel_aoe` | v0.3.0 |  | fix(对局): 修正幻境代受并完善并行数值动画 | 竹取物语在月坠全体伤害中代受完整 10 点并归零原伤害；幻境耐久与 |
+| `tests/test_mechanics.py:3303 `test_field_redirect_clamps_to_five` |  |  | fix(辉夜姬): 修正竹取物语耐久截断 | 竹取物语原伤害始终归零，幻境每次至多降低 5 耐久。 |
+| `tests/test_mechanics.py:3320 `test_field_redirect_within_parallel_aoe` | v0.3.0 |  | fix(对局): 修正幻境代受并完善并行数值动画 | 竹取物语在月坠全体伤害中代受 5 点并归零原伤害；幻境耐久与 |
 | `tests/test_mechanics.py:3346 `test_field_absorbs_counter_damage` | v0.3.0 |  | feat(盘点+修复): 海坊主/觉/酒吞/判官/青坊主实现定案核验（灵能改治疗后延时、狂啸后置钳制、生死无常执行前复查exec_condition、舍生暴击预判+濒死门控、法界唯心重做heal反转通道、读心any_state+变形归属）；fix(幻境): 泷夜叉姬幻境代受含反击伤害、CLI场况显示双方幻境队列；feat(存储): 本地卡组迁移~/.bwpro/decks.json；docs: rules.md精简158行+去thoughts引用+行号指针改章节名；数据: 快照日期回正20200723 | 日轮之城（真实库回归）：战斗伤害口径含反击（kind: combat——三类化合并后反击 |
 | `tests/test_mechanics.py:3359 `test_boost_change_positive_only` | v0.3.0 |  | feat(卡牌): 月夜幻响第二批5式神41卡——幻境实卡全链落地（幻境能力触发/定向操作op组/己方伤害口径/牌库顶出牌/生命下限） | 月坠"当此牌获得耐久时，效果+2"（boost_change 挂 on_before_field_intensity、 |
 | `tests/test_mechanics.py:3380 `test_boost_change_ignores_other_player_same_slot` |  |  | fix(版本): 完成 0.8.4 幻境归属与热坐诊断 | 双方同位月坠不叠加修饰：己方荒获得 1 耐久时仅自身 +2，合计 +3。 |
@@ -2549,7 +2549,7 @@
 | `tests/test_runtime_trace.py:81 `test_command_trace_precedes_validation` | v0.3.0 | v0.3.0 | fix(日志): 在校验前记录完整指令 | （无 docstring） |
 | `tests/test_runtime_trace.py:95 `test_card_play_has_public_animation_metadata` | v0.3.0 | v0.3.0 | feat(gui): 添加式神移动与双方用牌动画 | （无 docstring） |
 
-## tests/test_server.py（104 项）
+## tests/test_server.py（106 项）
 
 | 测试项 | 引入版本 | 最近编辑版本 | 引入原因 | 行为说明 |
 |---|---|---|---|---|
@@ -2558,105 +2558,107 @@
 | `tests/test_server.py:47 `test_server_message_builders` | v0.3.0 | v0.3.3 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
 | `tests/test_server.py:76 `test_rate_limiter` | v0.3.0 | v0.3.0 | feat(server): 联机安全加固与默认端口 1037 | （无 docstring） |
 | `tests/test_server.py:84 `test_text_field_caps` | v0.3.0 | v0.3.0 | feat(server): 联机安全加固与默认端口 1037 | （无 docstring） |
-| `tests/test_server.py:145 `test_trace_sanitized_for_viewer` | v0.3.0 | v0.3.0 | feat(联机): 服务端按视角下发对战追踪 | （无 docstring） |
-| `tests/test_server.py:155 `test_room_broadcasts_server_trace` | v0.3.0 | v0.3.0 | feat(联机): 服务端按视角下发对战追踪 | （无 docstring） |
-| `tests/test_server.py:175 `test_rejected_command_does_not_accumulate_trace_or_log_padding` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_server.py:186 `test_failed_apply_rolls_back_only_new_trace` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_server.py:201 `test_accepted_command_trace_filters_fields_and_preserves_animation_trace` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_server.py:226 `test_trace_message_bounded_and_normal_pending_never_capped` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_server.py:237 `test_rejection_log_truncates_attacker_controlled_fields` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_server.py:254 `test_room_id_unique` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
-| `tests/test_server.py:261 `test_join_full_room_rejected` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
-| `tests/test_server.py:269 `test_invalid_deck_code_rejected` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
-| `tests/test_server.py:283 `test_custom_room_id` | v0.3.0 | v0.3.0 | feat(联机): 自建房间代码与开局前准备确认（15s 自动/可离开），服务端日志增强，结算明细补运势判定与0量治疗 | 自建房间代码：6 位大小写字母/数字；格式非法或冲突均拒绝。 |
-| `tests/test_server.py:295 `test_lobby_manual_ready_and_leave` | v0.3.0 | v0.3.0 | feat(联机): 自建房间代码与开局前准备确认（15s 自动/可离开），服务端日志增强，结算明细补运势判定与0量治疗 | 准备阶段状态机：双方都位后不计时（IDLE）；一方准备对另一方计 15s |
-| `tests/test_server.py:322 `test_lobby_unready_cancels_countdown` | v0.3.0 | v0.3.0 | feat(联机): 准备流程重构为 IDLE→COUNTDOWN→STARTING 状态机 | 取消准备：COUNTDOWN 中已准备方取消 → 回 IDLE（计时取消、名单清空）； |
-| `tests/test_server.py:349 `test_lobby_auto_ready` | v0.3.0 | v0.3.0 | feat(联机): 自建房间代码与开局前准备确认（15s 自动/可离开），服务端日志增强，结算明细补运势判定与0量治疗 | 无人准备不计时；一方准备后另一方超时（15s，测试 0.05s）自动准备， |
-| `tests/test_server.py:368 `test_lobby_leave_frees_seat` | v0.3.0 | v0.3.0 | feat(联机): 自建房间代码与开局前准备确认（15s 自动/可离开），服务端日志增强，结算明细补运势判定与0量治疗 | 准备阶段离开/断线（含开始倒计时中）：座位释放、对手收到 peer_left、 |
-| `tests/test_server.py:396 `test_start_maps_seats_to_players` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
-| `tests/test_server.py:413 `test_cmd_player_field_rewritten` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | mulligan/ready 的 player 字段由服务端按座位改写，不能冒充对方调度。 |
-| `tests/test_server.py:430 `test_illegal_cmd_returns_error` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
-| `tests/test_server.py:448 `test_debug_room_flag` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
-| `tests/test_server.py:461 `test_rejected_command_logs_room_context` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:474 `test_engine_exception_logs_room_context_and_traceback` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:488 `test_log_admin_token_not_captured` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:503 `test_reconnect_token_is_short_copyable_hex` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_server.py:511 `test_reconnect_by_token` | v0.3.0 | v0.4.1 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
-| `tests/test_server.py:530 `test_pregame_reconnect_validates_public_ip_and_machine_id` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | 开局前保留座位：令牌配合入座时的公网 IP 与机器码可自动重连。 |
-| `tests/test_server.py:549 `test_pregame_disconnect_pauses_starting_and_reconnect_resumes` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | 开始倒计时断线只暂停而不错误开局；座位重连后从自动准备倒计时续接。 |
-| `tests/test_server.py:571 `test_reconnect_resync_full_log` | v0.3.0 | v0.4.1 | fix(客户端): 联机阶段提示滞后与目标编号基准，优化结算明细格式 | 断线期间的日志不被广播游标吞掉：重连后 resync 向重连者全量补发 |
-| `tests/test_server.py:591 `test_mulligan_timeout_forces_ready` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | 并行调度超时：全阶段共用一个截止时刻，超时统一将所有未完成调度的玩家 |
-| `tests/test_server.py:605 `test_mulligan_shared_deadline_not_reset` | v0.3.0 | v0.3.0 | fix(联机): 并行调度共用截止时刻（不再一方超时重置另一方计时），客户端调度块按指纹去重、断线打印原因与重连指引 | 一方提前完成调度：双方共用的截止时刻不重置、计时 key 不变（客户端状态栏 |
-| `tests/test_server.py:619 `test_turn_timeout_random_upgrade_then_end` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | 回合超时：升级阶段先随机升级，再立即结束回合（换手）。 |
-| `tests/test_server.py:638 `test_turn_timeout_pending_choice_random_choose` | v0.3.0 | v0.6.0 | feat(联机): 结算合并时间线、pending_choice 重连续答与超时随机作答 | 回合超时遇结算中交互选择（检视选牌）挂起：先随机作答到底，再走常规超时 |
-| `tests/test_server.py:683 `test_turn_timeout_divine_uses_current_or_original_order` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_server.py:714 `test_turn_timeout_battle_mulligan_preserves_current_hand` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_server.py:734 `test_non_divine_confirm_false_still_broadcasts_state` | v0.6.0 | v0.6.0 | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
-| `tests/test_server.py:748 `test_discard_pick_sanitized_and_timeout_random_choose` | v0.3.0 | v0.6.0 | feat(对局): 完善热坐移交与余辉弃牌选择 | 交互弃牌限类型候选：联机仅作答方可见合法 uid；超时随机作答也只弃 |
-| `tests/test_server.py:792 `test_turn_timeout_field_summon_pick_random_choose` | v0.3.0 | v0.5.2 | feat(引擎): 幻境15条定案落实——辉夜姬叠加重做/伤害改非伤害优先级分层/残阳无影真选择/帷幕幻境/余辉合法性/月坠收窄/永劫轮回分代代受 | 回合内主动选择（选择召唤幻境，kind="field_summon_pick"）超时：系统自动 |
-| `tests/test_server.py:827 `test_turn_timeout_invocation_pick_random_choose` | v0.3.0 | v0.3.0 | feat(04包): 食梦貘/鬼切全卡落地，04沧海刀鸣包完结（wip清零）——梦魇牌库灵咒、鬼斩选择结附与响应灵咒联动、反制机制；CLI/联机补灵咒选择与检索选择界面；删exclude_self目标键 | 回合内主动选择（选择灵咒结附，kind="invocation_pick"，鬼切选鬼斩）超时： |
-| `tests/test_server.py:862 `test_reconnect_resync_pending_choice` | v0.3.0 | v0.3.0 | feat(联机): 结算合并时间线、pending_choice 重连续答与超时随机作答 | 结算中交互选择期间断线重连：resync 全量 state 的 pending_choice 对选择方 |
-| `tests/test_server.py:885 `test_timer_not_reset_by_actions_within_turn` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | 同一回合内的操作不重置回合计时器（120s 覆盖整个回合）。 |
-| `tests/test_server.py:903 `test_state_carries_timer_deadline` | v0.3.0 | v0.3.0 | feat(TUI): 底部输入框 + 常驻状态行，联机状态栏倒计时 | state 消息附带当前计时器（kind/deadline）：调度阶段 kind=mulligan， |
-| `tests/test_server.py:921 `test_state_sanitized_per_viewer` | v0.3.0 | v0.3.0 | feat(server): 联机安全加固与默认端口 1037 | 对手的手牌/牌库内容脱敏为占位卡（张数公开），己方不受影响。 |
-| `tests/test_server.py:937 `test_state_sanitizes_private_quest_clues_per_viewer` | v0.3.0 | v0.5.0 | fix(项目): 同步资源并完善安全与交互 | 今日委托线索账本仅所属方可见，原有私密日志仍按 viewer 过滤。 |
-| `tests/test_server.py:959 `test_mulligan_log_privacy_per_viewer` | v0.5.0 | v0.5.0 | feat(发布): 改用 onedir ZIP 并统一调度交互，更新至 0.5.0 | 初始与战中调度均只向所属方显示剩余次数；对方获得不含次数的通用行为行， |
-| `tests/test_server.py:1010 `test_private_log_visible_only_to_owner` | v0.3.0 | v0.8.0 | feat(校验): db.validate 加 text 逐字=raw 与 README 无卡名两项硬门禁；引擎非法操作报错点名规则与目标池；fix(显示): 不在场卡牌触发器不打印结算行、非公开信息结算行联机仅所属方可见；fix(cli): 热坐中途退出结果打印崩溃；docs 同步 | 非公开信息行（维护者改进②）：引擎打 owner 标的日志行仅所属方可见—— |
-| `tests/test_server.py:1046 `test_response_orb_failure_log_visible_only_to_owner` | v0.8.0 | v0.8.0 | feat(引擎): 统一触发队列并完善对局表现 | 响应在执行阶段才发现鬼火不足时，隐藏卡名仅所属方可见。 |
-| `tests/test_server.py:1083 `test_hand_privacy_visual_event_has_no_card_identity_for_opponent` | v0.3.0 | v0.8.0 | feat(对局): 增加抽牌与生成入手动画 | 本人保留卡面 id；敌方的增量与完整状态均脱敏，但保留公开动画元数据。 |
-| `tests/test_server.py:1111 `test_pending_choice_sanitized_for_opponent` | v0.3.0 | v0.5.2 | feat(引擎): 治疗管线过量/反转、鬼火储存、结算中交互选择等新机制 | 联机信息隐藏：pending_choice 的可检视牌与展示覆写仅选择方可见。 |
-| `tests/test_server.py:1126 `test_sanitize_hides_secret_delayed_chosen` | v0.3.0 | v0.5.2 | feat(机制): 按原版修正妖刀姬/禁锢之刀，新增免疫直接消灭与会目标保密，建立卡牌实现状态文档 | 会（secret 延迟能力）：对手视角抹除选择目标；非 secret 条目与原始状态不受影响。 |
-| `tests/test_server.py:1144 `test_max_rooms_cap` | v0.3.0 | v0.3.0 | feat(server): 联机安全加固与默认端口 1037 | （无 docstring） |
-| `tests/test_server.py:1153 `test_watchdog_dissolves_idle_lobby_room` | v0.3.0 | v0.4.1 | feat(联机+数据): 变形/替换式神可升级且解除变形继承等级；房间10分钟无人员变动自动解散；录入200723/200820/200928平衡数据与别名'沧海刀鸣' | 未开局房间超过 600s（测试注入超时时间戳）无人员变动：看门狗扫描解散—— |
-| `tests/test_server.py:1173 `test_watchdog_keeps_connected_waiting_creator` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | 房主仍在线等待对手时不因超时断联；只有离线等待房才按 idle 时限回收。 |
-| `tests/test_server.py:1187 `test_watchdog_activity_refresh_keeps_room` | v0.3.0 | v0.4.1 | feat(联机+数据): 变形/替换式神可升级且解除变形继承等级；房间10分钟无人员变动自动解散；录入200723/200820/200928平衡数据与别名'沧海刀鸣' | 人员变动刷新计时：join/lobby_leave 刷新 last_activity，未超时的房间不解散； |
-| `tests/test_server.py:1211 `test_watchdog_skips_started_room` | v0.3.0 | v0.8.0 | feat(联机+数据): 变形/替换式神可升级且解除变形继承等级；房间10分钟无人员变动自动解散；录入200723/200820/200928平衡数据与别名'沧海刀鸣' | 已开局房间不适用看门狗（对局超 10 分钟是常态）：即使人员变动时刻超过 |
-| `tests/test_server.py:1241 `test_worker_port_isolated_by_xdist_worker` | v0.8.0 | v0.8.0 | test(并发): 默认八 worker 并隔离服务端端口 | （无 docstring） |
-| `tests/test_server.py:1289 `test_websocket_disconnect_logs_code` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:1300 `test_websocket_invalid_client_close_logs_code_and_reason` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:1316 `test_websocket_disconnect_logs_room_context_and_reason` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:1331 `test_websocket_normal_leave_logs_code_and_room` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:1345 `test_websocket_leave_keeps_socket_for_create_and_join` | v0.3.0 | v0.3.3 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_server.py:1363 `test_waiting_creator_disconnect_keeps_room_for_token_reconnect` | v0.3.3 | v0.3.4 | fix(联机): 保留等待房主的断线房间 | （无 docstring） |
-| `tests/test_server.py:1382 `test_free_deck_rules_are_independent_of_data_environment` | v0.3.4 | v0.3.4 | feat(客户端): 拆分数据环境与卡组规则 | （无 docstring） |
-| `tests/test_server.py:1403 `test_full_match_flow` | v0.3.0 | v0.3.4 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
-| `tests/test_server.py:1517 `test_parse_rejects_invalid_cmd_op` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | （无 docstring） |
-| `tests/test_server.py:1524 `test_malformed_cmd_op_returns_error_and_match_continues` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 畸形 op 只回普通 error，不进入 engine_error，之后仍可完成调度。 |
-| `tests/test_server.py:1538 `test_player_name_rejects_unicode_control_characters` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | create/join 名称拒绝 C0/C1 控制字符；正常中文由房间建立流程持续覆盖。 |
-| `tests/test_server.py:1558 `test_command_data_errors_return_generic_error_and_match_continues` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 指令数据异常不得泄露内部细节或终止对局，恢复原指令处理后可继续。 |
-| `tests/test_server.py:1587 `test_room_binding_rejects_second_hello` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 同一 socket 第二次成功 create/join 不得抢占新的房间身份。 |
-| `tests/test_server.py:1609 `test_room_binding_failed_reconnect_preserves_lobby_binding` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 无效 token 不得把已入座 socket 绑到另一房间操作 ready/env/leave。 |
-| `tests/test_server.py:1628 `test_room_binding_failed_reconnect_preserves_started_binding` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 已开局房间的无效重连失败后，cmd 仍只作用于原房间。 |
-| `tests/test_server.py:1640 `test_reconnect_socket_closes_replaced_socket` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 重连换绑新 socket 后必须关闭旧 socket，阻断旧指令入口。 |
-| `tests/test_server.py:1652 `test_reconnect_socket_stale_send_failure_preserves_new_socket` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 旧发送挂起期间完成重连，随后旧发送失败不得清掉新 socket。 |
-| `tests/test_server.py:1681 `test_reconnect_socket_old_command_cannot_act` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 旧 socket 在重连后发送 cmd 只能发现连接已关闭或收到 error。 |
-| `tests/test_server.py:1700 `test_reconnect_socket_stale_disconnect_preserves_new_socket` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 旧 socket 断开不得清理新连接；大厅 ready 与开局 cmd 均继续可用。 |
-| `tests/test_server.py:1720 `test_http_probe_gets_403_no_server_header` | v0.3.0 | v0.3.0 | feat(联机): HTTP 探针一律 403 空体并关闭 server 响应头，不暴露框架指纹 | 非 WS 的 HTTP 探针（无 UA 可直达服务端的场景）：任意路径一律 403 空体， |
-| `tests/test_server.py:1734 `test_client_id_soft_gate` | v0.3.0 | v0.3.0 | fix(联机): 客户端软门槛移至应用层，修复穿透下 HTTP 403 | 客户端标识软门槛（应用层）：握手一律放行（穿透代理可能改写 HTTP 头）； |
-| `tests/test_server.py:1751 `test_connected_lobby_has_no_auth_timeout` | v0.3.0 | v0.3.0 | fix(联机): 修复大厅断连与界面导航 | 已连接但尚未创建/加入房间的大厅不因旧版 5 秒认证看门狗被 1008 关闭。 |
-| `tests/test_server.py:1761 `test_unentered_connection_times_out_after_five_minutes` | v0.3.0 | v0.3.0 | fix(联机): 修复大厅断连与界面导航 | 连接后连续 5 分钟未入房才关闭；测试仅压缩时间，不改变期限口径。 |
-| `tests/test_server.py:1777 `test_debug_room_rejected_by_default` | v0.3.0 | v0.3.0 | feat(联机): debug 建房门控（--allow-debug-rooms，公网默认拒绝） | debug 建房门控：服务端未开 --allow-debug-rooms 时，create 带 debug=true 被拒。 |
-| `tests/test_server.py:1789 `test_room_env_date_restricts_decks` | v0.3.0 | v0.6.1 | feat(数据库): 平衡性多版本与对局环境指定 | 房间环境早于数据版本：入座卡组校验失败（错误带环境日期）；最新环境正常。 |
-| `tests/test_server.py:1802 `test_room_standard_faction_rules_follow_environment` | v0.6.1 | v0.6.1 | feat(界面): 完善详情机制、环境规则与资源打包 | 旧环境允许四派系入座；切到 20210330 后同一卡组复核失败且不改变环境。 |
-| `tests/test_server.py:1829 `test_room_set_env` | v0.3.0 | v0.6.1 | feat(数据库): 平衡性多版本与对局环境指定 | 自由模式房间：房主在双方均未准备时可更改环境（广播 lobby 携带 env_date）； |
-| `tests/test_server.py:1860 `test_room_mode_standard_gates_env` | v0.3.0 | v0.3.0 | feat(联机): 标准/自由对局模式与环境别名（S1/S2），构筑环境筛选与卡牌两行式打印 | 标准模式（默认）：create 忽略所带 env_date、set_env 一律拒绝； |
-| `tests/test_server.py:1886 `test_sanitize_keeps_revealed_hand_cards` | v0.3.0 | v0.3.0 | feat(卡牌): 第十七阶段——觉全卡落地，经典包完结 | 已展示脱敏例外：对手手牌中 mods.revealed 的卡保留真实内容； |
-| `tests/test_server.py:1905 `test_state_hand_info_shape` | v0.3.0 | v0.3.0 | feat(规则): thoughts全卡盘点经典包收官批（以津真天/萤草/鸩/座敷童子/妖狐/跳跳妹妹(1)-(17)）——黄金羽方式替换常规使用、闪烁不覆光环层、鸩条件授予改确定目标后求值、毒蚀转化锚点护甲计算前1、碧羽散华破甲来源穿线、福寿双全形态进出鬼火、和气满满战斗内临时力量、无羁风弹停止条件链；fix(数据): 觉醒雪女雪球条件恢复'你造成眩晕'、今日委托·贰战斗改法术鼓舞（raw已修正为正式服版）；feat(gui): 对局可操作性补齐——协战子选项/使用方式/target2出牌全流程、state附hand_info手牌数值段、timeline结算展示、pending_choice全kind作答；docs同步 | state 推送附带己方手牌实时信息（hand_info，键 = 手牌 uid 字符串）： |
-| `tests/test_server.py:1933 `test_server_base_dependencies_exclude_gui_and_standard_extras` | v0.3.0 | v0.4.1 | build(服务端): 精简基础运行依赖 | 服务端部署仅安装网络/数据依赖，不拉取桌面 GUI 或非必需扩展。 |
-| `tests/test_server.py:1954 `test_termux_launcher_syntax_and_dirty_tree_guard` | v0.3.0 | v0.8.1 | feat(服务端): 添加Termux更新启动脚本 | Termux 启动脚本语法有效，本地改动存在时不执行拉取或覆盖。 |
-| `tests/test_server.py:1995 `test_termux_launcher_accepts_equivalent_remote_urls` | v0.3.0 | v0.3.0 | fix(服务端): 兼容GitHub等价远端地址 | GitHub 无 .git、尾斜杠与 SSH 地址均属于同一预期仓库。 |
-| `tests/test_server.py:2015 `test_reconnect_failure_budget_spans_websockets_and_blocks_valid_token` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_server.py:2042 `test_reconnect_failure_budget_expires_and_success_preserves_window` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_server.py:2064 `test_termux_chmod_failure_warns_and_continues` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_server.py:2096 `test_uvicorn_uses_project_logging_without_tty_probe` | v0.3.0 | v0.3.0 | fix(服务端): 兼容Termux前台启动与日志重定向 | uvicorn 不再覆盖项目日志配置，避免 tee stdout 缺少 isatty。 |
-| `tests/test_server.py:2104 `test_room_trace_logs_are_correlated_by_room_id_without_duplicates` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:2130 `test_websocket_reconnect_and_reject_log_context_without_tokens` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:2159 `test_room_sends_opponent_cardback_on_broadcast_and_resync` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:2176 `test_cardback_snapshot_ignores_reconnect_and_updates_on_new_join` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
-| `tests/test_server.py:2200 `test_websocket_hello_logs_validated_client_ip` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:2214 `test_websocket_rejects_invalid_client_ip` | v0.3.0 | v0.4.1 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
-| `tests/test_server.py:2224 `test_websocket_rejects_invalid_machine_id` | v0.4.1 | v0.5.2 | chore(发布): 安全审查与精简并更新至 0.4.1 | （无 docstring） |
-| `tests/test_server.py:2233 `test_deck_invocation_summary_is_public_without_revealing_cards` | v0.5.2 | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
+| `tests/test_server.py:145 `test_room_seed_composition_and_shared_rng` |  |  | feat(联机): 记录并统一对局随机序列 | 默认 seed 由时间、双方名字 hash 与卡组码联合计算，房间和引擎共用实例。 |
+| `tests/test_server.py:168 `test_room_seed_override_only_before_start` |  |  | feat(服务端): 支持开局前指定随机种子 | set_rng_seed 仅在未开局时接受，覆盖默认 seed；开局后不得重置 RNG。 |
+| `tests/test_server.py:185 `test_trace_sanitized_for_viewer` | v0.3.0 |  | feat(联机): 服务端按视角下发对战追踪 | （无 docstring） |
+| `tests/test_server.py:195 `test_room_broadcasts_server_trace` | v0.3.0 | v0.3.0 | feat(联机): 服务端按视角下发对战追踪 | （无 docstring） |
+| `tests/test_server.py:215 `test_rejected_command_does_not_accumulate_trace_or_log_padding` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_server.py:226 `test_failed_apply_rolls_back_only_new_trace` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_server.py:241 `test_accepted_command_trace_filters_fields_and_preserves_animation_trace` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_server.py:266 `test_trace_message_bounded_and_normal_pending_never_capped` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_server.py:277 `test_rejection_log_truncates_attacker_controlled_fields` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_server.py:294 `test_room_id_unique` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
+| `tests/test_server.py:301 `test_join_full_room_rejected` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
+| `tests/test_server.py:309 `test_invalid_deck_code_rejected` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
+| `tests/test_server.py:323 `test_custom_room_id` | v0.3.0 | v0.3.0 | feat(联机): 自建房间代码与开局前准备确认（15s 自动/可离开），服务端日志增强，结算明细补运势判定与0量治疗 | 自建房间代码：6 位大小写字母/数字；格式非法或冲突均拒绝。 |
+| `tests/test_server.py:335 `test_lobby_manual_ready_and_leave` | v0.3.0 | v0.3.0 | feat(联机): 自建房间代码与开局前准备确认（15s 自动/可离开），服务端日志增强，结算明细补运势判定与0量治疗 | 准备阶段状态机：双方都位后不计时（IDLE）；一方准备对另一方计 15s |
+| `tests/test_server.py:362 `test_lobby_unready_cancels_countdown` | v0.3.0 | v0.3.0 | feat(联机): 准备流程重构为 IDLE→COUNTDOWN→STARTING 状态机 | 取消准备：COUNTDOWN 中已准备方取消 → 回 IDLE（计时取消、名单清空）； |
+| `tests/test_server.py:389 `test_lobby_auto_ready` | v0.3.0 | v0.3.0 | feat(联机): 自建房间代码与开局前准备确认（15s 自动/可离开），服务端日志增强，结算明细补运势判定与0量治疗 | 无人准备不计时；一方准备后另一方超时（15s，测试 0.05s）自动准备， |
+| `tests/test_server.py:408 `test_lobby_leave_frees_seat` | v0.3.0 | v0.3.0 | feat(联机): 自建房间代码与开局前准备确认（15s 自动/可离开），服务端日志增强，结算明细补运势判定与0量治疗 | 准备阶段离开/断线（含开始倒计时中）：座位释放、对手收到 peer_left、 |
+| `tests/test_server.py:436 `test_start_maps_seats_to_players` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
+| `tests/test_server.py:453 `test_cmd_player_field_rewritten` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | mulligan/ready 的 player 字段由服务端按座位改写，不能冒充对方调度。 |
+| `tests/test_server.py:470 `test_illegal_cmd_returns_error` | v0.3.0 |  | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
+| `tests/test_server.py:490 `test_debug_room_flag` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
+| `tests/test_server.py:503 `test_rejected_command_logs_room_context` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:516 `test_engine_exception_logs_room_context_and_traceback` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:530 `test_log_admin_token_not_captured` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:545 `test_reconnect_token_is_short_copyable_hex` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_server.py:553 `test_reconnect_by_token` | v0.3.0 | v0.4.1 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
+| `tests/test_server.py:572 `test_pregame_reconnect_validates_public_ip_and_machine_id` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | 开局前保留座位：令牌配合入座时的公网 IP 与机器码可自动重连。 |
+| `tests/test_server.py:591 `test_pregame_disconnect_pauses_starting_and_reconnect_resumes` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | 开始倒计时断线只暂停而不错误开局；座位重连后从自动准备倒计时续接。 |
+| `tests/test_server.py:613 `test_reconnect_resync_full_log` | v0.3.0 | v0.4.1 | fix(客户端): 联机阶段提示滞后与目标编号基准，优化结算明细格式 | 断线期间的日志不被广播游标吞掉：重连后 resync 向重连者全量补发 |
+| `tests/test_server.py:633 `test_mulligan_timeout_forces_ready` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | 并行调度超时：全阶段共用一个截止时刻，超时统一将所有未完成调度的玩家 |
+| `tests/test_server.py:647 `test_mulligan_shared_deadline_not_reset` | v0.3.0 | v0.3.0 | fix(联机): 并行调度共用截止时刻（不再一方超时重置另一方计时），客户端调度块按指纹去重、断线打印原因与重连指引 | 一方提前完成调度：双方共用的截止时刻不重置、计时 key 不变（客户端状态栏 |
+| `tests/test_server.py:661 `test_turn_timeout_random_upgrade_then_end` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | 回合超时：升级阶段先随机升级，再立即结束回合（换手）。 |
+| `tests/test_server.py:680 `test_turn_timeout_pending_choice_random_choose` | v0.3.0 | v0.6.0 | feat(联机): 结算合并时间线、pending_choice 重连续答与超时随机作答 | 回合超时遇结算中交互选择（检视选牌）挂起：先随机作答到底，再走常规超时 |
+| `tests/test_server.py:726 `test_turn_timeout_divine_uses_current_or_original_order` | v0.6.0 |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_server.py:759 `test_turn_timeout_battle_mulligan_preserves_current_hand` | v0.6.0 |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_server.py:781 `test_non_divine_confirm_false_still_broadcasts_state` | v0.6.0 |  | feat(占卜): 重做双区拖拽与弹窗超时处理 | （无 docstring） |
+| `tests/test_server.py:796 `test_discard_pick_sanitized_and_timeout_random_choose` | v0.3.0 |  | feat(对局): 完善热坐移交与余辉弃牌选择 | 交互弃牌限类型候选：联机仅作答方可见合法 uid；超时随机作答也只弃 |
+| `tests/test_server.py:843 `test_turn_timeout_field_summon_pick_random_choose` | v0.3.0 | v0.5.2 | feat(引擎): 幻境15条定案落实——辉夜姬叠加重做/伤害改非伤害优先级分层/残阳无影真选择/帷幕幻境/余辉合法性/月坠收窄/永劫轮回分代代受 | 回合内主动选择（选择召唤幻境，kind="field_summon_pick"）超时：系统自动 |
+| `tests/test_server.py:878 `test_turn_timeout_invocation_pick_random_choose` | v0.3.0 | v0.3.0 | feat(04包): 食梦貘/鬼切全卡落地，04沧海刀鸣包完结（wip清零）——梦魇牌库灵咒、鬼斩选择结附与响应灵咒联动、反制机制；CLI/联机补灵咒选择与检索选择界面；删exclude_self目标键 | 回合内主动选择（选择灵咒结附，kind="invocation_pick"，鬼切选鬼斩）超时： |
+| `tests/test_server.py:913 `test_reconnect_resync_pending_choice` | v0.3.0 | v0.3.0 | feat(联机): 结算合并时间线、pending_choice 重连续答与超时随机作答 | 结算中交互选择期间断线重连：resync 全量 state 的 pending_choice 对选择方 |
+| `tests/test_server.py:936 `test_timer_not_reset_by_actions_within_turn` | v0.3.0 | v0.3.0 | feat(server): FastAPI + WebSocket 联机对战初版 | 同一回合内的操作不重置回合计时器（120s 覆盖整个回合）。 |
+| `tests/test_server.py:954 `test_state_carries_timer_deadline` | v0.3.0 | v0.3.0 | feat(TUI): 底部输入框 + 常驻状态行，联机状态栏倒计时 | state 消息附带当前计时器（kind/deadline）：调度阶段 kind=mulligan， |
+| `tests/test_server.py:972 `test_state_sanitized_per_viewer` | v0.3.0 | v0.3.0 | feat(server): 联机安全加固与默认端口 1037 | 对手的手牌/牌库内容脱敏为占位卡（张数公开），己方不受影响。 |
+| `tests/test_server.py:988 `test_state_sanitizes_private_quest_clues_per_viewer` | v0.3.0 | v0.5.0 | fix(项目): 同步资源并完善安全与交互 | 今日委托线索账本仅所属方可见，原有私密日志仍按 viewer 过滤。 |
+| `tests/test_server.py:1010 `test_mulligan_log_privacy_per_viewer` | v0.5.0 | v0.5.0 | feat(发布): 改用 onedir ZIP 并统一调度交互，更新至 0.5.0 | 初始与战中调度均只向所属方显示剩余次数；对方获得不含次数的通用行为行， |
+| `tests/test_server.py:1061 `test_private_log_visible_only_to_owner` | v0.3.0 | v0.8.0 | feat(校验): db.validate 加 text 逐字=raw 与 README 无卡名两项硬门禁；引擎非法操作报错点名规则与目标池；fix(显示): 不在场卡牌触发器不打印结算行、非公开信息结算行联机仅所属方可见；fix(cli): 热坐中途退出结果打印崩溃；docs 同步 | 非公开信息行（维护者改进②）：引擎打 owner 标的日志行仅所属方可见—— |
+| `tests/test_server.py:1097 `test_response_orb_failure_log_visible_only_to_owner` | v0.8.0 | v0.8.0 | feat(引擎): 统一触发队列并完善对局表现 | 响应在执行阶段才发现鬼火不足时，隐藏卡名仅所属方可见。 |
+| `tests/test_server.py:1134 `test_hand_privacy_visual_event_has_no_card_identity_for_opponent` | v0.3.0 |  | feat(对局): 增加抽牌与生成入手动画 | 本人保留卡面 id；敌方的增量与完整状态均脱敏，但保留公开动画元数据。 |
+| `tests/test_server.py:1162 `test_pending_choice_sanitized_for_opponent` | v0.3.0 | v0.5.2 | feat(引擎): 治疗管线过量/反转、鬼火储存、结算中交互选择等新机制 | 联机信息隐藏：pending_choice 的可检视牌与展示覆写仅选择方可见。 |
+| `tests/test_server.py:1177 `test_sanitize_hides_secret_delayed_chosen` | v0.3.0 | v0.5.2 | feat(机制): 按原版修正妖刀姬/禁锢之刀，新增免疫直接消灭与会目标保密，建立卡牌实现状态文档 | 会（secret 延迟能力）：对手视角抹除选择目标；非 secret 条目与原始状态不受影响。 |
+| `tests/test_server.py:1195 `test_max_rooms_cap` | v0.3.0 | v0.3.0 | feat(server): 联机安全加固与默认端口 1037 | （无 docstring） |
+| `tests/test_server.py:1204 `test_watchdog_dissolves_idle_lobby_room` | v0.3.0 | v0.4.1 | feat(联机+数据): 变形/替换式神可升级且解除变形继承等级；房间10分钟无人员变动自动解散；录入200723/200820/200928平衡数据与别名'沧海刀鸣' | 未开局房间超过 600s（测试注入超时时间戳）无人员变动：看门狗扫描解散—— |
+| `tests/test_server.py:1224 `test_watchdog_keeps_connected_waiting_creator` | v0.4.1 | v0.4.1 | fix(客户端): 修复结算交互与联机重连并移除旧 CLI | 房主仍在线等待对手时不因超时断联；只有离线等待房才按 idle 时限回收。 |
+| `tests/test_server.py:1238 `test_watchdog_activity_refresh_keeps_room` | v0.3.0 | v0.4.1 | feat(联机+数据): 变形/替换式神可升级且解除变形继承等级；房间10分钟无人员变动自动解散；录入200723/200820/200928平衡数据与别名'沧海刀鸣' | 人员变动刷新计时：join/lobby_leave 刷新 last_activity，未超时的房间不解散； |
+| `tests/test_server.py:1262 `test_watchdog_skips_started_room` | v0.3.0 | v0.8.0 | feat(联机+数据): 变形/替换式神可升级且解除变形继承等级；房间10分钟无人员变动自动解散；录入200723/200820/200928平衡数据与别名'沧海刀鸣' | 已开局房间不适用看门狗（对局超 10 分钟是常态）：即使人员变动时刻超过 |
+| `tests/test_server.py:1292 `test_worker_port_isolated_by_xdist_worker` | v0.8.0 | v0.8.0 | test(并发): 默认八 worker 并隔离服务端端口 | （无 docstring） |
+| `tests/test_server.py:1340 `test_websocket_disconnect_logs_code` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:1351 `test_websocket_invalid_client_close_logs_code_and_reason` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:1367 `test_websocket_disconnect_logs_room_context_and_reason` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:1382 `test_websocket_normal_leave_logs_code_and_room` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:1396 `test_websocket_leave_keeps_socket_for_create_and_join` | v0.3.0 | v0.3.3 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_server.py:1414 `test_waiting_creator_disconnect_keeps_room_for_token_reconnect` | v0.3.3 | v0.3.4 | fix(联机): 保留等待房主的断线房间 | （无 docstring） |
+| `tests/test_server.py:1433 `test_free_deck_rules_are_independent_of_data_environment` | v0.3.4 | v0.3.4 | feat(客户端): 拆分数据环境与卡组规则 | （无 docstring） |
+| `tests/test_server.py:1454 `test_full_match_flow` | v0.3.0 | v0.3.4 | feat(server): FastAPI + WebSocket 联机对战初版 | （无 docstring） |
+| `tests/test_server.py:1568 `test_parse_rejects_invalid_cmd_op` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | （无 docstring） |
+| `tests/test_server.py:1575 `test_malformed_cmd_op_returns_error_and_match_continues` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 畸形 op 只回普通 error，不进入 engine_error，之后仍可完成调度。 |
+| `tests/test_server.py:1589 `test_player_name_rejects_unicode_control_characters` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | create/join 名称拒绝 C0/C1 控制字符；正常中文由房间建立流程持续覆盖。 |
+| `tests/test_server.py:1609 `test_command_data_errors_return_generic_error_and_match_continues` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 指令数据异常不得泄露内部细节或终止对局，恢复原指令处理后可继续。 |
+| `tests/test_server.py:1638 `test_room_binding_rejects_second_hello` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 同一 socket 第二次成功 create/join 不得抢占新的房间身份。 |
+| `tests/test_server.py:1660 `test_room_binding_failed_reconnect_preserves_lobby_binding` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 无效 token 不得把已入座 socket 绑到另一房间操作 ready/env/leave。 |
+| `tests/test_server.py:1679 `test_room_binding_failed_reconnect_preserves_started_binding` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 已开局房间的无效重连失败后，cmd 仍只作用于原房间。 |
+| `tests/test_server.py:1691 `test_reconnect_socket_closes_replaced_socket` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 重连换绑新 socket 后必须关闭旧 socket，阻断旧指令入口。 |
+| `tests/test_server.py:1703 `test_reconnect_socket_stale_send_failure_preserves_new_socket` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 旧发送挂起期间完成重连，随后旧发送失败不得清掉新 socket。 |
+| `tests/test_server.py:1732 `test_reconnect_socket_old_command_cannot_act` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 旧 socket 在重连后发送 cmd 只能发现连接已关闭或收到 error。 |
+| `tests/test_server.py:1751 `test_reconnect_socket_stale_disconnect_preserves_new_socket` | v0.3.0 | v0.3.0 | fix(项目): 同步资源并完善安全与交互 | 旧 socket 断开不得清理新连接；大厅 ready 与开局 cmd 均继续可用。 |
+| `tests/test_server.py:1771 `test_http_probe_gets_403_no_server_header` | v0.3.0 | v0.3.0 | feat(联机): HTTP 探针一律 403 空体并关闭 server 响应头，不暴露框架指纹 | 非 WS 的 HTTP 探针（无 UA 可直达服务端的场景）：任意路径一律 403 空体， |
+| `tests/test_server.py:1785 `test_client_id_soft_gate` | v0.3.0 | v0.3.0 | fix(联机): 客户端软门槛移至应用层，修复穿透下 HTTP 403 | 客户端标识软门槛（应用层）：握手一律放行（穿透代理可能改写 HTTP 头）； |
+| `tests/test_server.py:1802 `test_connected_lobby_has_no_auth_timeout` | v0.3.0 | v0.3.0 | fix(联机): 修复大厅断连与界面导航 | 已连接但尚未创建/加入房间的大厅不因旧版 5 秒认证看门狗被 1008 关闭。 |
+| `tests/test_server.py:1812 `test_unentered_connection_times_out_after_five_minutes` | v0.3.0 | v0.3.0 | fix(联机): 修复大厅断连与界面导航 | 连接后连续 5 分钟未入房才关闭；测试仅压缩时间，不改变期限口径。 |
+| `tests/test_server.py:1828 `test_debug_room_rejected_by_default` | v0.3.0 | v0.3.0 | feat(联机): debug 建房门控（--allow-debug-rooms，公网默认拒绝） | debug 建房门控：服务端未开 --allow-debug-rooms 时，create 带 debug=true 被拒。 |
+| `tests/test_server.py:1840 `test_room_env_date_restricts_decks` | v0.3.0 | v0.6.1 | feat(数据库): 平衡性多版本与对局环境指定 | 房间环境早于数据版本：入座卡组校验失败（错误带环境日期）；最新环境正常。 |
+| `tests/test_server.py:1853 `test_room_standard_faction_rules_follow_environment` | v0.6.1 | v0.6.1 | feat(界面): 完善详情机制、环境规则与资源打包 | 旧环境允许四派系入座；切到 20210330 后同一卡组复核失败且不改变环境。 |
+| `tests/test_server.py:1880 `test_room_set_env` | v0.3.0 | v0.6.1 | feat(数据库): 平衡性多版本与对局环境指定 | 自由模式房间：房主在双方均未准备时可更改环境（广播 lobby 携带 env_date）； |
+| `tests/test_server.py:1911 `test_room_mode_standard_gates_env` | v0.3.0 | v0.3.0 | feat(联机): 标准/自由对局模式与环境别名（S1/S2），构筑环境筛选与卡牌两行式打印 | 标准模式（默认）：create 忽略所带 env_date、set_env 一律拒绝； |
+| `tests/test_server.py:1937 `test_sanitize_keeps_revealed_hand_cards` | v0.3.0 | v0.3.0 | feat(卡牌): 第十七阶段——觉全卡落地，经典包完结 | 已展示脱敏例外：对手手牌中 mods.revealed 的卡保留真实内容； |
+| `tests/test_server.py:1956 `test_state_hand_info_shape` | v0.3.0 | v0.3.0 | feat(规则): thoughts全卡盘点经典包收官批（以津真天/萤草/鸩/座敷童子/妖狐/跳跳妹妹(1)-(17)）——黄金羽方式替换常规使用、闪烁不覆光环层、鸩条件授予改确定目标后求值、毒蚀转化锚点护甲计算前1、碧羽散华破甲来源穿线、福寿双全形态进出鬼火、和气满满战斗内临时力量、无羁风弹停止条件链；fix(数据): 觉醒雪女雪球条件恢复'你造成眩晕'、今日委托·贰战斗改法术鼓舞（raw已修正为正式服版）；feat(gui): 对局可操作性补齐——协战子选项/使用方式/target2出牌全流程、state附hand_info手牌数值段、timeline结算展示、pending_choice全kind作答；docs同步 | state 推送附带己方手牌实时信息（hand_info，键 = 手牌 uid 字符串）： |
+| `tests/test_server.py:1984 `test_server_base_dependencies_exclude_gui_and_standard_extras` | v0.3.0 | v0.4.1 | build(服务端): 精简基础运行依赖 | 服务端部署仅安装网络/数据依赖，不拉取桌面 GUI 或非必需扩展。 |
+| `tests/test_server.py:2005 `test_termux_launcher_syntax_and_dirty_tree_guard` | v0.3.0 | v0.8.1 | feat(服务端): 添加Termux更新启动脚本 | Termux 启动脚本语法有效，本地改动存在时不执行拉取或覆盖。 |
+| `tests/test_server.py:2046 `test_termux_launcher_accepts_equivalent_remote_urls` | v0.3.0 | v0.3.0 | fix(服务端): 兼容GitHub等价远端地址 | GitHub 无 .git、尾斜杠与 SSH 地址均属于同一预期仓库。 |
+| `tests/test_server.py:2066 `test_reconnect_failure_budget_spans_websockets_and_blocks_valid_token` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_server.py:2093 `test_reconnect_failure_budget_expires_and_success_preserves_window` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_server.py:2115 `test_termux_chmod_failure_warns_and_continues` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_server.py:2147 `test_uvicorn_uses_project_logging_without_tty_probe` | v0.3.0 | v0.3.0 | fix(服务端): 兼容Termux前台启动与日志重定向 | uvicorn 不再覆盖项目日志配置，避免 tee stdout 缺少 isatty。 |
+| `tests/test_server.py:2155 `test_room_trace_logs_are_correlated_by_room_id_without_duplicates` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:2181 `test_websocket_reconnect_and_reject_log_context_without_tokens` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:2210 `test_room_sends_opponent_cardback_on_broadcast_and_resync` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:2227 `test_cardback_snapshot_ignores_reconnect_and_updates_on_new_join` | v0.3.0 | v0.3.0 | fix(发布): 加固日志更新并完善 0.3.0 交互 | （无 docstring） |
+| `tests/test_server.py:2251 `test_websocket_hello_logs_validated_client_ip` | v0.3.0 | v0.3.0 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:2265 `test_websocket_rejects_invalid_client_ip` | v0.3.0 | v0.4.1 | feat(项目): 完善联机运维与对局体验并升级 0.3.0 | （无 docstring） |
+| `tests/test_server.py:2275 `test_websocket_rejects_invalid_machine_id` | v0.4.1 | v0.5.2 | chore(发布): 安全审查与精简并更新至 0.4.1 | （无 docstring） |
+| `tests/test_server.py:2284 `test_deck_invocation_summary_is_public_without_revealing_cards` | v0.5.2 | v0.5.2 | feat(卡牌): 完善多择子卡与牌框外观并优化式神录 | （无 docstring） |
 
 ## tests/test_server_log_admin.py（17 项）
 
