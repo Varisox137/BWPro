@@ -1,12 +1,11 @@
 # BWPro 原版动画引入实施计划
 
-日期：2026-12-30
+日期：2026-12-31
 
 ## 1. 目标与边界
 
 将 BWPExtractor 已恢复的官方动画引入 BWPro，覆盖：
 
-- 觉醒卡的 cut-in 动画；
 - 形态牌、基础卡异画、觉醒卡异画的在场循环动画；
 - 战斗区式神小卡的 `art_window` 固定视窗绘制；
 - 用户显式确认的原版资源 ID → BWPro 式神/卡牌 ID 映射。
@@ -16,7 +15,6 @@
 ## 2. 已确认现状
 
 - BWPro 当前 `client/gui/cardart.py` 仅消费静态 `artwork.images[0].path`，没有通用动画资源加载器。
-- 觉醒卡目前只有通用出牌动画，没有专用 cut-in 播放入口。
 - 原版数字资源 ID 主要呈现“前三位式神 + 后两位资源类型”的结构：4–5 位 `00` 多为式神卡，其他编号多为专属牌，6–7 位多为异画，另有少量 8–9 位扩展形式。不得仅凭位数强制推断具体卡牌。
 - BWPro 的 `100xxx` 式神 ID 与八位卡牌 ID 属于另一套编号，必须由用户通过映射文件确认。
 - BWPExtractor 已生成 `output/bwpro-animations/`，其中包含 WebM、每项 `animation.json`、全局 `animations.js`、`index.html`、`id-map.json` 和 `reports/export.json`。`index.html` 可直接双击播放，不依赖本地服务器。
@@ -34,11 +32,10 @@ bwpro-animations/
   id-map.json
   28105/
     animation.json
-    cutin.webm
     field.webm
 ```
 
-`animation.json` 保存 `archive/atlas/skeleton/candidate/status`、track 名称、loop、fps 和 `source_rect`。`field` 另含 `target=art_window` 与 `fit=cover`。
+`animation.json` 使用 `schema_version: 2`，保存 `archive/atlas/skeleton/candidate/status`、field 名称、loop、fps 和 `source_rect`，并记录 `pixel_format: yuva420p`、`view_size: [2048, 2048]`、`view_scale: 2`、`crf: 4`。`field` 另含 `target=art_window` 与 `fit=cover`。每个资源只保留一个透明 VP9 Profile 0 WebM，旧 cut-in 文件不再使用。
 
 后续由 BWPExtractor 在同目录增加 sprite sheet，BWPro 不需要视频解码依赖。视频继续用于人工预览，sprite sheet 用于正式播放。
 
@@ -49,7 +46,6 @@ bwpro-animations/
 ```json
 {
   "28105": {
-    "cutin": {"kind": "card", "id": null},
     "field": {"kind": "shikigami", "id": null},
     "card_art": {"kind": "card", "id": null}
   }
@@ -58,7 +54,6 @@ bwpro-animations/
 
 语义：
 
-- `cutin`：使用觉醒卡时播放的一次性动画，目标为 `db.cards` 中的卡牌 ID。
 - `field`：战斗区式神小卡的循环动画，目标为 `db.shikigami` 中的式神 ID。
 - `card_art`：基础卡/觉醒卡异画在手牌和详情中的循环卡图，目标为 `db.cards` 中的卡牌 ID。
 - `null` 为未确认，回退到当前静态卡图，不自动启用动画。
@@ -82,7 +77,7 @@ bwpro-animations/
 ### 4.2 播放调度
 
 - 使用统一的 `QTimer` 按 fps 推进，不为每个部件创建独立视频进程。
-- `cutin` 播完最后一帧后停止并移除临时图层；`field` 循环播放。
+- `field` 循环播放。
 - 只更新当前活跃且可见的 AnimatedArt；隐藏、离开战斗区或停止交互时暂停，避免无意义重绘。
 - 卡图 LRU 限制当前使用帧和 sprite sheet 数量，禁止把整套动画全部载入内存。
 - 未命中映射、文件损坏或帧越界时回退静态卡图并记录，不影响对局。
@@ -102,16 +97,7 @@ bwpro-animations/
 
 不能只把动画帧铺满整个小卡，否则卡框和数值会丢失。现有 `entity_pixmap` 继续负责完整小卡合成。
 
-### 5.2 cut-in
-
-在现有用牌动画入口增加可叠加的 cut-in 轨道：
-
-- 仅当 `id-map.json` 将当前卡牌映射到 cutin 且当前为觉醒使用时启用。
-- 使用独立居中大图/中央图层，按固定视窗播放一次，结束后移除。
-- 不阻塞规则结算、目标选择或其他视觉事件；需要跳过时可立即结束临时图层。
-- 无映射时保持现有通用出牌动画。
-
-### 5.3 在场与异画卡图
+### 5.2 在场与异画卡图
 
 - 战斗区形态按 `field` 映射刷新当前小卡，保持气绝、变形、回位等现有生命周期。
 - 手牌和详情中的基础卡异画/觉醒卡异画按 `card_art` 映射循环刷新；没有映射时保持静态。
@@ -137,15 +123,14 @@ bwpro-animations/
 - [ ] 完成 `art_window/cover/frame_center` 合成，保持原卡框组件。
 - [ ] 验证暂停、切后台、离屏、变形和气绝生命周期。
 
-### 阶段 D：觉醒 cut-in 与异画卡图
+### 阶段 D：异画卡图
 
-- [ ] 在觉醒用牌入口接入一次性 cut-in 图层。
 - [ ] 在手牌和详情中接入 `card_art` 循环。
-- [ ] 保留现有通用出牌动画作为回退，不改变规则事件顺序。
+- [ ] 保留现有静态卡图作为回退，不改变规则事件顺序。
 
 ### 阶段 E：全量验收与文档
 
-- [ ] 用 28105、25805 验证 cut-in 与在场动画。
+- [ ] 用单图与多部件样本验证 2048×2048 在场动画及透明背景。
 - [ ] 验证至少一个背景/场景类动画和一个多部件人物动画。
 - [ ] 更新 `docs/gui-design.md`、必要的 `docs/terminology.md` 与 `AGENTS.md` 进度说明。
 
@@ -153,14 +138,14 @@ bwpro-animations/
 
 ### 数据与映射
 
-- `animation.json` schema、重复资源 ID、非数字 ID 跳过、未映射回退。
+- `animation.json` schema 2、2048×2048、CRF 4、`yuva420p`、重复资源 ID、非数字 ID 跳过、未映射回退。
 - 映射目标必须存在于 `db.cards` 或 `db.shikigami`；非法类型和未知 ID 必须显式报错。
-- `id-map.json` 已有人工映射在重导出后保持不变。
+- `id-map.json` 仅移除废弃 cutin 段，其他已有人工映射在重导出后保持不变。
 
 ### 画面与生命周期
 
 - 固定视窗在整段动画中不漂移，cover 不拉伸，卡框组件不被覆盖。
-- cut-in 单次结束并清理；field 循环；暂停/恢复不跳帧、不重复创建播放器。
+- field 循环播放；暂停/恢复不跳帧、不重复创建播放器。
 - 形态切换、气绝、回位和离屏后没有陈旧帧或失控重绘。
 - 检查人物、衣物、背景场景的部件边缘；发现异常时回退并记录，不把黑边修复当成内容匹配依据。
 
