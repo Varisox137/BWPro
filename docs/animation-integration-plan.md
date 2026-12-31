@@ -77,7 +77,7 @@ bwpro-animations/
 ### 4.2 播放调度
 
 - 使用统一的 `QTimer` 按 fps 推进，不为每个部件创建独立视频进程。
-- `field` 循环播放。
+- `battlestand/idle1/deck_idle/idle` 循环播放，`born` 等其他轨道单次播放。
 - 只更新当前活跃且可见的 AnimatedArt；隐藏、离开战斗区或停止交互时暂停，避免无意义重绘。
 - 卡图 LRU 限制当前使用帧和 sprite sheet 数量，禁止把整套动画全部载入内存。
 - 未命中映射、文件损坏或帧越界时回退静态卡图并记录，不影响对局。
